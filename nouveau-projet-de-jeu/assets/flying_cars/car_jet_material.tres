@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cyfkmnqnwoch7"]
+
+[ext_resource type="Shader" uid="uid://bwrs7tvcofgbj" path="res://assets/flying_cars/car_jet.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/strength = 0.55
