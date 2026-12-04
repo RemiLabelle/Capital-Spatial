@@ -1,0 +1,103 @@
+[remap]
+
+importer="ArrayMesh"
+importer_version=1
+type="ArrayMesh"
+uid="uid://cf5go5jw57ax7"
+path="res://.godot/imported/small_car.glb-ca8ec9c051a95672b76577afb2d33c11.res"
+
+[deps]
+
+source_file="res://assets/flying_cars/small_car.glb"
+dest_files=["res://.godot/imported/small_car.glb-ca8ec9c051a95672b76577afb2d33c11.res"]
+
+[params]
+
+nodes/root_type=""
+nodes/root_name=""
+nodes/root_script=null
+mesh_library/use_node_names_as_mesh_names=false
+array_mesh/deduplicate_surfaces=true
+nodes/apply_root_scale=true
+nodes/root_scale=1.0
+nodes/import_as_skeleton_bones=false
+nodes/use_name_suffixes=true
+nodes/use_node_type_suffixes=true
+meshes/ensure_tangents=false
+meshes/generate_lods=false
+meshes/create_shadow_meshes=false
+meshes/light_baking=0
+meshes/lightmap_texel_size=0.2
+meshes/force_disable_compression=true
+skins/use_named_skins=true
+animation/import=false
+animation/fps=30
+animation/trimming=false
+animation/remove_immutable_tracks=true
+animation/import_rest_as_RESET=false
+import_script/path=""
+materials/extract=0
+materials/extract_format=0
+materials/extract_path=""
+_subresources={
+"materials": {
+"CarAccent": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/flying_cars/car_accent_material.tres",
+"use_external/path": "uid://8qbtychw51dv"
+},
+"CarDark": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/flying_cars/car_dark_material.tres",
+"use_external/path": "uid://twrana77ua22"
+},
+"CarGlass": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/flying_cars/car_glass_material.tres",
+"use_external/path": "uid://ct6i4hxdf23be"
+},
+"CarGlow": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/flying_cars/car_glow_material.tres",
+"use_external/path": "uid://cc2m55tmf3d8u"
+},
+"CarHeadlight": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/flying_cars/car_headlight_material.tres",
+"use_external/path": "uid://hqhepdrjmiuv"
+},
+"CarJet": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/flying_cars/car_jet_material.tres",
+"use_external/path": "uid://cyfkmnqnwoch7"
+},
+"CarMetal": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/flying_cars/car_metal_material.tres",
+"use_external/path": "uid://cjf68xeip3dk7"
+},
+"CarPaint": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/flying_cars/car_paint_material.tres",
+"use_external/path": "uid://w12auox1at1a"
+},
+"CarRotor": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/flying_cars/car_rotor_material.tres",
+"use_external/path": "uid://chegdoc08jb75"
+},
+"CarTaillight": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/flying_cars/car_taillight_material.tres",
+"use_external/path": "uid://vhsf68n2lhed"
+},
+"CarTrim": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/flying_cars/car_trim_material.tres",
+"use_external/path": "uid://v2xnkyenyv73"
+}
+}
+}
+gltf/naming_version=2
+gltf/embedded_image_handling=1
+gltf/texture_map_mode=0

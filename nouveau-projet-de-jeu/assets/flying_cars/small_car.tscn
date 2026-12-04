@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bmxu0ynvw22u6"]
+
+[ext_resource type="ArrayMesh" uid="uid://cf5go5jw57ax7" path="res://assets/flying_cars/small_car.glb" id="1_mesh"]
+
+[node name="SmallCar" type="MeshInstance3D"]
+mesh = ExtResource("1_mesh")
