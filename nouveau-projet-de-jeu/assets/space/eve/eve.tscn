@@ -1,0 +1,40 @@
+[gd_scene format=3 uid="uid://bt7nym6sriry4"]
+
+[ext_resource type="PackedScene" path="res://assets/space/eve/eve.glb" id="1_model"]
+[ext_resource type="Shader" path="res://assets/space/eve/eve_golden_air.gdshader" id="2_air"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_air"]
+render_priority = 0
+shader = ExtResource("2_air")
+shader_parameter/day_color = Color(0.23, 0.53, 1, 1)
+shader_parameter/pale_color = Color(1, 0.8, 0.76, 1)
+shader_parameter/gold_color = Color(1, 0.78, 0.45, 1)
+shader_parameter/rose_color = Color(1, 0.64, 0.42, 1)
+shader_parameter/faint_color = Color(1, 0.62, 0.5, 1)
+shader_parameter/strength = 0.85
+shader_parameter/thinning = 2.3
+shader_parameter/evening_size = 0.68
+shader_parameter/against_sun = 3.0
+shader_parameter/planet_radius = 30.0
+shader_parameter/air_radius = 47.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_air"]
+material = SubResource("ShaderMaterial_air")
+radius = 47.5
+height = 95.0
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_ground"]
+radius = 38.0
+
+[node name="Eve" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="Atmosphere" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("SphereMesh_air")
+
+[node name="SolidGround" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SolidGround"]
+shape = SubResource("SphereShape3D_ground")

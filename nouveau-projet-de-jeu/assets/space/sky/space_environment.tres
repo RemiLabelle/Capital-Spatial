@@ -1,0 +1,25 @@
+[gd_resource type="Environment" format=3 uid="uid://cj41sqkbvm8jl"]
+
+[ext_resource type="Shader" uid="uid://bi3gvjphmcvkj" path="res://assets/space/sky/space_sky.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://b4pw80lnyfhs4" path="res://assets/space/sky/space_panorama.png" id="2_panorama"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("1_shader")
+shader_parameter/panorama = ExtResource("2_panorama")
+shader_parameter/sky_brightness = 1.0
+shader_parameter/sun_size_degrees = 2.5
+shader_parameter/sun_color = Color(1, 0.88, 0.66, 1)
+shader_parameter/sun_halo = 1.0
+
+[sub_resource type="Sky" id="Sky_space"]
+sky_material = SubResource("ShaderMaterial_sky")
+process_mode = 1
+radiance_size = 0
+
+[resource]
+background_mode = 2
+sky = SubResource("Sky_space")
+ambient_light_source = 2
+ambient_light_color = Color(0.847059, 0.768627, 0.941176, 1)
+ambient_light_energy = 0.045
+reflected_light_source = 1

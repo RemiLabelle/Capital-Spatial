@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cmrux8rul4fq"]
+
+[ext_resource type="Shader" uid="uid://cap5q0io465dt" path="res://assets/space/asteroids/asteroid_rock.gdshader" id="1_rock"]
+
+[resource]
+shader = ExtResource("1_rock")
+shader_parameter/tint = Color(0.815, 0.745, 0.675, 1)
+shader_parameter/shade_tint = Color(0.17, 0.152, 0.262, 1)
+shader_parameter/spin_strength = 1.0

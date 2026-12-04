@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dmgakn8g4heam"]
+
+[ext_resource type="Shader" path="res://assets/space/eve/eve_surface.gdshader" id="1_surface"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_surface")
+shader_parameter/sun_glint = 1.0
+shader_parameter/turns_per_hour = 0.0
+shader_parameter/night_tint = Color(0.1, 0.13, 0.26, 1)

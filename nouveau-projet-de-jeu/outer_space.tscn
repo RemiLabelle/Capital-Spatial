@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://byt0rpesdy6o7"]
+
+[ext_resource type="Environment" uid="uid://cj41sqkbvm8jl" path="res://assets/space/sky/space_environment.tres" id="1_environment"]
+[ext_resource type="PackedScene" path="res://assets/space/belt/asteroid_belt.tscn" id="2_belt"]
+[ext_resource type="PackedScene" path="res://assets/space/eve/eve.tscn" id="3_eve"]
+
+[node name="OuterSpace" type="Node3D" unique_id=1316829865]
+
+[node name="SpaceEnvironment" type="WorldEnvironment" parent="." unique_id=1482207361]
+environment = ExtResource("1_environment")
+
+[node name="SunLight" type="DirectionalLight3D" parent="." unique_id=1650934127]
+transform = Transform3D(-0.707107, -0.354583, 0.611777, 0, 0.865183, 0.501456, -0.707107, 0.354583, -0.611777, 0, 0, 0)
+light_color = Color(1, 0.968627, 0.929412, 1)
+
+[node name="AsteroidBelt" parent="." unique_id=1791450283 instance=ExtResource("2_belt")]
+
+[node name="Eve" parent="." instance=ExtResource("3_eve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, 120)
+
+[node name="PreviewCamera" type="Camera3D" parent="." unique_id=1903376549]
+transform = Transform3D(-0.634184, -0.187358, 0.750139, 0, 0.970196, 0.24232, -0.773183, 0.153675, -0.615283, -70.8, 17, 85.6)
+near = 0.5
+far = 1500.0
