@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://d0dflivqjll0w"]
+
+[ext_resource type="PackedScene" uid="uid://d4c3be0erfhef" path="res://assets/characters/npc_mechanic/npc_mechanic.glb" id="1_glb"]
+
+[node name="NpcMechanic" instance=ExtResource("1_glb")]
+
+[node name="AnimationPlayer" parent="." index="1"]
+autoplay = &"Idle"
+playback_default_blend_time = 0.25

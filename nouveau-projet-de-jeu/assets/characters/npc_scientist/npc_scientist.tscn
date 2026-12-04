@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://byuui5dvim1oh"]
+
+[ext_resource type="PackedScene" uid="uid://cb2434hl72fbg" path="res://assets/characters/npc_scientist/npc_scientist.glb" id="1_glb"]
+
+[node name="NpcScientist" instance=ExtResource("1_glb")]
+
+[node name="AnimationPlayer" parent="." index="1"]
+autoplay = &"Idle"
+playback_default_blend_time = 0.25

@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://71l6liuyxqwf"]
+
+[ext_resource type="PackedScene" uid="uid://b60wxnu5lr8dc" path="res://assets/characters/npc_hauler/npc_hauler.glb" id="1_glb"]
+
+[node name="NpcHauler" instance=ExtResource("1_glb")]
+
+[node name="AnimationPlayer" parent="." index="1"]
+autoplay = &"Idle"
+playback_default_blend_time = 0.25

@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://dkamrvdat1fcg"]
+
+[ext_resource type="PackedScene" uid="uid://chlk68joo841e" path="res://assets/characters/npc_elder/npc_elder.glb" id="1_glb"]
+
+[node name="NpcElder" instance=ExtResource("1_glb")]
+
+[node name="AnimationPlayer" parent="." index="1"]
+autoplay = &"Idle"
+playback_default_blend_time = 0.25
