@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bx36hv7vmppuy"]
+
+[ext_resource type="Shader" path="res://assets/characters/character_surface.gdshader" id="1_surface"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_surface")
+shader_parameter/roughness = 0.78
+shader_parameter/metallic = 0.0
+shader_parameter/glow = 0.0

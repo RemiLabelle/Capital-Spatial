@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://cwpremgnguwjk"]
+
+[ext_resource type="PackedScene" uid="uid://kav3t7nyu55l" path="res://assets/characters/manager/manager.glb" id="1_glb"]
+
+[node name="Manager" instance=ExtResource("1_glb")]
+
+[node name="AnimationPlayer" parent="." index="1"]
+autoplay = &"Idle"
+playback_default_blend_time = 0.25
