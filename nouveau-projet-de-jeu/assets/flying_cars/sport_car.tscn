@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://b8kmba1yksmwb"]
+
+[ext_resource type="ArrayMesh" uid="uid://dln67ejnu77aa" path="res://assets/flying_cars/sport_car.glb" id="1_mesh"]
+
+[node name="SportCar" type="MeshInstance3D"]
+mesh = ExtResource("1_mesh")
