@@ -1,0 +1,5 @@
+[gd_scene format=3 uid="uid://dliuyywysjvo0"]
+
+[ext_resource type="PackedScene" uid="uid://bixhxd7ax5bry" path="res://assets/characters/docker/docker_man.glb" id="1_model"]
+
+[node name="DockerMan" unique_id=1710826692 instance=ExtResource("1_model")]
