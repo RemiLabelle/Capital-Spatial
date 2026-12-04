@@ -1,0 +1,7 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://di44310j5m0jk"]
+
+[ext_resource type="Shader" path="res://assets/space/adam/adam_lightning.gdshader" id="1_lightning"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_lightning")

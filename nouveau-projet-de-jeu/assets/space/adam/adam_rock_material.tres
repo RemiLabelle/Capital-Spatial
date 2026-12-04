@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cixr6jrxe08tr"]
+
+[ext_resource type="Shader" path="res://assets/space/adam/adam_surface.gdshader" id="1_surface"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_surface")
+shader_parameter/softness = 0.55
+shader_parameter/bounce = Color(0.64, 0.55, 0.5, 1)
+shader_parameter/night_tint = Color(0.06, 0.05, 0.16, 1)
+shader_parameter/night_veil = Color(0.007, 0.005, 0.024, 1)
+shader_parameter/flash_color = Color(1, 0.62, 0.26, 1)
+shader_parameter/lightning = 3.4
+shader_parameter/lightning_limit = 1.5
+shader_parameter/lightning_reach = 10.5
