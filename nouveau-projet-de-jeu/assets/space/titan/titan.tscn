@@ -1,0 +1,463 @@
+[gd_scene format=3 uid="uid://c1t4nsh1p0x0a"]
+
+[ext_resource type="PackedScene" path="res://assets/space/titan/titan.glb" id="1_model"]
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CorridorWall1Right"]
+points = PackedVector3Array(1.22, 2.6212, 5, 1.22, 1.455, 5, 0.915, 0.86, 5, 0.77, 3.05, 5, 0.77, 0.86, 5, 0.793, 3.24, 5, 1.5, 2.7504, 4.3, 1.38, 1.485, 4.3, 0.9936, 0.84, 4.3, 0.77, 3.05, 4.3, 0.77, 0.86, 4.3, 0.93, 3.54, 4.3, 1.77, 2.87, 2.5, 1.6, 1.515, 2.5, 1.12, 0.8, 2.5, 0.77, 3.05, 2.5, 0.77, 0.86, 2.5, 1.062, 3.83, 2.5)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CorridorWall1Left"]
+points = PackedVector3Array(-1.22, 2.6212, 5, -1.22, 1.455, 5, -0.915, 0.86, 5, -0.77, 3.05, 5, -0.77, 0.86, 5, -0.793, 3.24, 5, -1.5, 2.7504, 4.3, -1.38, 1.485, 4.3, -0.9936, 0.84, 4.3, -0.77, 3.05, 4.3, -0.77, 0.86, 4.3, -0.93, 3.54, 4.3, -1.77, 2.87, 2.5, -1.6, 1.515, 2.5, -1.12, 0.8, 2.5, -0.77, 3.05, 2.5, -0.77, 0.86, 2.5, -1.062, 3.83, 2.5)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CorridorRoof1"]
+points = PackedVector3Array(0.793, 3.24, 5, 0.82, 3.05, 5, 0.793, 3.35, 5, -0.793, 3.24, 5, -0.82, 3.05, 5, -0.793, 3.35, 5, 0.93, 3.54, 4.3, 0.82, 3.05, 4.3, 0.93, 3.35, 4.3, -0.93, 3.54, 4.3, -0.82, 3.05, 4.3, -0.93, 3.35, 4.3, 1.062, 3.83, 2.5, 0.82, 3.05, 2.5, 1.062, 3.35, 2.5, -1.062, 3.83, 2.5, -0.82, 3.05, 2.5, -1.062, 3.35, 2.5)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CorridorFloor1"]
+points = PackedVector3Array(-1, 0.82, 4.9, -1, 1.024, 4.9, -1, 0.82, 2.5, -1, 1.024, 2.5, 1, 0.82, 4.9, 1, 1.024, 4.9, 1, 0.82, 2.5, 1, 1.024, 2.5)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CorridorWall2Right"]
+points = PackedVector3Array(1.77, 2.87, 2.5, 1.6, 1.515, 2.5, 1.12, 0.8, 2.5, 0.77, 3.05, 2.5, 0.77, 0.86, 2.5, 1.062, 3.83, 2.5, 1.7892, 2.8477, 0.1, 1.6192, 1.5014, 0.1, 1.1334, 0.8, 0.1, 0.77, 3.05, 0.1, 0.77, 0.86, 0.1, 1.0735, 3.8876, 0.1)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CorridorWall2Left"]
+points = PackedVector3Array(-1.77, 2.87, 2.5, -1.6, 1.515, 2.5, -1.12, 0.8, 2.5, -0.77, 3.05, 2.5, -0.77, 0.86, 2.5, -1.062, 3.83, 2.5, -1.7892, 2.8477, 0.1, -1.6192, 1.5014, 0.1, -1.1334, 0.8, 0.1, -0.77, 3.05, 0.1, -0.77, 0.86, 0.1, -1.0735, 3.8876, 0.1)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CorridorRoof2"]
+points = PackedVector3Array(1.062, 3.83, 2.5, 0.82, 3.05, 2.5, 1.062, 3.35, 2.5, -1.062, 3.83, 2.5, -0.82, 3.05, 2.5, -1.062, 3.35, 2.5, 1.0735, 3.8876, 0.1, 0.82, 3.05, 0.1, 1.0735, 3.35, 0.1, -1.0735, 3.8876, 0.1, -0.82, 3.05, 0.1, -1.0735, 3.35, 0.1)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CorridorFloor2"]
+points = PackedVector3Array(-1, 0.82, 2.5, -1, 1.024, 2.5, -1, 0.82, 0.1, -1, 1.024, 0.1, 1, 0.82, 2.5, 1, 1.024, 2.5, 1, 0.82, 0.1, 1, 1.024, 0.1)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitSlope1Right"]
+points = PackedVector3Array(1.0495, 3.8476, 0.1, 1.7492, 2.8333, 0.1, 0.9115, 3.6176, 0.1, 1.5192, 2.7501, 0.1, 0.9016, 3.71, -1.8, 1.61, 2.4164, -1.8, 0.8176, 3.56, -1.8, 1.46, 2.3984, -1.8)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitSlope1Left"]
+points = PackedVector3Array(-1.0495, 3.8476, 0.1, -1.7492, 2.8333, 0.1, -0.9115, 3.6176, 0.1, -1.5192, 2.7501, 0.1, -0.9016, 3.71, -1.8, -1.61, 2.4164, -1.8, -0.8176, 3.56, -1.8, -1.46, 2.3984, -1.8)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitWall1Right"]
+points = PackedVector3Array(1.7492, 2.8333, 0.1, 1.6192, 1.5014, 0.1, 1.5192, 2.7501, 0.1, 1.5192, 1.5533, 0.1, 1.61, 2.4164, -1.8, 1.61, 1.4168, -1.8, 1.46, 2.3984, -1.8, 1.46, 1.5008, -1.8)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitWall1Left"]
+points = PackedVector3Array(-1.7492, 2.8333, 0.1, -1.6192, 1.5014, 0.1, -1.5192, 2.7501, 0.1, -1.5192, 1.5533, 0.1, -1.61, 2.4164, -1.8, -1.61, 1.4168, -1.8, -1.46, 2.3984, -1.8, -1.46, 1.5008, -1.8)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitSkirt1Right"]
+points = PackedVector3Array(1.6192, 1.5014, 0.1, 1.1334, 0.8, 0.1, 1.5192, 1.5533, 0.1, 1.0634, 1, 0.1, 1.61, 1.4168, -1.8, 1.127, 0.77, -1.8, 1.46, 1.5008, -1.8, 1.022, 1, -1.8)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitSkirt1Left"]
+points = PackedVector3Array(-1.6192, 1.5014, 0.1, -1.1334, 0.8, 0.1, -1.5192, 1.5533, 0.1, -1.0634, 1, 0.1, -1.61, 1.4168, -1.8, -1.127, 0.77, -1.8, -1.46, 1.5008, -1.8, -1.022, 1, -1.8)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitRoof1"]
+points = PackedVector3Array(1.0495, 3.8476, 0.1, 0.9115, 3.6176, 0.1, -1.0495, 3.8476, 0.1, -0.9115, 3.6176, 0.1, 0.9016, 3.71, -1.8, 0.8176, 3.56, -1.8, -0.9016, 3.71, -1.8, -0.8176, 3.56, -1.8)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitFloor1"]
+points = PackedVector3Array(1.1334, 0.8, 0.1, 1.5192, 1.024, 0.1, 1.0634, 1.024, 0.1, -1.1334, 0.8, 0.1, -1.5192, 1.024, 0.1, -1.0634, 1.024, 0.1, 1.127, 0.77, -1.8, 1.46, 1.024, -1.8, 1.022, 1.024, -1.8, -1.127, 0.77, -1.8, -1.46, 1.024, -1.8, -1.022, 1.024, -1.8)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitSlope2Right"]
+points = PackedVector3Array(0.9016, 3.71, -1.8, 1.61, 2.4164, -1.8, 0.8176, 3.56, -1.8, 1.46, 2.3984, -1.8, 0.78, 3.39, -3.1, 1.5, 1.971, -3.1, 0.702, 3.24, -3.1, 1.35, 1.986, -3.1)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitSlope2Left"]
+points = PackedVector3Array(-0.9016, 3.71, -1.8, -1.61, 2.4164, -1.8, -0.8176, 3.56, -1.8, -1.46, 2.3984, -1.8, -0.78, 3.39, -3.1, -1.5, 1.971, -3.1, -0.702, 3.24, -3.1, -1.35, 1.986, -3.1)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitWall2Right"]
+points = PackedVector3Array(1.61, 2.4164, -1.8, 1.61, 1.4168, -1.8, 1.46, 2.3984, -1.8, 1.46, 1.5008, -1.8, 1.5, 1.971, -3.1, 1.5, 1.326, -3.1, 1.35, 1.986, -3.1, 1.35, 1.416, -3.1)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitWall2Left"]
+points = PackedVector3Array(-1.61, 2.4164, -1.8, -1.61, 1.4168, -1.8, -1.46, 2.3984, -1.8, -1.46, 1.5008, -1.8, -1.5, 1.971, -3.1, -1.5, 1.326, -3.1, -1.35, 1.986, -3.1, -1.35, 1.416, -3.1)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitSkirt2Right"]
+points = PackedVector3Array(1.61, 1.4168, -1.8, 1.127, 0.77, -1.8, 1.46, 1.5008, -1.8, 1.022, 1, -1.8, 1.5, 1.326, -3.1, 1.05, 0.81, -3.1, 1.35, 1.416, -3.1, 0.945, 1, -3.1)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitSkirt2Left"]
+points = PackedVector3Array(-1.61, 1.4168, -1.8, -1.127, 0.77, -1.8, -1.46, 1.5008, -1.8, -1.022, 1, -1.8, -1.5, 1.326, -3.1, -1.05, 0.81, -3.1, -1.35, 1.416, -3.1, -0.945, 1, -3.1)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitRoof2"]
+points = PackedVector3Array(0.9016, 3.71, -1.8, 0.8176, 3.56, -1.8, -0.9016, 3.71, -1.8, -0.8176, 3.56, -1.8, 0.78, 3.39, -3.1, 0.702, 3.24, -3.1, -0.78, 3.39, -3.1, -0.702, 3.24, -3.1)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitFloor2"]
+points = PackedVector3Array(1.127, 0.77, -1.8, 1.46, 1.024, -1.8, 1.022, 1.024, -1.8, -1.127, 0.77, -1.8, -1.46, 1.024, -1.8, -1.022, 1.024, -1.8, 1.05, 0.81, -3.1, 1.35, 1.024, -3.1, 0.945, 1.024, -3.1, -1.05, 0.81, -3.1, -1.35, 1.024, -3.1, -0.945, 1.024, -3.1)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitSlope3Right"]
+points = PackedVector3Array(0.78, 3.39, -3.1, 1.5, 1.971, -3.1, 0.702, 3.24, -3.1, 1.35, 1.986, -3.1, 0.7378, 2.05, -4.35, 1.19, 1.59, -4.35, 0.6448, 1.9, -4.35, 1.04, 1.56, -4.35)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitSlope3Left"]
+points = PackedVector3Array(-0.78, 3.39, -3.1, -1.5, 1.971, -3.1, -0.702, 3.24, -3.1, -1.35, 1.986, -3.1, -0.7378, 2.05, -4.35, -1.19, 1.59, -4.35, -0.6448, 1.9, -4.35, -1.04, 1.56, -4.35)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitWall3Right"]
+points = PackedVector3Array(1.5, 1.971, -3.1, 1.5, 1.326, -3.1, 1.35, 1.986, -3.1, 1.35, 1.416, -3.1, 1.19, 1.59, -4.35, 1.19, 1.1875, -4.35, 1.04, 1.56, -4.35, 1.04, 1.2625, -4.35)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitWall3Left"]
+points = PackedVector3Array(-1.5, 1.971, -3.1, -1.5, 1.326, -3.1, -1.35, 1.986, -3.1, -1.35, 1.416, -3.1, -1.19, 1.59, -4.35, -1.19, 1.1875, -4.35, -1.04, 1.56, -4.35, -1.04, 1.2625, -4.35)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitSkirt3Right"]
+points = PackedVector3Array(1.5, 1.326, -3.1, 1.05, 0.81, -3.1, 1.35, 1.416, -3.1, 0.945, 1, -3.1, 1.19, 1.1875, -4.35, 0.7735, 0.9, -4.35, 1.04, 1.2625, -4.35, 0.676, 1.05, -4.35)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitSkirt3Left"]
+points = PackedVector3Array(-1.5, 1.326, -3.1, -1.05, 0.81, -3.1, -1.35, 1.416, -3.1, -0.945, 1, -3.1, -1.19, 1.1875, -4.35, -0.7735, 0.9, -4.35, -1.04, 1.2625, -4.35, -0.676, 1.05, -4.35)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitRoof3"]
+points = PackedVector3Array(0.78, 3.39, -3.1, 0.702, 3.24, -3.1, -0.78, 3.39, -3.1, -0.702, 3.24, -3.1, 0.7378, 2.05, -4.35, 0.6448, 1.9, -4.35, -0.7378, 2.05, -4.35, -0.6448, 1.9, -4.35)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_CockpitFloor3"]
+points = PackedVector3Array(1.05, 0.81, -3.1, 1.35, 1.024, -3.1, 0.945, 1.024, -3.1, -1.05, 0.81, -3.1, -1.35, 1.024, -3.1, -0.945, 1.024, -3.1, 0.7735, 0.9, -4.35, 1.04, 1.024, -4.35, 0.676, 1.024, -4.35, -0.7735, 0.9, -4.35, -1.04, 1.024, -4.35, -0.676, 1.024, -4.35)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_Nose"]
+points = PackedVector3Array(0.7068, 2, -4.35, 1.14, 1.58, -4.35, 1.14, 1.2125, -4.35, 0.741, 0.95, -4.35, 0.432, 1.72, -5.05, 0.72, 1.503, -5.05, 0.72, 1.286, -5.05, 0.432, 1.1, -5.05, -0.7068, 2, -4.35, -1.14, 1.58, -4.35, -1.14, 1.2125, -4.35, -0.741, 0.95, -4.35, -0.432, 1.72, -5.05, -0.72, 1.503, -5.05, -0.72, 1.286, -5.05, -0.432, 1.1, -5.05)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_Dashboard"]
+points = PackedVector3Array(-1.2, 1, -2.93, 1.2, 1, -2.93, -1.3, 1.97, -2.93, 1.3, 1.97, -2.93, -0.95, 1, -4.2, 0.95, 1, -4.2, -0.95, 1.85, -4.2, 0.95, 1.85, -4.2)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_Pedestal"]
+points = PackedVector3Array(-0.2, 1, -1.5, -0.2, 1.47, -1.5, -0.2, 1, -3, -0.2, 1.47, -3, 0.2, 1, -1.5, 0.2, 1.47, -1.5, 0.2, 1, -3, 0.2, 1.47, -3)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_SeatRight"]
+points = PackedVector3Array(0.25, 1, -1.43, 0.25, 1.69, -1.43, 0.25, 1, -2.1, 0.25, 1.69, -2.1, 0.99, 1, -1.43, 0.99, 1.69, -1.43, 0.99, 1, -2.1, 0.99, 1.69, -2.1)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_SeatLeft"]
+points = PackedVector3Array(-0.25, 1, -1.43, -0.25, 1.69, -1.43, -0.25, 1, -2.1, -0.25, 1.69, -2.1, -0.99, 1, -1.43, -0.99, 1.69, -1.43, -0.99, 1, -2.1, -0.99, 1.69, -2.1)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_SeatBackRight"]
+points = PackedVector3Array(0.36, 1.5, -1.4, 0.36, 1.5, -1.62, 0.36, 2.45, -1.2, 0.36, 2.45, -1.42, 0.88, 1.5, -1.4, 0.88, 1.5, -1.62, 0.88, 2.45, -1.2, 0.88, 2.45, -1.42)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_SeatBackLeft"]
+points = PackedVector3Array(-0.36, 1.5, -1.4, -0.36, 1.5, -1.62, -0.36, 2.45, -1.2, -0.36, 2.45, -1.42, -0.88, 1.5, -1.4, -0.88, 1.5, -1.62, -0.88, 2.45, -1.2, -0.88, 2.45, -1.42)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_SideDeskRight"]
+points = PackedVector3Array(1.02, 1, -1.93, 1.02, 1.5, -1.93, 1.02, 1, -2.93, 1.02, 1.5, -2.93, 1.42, 1, -1.93, 1.42, 1.5, -1.93, 1.42, 1, -2.93, 1.42, 1.5, -2.93)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_SideDeskLeft"]
+points = PackedVector3Array(-1.02, 1, -1.93, -1.02, 1.5, -1.93, -1.02, 1, -2.93, -1.02, 1.5, -2.93, -1.42, 1, -1.93, -1.42, 1.5, -1.93, -1.42, 1, -2.93, -1.42, 1.5, -2.93)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_SideRackRight"]
+points = PackedVector3Array(1.3367, 1.3, -0.18, 1.3367, 2.32, -0.18, 1.3367, 1.3, -1.56, 1.3367, 2.32, -1.56, 1.5867, 1.3, -0.18, 1.5867, 2.32, -0.18, 1.5867, 1.3, -1.56, 1.5867, 2.32, -1.56)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_SideRackLeft"]
+points = PackedVector3Array(-1.3367, 1.3, -0.18, -1.3367, 2.32, -0.18, -1.3367, 1.3, -1.56, -1.3367, 2.32, -1.56, -1.5867, 1.3, -0.18, -1.5867, 2.32, -0.18, -1.5867, 1.3, -1.56, -1.5867, 2.32, -1.56)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_ArmFrontRight"]
+points = PackedVector3Array(1.5, 1.75, 0.1375, 1.5, 2.35, 0.1375, 1.5, 1.75, -1.2375, 1.5, 2.35, -1.2375, 2.06, 1.8, -1.0375, 2.06, 2.3, -1.0375, 2.06, 1.8, -1.6625, 2.06, 2.3, -1.6625, 2.18, 1.8, -1.0375, 2.18, 2.3, -1.0375, 2.18, 1.8, -1.6625, 2.18, 2.3, -1.6625)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_ArmFrontLeft"]
+points = PackedVector3Array(-1.5, 1.75, 0.1375, -1.5, 2.35, 0.1375, -1.5, 1.75, -1.2375, -1.5, 2.35, -1.2375, -2.06, 1.8, -1.0375, -2.06, 2.3, -1.0375, -2.06, 1.8, -1.6625, -2.06, 2.3, -1.6625, -2.18, 1.8, -1.0375, -2.18, 2.3, -1.0375, -2.18, 1.8, -1.6625, -2.18, 2.3, -1.6625)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_ArmRearRight"]
+points = PackedVector3Array(0.9, 3, 3.3475, 0.9, 3.6, 3.3475, 0.9, 3, 1.7525, 0.9, 3.6, 1.7525, 2.06, 3.9, 3.3625, 2.06, 4.4, 3.3625, 2.06, 3.9, 2.6375, 2.06, 4.4, 2.6375, 2.18, 3.9, 3.3625, 2.18, 4.4, 3.3625, 2.18, 3.9, 2.6375, 2.18, 4.4, 2.6375)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_ArmRearLeft"]
+points = PackedVector3Array(-0.9, 3, 3.3475, -0.9, 3.6, 3.3475, -0.9, 3, 1.7525, -0.9, 3.6, 1.7525, -2.06, 3.9, 3.3625, -2.06, 4.4, 3.3625, -2.06, 3.9, 2.6375, -2.06, 4.4, 2.6375, -2.18, 3.9, 3.3625, -2.18, 4.4, 3.3625, -2.18, 3.9, 2.6375, -2.18, 4.4, 2.6375)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_LegHousingFrontRight"]
+points = PackedVector3Array(1.28, 0.62, -1.7, 1.28, 0.62, -3, 1.95, 0.62, -1.8, 1.95, 0.62, -2.9, 2.03, 1.12, -1.72, 2.03, 1.12, -2.98, 1.28, 1.12, -1.66, 1.28, 1.12, -3.04, 1.4, 1.55, -1.8, 1.4, 1.55, -2.9, 1.68, 1.5, -1.85, 1.68, 1.5, -2.85)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_LegHousingFrontLeft"]
+points = PackedVector3Array(-1.28, 0.62, -1.7, -1.28, 0.62, -3, -1.95, 0.62, -1.8, -1.95, 0.62, -2.9, -2.03, 1.12, -1.72, -2.03, 1.12, -2.98, -1.28, 1.12, -1.66, -1.28, 1.12, -3.04, -1.4, 1.55, -1.8, -1.4, 1.55, -2.9, -1.68, 1.5, -1.85, -1.68, 1.5, -2.85)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_LegHousingRearRight"]
+points = PackedVector3Array(1.28, 0.62, 4.25, 1.28, 0.62, 2.95, 1.95, 0.62, 4.15, 1.95, 0.62, 3.05, 2.03, 1.12, 4.23, 2.03, 1.12, 2.97, 1.28, 1.12, 4.29, 1.28, 1.12, 2.91, 1.4, 1.55, 4.15, 1.4, 1.55, 3.05, 1.68, 1.5, 4.1, 1.68, 1.5, 3.1)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_LegHousingRearLeft"]
+points = PackedVector3Array(-1.28, 0.62, 4.25, -1.28, 0.62, 2.95, -1.95, 0.62, 4.15, -1.95, 0.62, 3.05, -2.03, 1.12, 4.23, -2.03, 1.12, 2.97, -1.28, 1.12, 4.29, -1.28, 1.12, 2.91, -1.4, 1.55, 4.15, -1.4, 1.55, 3.05, -1.68, 1.5, 4.1, -1.68, 1.5, 3.1)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_SideTanksRight"]
+points = PackedVector3Array(1.5567, 1.5, 3.25, 1.7683, 1.86, 3.25, 1.7683, 2.26, 3.25, 1.5583, 2.5, 3.25, 1.6582, 1.5, 0.95, 1.8724, 1.86, 0.95, 1.8724, 2.26, 0.95, 1.6624, 2.5, 0.95)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_SideTanksLeft"]
+points = PackedVector3Array(-1.5567, 1.5, 3.25, -1.7683, 1.86, 3.25, -1.7683, 2.26, 3.25, -1.5583, 2.5, 3.25, -1.6582, 1.5, 0.95, -1.8724, 1.86, 0.95, -1.8724, 2.26, 0.95, -1.6624, 2.5, 0.95)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_NoseLampRight"]
+points = PackedVector3Array(0.6, 0.95, -4.17, 0.6, 1.29, -4.17, 0.6, 0.95, -5.09, 0.6, 1.29, -5.09, 1, 0.95, -4.17, 1, 1.29, -4.17, 1, 0.95, -5.09, 1, 1.29, -5.09)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_NoseLampLeft"]
+points = PackedVector3Array(-0.6, 0.95, -4.17, -0.6, 1.29, -4.17, -0.6, 0.95, -5.09, -0.6, 1.29, -5.09, -1, 0.95, -4.17, -1, 1.29, -4.17, -1, 0.95, -5.09, -1, 1.29, -5.09)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_RoofMachine1"]
+points = PackedVector3Array(-0.36, 3.68, -0.885, -0.36, 3.92, -0.885, -0.36, 3.68, -1.515, -0.36, 3.92, -1.515, 0.36, 3.68, -0.885, 0.36, 3.92, -0.885, 0.36, 3.68, -1.515, 0.36, 3.92, -1.515)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_RoofMachine2"]
+points = PackedVector3Array(-0.495, 3.714, 0.79, -0.495, 4.154, 0.79, -0.495, 3.714, -0.29, -0.495, 4.154, -0.29, 0.495, 3.714, 0.79, 0.495, 4.154, 0.79, 0.495, 3.714, -0.29, 0.495, 4.154, -0.29)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_RoofMachine3"]
+points = PackedVector3Array(-0.495, 3.672, 2.495, -0.495, 4.122, 2.495, -0.495, 3.672, 1.505, -0.495, 4.122, 1.505, 0.495, 3.672, 2.495, 0.495, 4.122, 2.495, 0.495, 3.672, 1.505, 0.495, 4.122, 1.505)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_RoofMachine4"]
+points = PackedVector3Array(-0.36, 3.5267, 3.86, -0.36, 3.8567, 3.86, -0.36, 3.5267, 3.14, -0.36, 3.8567, 3.14, 0.36, 3.5267, 3.86, 0.36, 3.8567, 3.86, 0.36, 3.5267, 3.14, 0.36, 3.8567, 3.14)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_EngineFrontLeft"]
+points = PackedVector3Array(0.5152, 0, 1.6, 0.4168, 0.3028, 1.6, 0.1592, 0.49, 1.6, -0.1592, 0.49, 1.6, -0.4168, 0.3028, 1.6, -0.5152, 0, 1.6, -0.4168, -0.3028, 1.6, -0.1592, -0.49, 1.6, 0.1592, -0.49, 1.6, 0.4168, -0.3028, 1.6, 0.7946, 0, 0.704, 0.6428, 0.467, 0.704, 0.2455, 0.7557, 0.704, -0.2455, 0.7557, 0.704, -0.6428, 0.467, 0.704, -0.7946, 0, 0.704, -0.6428, -0.467, 0.704, -0.2455, -0.7557, 0.704, 0.2455, -0.7557, 0.704, 0.6428, -0.467, 0.704, 0.7315, 0, -0.96, 0.5918, 0.4299, -0.96, 0.226, 0.6957, -0.96, -0.226, 0.6957, -0.96, -0.5918, 0.4299, -0.96, -0.7315, 0, -0.96, -0.5918, -0.4299, -0.96, -0.226, -0.6957, -0.96, 0.226, -0.6957, -0.96, 0.5918, -0.4299, -0.96, 0.6604, 0, -1.6, 0.5343, 0.3882, -1.6, 0.2041, 0.6281, -1.6, -0.2041, 0.6281, -1.6, -0.5343, 0.3882, -1.6, -0.6604, 0, -1.6, -0.5343, -0.3882, -1.6, -0.2041, -0.6281, -1.6, 0.2041, -0.6281, -1.6, 0.5343, -0.3882, -1.6)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_EngineFrontRight"]
+points = PackedVector3Array(0.5152, 0, 1.6, 0.4168, 0.3028, 1.6, 0.1592, 0.49, 1.6, -0.1592, 0.49, 1.6, -0.4168, 0.3028, 1.6, -0.5152, 0, 1.6, -0.4168, -0.3028, 1.6, -0.1592, -0.49, 1.6, 0.1592, -0.49, 1.6, 0.4168, -0.3028, 1.6, 0.7946, 0, 0.704, 0.6428, 0.467, 0.704, 0.2455, 0.7557, 0.704, -0.2455, 0.7557, 0.704, -0.6428, 0.467, 0.704, -0.7946, 0, 0.704, -0.6428, -0.467, 0.704, -0.2455, -0.7557, 0.704, 0.2455, -0.7557, 0.704, 0.6428, -0.467, 0.704, 0.7315, 0, -0.96, 0.5918, 0.4299, -0.96, 0.226, 0.6957, -0.96, -0.226, 0.6957, -0.96, -0.5918, 0.4299, -0.96, -0.7315, 0, -0.96, -0.5918, -0.4299, -0.96, -0.226, -0.6957, -0.96, 0.226, -0.6957, -0.96, 0.5918, -0.4299, -0.96, 0.6604, 0, -1.6, 0.5343, 0.3882, -1.6, 0.2041, 0.6281, -1.6, -0.2041, 0.6281, -1.6, -0.5343, 0.3882, -1.6, -0.6604, 0, -1.6, -0.5343, -0.3882, -1.6, -0.2041, -0.6281, -1.6, 0.2041, -0.6281, -1.6, 0.5343, -0.3882, -1.6)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_EngineRearLeft"]
+points = PackedVector3Array(0.5152, 0, 1.6, 0.4168, 0.3028, 1.6, 0.1592, 0.49, 1.6, -0.1592, 0.49, 1.6, -0.4168, 0.3028, 1.6, -0.5152, 0, 1.6, -0.4168, -0.3028, 1.6, -0.1592, -0.49, 1.6, 0.1592, -0.49, 1.6, 0.4168, -0.3028, 1.6, 0.7946, 0, 0.704, 0.6428, 0.467, 0.704, 0.2455, 0.7557, 0.704, -0.2455, 0.7557, 0.704, -0.6428, 0.467, 0.704, -0.7946, 0, 0.704, -0.6428, -0.467, 0.704, -0.2455, -0.7557, 0.704, 0.2455, -0.7557, 0.704, 0.6428, -0.467, 0.704, 0.7315, 0, -0.96, 0.5918, 0.4299, -0.96, 0.226, 0.6957, -0.96, -0.226, 0.6957, -0.96, -0.5918, 0.4299, -0.96, -0.7315, 0, -0.96, -0.5918, -0.4299, -0.96, -0.226, -0.6957, -0.96, 0.226, -0.6957, -0.96, 0.5918, -0.4299, -0.96, 0.6604, 0, -1.6, 0.5343, 0.3882, -1.6, 0.2041, 0.6281, -1.6, -0.2041, 0.6281, -1.6, -0.5343, 0.3882, -1.6, -0.6604, 0, -1.6, -0.5343, -0.3882, -1.6, -0.2041, -0.6281, -1.6, 0.2041, -0.6281, -1.6, 0.5343, -0.3882, -1.6)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_EngineRearRight"]
+points = PackedVector3Array(0.5152, 0, 1.6, 0.4168, 0.3028, 1.6, 0.1592, 0.49, 1.6, -0.1592, 0.49, 1.6, -0.4168, 0.3028, 1.6, -0.5152, 0, 1.6, -0.4168, -0.3028, 1.6, -0.1592, -0.49, 1.6, 0.1592, -0.49, 1.6, 0.4168, -0.3028, 1.6, 0.7946, 0, 0.704, 0.6428, 0.467, 0.704, 0.2455, 0.7557, 0.704, -0.2455, 0.7557, 0.704, -0.6428, 0.467, 0.704, -0.7946, 0, 0.704, -0.6428, -0.467, 0.704, -0.2455, -0.7557, 0.704, 0.2455, -0.7557, 0.704, 0.6428, -0.467, 0.704, 0.7315, 0, -0.96, 0.5918, 0.4299, -0.96, 0.226, 0.6957, -0.96, -0.226, 0.6957, -0.96, -0.5918, 0.4299, -0.96, -0.7315, 0, -0.96, -0.5918, -0.4299, -0.96, -0.226, -0.6957, -0.96, 0.226, -0.6957, -0.96, 0.5918, -0.4299, -0.96, 0.6604, 0, -1.6, 0.5343, 0.3882, -1.6, 0.2041, 0.6281, -1.6, -0.2041, 0.6281, -1.6, -0.5343, 0.3882, -1.6, -0.6604, 0, -1.6, -0.5343, -0.3882, -1.6, -0.2041, -0.6281, -1.6, 0.2041, -0.6281, -1.6, 0.5343, -0.3882, -1.6)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_LegFrontRight"]
+points = PackedVector3Array(1.32, 0, -1.85, 1.32, 0.06, -1.85, 1.32, 0, -2.85, 1.32, 0.06, -2.85, 1.92, 0, -1.85, 1.92, 0.06, -1.85, 1.92, 0, -2.85, 1.92, 0.06, -2.85, 1.55, 0.2, -2.12, 1.55, 0.9, -2.12, 1.55, 0.2, -2.58, 1.55, 0.9, -2.58, 1.69, 0.2, -2.12, 1.69, 0.9, -2.12, 1.69, 0.2, -2.58, 1.69, 0.9, -2.58)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_LegFrontLeft"]
+points = PackedVector3Array(-1.92, 0, -1.85, -1.92, 0.06, -1.85, -1.92, 0, -2.85, -1.92, 0.06, -2.85, -1.32, 0, -1.85, -1.32, 0.06, -1.85, -1.32, 0, -2.85, -1.32, 0.06, -2.85, -1.69, 0.2, -2.12, -1.69, 0.9, -2.12, -1.69, 0.2, -2.58, -1.69, 0.9, -2.58, -1.55, 0.2, -2.12, -1.55, 0.9, -2.12, -1.55, 0.2, -2.58, -1.55, 0.9, -2.58)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_LegRearRight"]
+points = PackedVector3Array(1.32, 0, 4.1, 1.32, 0.06, 4.1, 1.32, 0, 3.1, 1.32, 0.06, 3.1, 1.92, 0, 4.1, 1.92, 0.06, 4.1, 1.92, 0, 3.1, 1.92, 0.06, 3.1, 1.55, 0.2, 3.83, 1.55, 0.9, 3.83, 1.55, 0.2, 3.37, 1.55, 0.9, 3.37, 1.69, 0.2, 3.83, 1.69, 0.9, 3.83, 1.69, 0.2, 3.37, 1.69, 0.9, 3.37)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_LegRearLeft"]
+points = PackedVector3Array(-1.92, 0, 4.1, -1.92, 0.06, 4.1, -1.92, 0, 3.1, -1.92, 0.06, 3.1, -1.32, 0, 4.1, -1.32, 0.06, 4.1, -1.32, 0, 3.1, -1.32, 0.06, 3.1, -1.69, 0.2, 3.83, -1.69, 0.9, 3.83, -1.69, 0.2, 3.37, -1.69, 0.9, 3.37, -1.55, 0.2, 3.83, -1.55, 0.9, 3.83, -1.55, 0.2, 3.37, -1.55, 0.9, 3.37)
+
+[sub_resource type="ConvexPolygonShape3D" id="Shape_Hatch"]
+points = PackedVector3Array(0.5616, 2.076, 0.033, 0.5616, 2.076, -0.102, 0.78, 1.7528, 0.033, 0.78, 1.7528, -0.102, 0.78, 0.258, 0.033, 0.78, 0.258, -0.102, 0.702, 0.056, 0.033, 0.702, 0.056, -0.102, -0.5616, 2.076, 0.033, -0.5616, 2.076, -0.102, -0.78, 1.7528, 0.033, -0.78, 1.7528, -0.102, -0.78, 0.258, 0.033, -0.78, 0.258, -0.102, -0.702, 0.056, 0.033, -0.702, 0.056, -0.102, 0.56, 2.2689, -0.102, -0.56, 2.2689, -0.102)
+
+[node name="Titan" type="CharacterBody3D"]
+motion_mode = 1
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="FollowEngineFrontLeft" type="RemoteTransform3D" parent="Model/EngineFrontLeft"]
+remote_path = NodePath("../../../EngineFrontLeftShape")
+update_scale = false
+
+[node name="FollowEngineFrontRight" type="RemoteTransform3D" parent="Model/EngineFrontRight"]
+remote_path = NodePath("../../../EngineFrontRightShape")
+update_scale = false
+
+[node name="FollowEngineRearLeft" type="RemoteTransform3D" parent="Model/EngineRearLeft"]
+remote_path = NodePath("../../../EngineRearLeftShape")
+update_scale = false
+
+[node name="FollowEngineRearRight" type="RemoteTransform3D" parent="Model/EngineRearRight"]
+remote_path = NodePath("../../../EngineRearRightShape")
+update_scale = false
+
+[node name="FollowLegFrontRight" type="RemoteTransform3D" parent="Model/LandingGear"]
+remote_path = NodePath("../../../LegFrontRightShape")
+update_scale = false
+
+[node name="FollowLegFrontLeft" type="RemoteTransform3D" parent="Model/LandingGear"]
+remote_path = NodePath("../../../LegFrontLeftShape")
+update_scale = false
+
+[node name="FollowLegRearRight" type="RemoteTransform3D" parent="Model/LandingGear"]
+remote_path = NodePath("../../../LegRearRightShape")
+update_scale = false
+
+[node name="FollowLegRearLeft" type="RemoteTransform3D" parent="Model/LandingGear"]
+remote_path = NodePath("../../../LegRearLeftShape")
+update_scale = false
+
+[node name="FollowHatch" type="RemoteTransform3D" parent="Model/Hatch"]
+remote_path = NodePath("../../../HatchShape")
+update_scale = false
+
+[node name="CorridorWall1RightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CorridorWall1Right")
+
+[node name="CorridorWall1LeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CorridorWall1Left")
+
+[node name="CorridorRoof1Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CorridorRoof1")
+
+[node name="CorridorFloor1Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CorridorFloor1")
+
+[node name="CorridorWall2RightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CorridorWall2Right")
+
+[node name="CorridorWall2LeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CorridorWall2Left")
+
+[node name="CorridorRoof2Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CorridorRoof2")
+
+[node name="CorridorFloor2Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CorridorFloor2")
+
+[node name="CockpitSlope1RightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitSlope1Right")
+
+[node name="CockpitSlope1LeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitSlope1Left")
+
+[node name="CockpitWall1RightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitWall1Right")
+
+[node name="CockpitWall1LeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitWall1Left")
+
+[node name="CockpitSkirt1RightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitSkirt1Right")
+
+[node name="CockpitSkirt1LeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitSkirt1Left")
+
+[node name="CockpitRoof1Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitRoof1")
+
+[node name="CockpitFloor1Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitFloor1")
+
+[node name="CockpitSlope2RightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitSlope2Right")
+
+[node name="CockpitSlope2LeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitSlope2Left")
+
+[node name="CockpitWall2RightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitWall2Right")
+
+[node name="CockpitWall2LeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitWall2Left")
+
+[node name="CockpitSkirt2RightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitSkirt2Right")
+
+[node name="CockpitSkirt2LeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitSkirt2Left")
+
+[node name="CockpitRoof2Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitRoof2")
+
+[node name="CockpitFloor2Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitFloor2")
+
+[node name="CockpitSlope3RightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitSlope3Right")
+
+[node name="CockpitSlope3LeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitSlope3Left")
+
+[node name="CockpitWall3RightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitWall3Right")
+
+[node name="CockpitWall3LeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitWall3Left")
+
+[node name="CockpitSkirt3RightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitSkirt3Right")
+
+[node name="CockpitSkirt3LeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitSkirt3Left")
+
+[node name="CockpitRoof3Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitRoof3")
+
+[node name="CockpitFloor3Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_CockpitFloor3")
+
+[node name="NoseShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_Nose")
+
+[node name="DashboardShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_Dashboard")
+
+[node name="PedestalShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_Pedestal")
+
+[node name="SeatRightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_SeatRight")
+
+[node name="SeatLeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_SeatLeft")
+
+[node name="SeatBackRightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_SeatBackRight")
+
+[node name="SeatBackLeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_SeatBackLeft")
+
+[node name="SideDeskRightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_SideDeskRight")
+
+[node name="SideDeskLeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_SideDeskLeft")
+
+[node name="SideRackRightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_SideRackRight")
+
+[node name="SideRackLeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_SideRackLeft")
+
+[node name="ArmFrontRightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_ArmFrontRight")
+
+[node name="ArmFrontLeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_ArmFrontLeft")
+
+[node name="ArmRearRightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_ArmRearRight")
+
+[node name="ArmRearLeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_ArmRearLeft")
+
+[node name="LegHousingFrontRightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_LegHousingFrontRight")
+
+[node name="LegHousingFrontLeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_LegHousingFrontLeft")
+
+[node name="LegHousingRearRightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_LegHousingRearRight")
+
+[node name="LegHousingRearLeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_LegHousingRearLeft")
+
+[node name="SideTanksRightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_SideTanksRight")
+
+[node name="SideTanksLeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_SideTanksLeft")
+
+[node name="NoseLampRightShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_NoseLampRight")
+
+[node name="NoseLampLeftShape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_NoseLampLeft")
+
+[node name="RoofMachine1Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_RoofMachine1")
+
+[node name="RoofMachine2Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_RoofMachine2")
+
+[node name="RoofMachine3Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_RoofMachine3")
+
+[node name="RoofMachine4Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_RoofMachine4")
+
+[node name="EngineFrontLeftShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.94, 2.05, -1.35)
+shape = SubResource("Shape_EngineFrontLeft")
+
+[node name="EngineFrontRightShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.94, 2.05, -1.35)
+shape = SubResource("Shape_EngineFrontRight")
+
+[node name="EngineRearLeftShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.94, 4.15, 3)
+shape = SubResource("Shape_EngineRearLeft")
+
+[node name="EngineRearRightShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.94, 4.15, 3)
+shape = SubResource("Shape_EngineRearRight")
+
+[node name="LegFrontRightShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0)
+shape = SubResource("Shape_LegFrontRight")
+
+[node name="LegFrontLeftShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0)
+shape = SubResource("Shape_LegFrontLeft")
+
+[node name="LegRearRightShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0)
+shape = SubResource("Shape_LegRearRight")
+
+[node name="LegRearLeftShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0)
+shape = SubResource("Shape_LegRearLeft")
+
+[node name="HatchShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.954, 5.002)
+shape = SubResource("Shape_Hatch")
+
+[editable path="Model"]
