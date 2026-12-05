@@ -16,7 +16,9 @@ const TESTS := [
 	"test_stars_stretch_into_coloured_streaks",
 	"test_the_far_end_glows_and_sways",
 	"test_rings_rush_along_the_walls",
+	"test_the_rings_sit_on_the_tube_wall",
 	"test_the_tube_turns",
+	"test_the_tails_trail_the_spin",
 	"test_stars_come_back_at_new_spots",
 	"test_nothing_jumps_when_the_distance_wraps",
 	"test_the_rings_fit_the_loop",
@@ -33,6 +35,12 @@ const DIFFERENT := 8 # two pixels differ when one of their channels differs by m
 const BANDS := [Vector2(150.0, 195.0), Vector2(200.0, 240.0), Vector2(245.0, 300.0)]
 const TEAL := 0
 const REC_709 := Vector3(0.2126, 0.7152, 0.0722)
+## The spec's space, which warp_space.gdshaderinc draws: depths from NEAR (the eye) to FAR, and a
+## point at depth z and distance d from the axis shows d / z * FOCAL view heights off it.
+const NEAR := 0.08
+const FAR := 5.0
+const WALL := 0.42 # the tube's radius
+const FOCAL := 0.5
 
 var failed := false
 var reported := []
@@ -50,7 +58,9 @@ func _initialize() -> void:
 	await run(test_stars_stretch_into_coloured_streaks)
 	await run(test_the_far_end_glows_and_sways)
 	await run(test_rings_rush_along_the_walls)
+	await run(test_the_rings_sit_on_the_tube_wall)
 	await run(test_the_tube_turns)
+	await run(test_the_tails_trail_the_spin)
 	await run(test_stars_come_back_at_new_spots)
 	await run(test_nothing_jumps_when_the_distance_wraps)
 	await run(test_the_rings_fit_the_loop)
@@ -146,12 +156,33 @@ func test_the_far_end_glows_and_sways() -> void:
 func test_rings_rush_along_the_walls() -> void:
 	var view: WarpView = await new_view()
 	show_stars(view, false)
-	var calm := ring_pixels(await shot(view), far_end(view, -INF))
+	var calm := ring_pixels(await shot(view), far_end(view, -INF)).size()
 	run_to(view.warp, 4.0)
 	var travel := await shot(view)
-	var rings := ring_pixels(travel, far_end(view, 4.0))
+	var rings := ring_pixels(travel, far_end(view, 4.0)).size()
 	check(rings >= 0.001 * pixels(travel) and calm == 0, "test_rings_rush_along_the_walls",
 			"ring blue beyond 0.25 H of the far end: %d before play, %s at 4.0 s" % [calm, share(rings, travel)])
+	view.free()
+
+
+## Each ring sits on the tube's wall: ring k is at depth z = (k * ring_gap - travelled) mod
+## (rings * ring_gap) + NEAR, so it shows as a circle of radius WALL / z * FOCAL around the far
+## end's share of the sway at z. The depths come from what the tunnel sends; the radius is the
+## spec's. A tube 10 % wider puts none of its rings there.
+func test_the_rings_sit_on_the_tube_wall() -> void:
+	var view: WarpView = await new_view()
+	show_stars(view, false)
+	run_to(view.warp, 4.0)
+	var image := await shot(view)
+	var circles := ring_circles(view)
+	var near := 0.005 * image.get_height()
+	var on_a_wall := func(at: Vector2) -> bool:
+		return circles.any(func(circle: Array) -> bool: return absf(at.distance_to(circle[0]) - circle[1]) <= near)
+	var rings := ring_pixels(image, far_end(view, 4.0))
+	var on_rings := rings.filter(on_a_wall).size()
+	check(rings.size() >= 0.001 * pixels(image) and on_rings >= 0.9 * rings.size(), "test_the_rings_sit_on_the_tube_wall",
+			"at 4.0 s, %d of the %s ring blue pixels beyond 0.25 H of the far end lie within 0.005 H of a ring of radius 0.42 at its depth"
+			% [on_rings, share(rings.size(), image)])
 	view.free()
 
 
@@ -165,6 +196,25 @@ func test_the_tube_turns() -> void:
 	var turned := angle_difference(before, after)
 	check(turned >= 0.45 and turned <= 1.35, "test_the_tube_turns",
 			"teal turned %.3f rad from 3.5 to 4.5 s (mean angle %.3f, then %.3f)" % [turned, before, after])
+	view.free()
+
+
+## At top spin a streak's tail is where the wall was 0.1 s of spin before, 0.09 rad back, so the
+## streaks lean off the radial lines. spin_rate moves nothing but the tails, so the same moment
+## drawn with spin_rate 0 is the picture with untwisted tails, and the lean between the two is the
+## twist's alone. It is positive for tails that trail the spin and grows with the twist: 0.0224 rad
+## for 0.05 s of spin, 0.0448 for 0.1 s, 0.0900 for 0.2 s. So 0.03 to 0.065 rad holds the twist
+## between about 0.07 and 0.145 s; tails that lead the spin lean the other way.
+func test_the_tails_trail_the_spin() -> void:
+	var view: WarpView = await new_view()
+	run_to(view.warp, 4.0)
+	var twisted := lean(await shot(view))
+	view.warp.get_node("View/Stars").material.set_shader_parameter("spin_rate", 0.0)
+	var untwisted := lean(await shot(view))
+	var leaning := twisted - untwisted
+	check(leaning >= 0.03 and leaning <= 0.065, "test_the_tails_trail_the_spin",
+			"at 4.0 s the streaks lean %.4f rad off the radial lines, %.4f rad with untwisted tails: %.4f from the twist"
+			% [twisted, untwisted, leaning])
 	view.free()
 
 
@@ -396,10 +446,51 @@ func mean_luma_near(image: Image, point: Vector2) -> float:
 	return total(near.map(func(at: Vector2) -> float: return luma(colour(image, at))), 0.0) / near.size()
 
 
-## The ring blue farther than 0.25 H from the far end, out of the reach of its glow.
-func ring_pixels(image: Image, far: Vector2) -> int:
+## The centres of the ring blue pixels farther than 0.25 H from the far end, out of the reach of
+## its glow.
+func ring_pixels(image: Image, far: Vector2) -> Array:
 	var reach := 0.25 * image.get_height()
-	return where(image, is_ring_blue).filter(func(at: Vector2) -> bool: return at.distance_to(far) > reach).size()
+	return where(image, is_ring_blue).filter(func(at: Vector2) -> bool: return at.distance_to(far) > reach)
+
+
+## Where the tube's rings are in the view's picture now, each as [centre, radius] in pixels, from
+## the values the tunnel sends and the spec's space (see test_the_rings_sit_on_the_tube_wall).
+func ring_circles(view: WarpView) -> Array:
+	var size := Vector2(view.get_node("Viewport").size)
+	var values := view.warp.uniforms(size)
+	var circles := []
+	for k in values.rings:
+		var z: float = fposmod(k * values.ring_gap - values.travelled, values.rings * values.ring_gap) + NEAR
+		var sway_share := pow(minf(z, FAR) / FAR, 1.5)
+		circles.append([size / 2.0 + values.sway * sway_share * size.y, WALL / z * FOCAL * size.y])
+	return circles
+
+
+## The mean angle from the radial lines out of the view's centre to the streaks, beyond 0.25 H of
+## the centre. A pixel's streak runs across its luma gradient, and it counts by the gradient's
+## square. Lines have no direction, so their angles are averaged doubled.
+func lean(image: Image) -> float:
+	var centre := Vector2(image.get_size()) / 2.0
+	var reach := 0.25 * image.get_height()
+	var beyond := centres(image).filter(func(at: Vector2) -> bool: return at.distance_to(centre) > reach)
+	var doubled := beyond.map(func(at: Vector2) -> Vector2: return doubled_lean(gradient(image, at), at - centre))
+	return total(doubled, Vector2.ZERO).angle() / 2.0
+
+
+## The angle from radial to the line across slope, doubled, as a vector as long as slope's square.
+func doubled_lean(slope: Vector2, radial: Vector2) -> Vector2:
+	return Vector2.from_angle(2.0 * (slope.angle() + PI / 2.0 - radial.angle())) * slope.length_squared()
+
+
+## The luma gradient at the pixel centred at at, by central differences, clamped at the edges.
+func gradient(image: Image, at: Vector2) -> Vector2:
+	var pixel := Vector2i(at)
+	var last := image.get_size() - Vector2i.ONE
+	var across := luma(image.get_pixelv((pixel + Vector2i.RIGHT).clamp(Vector2i.ZERO, last)))
+	across -= luma(image.get_pixelv((pixel + Vector2i.LEFT).clamp(Vector2i.ZERO, last)))
+	var down := luma(image.get_pixelv((pixel + Vector2i.DOWN).clamp(Vector2i.ZERO, last)))
+	down -= luma(image.get_pixelv((pixel + Vector2i.UP).clamp(Vector2i.ZERO, last)))
+	return Vector2(across, down)
 
 
 ## The circular mean of the directions from the view's centre to the lit teal pixels.
