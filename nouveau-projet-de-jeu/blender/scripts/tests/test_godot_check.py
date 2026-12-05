@@ -1,3 +1,5 @@
+import contextlib
+import io
 import tempfile
 import threading
 import time
@@ -53,7 +55,10 @@ class GodotCheckTest(unittest.TestCase):
 
         if held:
             Lock(self.path).acquire()
-        result = main(["house"], run=run, lock=Lock(self.path, wait=0.0), godot="godot.exe", project=Path("game"))
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            result = main(["house"], run=run, lock=Lock(self.path, wait=0.0), godot="godot.exe", project=Path("game"))
+        self.said = said.getvalue()
         return result, calls
 
     def test_the_check_hides_the_import_and_returns_the_test_result(self):
@@ -66,6 +71,7 @@ class GodotCheckTest(unittest.TestCase):
     def test_the_check_runs_nothing_when_the_lock_stays_held(self):
         result, calls = self.run_main(0, held=True)
         self.assertEqual((result, calls), (2, []))
+        self.assertIn("Another Godot check held the lock", self.said)
 
 
 if __name__ == "__main__":
