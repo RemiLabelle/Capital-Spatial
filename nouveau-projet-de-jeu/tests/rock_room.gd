@@ -2,7 +2,8 @@ extends RefCounted
 ## The room each rock of the belt has for its slow motion, and which rocks could meet.
 ##
 ## Each rock's room is the alpha of its MultiMesh instance colour: the share of bob_metres (a spinning
-## rock) or of lean_degrees (a still rock) it may use. 1 = all of it.
+## rock) or of lean_degrees (a still rock) it may use. 1 = all of it. fit() finds the rooms, and
+## tools/fit_rock_rooms.gd writes them into the belt scene.
 ## The check is phase free, because the shader's phases come from a number only the GPU knows:
 ## - a spinning rock fills the sphere of its farthest point (it turns inside it), swept up and down by its bob;
 ## - a still rock fills its convex collider, tilted around any level axis (sampled every 180 / AXES
@@ -10,6 +11,7 @@ extends RefCounted
 ## The belt must be in the tree, standing still, with its colliders in the physics space.
 
 const AXES := 12
+const STEP := 0.05 # fit() gives rooms in steps of 5 %
 
 var bob: float
 var lean: float
@@ -122,6 +124,49 @@ func tilts(room: float) -> Array[Basis]:
 	return turns
 
 
+## Gives each rock the most room, in steps of STEP, that keeps it from meeting its neighbours, whatever
+## room it had before. Where a spinning rock and a still rock could meet, the spinning one gives up its bob
+## first: the still rocks are the big front ones, whose lean shows most. Two rocks of the same kind give
+## up the same share. Returns the pairs that meet even standing still, as "name and name": no room parts them.
+func fit() -> Array[String]:
+	var pairs := neighbours()
+	for rock in rocks:
+		rock.room = 1.0
+	var changed := true
+	while changed:
+		changed = false
+		for pair in pairs:
+			var a: Dictionary = rocks[pair.x]
+			var b: Dictionary = rocks[pair.y]
+			while (a.room > 0.0 or b.room > 0.0) and could_meet(a, b, a.room, b.room):
+				changed = true
+				if a.spins == b.spins:
+					a.room = _less(a.room)
+					b.room = _less(b.room)
+				else:
+					var spinning: Dictionary = a if a.spins else b
+					var still: Dictionary = b if a.spins else a
+					if spinning.room > 0.0:
+						spinning.room = _less(spinning.room)
+					else:
+						still.room = _less(still.room)
+	return clashes()
+
+
+## The rooms, ready to write into the belt scene: {MultiMesh sub-resource id: [room of rock 0, 1, ...]}.
+func rooms_by_multimesh() -> Dictionary:
+	var rooms := {}
+	for rock in rocks:
+		var multimesh: MultiMesh = rock.drawn.multimesh
+		var id := multimesh.resource_path.get_slice("::", 1)
+		if not rooms.has(id):
+			var share: Array[float] = []
+			share.resize(multimesh.instance_count)
+			rooms[id] = share
+		rooms[id][rock.index] = rock.room
+	return rooms
+
+
 ## Pairs of rocks that could meet with the rooms they have, as "name and name".
 func clashes() -> Array[String]:
 	var found: Array[String] = []
@@ -138,3 +183,7 @@ func _touches(collider: CollisionShape3D) -> bool:
 		if hit.collider == _solid and _solid.shape_owner_get_owner(_solid.shape_find_owner(hit.shape)) == collider:
 			return true
 	return false
+
+
+static func _less(room: float) -> float:
+	return maxf(0.0, snappedf(room - STEP, STEP))
