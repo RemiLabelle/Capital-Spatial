@@ -1,0 +1,5 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/surface/supply_drop/supply_drop_adam.glb" id="1_model"]
+
+[node name="SupplyDropAdam" instance=ExtResource("1_model")]

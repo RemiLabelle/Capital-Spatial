@@ -40,6 +40,11 @@ const ASSETS := [
 	{"name": "coral", "folder": "surface", "lot": Vector2(2, 2), "height": 1.0, "lowest": -0.3, "triangles": 800, "markers": [], "planets": ["eve"], "collision": "boxes"},
 	{"name": "rock", "folder": "surface", "lot": Vector2(3, 3), "height": 2.0, "lowest": -0.5, "triangles": 400, "markers": [], "planets": ["eve", "adam"], "collision": "boxes"},
 	{"name": "neon_sign", "folder": "surface", "lot": Vector2(4, 1.2), "height": 4.5, "lowest": 0.0, "triangles": 300, "markers": [], "planets": [""], "collision": "boxes"},
+	{"name": "spire", "folder": "surface", "lot": Vector2(4, 4), "height": 6.0, "lowest": -1.0, "triangles": 600, "markers": [], "planets": ["adam"], "collision": "boxes"},
+	{"name": "dry_shrub", "folder": "surface", "lot": Vector2(1.5, 1.5), "height": 1.0, "lowest": -0.15, "triangles": 500, "markers": [], "planets": ["adam"], "collision": "none"},
+	{"name": "salt_flat", "folder": "surface", "lot": Vector2(32, 20), "height": 0.03, "lowest": 0.0, "triangles": 3000, "markers": [], "planets": ["adam"], "collision": "none"},
+	{"name": "supply_drop", "folder": "surface", "lot": Vector2(3, 3), "height": 2.5, "lowest": 0.0, "triangles": 800, "markers": [], "planets": ["adam"], "collision": "boxes"},
+	{"name": "volcano", "folder": "surface", "lot": Vector2(30, 30), "height": 21.0, "lowest": 0.0, "triangles": 4000, "markers": [], "planets": ["adam"], "collision": "mesh"},
 ]
 const VEHICLES := ["port_boat", "hangar_shuttle", "cargo_capsule"]
 # An asset entry may also say "folder" (default: vehicles or buildings), "collision" ("boxes", "mesh" or "none";
