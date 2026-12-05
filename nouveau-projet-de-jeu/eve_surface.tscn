@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Environment" path="res://assets/surface/eve_sky.tres" id="1_sky"]
+[ext_resource type="PackedScene" path="res://assets/surface/eve_land.tscn" id="2_land"]
+
+[node name="EveSurface" type="Node3D"]
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+editor_description = "A tropical blue sky and sea haze. The fog is by distance only, so the scene works wherever it stands, and the sky below the horizon is the haze, so the far end of the sea melts into it."
+environment = ExtResource("1_sky")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+editor_description = "High in the north-east, behind the player who arrives looking south."
+transform = Transform3D(-0.7071, -0.5792, 0.4056, 0, 0.5736, 0.8192, -0.7071, 0.5792, -0.4056, 0, 50, 0)
+light_color = Color(1, 0.96, 0.88, 1)
+light_energy = 0.4
+shadow_enabled = true
+directional_shadow_max_distance = 120.0
+
+[node name="Land" parent="." instance=ExtResource("2_land")]
