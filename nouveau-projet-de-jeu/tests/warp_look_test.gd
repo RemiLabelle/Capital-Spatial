@@ -5,7 +5,8 @@ extends SceneTree
 ## Views are disabled, so only advance() moves them and each picture belongs to an exact moment.
 ## The bounds come from measuring the spec's look in 480 x 270 pictures (1920 x 1080 for the core).
 ## Positions are in the picture's pixels, y pointing down; H is the picture's height.
-## A test also fails when the engine logged an error or a warning while it ran.
+## A test also fails when the engine logged an error or a warning while it ran, its frees included,
+## and anything logged after the last test fails the file.
 ## Quits with 1 if a test fails or never reported.
 
 const VIEW := preload("res://assets/space/warp/warp_view.tscn")
@@ -45,23 +46,38 @@ func _initialize() -> void:
 	grey.color = Color(0.5, 0.5, 0.5)
 	grey.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(grey)
-	await test_idle_stars_are_small_white_dots()
-	await test_stars_stretch_into_coloured_streaks()
-	await test_the_far_end_glows_and_sways()
-	await test_rings_rush_along_the_walls()
-	await test_the_tube_turns()
-	await test_stars_come_back_at_new_spots()
-	await test_nothing_jumps_when_the_distance_wraps()
-	test_the_rings_fit_the_loop()
-	await test_a_frozen_moment_stays_still()
-	await test_the_picture_does_not_depend_on_the_frame_rate()
-	await test_every_uniform_the_tunnel_sets_is_in_its_shaders()
-	await test_the_travel_core_is_as_white_as_the_preview()
+	await run(test_idle_stars_are_small_white_dots)
+	await run(test_stars_stretch_into_coloured_streaks)
+	await run(test_the_far_end_glows_and_sways)
+	await run(test_rings_rush_along_the_walls)
+	await run(test_the_tube_turns)
+	await run(test_stars_come_back_at_new_spots)
+	await run(test_nothing_jumps_when_the_distance_wraps)
+	await run(test_the_rings_fit_the_loop)
+	await run(test_a_frozen_moment_stays_still)
+	await run(test_the_picture_does_not_depend_on_the_frame_rate)
+	await run(test_every_uniform_the_tunnel_sets_is_in_its_shaders)
+	await run(test_the_travel_core_is_as_white_as_the_preview)
 	for name in TESTS:
 		if not reported.has(name):
 			print("FAIL  %s  (no result: script error)" % name)
 			failed = true
+	var late := logged.take()
+	if not late.is_empty():
+		print("FAIL  after the last test  (%s)" % late.trim_prefix("; "))
+		failed = true
 	quit(1 if failed else 0)
+
+
+## Runs one test, then waits a frame so that anything it queued is freed too. What the engine logged
+## after the test's check, while it freed its views, fails that same test on a line of its own.
+func run(test: Callable) -> void:
+	await test.call()
+	await process_frame
+	var late := logged.take()
+	if not late.is_empty():
+		print("FAIL  %s  (after its check%s)" % [test.get_method(), late])
+		failed = true
 
 
 func test_idle_stars_are_small_white_dots() -> void:

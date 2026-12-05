@@ -3,7 +3,8 @@ extends SceneTree
 ## godot --path . --resolution 480x270 --fixed-fps 60 -s tests/warp_test.gd
 ## Views are disabled, so only advance() moves them and each picture belongs to an exact moment;
 ## only test_the_warp_moves_on_its_own_each_frame lets a view run on real frames, as in the game.
-## A test also fails when the engine logged an error or a warning while it ran.
+## A test also fails when the engine logged an error or a warning while it ran, its frees included,
+## and anything logged after the last test fails the file.
 ## Quits with 1 if a test fails or never reported.
 
 const VIEW := preload("res://assets/space/warp/warp_view.tscn")
@@ -45,28 +46,43 @@ func _initialize() -> void:
 	grey.color = Color(0.5, 0.5, 0.5)
 	grey.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(grey)
-	await test_before_play_the_view_is_opaque_black()
-	await test_play_runs_the_whole_warp_once_and_says_when_it_is_gone()
-	await test_the_picture_fades_to_fully_transparent()
-	await test_what_is_behind_shows_through_the_fade()
-	await test_playing_again_while_it_plays_changes_nothing()
-	await test_playing_after_it_is_gone_plays_it_again()
-	await test_editing_the_durations_mid_run_changes_nothing()
-	await test_a_long_hitch_still_ends_the_warp_once()
-	await test_every_instance_has_its_own_warp()
-	await test_the_backdrop_covers_wide_and_tall_views()
-	await test_the_view_may_hold_children_without_a_shader()
-	await test_the_warp_moves_on_its_own_each_frame()
-	await test_a_render_scale_stored_before_entering_the_tree_is_applied()
-	await test_changing_the_render_scale_of_a_ready_view_resizes_its_picture()
-	await test_a_view_taken_out_of_the_tree_fits_again_when_it_is_back()
-	await test_resizing_the_view_resizes_its_picture()
-	test_the_render_size_follows_the_picture()
+	await run(test_before_play_the_view_is_opaque_black)
+	await run(test_play_runs_the_whole_warp_once_and_says_when_it_is_gone)
+	await run(test_the_picture_fades_to_fully_transparent)
+	await run(test_what_is_behind_shows_through_the_fade)
+	await run(test_playing_again_while_it_plays_changes_nothing)
+	await run(test_playing_after_it_is_gone_plays_it_again)
+	await run(test_editing_the_durations_mid_run_changes_nothing)
+	await run(test_a_long_hitch_still_ends_the_warp_once)
+	await run(test_every_instance_has_its_own_warp)
+	await run(test_the_backdrop_covers_wide_and_tall_views)
+	await run(test_the_view_may_hold_children_without_a_shader)
+	await run(test_the_warp_moves_on_its_own_each_frame)
+	await run(test_a_render_scale_stored_before_entering_the_tree_is_applied)
+	await run(test_changing_the_render_scale_of_a_ready_view_resizes_its_picture)
+	await run(test_a_view_taken_out_of_the_tree_fits_again_when_it_is_back)
+	await run(test_resizing_the_view_resizes_its_picture)
+	await run(test_the_render_size_follows_the_picture)
 	for name in TESTS:
 		if not reported.has(name):
 			print("FAIL  %s  (no result: script error)" % name)
 			failed = true
+	var late := logged.take()
+	if not late.is_empty():
+		print("FAIL  after the last test  (%s)" % late.trim_prefix("; "))
+		failed = true
 	quit(1 if failed else 0)
+
+
+## Runs one test, then waits a frame so that anything it queued is freed too. What the engine logged
+## after the test's check, while it freed its views, fails that same test on a line of its own.
+func run(test: Callable) -> void:
+	await test.call()
+	await process_frame
+	var late := logged.take()
+	if not late.is_empty():
+		print("FAIL  %s  (after its check%s)" % [test.get_method(), late])
+		failed = true
 
 
 func test_before_play_the_view_is_opaque_black() -> void:

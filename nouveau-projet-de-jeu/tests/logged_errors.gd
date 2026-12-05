@@ -1,7 +1,8 @@
 extends Logger
 ## Counts the errors and warnings the engine logs, script errors included, so that a test fails on
 ## them instead of only printing them. A test file adds one with OS.add_logger() and calls take()
-## as each test reports. The engine may log from any thread, hence the lock.
+## as each test checks, again once the test has freed its views, and once after the last test. The
+## engine may log from any thread, hence the lock.
 
 var _count := 0
 var _lock := Mutex.new()
