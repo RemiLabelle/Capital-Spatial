@@ -127,9 +127,10 @@ Under `nouveau-projet-de-jeu/assets/space/warp/`:
 
 - **Driver.** A pure function evaluated in `_process`, with no AnimationPlayer or Tween. The distance has to be
   integrated anyway, and a stateless function makes retriggering and the tests exact.
-- **Hot core.** Godot has no max blend, so summed streaks make the travel core whiter than the preview's: a
-  white share of 0.75 against 0.66 at 0.1 H from the far end. One gain dims the far, dense streaks. It is tuned
-  once against the preview's numbers.
+- **Hot core.** Godot has no max blend, so summed streaks make the travel core a little whiter than the
+  preview's. At t = 4.0 at 1080p the white disc's equivalent radius is 0.2155 H against the preview's 0.205 H.
+  The near streaks make that disc, so dimming only the far ones changes nothing (measured). One gain dims the
+  streaks while the tube is there. It is tuned once so that the radius matches the preview's.
 - **Resolution.** The host renders at window size by default, with a render scale for weaker machines.
 - **Mutation and CRAP.** A sed mutation loop runs over `warp_timeline.gd` against the pure test, and a few
   hand-picked shader mutants run against the picture tests. Both are kept outside the repo. GDScript functions
