@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cvhpr6euon6mp"]
+
+[ext_resource type="Shader" path="res://assets/city/materials/city_glow.gdshader" id="1_g4u4c"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_g4u4c")
+shader_parameter/haze = 0.55
+shader_parameter/power = 1.0

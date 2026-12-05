@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ded2qlgrx8txw"]
+
+[ext_resource type="Shader" path="res://assets/city/materials/city_screen.gdshader" id="1_q801y"]
+[ext_resource type="Texture2D" path="res://assets/city/screens/slogan_dark.png" id="2_hm3c2"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_q801y")
+shader_parameter/picture = ExtResource("2_hm3c2")
+shader_parameter/power = 0.95
+shader_parameter/lines = 0.0

@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bc27baqtgfutc"]
+
+[ext_resource type="Shader" path="res://assets/city/materials/city_surface.gdshader" id="1_p5uo2"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_p5uo2")
+shader_parameter/roughness = 0.7
+shader_parameter/haze = 1.0

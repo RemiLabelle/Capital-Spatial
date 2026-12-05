@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://djxs6y6uwbkus"]
+
+[ext_resource type="Shader" path="res://assets/city/materials/city_screen.gdshader" id="1_du60y"]
+[ext_resource type="Texture2D" path="res://assets/city/screens/director_tall_cyan.png" id="2_t63im"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_du60y")
+shader_parameter/picture = ExtResource("2_t63im")
+shader_parameter/power = 0.95
+shader_parameter/lines = 0.0

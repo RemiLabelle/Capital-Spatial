@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://qr1ly77pcjjc"]
+
+[ext_resource type="Shader" path="res://assets/city/materials/city_screen.gdshader" id="1_slvwj"]
+[ext_resource type="Texture2D" path="res://assets/city/screens/ad_nuibref.png" id="2_ru0p6"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_slvwj")
+shader_parameter/picture = ExtResource("2_ru0p6")
+shader_parameter/power = 0.95
+shader_parameter/lines = 0.0

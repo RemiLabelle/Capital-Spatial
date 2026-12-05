@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bp8bcoable8fu"]
+
+[ext_resource type="Shader" path="res://assets/city/materials/city_glow.gdshader" id="1_omlqs"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_omlqs")
+shader_parameter/haze = 0.1
+shader_parameter/power = 0.5
+shader_parameter/white = 0.34

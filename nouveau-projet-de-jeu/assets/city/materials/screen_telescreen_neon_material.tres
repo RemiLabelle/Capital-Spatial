@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://jkauyk2lnbh"]
+
+[ext_resource type="Shader" path="res://assets/city/materials/city_screen.gdshader" id="1_pol8g"]
+[ext_resource type="Texture2D" path="res://assets/city/screens/telescreen_neon.png" id="2_lqmkh"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_pol8g")
+shader_parameter/picture = ExtResource("2_lqmkh")
+shader_parameter/power = 0.95
+shader_parameter/lines = 40.0

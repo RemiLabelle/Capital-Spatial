@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://d1ol4ysn0sn0w"]
+
+[ext_resource type="Shader" path="res://assets/city/materials/city_screen.gdshader" id="1_wpg6n"]
+[ext_resource type="Texture2D" path="res://assets/city/screens/director_wide_cyan.png" id="2_cl3bg"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_wpg6n")
+shader_parameter/picture = ExtResource("2_cl3bg")
+shader_parameter/power = 0.95
+shader_parameter/lines = 0.0

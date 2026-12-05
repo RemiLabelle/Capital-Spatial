@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dgr107micksd0"]
+
+[ext_resource type="Shader" path="res://assets/city/materials/city_halo.gdshader" id="1_ik4m2"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ik4m2")
+shader_parameter/shape = 0
+shader_parameter/turn = 2
+shader_parameter/power = 0.5
+shader_parameter/softness = 2.2

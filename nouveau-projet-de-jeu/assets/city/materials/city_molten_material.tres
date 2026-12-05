@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://opnmrk68x0tu"]
+
+[ext_resource type="Shader" path="res://assets/city/materials/city_molten.gdshader" id="1_25b3p"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_25b3p")
+shader_parameter/speed = 0.5
