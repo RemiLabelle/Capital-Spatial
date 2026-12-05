@@ -16,6 +16,7 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parent.parent.parent
 GODOT = os.environ.get("GODOT", r"C:\Users\Remi\Downloads\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe")
 TEST = "tests/building_models_test.gd"
+LOCK = PROJECT / ".godot" / "settlement_check.lock"
 
 
 def commands(godot: str, project: Path, assets: list[str]) -> tuple[list[str], list[str]]:
@@ -24,10 +25,10 @@ def commands(godot: str, project: Path, assets: list[str]) -> tuple[list[str], l
 
 
 class Lock:
-    """A folder only one caller can create; the others wait up to `wait` seconds for it to go."""
+    """A folder only one caller can create; the others try again every `poll` seconds, for up to `wait`."""
 
-    def __init__(self, path: Path, wait: float = 900.0):
-        self.path, self.wait = path, wait
+    def __init__(self, path: Path, wait: float = 900.0, poll: float = 2.0):
+        self.path, self.wait, self.poll = path, wait, poll
 
     def acquire(self) -> bool:
         deadline = time.monotonic() + self.wait
@@ -38,21 +39,22 @@ class Lock:
             except FileExistsError:
                 if time.monotonic() >= deadline:
                     return False
-                time.sleep(2.0)
+                time.sleep(self.poll)
 
     def release(self) -> None:
         self.path.rmdir()
 
 
-def main(assets: list[str]) -> int:
-    lock = Lock(PROJECT / ".godot" / "settlement_check.lock")
+def main(assets: list[str], run=subprocess.run, lock: Lock | None = None, godot: str = GODOT,
+         project: Path = PROJECT) -> int:
+    lock = lock or Lock(LOCK)
     if not lock.acquire():
         print("Another Godot check held the lock for 15 minutes; try again.")
         return 2
     try:
-        imports, test = commands(GODOT, PROJECT, assets)
-        subprocess.run(imports, capture_output=True)
-        return subprocess.run(test).returncode
+        imports, test = commands(godot, project, assets)
+        run(imports, capture_output=True)
+        return run(test).returncode
     finally:
         lock.release()
 

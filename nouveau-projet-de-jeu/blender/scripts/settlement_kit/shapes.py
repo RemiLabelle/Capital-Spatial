@@ -44,8 +44,12 @@ class Part:
         return replace(self, verts=tuple((a + x, b + y, c + z) for a, b, c in self.verts))
 
     def transformed(self, matrix: Matrix) -> Part:
+        """A mirroring transform (negative determinant) turns the faces round, so they still face out."""
+        turn = determinant(matrix)
+        if turn == 0:
+            raise ValueError(f"{self.name}: a transform that flattens a part leaves no solid")
         verts = tuple(apply(matrix, v) for v in self.verts)
-        faces = self.faces if determinant(matrix) > 0 else tuple(tuple(reversed(f)) for f in self.faces)
+        faces = self.faces if turn > 0 else tuple(tuple(reversed(f)) for f in self.faces)
         return replace(self, verts=verts, faces=faces)
 
     def turned(self, axis: str, degrees: float) -> Part:
@@ -181,9 +185,13 @@ def _ring(verts: list, radius: float, z: float, sides: int, turn: float) -> list
     return list(range(start, start + sides))
 
 
+def _touches_axis_twice(profile: Sequence[Point2]) -> bool:
+    on_axis = [snap(radius) <= 0 for radius, _ in profile]
+    return any(a and b for a, b in zip(on_axis, on_axis[1:]))
+
+
 def _between(lower: list[int], upper: list[int]) -> list[tuple[int, ...]]:
-    if len(lower) == 1 and len(upper) == 1:
-        return []
+    """The band of faces joining two rings; at most one of them is a single point on the axis."""
     if len(lower) == 1:
         return [(lower[0], upper[(k + 1) % len(upper)], upper[k]) for k in range(len(upper))]
     if len(upper) == 1:
@@ -201,6 +209,8 @@ def lathe(name: str, profile: Sequence[Point2], sides: int, slot: Slot, bands: O
     """
     if bands is not None and len(bands) != len(profile) - 1:
         raise ValueError(f"{name}: one band per segment of the profile")
+    if _touches_axis_twice(profile):
+        raise ValueError(f"{name}: two points of the profile in a row on the axis make no surface")
     verts: list[Vec] = []
     rings = [_ring(verts, snap(r), z, sides, turn) for r, z in profile]
     faces: list[tuple[int, ...]] = []

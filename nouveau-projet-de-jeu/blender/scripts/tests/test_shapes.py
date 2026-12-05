@@ -4,7 +4,8 @@ import unittest
 from settlement_kit.checks import is_closed, signed_volume
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import (
-    Part, arch_shell, beam, block, box, capsule_x, chamfered_box, cylinder, dome, extrude, extrude_x, extrude_y, lathe,
+    Part, arch_shell, beam, block, box, capsule_x, chamfered_box, cylinder, determinant, dome, extrude, extrude_x,
+    extrude_y, lathe, outline_area, snap,
     sphere,
 )
 
@@ -158,6 +159,37 @@ class ShapeTest(unittest.TestCase):
             Part("bad", ((0, 0, 0), (1, 0, 0), (0, 1, 0)), ((0, 1),), (Slot.WHITE,))
         with self.assertRaises(ValueError):
             Part("bad", ((0, 0, 0), (1, 0, 0), (0, 1, 0)), ((0, 1, 3),), (Slot.WHITE,))
+
+
+class ShapeEdgeTest(unittest.TestCase):
+    def test_a_part_cannot_be_flattened(self):
+        with self.assertRaises(ValueError):
+            box("crate", (1, 1, 1), Slot.WHITE).scaled(z=0.0)
+
+    def test_the_determinant_of_a_general_matrix(self):
+        self.assertEqual(determinant(((2, 1, 0), (1, 3, 1), (0, 1, 4))), 18)
+        self.assertEqual(determinant(((0, 2, 1), (3, 0, 4), (5, 6, 0))), 58)
+
+    def test_snapping_leaves_no_negative_zero(self):
+        self.assertEqual(math.copysign(1.0, snap(-1e-15)), 1.0)
+        self.assertEqual(snap(0.70710678118654757), 0.707106781187)
+
+    def test_the_area_of_an_outline(self):
+        self.assertEqual(outline_area([(0, 0), (2, 0), (2, 3), (0, 3)]), 6.0)
+        self.assertEqual(outline_area([(0, 0), (0, 3), (2, 3), (2, 0)]), -6.0)
+
+    def test_a_flat_outline_is_refused(self):
+        with self.assertRaises(ValueError):
+            extrude("line", [(0, 0), (1, 0), (2, 0)], 0, 1, Slot.WHITE)
+
+    def test_a_cone_closes_on_one_apex_vertex(self):
+        cone = lathe("cone", [(1, 0), (0, 3)], 12, Slot.WHITE)
+        self.assertEqual(len(cone.verts), 13)
+        self.assertEqual(cone.triangles, 12 + 10)
+
+    def test_two_points_on_the_axis_in_a_row_are_refused(self):
+        with self.assertRaises(ValueError):
+            lathe("needle", [(0, 0), (0, 1), (1, 2), (0, 3)], 6, Slot.WHITE)
 
 
 if __name__ == "__main__":

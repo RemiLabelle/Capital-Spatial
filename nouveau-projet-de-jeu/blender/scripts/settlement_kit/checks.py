@@ -47,7 +47,7 @@ def _part_problems(part: Part) -> list[str]:
     if not is_closed(part):
         return [f"{part.name} has a hole"]
     volume = signed_volume(part)
-    if volume <= 0:
+    if volume < 0:
         return [f"{part.name} is inside out"]
     thickness = 2 * volume / area(part)
     if thickness < MIN_THICKNESS:
@@ -90,13 +90,17 @@ def _plane_basis(normal: Vec) -> tuple[Vec, Vec]:
 
 
 def _separated(a: list, b: list) -> bool:
-    """True when an edge of `a` splits the two convex outlines (touching does not count as overlap)."""
+    """True when the line of an edge of `a` has `b` wholly on its outer side (touching does not count as overlap).
+
+    Both outlines are convex and turn counter-clockwise in the plane's basis (the faces of closed parts seen from
+    outside), so each edge's axis points into `a`; called both ways, this is the whole separating-axis test.
+    """
     for (x0, y0), (x1, y1) in zip(a, a[1:] + a[:1]):
         axis = (y0 - y1, x1 - x0)
         pa = [p[0] * axis[0] + p[1] * axis[1] for p in a]
         pb = [p[0] * axis[0] + p[1] * axis[1] for p in b]
         scale = math.hypot(*axis) or 1.0
-        if (min(pa) - max(pb)) / scale > -OVERLAP or (min(pb) - max(pa)) / scale > -OVERLAP:
+        if (min(pa) - max(pb)) / scale > -OVERLAP:
             return True
     return False
 
@@ -115,7 +119,7 @@ def _faces_by_normal(model: Model) -> dict:
             corners = [part.verts[i] for i in face]
             normal = unit_normal(corners)
             if normal is not None:
-                key = tuple(round(c, 3) + 0.0 for c in normal)
+                key = tuple(round(c, 3) for c in normal)
                 planes[key].append((index, slot, corners, normal, dot(normal, corners[0])))
     return planes
 
@@ -124,7 +128,7 @@ def _flicker_problems(model: Model) -> list[str]:
     pairs = set()
     for faces in _faces_by_normal(model).values():
         for a, b in combinations(faces, 2):
-            if a[0] != b[0] and a[1] != b[1] and abs(a[4] - b[4]) < SAME_PLANE and _overlap(a[2], b[2], a[3]):
+            if a[1] != b[1] and abs(a[4] - b[4]) < SAME_PLANE and _overlap(a[2], b[2], a[3]):
                 pairs.add((min(a[0], b[0]), max(a[0], b[0])))
     return [f"{model.parts[i].name} and {model.parts[j].name} flicker: faces of two colours lie on one plane"
             for i, j in sorted(pairs)]

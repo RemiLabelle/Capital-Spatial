@@ -1,9 +1,9 @@
 import unittest
 
-from settlement_kit.checks import check_model
+from settlement_kit.checks import GROUND, LOT_MARGIN, TOUCH, check_model, is_closed
 from settlement_kit.model import AssetSpec, Box, Folder, Marker, Model, Planet
 from settlement_kit.palette import Slot
-from settlement_kit.shapes import block, box
+from settlement_kit.shapes import Part, block, box
 
 SHED = AssetSpec("shed", Folder.BUILDINGS, lot=(4.0, 4.0), max_height=3.0, lowest=0.0, budget=100,
                  markers=("Door",), solid=True)
@@ -112,6 +112,97 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(euler((1, 0, 0)), (0, 0, round(-1.5707963, 6)))
         self.assertEqual(euler((0, -2, 0)), (0, 0, round(3.1415927, 6)))
         self.assertEqual(euler((0, 0, -1)), (round(-1.5707963, 6), 0, 0))
+        self.assertEqual(euler((0, 1, 1)), (round(0.7853982, 6), 0, 0))
+
+    def test_a_box_spans_half_its_size_round_its_centre(self):
+        self.assertEqual(Box((1, 2, 3), (2, 4, 6)).bounds, ((0.0, 0.0, 0.0), (2.0, 4.0, 6.0)))
+
+
+HALL = AssetSpec("hall", Folder.BUILDINGS, lot=(4.0, 8.0), max_height=3.0, lowest=0.0, budget=100,
+                 markers=("Beacon",), solid=True)
+HALL_SOLID = (Box((0, 0, 1), (3.5, 7.5, 2)),)
+
+
+def hall(low, high, beacon=(0, 0, 2.5), *parts):
+    return Model(HALL, Planet.ADAM, (block("body", low, high, Slot.WHITE), *parts), (Marker("Beacon", beacon),),
+                 HALL_SOLID)
+
+
+class CheckEdgeTest(unittest.TestCase):
+    def test_the_exact_message_names_both_flickering_parts(self):
+        flush = block("stripe", (-1.0, -1.75, 1.0), (1.0, -1.65, 1.2), Slot.CYAN)
+        self.assertEqual(check_model(shed(flush)), ["body and stripe flicker: faces of two colours lie on one plane"])
+
+    def test_a_doubled_face_breaks_a_part(self):
+        crate = box("crate", (1, 1, 1), Slot.WHITE)
+        self.assertTrue(is_closed(crate))
+        self.assertFalse(is_closed(Part("crate", crate.verts, crate.faces + crate.faces[:1], crate.slots + crate.slots[:1])))
+
+    def test_a_flat_part_is_paper_thin(self):
+        slab = block("flat", (0, 0, 0), (1, 1, 1), Slot.WHITE)
+        flat = Part("flat", tuple((x, y, 0.0) for x, y, _ in slab.verts), slab.faces, slab.slots)
+        self.assertIn("flat is paper-thin (0.0 mm)", check_model(shed(flat)))
+
+    def test_a_thin_part_says_how_thin(self):
+        self.assertIn("sheet is paper-thin (5.0 mm)", check_model(shed(block("sheet", (-1, -1.76, 1), (1, -1.755, 2), Slot.CYAN))))
+
+    def test_a_part_exactly_a_touch_above_or_beside_another_does_not_float(self):
+        above = block("kite", (0, 0, 2.5 + TOUCH), (0.5, 0.5, 2.9), Slot.CYAN)
+        beside = block("lamp", (-1.95, -0.5, 1.0), (-1.75 - TOUCH, 0.5, 1.5), Slot.LAMP)
+        self.assertEqual(-1.75 - TOUCH + TOUCH, -1.75)
+        self.assertEqual(check_model(shed(above)), [])
+        self.assertEqual(check_model(shed(beside)), [])
+
+    def test_a_model_lifted_exactly_to_the_ground_tolerance_stands(self):
+        model = Model(SHED, Planet.EVE, (block("body", (-1.75, -1.75, GROUND), (1.75, 1.75, 2.5), Slot.WHITE),), DOOR, SOLID)
+        self.assertEqual(check_model(model), [])
+
+    def test_a_long_lot_is_measured_on_each_axis(self):
+        self.assertEqual(check_model(hall((-1.75, -3.75, 0), (1.75, 3.75, 2.5))), [])
+        self.assertIn("HallAdam leaves its lot of 4.0 x 8.0 m: x -2.50 to 2.50, y -3.75 to 3.75",
+                      check_model(hall((-2.5, -3.75, 0), (2.5, 3.75, 2.5))))
+        self.assertEqual(check_model(hall((-0.5, -3.75, 0), (0.5, 3.75, 2.5))),
+                         ["HallAdam fills less than 70% of its lot: 1.00 x 7.50 m"])
+
+    def test_a_lot_is_filled_on_each_axis_on_its_own(self):
+        self.assertEqual(check_model(hall((-1.75, -1.0, 0), (1.75, 1.0, 2.5))),
+                         ["HallAdam fills less than 70% of its lot: 3.50 x 2.00 m"])
+        self.assertEqual(check_model(hall((-1.4, -2.8, 0), (1.4, 2.8, 2.5))), [])
+
+    def test_the_message_names_the_two_flickering_parts_wherever_they_are(self):
+        first = block("first", (-1.0, -1.85, 1.0), (0.5, -1.75, 1.2), Slot.CYAN)
+        second = block("second", (0.0, -1.85, 1.0), (1.0, -1.75, 1.2), Slot.WHITE)
+        self.assertEqual(check_model(shed(first, second)),
+                         ["first and second flicker: faces of two colours lie on one plane"])
+
+    def test_a_model_exactly_on_the_lot_margin_fits(self):
+        x, y = 2.0 + LOT_MARGIN, 4.0 + LOT_MARGIN
+        self.assertEqual(check_model(hall((-x, -y, 0), (x, y, 2.5))), [])
+
+    def test_markers_may_sit_on_the_margins_of_the_height(self):
+        for z in (-LOT_MARGIN, 3.0 + LOT_MARGIN, 3.005):
+            with self.subTest(z=z):
+                self.assertEqual(check_model(hall((-1.75, -3.75, 0), (1.75, 3.75, 2.5), (0, 0, z))), [])
+
+    def test_a_model_within_the_height_margin_fits(self):
+        for top in (3.005, 3.0 + LOT_MARGIN):
+            with self.subTest(top=top):
+                self.assertEqual(check_model(hall((-1.75, -3.75, 0), (1.75, 3.75, top))), [])
+        self.assertEqual(check_model(hall((-1.75, -3.75, -LOT_MARGIN), (1.75, 3.75, 2.5))), [])
+
+    def test_digging_too_deep_says_how_deep(self):
+        cellar = block("cellar", (0, 0, -0.5), (1, 1, 0), Slot.CONCRETE)
+        self.assertIn("ShedEve goes 0.50 m below the ground, lower than 0.0", check_model(shed(cellar)))
+
+    def test_a_model_exactly_on_its_budget_fits(self):
+        spec = AssetSpec("shed", Folder.BUILDINGS, (4.0, 4.0), 3.0, 0.0, 12, ("Door",), True)
+        self.assertEqual(check_model(shed(spec=spec)), [])
+
+    def test_long_faces_overlapping_by_a_hair_do_not_flicker(self):
+        tower = AssetSpec("tower", Folder.BUILDINGS, (12.0, 4.0), 12.0, 0.0, 100, (), True)
+        left = block("left", (-5.0, -1.5, 0), (0.00005, 1.5, 10.0), Slot.WHITE)
+        right = block("right", (0.0, -1.5, 0), (5.0, 1.5, 10.0), Slot.PANEL)
+        self.assertEqual(check_model(Model(tower, None, (left, right), (), (Box((0, 0, 5), (10, 3, 10)),))), [])
 
 
 if __name__ == "__main__":
