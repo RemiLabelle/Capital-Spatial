@@ -20,6 +20,7 @@ const TESTS := [
 	"test_a_long_hitch_still_ends_the_warp_once",
 	"test_every_instance_has_its_own_warp",
 	"test_the_backdrop_covers_wide_and_tall_views",
+	"test_the_view_may_hold_children_without_a_shader",
 	"test_the_warp_moves_on_its_own_each_frame",
 	"test_a_render_scale_stored_before_entering_the_tree_is_applied",
 	"test_changing_the_render_scale_of_a_ready_view_resizes_its_picture",
@@ -54,6 +55,7 @@ func _initialize() -> void:
 	await test_a_long_hitch_still_ends_the_warp_once()
 	await test_every_instance_has_its_own_warp()
 	await test_the_backdrop_covers_wide_and_tall_views()
+	await test_the_view_may_hold_children_without_a_shader()
 	await test_the_warp_moves_on_its_own_each_frame()
 	await test_a_render_scale_stored_before_entering_the_tree_is_applied()
 	await test_changing_the_render_scale_of_a_ready_view_resizes_its_picture()
@@ -209,6 +211,31 @@ func test_the_backdrop_covers_wide_and_tall_views() -> void:
 	check(seen == [OPAQUE, OPAQUE], "test_the_backdrop_covers_wide_and_tall_views",
 			"alpha from..to %s at 2560x1080 and 1080x1920" % [seen])
 	viewport.free()
+
+
+## The tunnel sends its values to the shaders drawn in its View. Something else put there, even
+## ahead of them, drawn without a shader or not drawn at all, is left alone, and the picture is the
+## one a plain view draws. The moment must show the warp: a picture that got no values is all black.
+func test_the_view_may_hold_children_without_a_shader() -> void:
+	var plain: WarpView = await new_view()
+	var crowded: WarpView = await new_view()
+	var sprite := Sprite2D.new()
+	sprite.material = CanvasItemMaterial.new()
+	var inside: Node2D = crowded.warp.get_node("View")
+	for child in [Node.new(), Node2D.new(), sprite]:
+		inside.add_child(child)
+		inside.move_child(child, 0)
+	for view in [plain, crowded]:
+		view.warp.play()
+		view.warp.advance(4.0)
+	var image := await shot(plain)
+	var same := image.get_data() == (await shot(crowded)).get_data()
+	var black := black_pixels(image)
+	check(same and black <= 0.75 * pixels(image), "test_the_view_may_hold_children_without_a_shader",
+			"at 4.0 s, %d of %d pixels black; the same picture with a Node, a Node2D and a Sprite2D with a CanvasItemMaterial in the view: %s"
+			% [black, pixels(image), same])
+	plain.free()
+	crowded.free()
 
 
 ## The game's path: nothing calls advance(), the frames do (1/60 s each under --fixed-fps 60).

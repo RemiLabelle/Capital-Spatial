@@ -80,8 +80,10 @@ func uniforms(view_size: Vector2) -> Dictionary:
 	}
 
 
+## Every shader drawn in View gets every value; anything else put there is left alone.
 func _send(values: Dictionary) -> void:
-	for node in _view.get_children():
+	var shaded := _view.get_children().filter(func(node: Node) -> bool: return node.get("material") is ShaderMaterial)
+	for node in shaded:
 		_send_to(node.material, values)
 
 
