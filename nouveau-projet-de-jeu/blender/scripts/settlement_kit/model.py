@@ -97,6 +97,11 @@ class Model:
         return f"res://assets/{self.asset.folder.value}/{self.asset.name}/{self.file}"
 
     @property
+    def solid_groups(self) -> tuple[tuple[Box, ...], ...]:
+        """The solid objects to make: one holding every box of a building, none for a vehicle."""
+        return (self.solids,) if self.solids else ()
+
+    @property
     def triangles(self) -> int:
         return sum(part.triangles for part in self.parts)
 

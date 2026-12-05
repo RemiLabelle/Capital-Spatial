@@ -101,6 +101,10 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(Model(dock, None, (), (), ()).file, "receiving_dock")
         self.assertEqual(Model(dock, None, (), (), ()).godot_path, "res://assets/buildings/receiving_dock/receiving_dock")
 
+    def test_a_building_gets_one_solid_object_and_a_vehicle_none(self):
+        self.assertEqual(shed().solid_groups, (SOLID,))
+        self.assertEqual(shed(solids=()).solid_groups, ())
+
     def test_a_marker_turns_to_face_its_direction(self):
         def euler(facing):
             return tuple(round(a, 6) for a in Marker("M", (0, 0, 0), facing).euler)

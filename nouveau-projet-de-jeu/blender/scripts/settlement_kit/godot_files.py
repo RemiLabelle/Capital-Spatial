@@ -61,6 +61,10 @@ def wrapper_scene(model: Model, header: Optional[str] = None) -> str:
     return "\n".join(lines) + "\n"
 
 
+def existing_text(path: Path) -> Optional[str]:
+    return path.read_text(encoding="utf-8") if path.exists() else None
+
+
 def current_header(path: Path) -> Optional[str]:
     if not path.exists():
         return None
