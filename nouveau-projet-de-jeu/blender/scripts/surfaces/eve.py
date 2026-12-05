@@ -9,7 +9,6 @@ from __future__ import annotations
 import dataclasses
 import math
 from dataclasses import dataclass
-from typing import Sequence
 
 from settlement_kit.heightfield import Grid
 from settlement_kit.model import Planet
@@ -18,6 +17,7 @@ from settlement_kit.palette import Slot
 from .layout import (PAD_MARGIN, SCATTER_CLEAR, Layout, Pad, Piece, Point, PortSite, Resource, Spot, deposits,
                      ground_height)
 from .scatter import Rule, scatter
+from .shapes import ahead, bearing, frame, polygon, rectangle, smooth_union, smoothstep
 
 SEA = 0.0
 GRID = Grid(half=100.0, step=2.5, floor=-30.0, jitter=0.75, seed=5)
@@ -85,58 +85,6 @@ CLIMATE_SPAWNS = ((-20.0, -24.0), (-53.0, 0.0), (19.0, 7.0), (-20.0, 38.0), (51.
 SPAWN_SAND = (0.0, 0.7)  # each is snapped to where the beach, and the ground's mesh, are this high
 SPAWN_REACH = 6.0
 OPEN_EDGE = 6.0  # the open ground's interior is this far from its edge
-
-
-def smoothstep(edge0: float, edge1: float, x: float) -> float:
-    t = min(1.0, max(0.0, (x - edge0) / (edge1 - edge0)))
-    return t * t * (3.0 - 2.0 * t)
-
-
-def polygon(p: Point, vertices: Sequence[Point]) -> float:
-    """Signed distance from p to a simple polygon."""
-    nearest = math.inf
-    inside = False
-    for (ax, az), (bx, bz) in zip(vertices, vertices[1:] + vertices[:1]):
-        ex, ez = bx - ax, bz - az
-        wx, wz = p[0] - ax, p[1] - az
-        t = min(1.0, max(0.0, (wx * ex + wz * ez) / (ex * ex + ez * ez)))
-        nearest = min(nearest, (wx - ex * t) ** 2 + (wz - ez * t) ** 2)
-        if (az > p[1]) != (bz > p[1]) and p[0] < ax + ex * (p[1] - az) / ez:
-            inside = not inside
-    return -math.sqrt(nearest) if inside else math.sqrt(nearest)
-
-
-def rectangle(p: Point, centre: Point, half: Point) -> float:
-    """Signed distance from p to an axis-aligned rectangle."""
-    dx, dz = abs(p[0] - centre[0]) - half[0], abs(p[1] - centre[1]) - half[1]
-    return math.hypot(max(dx, 0.0), max(dz, 0.0)) + min(max(dx, dz), 0.0)
-
-
-def smooth_union(a: float, b: float, k: float) -> float:
-    h = max(k - abs(a - b), 0.0) / k
-    return min(a, b) - h * h * k / 4
-
-
-def heading(yaw: float) -> Point:
-    """The Godot (x, z) a yaw in degrees turns +Z to."""
-    return math.sin(math.radians(yaw)), math.cos(math.radians(yaw))
-
-
-def bearing(a: Point, b: Point) -> float:
-    """The yaw in degrees that turns +Z to point from a to b."""
-    return math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])) % 360.0
-
-
-def ahead(p: Point, yaw: float, distance: float) -> Point:
-    dx, dz = heading(yaw)
-    return p[0] + dx * distance, p[1] + dz * distance
-
-
-def frame(p: Point, origin: Point, yaw: float) -> Point:
-    """(across, along) of p from origin, along the yaw's heading."""
-    sx, sz = heading(yaw)
-    dx, dz = p[0] - origin[0], p[1] - origin[1]
-    return dx * sz - dz * sx, dx * sx + dz * sz
 
 
 def octagon(centre: Point, half: Point, cuts: tuple[float, float, float, float], rounding: float) -> tuple[Point, ...]:
