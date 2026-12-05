@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/vehicles/hangar_shuttle/hangar_shuttle.glb" id="1_model"]
+
+[node name="HangarShuttle" instance=ExtResource("1_model")]
+
+[node name="Seat1" parent="HangarShuttle"]
+editor_description = "A riding colonist sits here, on the cabin's dropped floor between the wheel wells; -Z points forward, the way the shuttle drives. Seat1 and Seat2 are the front pair, Seat3 and Seat4 the back pair."
+
+[node name="Seat2" parent="HangarShuttle"]
+editor_description = "A riding colonist sits here, on the cabin's dropped floor between the wheel wells; -Z points forward, the way the shuttle drives. Seat1 and Seat2 are the front pair, Seat3 and Seat4 the back pair."
+
+[node name="Seat3" parent="HangarShuttle"]
+editor_description = "A riding colonist sits here, on the cabin's dropped floor between the wheel wells; -Z points forward, the way the shuttle drives. Seat1 and Seat2 are the front pair, Seat3 and Seat4 the back pair."
+
+[node name="Seat4" parent="HangarShuttle"]
+editor_description = "A riding colonist sits here, on the cabin's dropped floor between the wheel wells; -Z points forward, the way the shuttle drives. Seat1 and Seat2 are the front pair, Seat3 and Seat4 the back pair."

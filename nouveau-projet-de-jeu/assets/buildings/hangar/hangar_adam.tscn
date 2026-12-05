@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/buildings/hangar/hangar_adam.glb" id="1_model"]
+
+[node name="HangarAdam" instance=ExtResource("1_model")]
+
+[node name="ShuttleBay" parent="HangarAdam"]
+editor_description = "The shuttle parks here, front out: -Z points where its front points, out of the shutter door. It stands on the hangar floor, 0.1 m up, left of the axis."
+
+[node name="Boarding" parent="HangarAdam"]
+editor_description = "Colonists stand here to board the shuttle parked at ShuttleBay; -Z points at its hatch. It is on the hangar floor, between the shuttle and the right wall, in from the small door."
