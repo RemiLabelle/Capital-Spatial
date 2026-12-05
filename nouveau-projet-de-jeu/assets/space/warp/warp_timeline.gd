@@ -1,0 +1,152 @@
+class_name WarpTimeline
+extends Resource
+## What the time warp does at each moment of its run: how fast the stars go, how formed the tube
+## is and how much of the picture is left. Everything is a pure function of the time since play().
+
+enum Phase { IDLE, FORM, TRAVEL, UNRAVEL, FADE, GONE }
+enum Channel { SPEED, TUNNEL, OPACITY }
+enum Ease { FLAT, IN, OUT, SMOOTH }
+
+const IDLE_SPEED := 0.35
+const TOP_SPEED := 18.2
+const TOP_SPIN := 0.9
+const MIN_SECONDS := 0.05
+const LAST_STEP := 3
+
+## One row per step (form, travel, unravel, fade): [from, to, ease].
+const SPEED_ROWS := [
+	[IDLE_SPEED, TOP_SPEED, Ease.IN],
+	[TOP_SPEED, TOP_SPEED, Ease.FLAT],
+	[TOP_SPEED, IDLE_SPEED, Ease.OUT],
+	[IDLE_SPEED, IDLE_SPEED, Ease.FLAT],
+]
+const TUNNEL_ROWS := [
+	[0.0, 1.0, Ease.SMOOTH],
+	[1.0, 1.0, Ease.FLAT],
+	[1.0, 0.0, Ease.SMOOTH],
+	[0.0, 0.0, Ease.FLAT],
+]
+const OPACITY_ROWS := [
+	[1.0, 1.0, Ease.FLAT],
+	[1.0, 1.0, Ease.FLAT],
+	[1.0, 1.0, Ease.FLAT],
+	[1.0, 0.0, Ease.SMOOTH],
+]
+## Indexed by Channel.
+const CHANNELS := [SPEED_ROWS, TUNNEL_ROWS, OPACITY_ROWS]
+
+# A duration under MIN_SECONDS would divide by zero, so each one is held at the minimum.
+@export_range(0.05, 10.0, 0.05, "suffix:s") var form_seconds := 2.4:
+	set(value):
+		form_seconds = maxf(value, MIN_SECONDS)
+@export_range(0.05, 10.0, 0.05, "suffix:s") var travel_seconds := 3.2:
+	set(value):
+		travel_seconds = maxf(value, MIN_SECONDS)
+@export_range(0.05, 10.0, 0.05, "suffix:s") var unravel_seconds := 2.2:
+	set(value):
+		unravel_seconds = maxf(value, MIN_SECONDS)
+@export_range(0.05, 10.0, 0.05, "suffix:s") var fade_seconds := 1.4:
+	set(value):
+		fade_seconds = maxf(value, MIN_SECONDS)
+
+
+func total() -> float:
+	return form_seconds + travel_seconds + unravel_seconds + fade_seconds
+
+
+## t is the seconds since play(): IDLE before it, GONE from total() on.
+func phase_at(t: float) -> Phase:
+	if t < 0.0:
+		return Phase.IDLE
+	return _running_phase(_locate(t))
+
+
+func level(channel: Channel, t: float) -> float:
+	var where := _locate(t)
+	var row: Array = CHANNELS[channel][where[0]]
+	return row[0] + (row[1] - row[0]) * _ease(row[2], where[1])
+
+
+## The integral of level() over the run only: 0 before it, constant after it.
+func area(channel: Channel, t: float) -> float:
+	var sum := 0.0
+	var starts := _starts()
+	var lengths := _lengths()
+	for step in LAST_STEP + 1:
+		var p := clampf((t - starts[step]) / lengths[step], 0.0, 1.0)
+		var row: Array = CHANNELS[channel][step]
+		sum += lengths[step] * (row[0] * p + (row[1] - row[0]) * _ease_area(row[2], p))
+	return sum
+
+
+## How far the stars have come, with the calm drift of the idle speed outside the run.
+func travelled(clock: float, played_at: float) -> float:
+	var t := clock - played_at
+	return IDLE_SPEED * (clock - clampf(t, 0.0, total())) + area(Channel.SPEED, t)
+
+
+func spin_angle(t: float) -> float:
+	return TOP_SPIN * area(Channel.TUNNEL, t)
+
+
+func spin_rate(t: float) -> float:
+	return TOP_SPIN * level(Channel.TUNNEL, t)
+
+
+## Where the far end of the tube is, in view heights. It holds still outside the run.
+func sway(t: float, aspect: float) -> Vector2:
+	var run := clampf(t, 0.0, total())
+	var swing := Vector2(sin(0.9 * run) * 0.1 * aspect, cos(0.7 * run) * 0.08)
+	return swing * level(Channel.TUNNEL, t)
+
+
+func finished_between(before: float, after: float) -> bool:
+	return phase_at(before) != Phase.GONE and phase_at(after) == Phase.GONE
+
+
+## Returns [step, progress]: the step from 0 (form) to 3 (fade) and how far through it t is, 0 to 1.
+## This is the only place that walks the durations to find a phase.
+func _locate(t: float) -> Array:
+	if t >= total():
+		return [LAST_STEP, 1.0]
+	var run := clampf(t, 0.0, total())
+	var step := _starts().slice(1, LAST_STEP + 1).filter(func(start: float) -> bool: return start <= run).size()
+	return [step, (run - _starts()[step]) / _lengths()[step]]
+
+
+func _starts() -> Array:
+	return [0.0, form_seconds, form_seconds + travel_seconds, form_seconds + travel_seconds + unravel_seconds]
+
+
+func _lengths() -> Array:
+	return [form_seconds, travel_seconds, unravel_seconds, fade_seconds]
+
+
+## Only the end of the run reaches progress 1.0, because _locate stops short of it inside the run.
+func _running_phase(where: Array) -> Phase:
+	return Phase.GONE if where[1] >= 1.0 else (where[0] + 1) as Phase
+
+
+func _ease(kind: Ease, p: float) -> float:
+	match kind:
+		Ease.IN:
+			return p * p * p
+		Ease.OUT:
+			return 1.0 - (1.0 - p) * (1.0 - p) * (1.0 - p)
+		Ease.SMOOTH:
+			return p * p * (3.0 - 2.0 * p)
+		_:
+			return 0.0
+
+
+## The integral of _ease() from 0 to p.
+func _ease_area(kind: Ease, p: float) -> float:
+	match kind:
+		Ease.IN:
+			return p * p * p * p / 4.0
+		Ease.OUT:
+			return p - (1.0 - pow(1.0 - p, 4.0)) / 4.0
+		Ease.SMOOTH:
+			return p * p * p - p * p * p * p / 2.0
+		_:
+			return 0.0
