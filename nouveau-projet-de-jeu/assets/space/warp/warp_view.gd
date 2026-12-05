@@ -2,6 +2,13 @@ class_name WarpView
 extends Control
 ## Shows the time warp over whatever is behind it. The warp draws into a transparent SubViewport
 ## that has as many pixels as this control covers on the window, times render_scale.
+##
+## In a cut scene: instance warp_view.tscn full-screen over the game; once it is in the tree, call
+## warp.play() and await warp.finished. At run time it is opaque black with idle stars as soon as it
+## enters the tree (the editor runs no script, so there it shows transparent). Once gone it draws
+## nothing: free it after finished, or keep it to play again. It follows its process mode: under a
+## paused tree finished waits for the unpause, and PROCESS_MODE_ALWAYS runs it through a pause. The
+## durations are the nested WarpTunnel's timeline (Editable Children on the instance).
 
 @export_range(0.1, 4.0, 0.05) var render_scale := 1.0:
 	set(value):

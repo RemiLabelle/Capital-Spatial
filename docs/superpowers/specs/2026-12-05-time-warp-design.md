@@ -35,7 +35,8 @@ MultiMeshInstance2D. The probe drew the same picture at 0.23 ms at 1080p, on nat
 - **Tunnel**: how much tube there is, from 0 (loose stars) to 1 (every star on the tube wall).
 - **Travelled**: the distance flown, the integral of speed. **Spin angle**: how far the tube has turned.
 - **Far end**: the point the tube runs to. **Sway**: its slow drift around the centre.
-- **Streak**: a star drawn from where it is (head) to where it was 0.05 s earlier (tail).
+- **Streak**: a star drawn from where it is (head) to where it was 0.05 s earlier (tail). On the spinning
+  tube the tail also trails the spin: its angle is 0.1 s of spin behind the head's.
 - **Host**: the scene that holds the warp in a SubViewport for the cut scene.
 
 ## Goals
