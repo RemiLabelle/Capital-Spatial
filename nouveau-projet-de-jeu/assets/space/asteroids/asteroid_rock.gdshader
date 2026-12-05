@@ -1,8 +1,10 @@
 shader_type spatial;
 // Rock shared by all the asteroids: one colour, flat facets, and slow motion for MultiMesh rocks.
-// MultiMesh setup: use_custom_data AND use_colors must both be on (colour = white).
+// MultiMesh setup: use_custom_data AND use_colors must both be on.
 // Without use_colors, the Compatibility renderer shows random bright colours.
 // Rocks that spin also float up and down. Rocks that do not spin (the front row, which has colliders) lean slowly instead.
+// The alpha of each rock's colour is its room: the share of the bob or lean it may use without meeting a close
+// neighbour (1 = all). tests/rock_room.gd checks it.
 // Every motion makes a whole number of turns per hour: Godot restarts TIME every hour, and this hides the jump.
 
 uniform vec3 tint : source_color = vec3(0.815, 0.745, 0.675); // colour of the rock
@@ -46,14 +48,14 @@ void vertex() {
 		VERTEX = spin * VERTEX;
 		NORMAL = spin * NORMAL;
 		// Up and down once in 14 to 33 s. VERTEX is in the rock's own scaled space: turn "up" into it, and undo the scale.
-		float lift = bob_metres * sin(hourly_angle(mix(110.0, 260.0, number), TIME) + number * 40.0);
+		float lift = bob_metres * COLOR.a * sin(hourly_angle(mix(110.0, 260.0, number), TIME) + number * 40.0);
 		VERTEX += transpose(mat3(MODEL_MATRIX)) * vec3(0.0, lift, 0.0) / dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz);
 	} else if (INSTANCE_CUSTOM.y > 0.0) {
 		// One way and back in 21 to 40 s, around a level axis that keeps its place on the belt.
 		vec3 out_of_map = normalize(vec3(MODEL_MATRIX[3].x, 0.0, MODEL_MATRIX[3].z));
 		vec3 along_belt = vec3(out_of_map.z, 0.0, -out_of_map.x);
 		vec3 axis = normalize(transpose(mat3(MODEL_MATRIX)) * (out_of_map * cos(number * TAU) + along_belt * sin(number * TAU)));
-		float lean = radians(lean_degrees) * sin(hourly_angle(mix(90.0, 170.0, number), TIME) + number * 40.0);
+		float lean = radians(lean_degrees) * COLOR.a * sin(hourly_angle(mix(90.0, 170.0, number), TIME) + number * 40.0);
 		mat3 tilt = turn_around(axis, lean);
 		VERTEX = tilt * VERTEX;
 		NORMAL = tilt * NORMAL;

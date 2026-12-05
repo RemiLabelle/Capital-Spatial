@@ -28,6 +28,10 @@ and does not compete with the moving belt.
 2. The big front rocks (the ones that do not spin) lean slowly by up to 4 degrees, one lean in 21 to 40 s.
    Their colliders do not lean: up to about 1.2 m off at the tips of the biggest rocks.
 3. The other rocks bob up and down by up to 0.8 m (one bob in 14 to 33 s) and tumble 3 times faster than before.
+   Rocks move in their own rhythms, and the belt was laid out with as little as 0.3 m between rocks. So where
+   neighbours are close, a rock leans or bobs less, and no two rocks can ever meet. Each rock's share of its
+   motion (its room) is the alpha of its MultiMesh colour. 2,207 of 2,493 rocks keep all of it; 258 spinning
+   rocks bob less (10 do not bob) and 28 front rocks lean less (down to 40 %).
 4. The stars painted in the panorama twinkle; some barely change, others a lot.
 5. About one cell in ten of a 10-degree grid holds an added star with cross rays that pulses every 4 to 8.5 s,
    drawn like the bright stars of the picture.
@@ -57,5 +61,6 @@ No comet, no breathing light clouds, no dust glitter (they were in proposition C
 - The belt is turned by a small script on `AsteroidBelt`; `SolidRocks` becomes an `AnimatableBody3D`
   so that the physics engine moves what it touches.
 - Tests (each with a small window: the headless renderer keeps no rock data): the colliders stay on their
-  drawn rocks while the belt turns, at the right speed, and push what they touch; nothing jumps at the hourly
-  clock restart; the sky moves, calmly, with shooting stars wherever the player looks.
+  drawn rocks while the belt turns, at the right speed, and push what they touch; every rock has room for its
+  motion (tests/rock_room.gd, phase free); rocks lean, bob, and stay put without room; nothing jumps at the
+  hourly clock restart; the sky moves, calmly, with shooting stars wherever the player looks.

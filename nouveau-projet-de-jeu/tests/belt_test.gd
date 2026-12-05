@@ -5,6 +5,7 @@ extends SceneTree
 ## Prints one line per test and quits with 1 if one fails.
 
 const BELT := preload("res://assets/space/belt/asteroid_belt.tscn")
+const RockRoom := preload("res://tests/rock_room.gd")
 const LAPS_PER_HOUR := 2.2 # one lap in about 27 minutes
 const GAME_SECONDS := 100.0
 const SPEED_UP := 10.0
@@ -13,6 +14,7 @@ var failed := false
 
 
 func _initialize() -> void:
+	await test_every_rock_has_room_for_its_motion()
 	var belt: Node3D = BELT.instantiate()
 	root.add_child(belt)
 	# Godot reads the time scale once per frame: change it, then wait for the next frame before counting.
@@ -28,6 +30,34 @@ func _initialize() -> void:
 	await test_a_rock_pushes_what_it_touches(belt)
 	test_bobbing_rocks_are_not_culled_too_early(belt)
 	quit(1 if failed else 0)
+
+
+## Neighbouring rocks lean and bob in their own rhythms, so each one needs room for its whole motion
+## where its neighbours are close: its room (the alpha of its colour) cuts its bob or lean down.
+## Checked on a belt standing still, with tests/rock_room.gd.
+func test_every_rock_has_room_for_its_motion() -> void:
+	var still_belt: Node3D = BELT.instantiate()
+	still_belt.set_script(null) # it stays where it is, and its colliders stay in the physics space
+	root.add_child(still_belt)
+	await physics_frame
+	await physics_frame
+	var room := RockRoom.new(still_belt)
+	var clashes := room.clashes()
+	check(clashes.is_empty(), "test_every_rock_has_room_for_its_motion",
+			"%d pairs of rocks can meet%s" % [clashes.size(), "" if clashes.is_empty() else ", such as " + ", ".join(clashes.slice(0, 3))])
+	test_most_rocks_keep_their_whole_motion(room)
+	still_belt.free()
+
+
+## Cutting every rock's room to 0 would also keep them apart: most rocks must keep all their motion.
+func test_most_rocks_keep_their_whole_motion(room: RockRoom) -> void:
+	var whole := 0
+	var least := 1.0
+	for rock in room.rocks:
+		whole += int(rock.room >= 1.0)
+		least = minf(least, rock.room)
+	check(whole >= 0.85 * room.rocks.size(), "test_most_rocks_keep_their_whole_motion",
+			"%d of %d rocks keep all their motion; the most crowded keeps %d %%" % [whole, room.rocks.size(), roundi(100.0 * least)])
 
 
 func test_belt_travels_one_lap_in_27_minutes(start: Array, end: Array, seconds: float) -> void:

@@ -35,7 +35,18 @@ func _initialize() -> void:
 	spinning.material_override.set_shader_parameter("spin_strength", 0.0)
 	sun.look_at_from_position(camera.position, spinning.position)
 	masks = await watch()
+	spinning.queue_free()
 	test_spinning_rocks_bob_even_when_spin_is_turned_off(masks, spinning.get_meta("scale"))
+
+	still = draw_alone(belt, func(custom: Color) -> bool: return custom.a == 0.0 and custom.g > 0.0, 0.0)
+	sun.look_at_from_position(camera.position, still.position)
+	var still_masks: Array[PackedByteArray] = await watch()
+	still.queue_free()
+	spinning = draw_alone(belt, func(custom: Color) -> bool: return custom.a != 0.0, 0.0)
+	spinning.material_override.set_shader_parameter("spin_strength", 0.0)
+	sun.look_at_from_position(camera.position, spinning.position)
+	masks = await watch()
+	test_a_rock_with_no_room_stays_put(still_masks, masks)
 
 	belt.free()
 	quit(1 if failed else 0)
@@ -70,9 +81,24 @@ func test_spinning_rocks_bob_even_when_spin_is_turned_off(masks: Array[PackedByt
 			"the rock goes up and down by %.2f m in %d s (bob_metres %.2f, so up to %.2f)" % [travel, GAME_SECONDS, bob, 2.0 * bob])
 
 
-## Copies the first rock of the belt whose custom data is_wanted, alone, with its transform and a copy
-## of its material, and points the camera at it from outside the map.
-func draw_alone(belt: Node3D, is_wanted: Callable) -> MultiMeshInstance3D:
+## A rock's room (the alpha of its colour) is the share of its lean or bob it may use, so that it never
+## meets a close neighbour. With no room, a still rock does not lean and a spinning one does not bob.
+func test_a_rock_with_no_room_stays_put(still_masks: Array[PackedByteArray], spinning_masks: Array[PackedByteArray]) -> void:
+	var moved := 0
+	for mask in still_masks:
+		for i in mask.size():
+			moved += int(mask[i] != still_masks[0][i])
+	var heights: Array[float] = []
+	for mask in spinning_masks:
+		heights.append(height_of_rock(mask))
+	var rows: float = heights.max() - heights.min()
+	check(moved == 0 and rows < 0.5, "test_a_rock_with_no_room_stays_put",
+			"the still rock's outline changes by %d pixels, the spinning rock goes up and down by %.1f pixels" % [moved, rows])
+
+
+## Copies the first rock of the belt whose custom data is_wanted, alone, with its transform, a copy
+## of its material and the given room, and points the camera at it from outside the map.
+func draw_alone(belt: Node3D, is_wanted: Callable, room := 1.0) -> MultiMeshInstance3D:
 	for drawn: MultiMeshInstance3D in belt.get_node("Rocks").find_children("*", "MultiMeshInstance3D"):
 		var source := drawn.multimesh
 		for i in source.instance_count:
@@ -88,7 +114,7 @@ func draw_alone(belt: Node3D, is_wanted: Callable) -> MultiMeshInstance3D:
 			alone.instance_count = 1
 			# The node holds the place and the instance the turn and size: the shader sees the same rock.
 			alone.set_instance_transform(0, Transform3D(place.basis, Vector3.ZERO))
-			alone.set_instance_color(0, Color.WHITE)
+			alone.set_instance_color(0, Color(1.0, 1.0, 1.0, room))
 			alone.set_instance_custom_data(0, source.get_instance_custom_data(i))
 			var rock := MultiMeshInstance3D.new()
 			rock.multimesh = alone
