@@ -36,6 +36,30 @@ def rectangle(p: Point, centre: Point, half: Point) -> float:
     return math.hypot(max(dx, 0.0), max(dz, 0.0)) + min(max(dx, dz), 0.0)
 
 
+def ellipse(p: Point, centre: Point, radii: Point) -> float:
+    """Signed distance from p to an axis-aligned ellipse: exact on its axes and for a circle, close elsewhere."""
+    x, z = (p[0] - centre[0]) / radii[0], (p[1] - centre[1]) / radii[1]
+    k0 = math.hypot(x, z)
+    k1 = math.hypot(x / radii[0], z / radii[1])
+    if k1 == 0.0:
+        return -min(radii)
+    return k0 * (k0 - 1.0) / k1
+
+
+def course(p: Point, points: Sequence[Point]) -> tuple[float, float]:
+    """The distance from p to a polyline, and how far along the polyline its nearest point lies."""
+    nearest, at, walked = math.inf, 0.0, 0.0
+    for (ax, az), (bx, bz) in zip(points, points[1:]):
+        ex, ez = bx - ax, bz - az
+        length = math.hypot(ex, ez)
+        t = min(1.0, max(0.0, ((p[0] - ax) * ex + (p[1] - az) * ez) / (length * length)))
+        d = math.dist(p, (ax + ex * t, az + ez * t))
+        if d < nearest:
+            nearest, at = d, walked + t * length
+        walked += length
+    return nearest, at
+
+
 def smooth_union(a: float, b: float, k: float) -> float:
     h = max(k - abs(a - b), 0.0) / k
     return min(a, b) - h * h * k / 4
