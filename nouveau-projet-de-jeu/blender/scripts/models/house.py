@@ -9,9 +9,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from settlement_kit.grounds import plinth as ochre_plinth, wooden_stairs
 from settlement_kit.model import AssetSpec, Box, Folder, Marker, Model, Planet
 from settlement_kit.palette import Slot
-from settlement_kit.shapes import Part, beam, block, capsule_x, cylinder, extrude, extrude_x, sphere
+from settlement_kit.shapes import Part, beam, block, capsule_x, cylinder, extrude, sphere
 
 ASSET = AssetSpec("house", Folder.BUILDINGS, lot=(5.0, 5.0), max_height=7.5, lowest=0.0, budget=3000,
                   markers=("Door",), solid=True)
@@ -132,17 +133,7 @@ def deck() -> list[Part]:
 
 
 def stairs() -> list[Part]:
-    rise = EVE.floor / STEPS
-    outline = [(STAIRS_FOOT, 0.0), (LANDING_FRONT, 0.0)]
-    for k in range(STEPS, 0, -1):
-        outline += [(LANDING_FRONT - (STEPS - k) * STEP_RUN, k * rise), (LANDING_FRONT - (STEPS - k + 1) * STEP_RUN, k * rise)]
-    parts = [extrude_x("Stairs", outline, AIRLOCK[0], AIRLOCK[1], Slot.WOOD)]
-    for side, x in (("Left", AIRLOCK[0] - 0.06), ("Right", AIRLOCK[1] + 0.06)):
-        foot = (x, STAIRS_FOOT + 0.1)
-        parts.append(beam(f"RailPost{side}", (*foot, 0.0), (*foot, 1.0), 0.05, Slot.STEEL))
-        parts.append(beam(f"RailTop{side}", (x, LANDING_FRONT, EVE.floor - 0.02), (x, LANDING_FRONT, EVE.floor + 1.0), 0.05, Slot.STEEL))
-        parts.append(beam(f"Rail{side}", (*foot, 0.97), (x, LANDING_FRONT, EVE.floor + 0.97), 0.05, Slot.STEEL))
-    return parts
+    return wooden_stairs(EVE.floor, STEPS, STEP_RUN, LANDING_FRONT, AIRLOCK[0], AIRLOCK[1])
 
 
 def eve() -> Model:
@@ -182,11 +173,7 @@ def fins() -> list[Part]:
 
 
 def plinth() -> list[Part]:
-    return [
-        block("Skirt", (-2.5, PLINTH_FRONT - 0.05, 0.0), (2.5, 2.5, 0.12), Slot.OCHRE),
-        block("Plinth", (-2.45, PLINTH_FRONT, 0.05), (2.45, 2.45, ADAM.floor), Slot.CONCRETE),
-        block("Step", (AIRLOCK[0], PLINTH_FRONT - 0.4, 0.0), (AIRLOCK[1], PLINTH_FRONT - 0.05, 0.15), Slot.CONCRETE),
-    ]
+    return ochre_plinth(2.45, PLINTH_FRONT, 2.45, ADAM.floor, AIRLOCK, 0.4, 0.15)
 
 
 def adam() -> Model:
