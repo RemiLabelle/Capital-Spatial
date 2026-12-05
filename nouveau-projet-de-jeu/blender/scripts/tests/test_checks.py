@@ -131,6 +131,9 @@ class CheckTest(unittest.TestCase):
     def test_a_box_spans_half_its_size_round_its_centre(self):
         self.assertEqual(Box((1, 2, 3), (2, 4, 6)).bounds, ((0.0, 0.0, 0.0), (2.0, 4.0, 6.0)))
 
+    def test_a_box_between_two_corners_spans_them(self):
+        self.assertEqual(Box.between((-1, 0, 2), (3, 2, 5)), Box((1, 1, 3.5), (4, 2, 3)))
+
 
 HALL = AssetSpec("hall", Folder.BUILDINGS, lot=(4.0, 8.0), max_height=3.0, lowest=0.0, budget=100,
                  markers=("Beacon",), collision=Collision.BOXES)

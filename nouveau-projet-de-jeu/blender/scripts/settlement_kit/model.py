@@ -78,6 +78,11 @@ class Box:
     centre: Vec
     size: Vec
 
+    @classmethod
+    def between(cls, low: Vec, high: Vec) -> Box:
+        """The box whose bounds are these two corners."""
+        return cls(tuple((a + b) / 2 for a, b in zip(low, high)), tuple(b - a for a, b in zip(low, high)))
+
     @property
     def bounds(self) -> tuple[Vec, Vec]:
         low = tuple(c - s / 2 for c, s in zip(self.centre, self.size))
