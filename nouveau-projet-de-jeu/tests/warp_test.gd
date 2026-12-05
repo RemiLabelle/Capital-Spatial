@@ -20,6 +20,8 @@ const TESTS := [
 	"test_the_backdrop_covers_wide_and_tall_views",
 	"test_the_warp_moves_on_its_own_each_frame",
 	"test_a_render_scale_stored_before_entering_the_tree_is_applied",
+	"test_changing_the_render_scale_of_a_ready_view_resizes_its_picture",
+	"test_resizing_the_view_resizes_its_picture",
 	"test_the_render_size_follows_the_picture",
 ]
 const STEP := 1.0 / 60.0
@@ -49,6 +51,8 @@ func _initialize() -> void:
 	await test_the_backdrop_covers_wide_and_tall_views()
 	await test_the_warp_moves_on_its_own_each_frame()
 	await test_a_render_scale_stored_before_entering_the_tree_is_applied()
+	await test_changing_the_render_scale_of_a_ready_view_resizes_its_picture()
+	await test_resizing_the_view_resizes_its_picture()
 	test_the_render_size_follows_the_picture()
 	for name in TESTS:
 		if not reported.has(name):
@@ -227,6 +231,30 @@ func test_a_render_scale_stored_before_entering_the_tree_is_applied() -> void:
 	check(viewport_size == Vector2i(960, 540) and alpha == OPAQUE,
 			"test_a_render_scale_stored_before_entering_the_tree_is_applied",
 			"viewport %s, first picture alpha %s" % [viewport_size, alpha])
+	view.free()
+
+
+## A cut scene may change render_scale while the view is shown. The warp was placed for 270 px of
+## height, so the 540 px picture is only covered if the change also advanced the warp.
+func test_changing_the_render_scale_of_a_ready_view_resizes_its_picture() -> void:
+	var view: WarpView = await new_view()
+	view.render_scale = 2.0
+	var viewport_size: Vector2i = view.get_node("Viewport").size
+	var alpha := alphas(await shot(view))
+	check(viewport_size == Vector2i(960, 540) and alpha == OPAQUE,
+			"test_changing_the_render_scale_of_a_ready_view_resizes_its_picture",
+			"viewport %s, next picture alpha %s" % [viewport_size, alpha])
+	view.free()
+
+
+## The view now covers the left half of the window, so its picture needs half the pixels.
+## keep_offset is true: setting anchor_right alone would move the offset and keep the old size.
+func test_resizing_the_view_resizes_its_picture() -> void:
+	var view: WarpView = await new_view()
+	view.set_anchor(SIDE_RIGHT, 0.5, true)
+	var viewport_size: Vector2i = view.get_node("Viewport").size
+	check(viewport_size == Vector2i(240, 270), "test_resizing_the_view_resizes_its_picture",
+			"view %s, viewport %s" % [view.size, viewport_size])
 	view.free()
 
 
