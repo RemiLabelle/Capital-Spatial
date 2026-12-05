@@ -1,0 +1,395 @@
+"""Ève, GDD figure 1: a lagoon ringed by its reef round the main island, and two small islands out in the ocean.
+
+Every figure-1 number of Ève lives here. Shapes are signed distances in Godot (x, z), negative inside; heights are
+Godot y, with the sea at 0. Bands of height blend with smoothsteps and are exactly level on the terraces, which
+hold every pad's lot and margin. Nothing here needs Blender.
+"""
+from __future__ import annotations
+
+import dataclasses
+import math
+from dataclasses import dataclass
+from typing import Sequence
+
+from settlement_kit.heightfield import Grid
+from settlement_kit.model import Planet
+from settlement_kit.palette import Slot
+
+from .layout import (PAD_MARGIN, SCATTER_CLEAR, Layout, Pad, Piece, Point, PortSite, Resource, Spot, deposits,
+                     ground_height)
+from .scatter import Rule, scatter
+
+SEA = 0.0
+GRID = Grid(half=100.0, step=2.5, floor=-30.0, jitter=0.75, seed=5)
+OCEAN_NEAR, OCEAN_FAR = -12.0, -20.0  # the seabed round the islands, and at the ground's edge
+OCEAN_FROM = 60.0  # where the seabed starts to fall to OCEAN_FAR
+
+# The main island: a rounded octagon about 64 x 56 at the waterline, its sand climbing to a level grass terrace.
+MAIN_CENTRE = (-17.0, 5.0)
+MAIN_HALF = (32.0, 28.5)
+MAIN_CUTS = (18.0, 18.0, 12.0, 8.0)  # how far the NE, SE, SW and NW corners are cut along both axes
+MAIN_ROUND = 8.0
+TERRACE = 1.5
+BEACH = 5.0
+# The lagoon and the reef, off the main island's waterline.
+LAGOON = -1.2
+TOE = 3.0  # the sand reaches the lagoon's floor this far off the waterline
+REEF_TOP = -0.3
+REEF_FROM, REEF_TO = 8.0, 14.0  # the reef's inner foot and its outer edge
+REEF_WALL = 3.0  # its outer wall falls to the ocean's floor over this
+# The hill, in the north-west corner.
+HILL_AT = (-40.0, -14.0)
+HILL_RADIUS = 9.0
+HILL_TOP = 4.0
+
+# The small islands: rounded pentagons with a level sand top. Figure 1 puts them at (38, -42) and (38, 40); each
+# stands 2 m further from the main island, as its deposits do, to leave room for the reef and the deep water.
+GRAPHITE_AT, COBALT_AT = (39.5, -43.3), (39.5, 41.2)
+SMALL_RADIUS = 11.0
+SMALL_ROUND = 2.0
+SMALL_TERRACE = 1.2
+SMALL_BEACH = 2.5
+SMALL_SLOPE = 4.0  # their seabed falls to the ocean's floor over this
+
+# Figure 1's pads. The start house and some deposits stand up to 2 m away, so the islands keep deep water between.
+RUNWAY_AT, RUNWAY_LOT = (-20.0, 0.0), (14.0, 8.0)
+HOUSE_AT, HOUSE_LOT = (0.5, 10.8), (5.0, 5.0)  # figure 1: (2, 12)
+DEPOSIT_LOT = (4.0, 4.0)
+FOUND = {
+    Resource.IRON: ((-38.0, 12.0), (-32.0, 18.0)),
+    Resource.OIL: ((0.6, -10.6), (6.6, -5.7)),  # figure 1: (2, -12), (8, -7)
+    Resource.GRAPHITE: ((36.4, -46.4), (42.4, -39.3)),  # figure 1: (35, -45), (41, -38)
+    Resource.COBALT: ((36.5, 39.2), (41.0, 44.0)),  # figure 1: (35, 38), (41, 44)
+}
+
+# A port lot: its front half on ground just above the sea, its back half over a berth. Each faces off its own
+# shore, clear of the pads' margins: one at the inner end of each pass, one on each small island.
+PORT_WIDTH, PORT_LENGTH = 6.0, 10.0
+PORT_GROUND = 0.5
+PORT_BERTH = -1.75
+PORT_QUAY = 0.5  # the ground drops from the front half to the berth within this of the lot's middle
+PORT_BLEND = 2.0  # the ground round a port meets its lot over this
+NE_PORT = PortSite((15.5, -19.0), 90.0)
+SE_PORT = PortSite((0.0, 30.5), 75.0)
+GRAPHITE_PORT = PortSite((21.5, -47.0), 280.0)
+COBALT_PORT = PortSite((26.0, 51.0), 260.0)
+PORT_SITES = (NE_PORT, SE_PORT, GRAPHITE_PORT, COBALT_PORT)
+# A pass: a channel from the berth of a port, through the reef toward a small island, out to the ocean.
+PASS_WIDTH = 8.0
+PASS_FLOOR = -2.5
+PASS_DEEP = -6.5  # where a pass reaches the ocean
+
+CLIMATE_SPAWNS = ((-20.0, -24.0), (-53.0, 0.0), (19.0, 7.0), (-20.0, 38.0), (51.0, -41.0), (51.0, 50.0))
+SPAWN_SAND = (0.0, 0.7)  # each is snapped to where the beach, and the ground's mesh, are this high
+SPAWN_REACH = 6.0
+OPEN_EDGE = 6.0  # the open ground's interior is this far from its edge
+
+
+def smoothstep(edge0: float, edge1: float, x: float) -> float:
+    t = min(1.0, max(0.0, (x - edge0) / (edge1 - edge0)))
+    return t * t * (3.0 - 2.0 * t)
+
+
+def polygon(p: Point, vertices: Sequence[Point]) -> float:
+    """Signed distance from p to a simple polygon."""
+    nearest = math.inf
+    inside = False
+    for (ax, az), (bx, bz) in zip(vertices, vertices[1:] + vertices[:1]):
+        ex, ez = bx - ax, bz - az
+        wx, wz = p[0] - ax, p[1] - az
+        t = min(1.0, max(0.0, (wx * ex + wz * ez) / (ex * ex + ez * ez)))
+        nearest = min(nearest, (wx - ex * t) ** 2 + (wz - ez * t) ** 2)
+        if (az > p[1]) != (bz > p[1]) and p[0] < ax + ex * (p[1] - az) / ez:
+            inside = not inside
+    return -math.sqrt(nearest) if inside else math.sqrt(nearest)
+
+
+def rectangle(p: Point, centre: Point, half: Point) -> float:
+    """Signed distance from p to an axis-aligned rectangle."""
+    dx, dz = abs(p[0] - centre[0]) - half[0], abs(p[1] - centre[1]) - half[1]
+    return math.hypot(max(dx, 0.0), max(dz, 0.0)) + min(max(dx, dz), 0.0)
+
+
+def smooth_union(a: float, b: float, k: float) -> float:
+    h = max(k - abs(a - b), 0.0) / k
+    return min(a, b) - h * h * k / 4
+
+
+def heading(yaw: float) -> Point:
+    """The Godot (x, z) a yaw in degrees turns +Z to."""
+    return math.sin(math.radians(yaw)), math.cos(math.radians(yaw))
+
+
+def bearing(a: Point, b: Point) -> float:
+    """The yaw in degrees that turns +Z to point from a to b."""
+    return math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])) % 360.0
+
+
+def ahead(p: Point, yaw: float, distance: float) -> Point:
+    dx, dz = heading(yaw)
+    return p[0] + dx * distance, p[1] + dz * distance
+
+
+def frame(p: Point, origin: Point, yaw: float) -> Point:
+    """(across, along) of p from origin, along the yaw's heading."""
+    sx, sz = heading(yaw)
+    dx, dz = p[0] - origin[0], p[1] - origin[1]
+    return dx * sz - dz * sx, dx * sx + dz * sz
+
+
+def octagon(centre: Point, half: Point, cuts: tuple[float, float, float, float], rounding: float) -> tuple[Point, ...]:
+    """The core that, rounded by `rounding`, spans `half` each way with its NE, SE, SW and NW corners cut."""
+    hx, hz = half[0] - rounding, half[1] - rounding
+    ne, se, sw, nw = (cut - rounding * (2.0 - math.sqrt(2.0)) for cut in cuts)
+    corners = ((hx - ne, -hz), (hx, -hz + ne), (hx, hz - se), (hx - se, hz),
+               (-hx + sw, hz), (-hx, hz - sw), (-hx, -hz + nw), (-hx + nw, -hz))
+    return tuple((centre[0] + x, centre[1] + z) for x, z in corners)
+
+
+def pentagon(centre: Point, radius: float, facing: float) -> tuple[Point, ...]:
+    """A regular pentagon with the middle of one side toward the yaw `facing`."""
+    return tuple(ahead(centre, facing + 36.0 + 72.0 * k, radius) for k in range(5))
+
+
+def port_distance(site: PortSite, p: Point) -> float:
+    """Signed distance from p to a port's lot."""
+    across, along = frame(p, site.centre, site.seaward)
+    return rectangle((across, along), (0.0, 0.0), (PORT_WIDTH / 2, PORT_LENGTH / 2))
+
+
+@dataclass(frozen=True)
+class Island:
+    """Land whose terrace is level at `level`, `beach` metres in from its waterline.
+
+    The waterline is the core polygon grown by `rounding`, joined to every pad's lot and margin grown by the beach,
+    so each pad lies whole on the terrace, and to the shore under each of its ports' front halves.
+    """
+    core: tuple[Point, ...]
+    rounding: float
+    level: float
+    beach: float
+    lots: tuple[tuple[Point, Point], ...]  # (centre, size) of each pad
+    ports: tuple[PortSite, ...]
+
+    @property
+    def pads(self) -> tuple[Pad, ...]:
+        return tuple(Pad(centre, size, self.level) for centre, size in self.lots)
+
+    def shore(self, p: Point) -> float:
+        """Signed distance to the waterline, negative on land."""
+        d = polygon(p, self.core) - self.rounding
+        for centre, size in self.lots:
+            d = smooth_union(d, rectangle(p, centre, (size[0] / 2 + PAD_MARGIN, size[1] / 2 + PAD_MARGIN))
+                             - self.beach, 4.0)
+        for site in self.ports:
+            d = smooth_union(d, self._apron(site, p), 4.0)
+        return d
+
+    def _apron(self, site: PortSite, p: Point) -> float:
+        """The shore under a port: its waterline across the lot's middle, its terrace past the lot and blend."""
+        across, along = frame(p, site.centre, site.seaward)
+        inland = PORT_LENGTH / 2 + PORT_BLEND + self.beach
+        return rectangle((across, along), (0.0, -inland / 2), (PORT_WIDTH / 2 + PORT_BLEND, inland / 2))
+
+
+MAIN = Island(octagon(MAIN_CENTRE, MAIN_HALF, MAIN_CUTS, MAIN_ROUND), MAIN_ROUND, TERRACE, BEACH,
+              ((RUNWAY_AT, RUNWAY_LOT), (HOUSE_AT, HOUSE_LOT))
+              + tuple((at, DEPOSIT_LOT) for at in FOUND[Resource.IRON] + FOUND[Resource.OIL]), (NE_PORT, SE_PORT))
+GRAPHITE = Island(pentagon(GRAPHITE_AT, SMALL_RADIUS, bearing(GRAPHITE_AT, MAIN_CENTRE)), SMALL_ROUND,
+                  SMALL_TERRACE, SMALL_BEACH, tuple((at, DEPOSIT_LOT) for at in FOUND[Resource.GRAPHITE]),
+                  (GRAPHITE_PORT,))
+COBALT = Island(pentagon(COBALT_AT, SMALL_RADIUS, bearing(COBALT_AT, MAIN_CENTRE)), SMALL_ROUND,
+                SMALL_TERRACE, SMALL_BEACH, tuple((at, DEPOSIT_LOT) for at in FOUND[Resource.COBALT]),
+                (COBALT_PORT,))
+ISLANDS = (MAIN, GRAPHITE, COBALT)
+PADS = tuple(pad for island in ISLANDS for pad in island.pads)
+
+
+def _ocean(p: Point) -> float:
+    return OCEAN_NEAR + (OCEAN_FAR - OCEAN_NEAR) * smoothstep(OCEAN_FROM, GRID.half, max(map(abs, p)))
+
+
+def _hill(p: Point) -> float:
+    return (HILL_TOP - TERRACE) * smoothstep(HILL_RADIUS, 0.0, math.dist(p, HILL_AT))
+
+
+def _main(p: Point, floor: float) -> float:
+    d = MAIN.shore(p)
+    if d <= -BEACH:
+        return TERRACE + _hill(p)
+    return (TERRACE * smoothstep(0.0, -BEACH, d) + LAGOON * smoothstep(0.0, TOE, d)
+            + (REEF_TOP - LAGOON) * smoothstep(REEF_FROM - 1.0, REEF_FROM + 1.0, d)
+            + (floor - REEF_TOP) * smoothstep(REEF_TO - 1.0, REEF_TO - 1.0 + REEF_WALL, d) + _hill(p))
+
+
+def _small(island: Island, p: Point, floor: float) -> float:
+    d = island.shore(p)
+    if d <= -island.beach:
+        return island.level
+    return island.level * smoothstep(0.0, -island.beach, d) + floor * smoothstep(0.0, SMALL_SLOPE, d)
+
+
+def _seabed(p: Point) -> float:
+    """The islands, the lagoon, the reef and the ocean, before the passes and ports reshape them."""
+    floor = _ocean(p)
+    return max(_main(p, floor), _small(GRAPHITE, p, floor), _small(COBALT, p, floor))
+
+
+@dataclass(frozen=True)
+class Pass:
+    """A channel PASS_WIDTH wide and PASS_FLOOR deep, from the berth of a port out to the ocean."""
+    start: Point
+    end: Point
+
+    def reach(self, p: Point) -> float:
+        """How far p is from the channel's middle: round at the berth, cut square where the ocean is deep."""
+        across, along = frame(p, self.start, bearing(self.start, self.end))
+        if along > math.dist(self.start, self.end):
+            return math.inf
+        return math.dist(p, self.start) if along < 0.0 else abs(across)
+
+    def carve(self, p: Point, y: float) -> float:
+        reach = self.reach(p)
+        if reach >= PASS_WIDTH / 2 + 1.0:
+            return y
+        floor = min(y, PASS_FLOOR)
+        return floor + (y - floor) * smoothstep(PASS_WIDTH / 2 - 1.0, PASS_WIDTH / 2 + 1.0, reach)
+
+
+def _pass_from(site: PortSite, island: Point) -> Pass:
+    """The pass from the berth of a port, straight toward a small island until the seabed is below PASS_DEEP."""
+    start = ahead(site.centre, site.seaward, PORT_LENGTH / 2 + PORT_BLEND)
+    yaw = bearing(start, island)
+    for k in range(1, round(math.dist(start, island) / 0.5)):
+        if _seabed(ahead(start, yaw, k * 0.5)) < PASS_DEEP:
+            return Pass(start, ahead(start, yaw, k * 0.5))
+    raise ValueError(f"the pass from {site} meets no deep water before {island}")
+
+
+PASSES = (_pass_from(NE_PORT, GRAPHITE_AT), _pass_from(SE_PORT, COBALT_AT))
+
+
+def _port_ground(site: PortSite, p: Point, y: float) -> float:
+    d = port_distance(site, p)
+    if d >= PORT_BLEND:
+        return y
+    along = max(-PORT_LENGTH / 2, min(PORT_LENGTH / 2, frame(p, site.centre, site.seaward)[1]))
+    lot = PORT_GROUND + (PORT_BERTH - PORT_GROUND) * smoothstep(-PORT_QUAY, PORT_QUAY, along)
+    if d <= 0.0:
+        return lot
+    return lot + (y - lot) * smoothstep(0.0, PORT_BLEND, d)
+
+
+def height(x: float, z: float) -> float:
+    p = (x, z)
+    y = _seabed(p)
+    for gap in PASSES:
+        y = gap.carve(p, y)
+    for site in PORT_SITES:
+        y = _port_ground(site, p, y)
+    return y
+
+
+def _near_pass(p: Point, clear: float) -> bool:
+    """Whether p is within `clear` of a pass's edge, round at both its ends."""
+    return any(min(gap.reach(p), math.dist(p, gap.end)) <= PASS_WIDTH / 2 + clear for gap in PASSES)
+
+
+def _on_reef(p: Point) -> bool:
+    return REEF_FROM - 1.5 <= MAIN.shore(p) <= REEF_TO + REEF_WALL and not _near_pass(p, 0.0)
+
+
+def _jungle(p: Point) -> bool:
+    x, z = p
+    return math.sin(x / 7.3 + 0.8) * math.sin(z / 6.1 - 1.3) + 0.6 * math.sin((x - z) / 11.0) > 0.7
+
+
+def paint(p: Point, y: float, slope: float) -> Slot:
+    if y < -4.0:
+        return Slot.DEEP_SEABED
+    if y < -0.2:
+        return Slot.REEF if _on_reef(p) else Slot.BEACH
+    if y < 0.3:
+        return Slot.WET_SAND
+    if slope > 35.0:
+        return Slot.BASALT
+    if y < 1.25:
+        return Slot.BEACH
+    return Slot.JUNGLE if _jungle(p) else Slot.GRASS
+
+
+def _open(p: Point) -> float:
+    """Signed distance to the edge of the open level ground: the terraces less the hill, the lots and the ports."""
+    terrace = min(island.shore(p) + island.beach for island in ISLANDS)
+    taken = min([math.dist(p, HILL_AT) - HILL_RADIUS]
+                + [rectangle(p, pad.centre, (pad.size[0] / 2, pad.size[1] / 2)) for pad in PADS]
+                + [port_distance(site, p) - PORT_BLEND for site in PORT_SITES])
+    return max(terrace, -taken)
+
+
+def open_ground(p: Point) -> bool:
+    return _open(p) <= 0.0
+
+
+def open_interior(p: Point) -> bool:
+    return _open(p) <= -OPEN_EDGE
+
+
+def _port_holds(site: PortSite, p: Point, margin: float) -> bool:
+    """Whether p lies on a port's lot grown by `margin` on each side, as Pad.holds is for a pad."""
+    across, along = frame(p, site.centre, site.seaward)
+    return abs(across) <= PORT_WIDTH / 2 + margin and abs(along) <= PORT_LENGTH / 2 + margin
+
+
+def _keep_off(p: Point) -> bool:
+    return (any(pad.holds(p, SCATTER_CLEAR) for pad in PADS) or _near_pass(p, SCATTER_CLEAR)
+            or any(_port_holds(site, p, SCATTER_CLEAR) for site in PORT_SITES))
+
+
+def _coast(p: Point, inland: float) -> bool:
+    """Whether p is on dry ground no further than `inland` past an island's beach."""
+    return height(*p) >= 0.5 and max(-island.shore(p) - island.beach for island in ISLANDS) <= inland
+
+
+def _by_the_runway(p: Point) -> bool:
+    return rectangle(p, RUNWAY_AT, (RUNWAY_LOT[0] / 2, RUNWAY_LOT[1] / 2)) <= OPEN_EDGE
+
+
+def _reef_top(p: Point) -> bool:
+    return _on_reef(p) and -0.6 <= height(*p) <= -0.2
+
+
+def _rocky(p: Point) -> bool:
+    return _coast(p, 2.0) or math.dist(p, HILL_AT) < HILL_RADIUS
+
+
+# Each count leaves room: the first to fall short, palms, still places 60 on this layout.
+RULES = (
+    Rule("neon_sign", "Sign", 2, 10.0, _by_the_runway, solid=True, scale=(1.0, 1.0)),
+    Rule("rock_eve", "Rock", 12, 6.0, _rocky, solid=True, scale=(0.7, 1.3)),
+    Rule("palm_eve", "Palm", 45, 5.0, lambda p: _coast(p, 6.0), solid=True, lean=10.0),
+    Rule("coral_eve", "Coral", 30, 4.0, _reef_top, solid=True, scale=(0.7, 1.3)),
+    Rule("bush_eve", "Bush", 50, 3.0, lambda p: _coast(p, 12.0), solid=False, scale=(0.7, 1.3)),
+)
+PIECES = ((Piece("Runway", "runway_eve", RUNWAY_AT),) + deposits(FOUND)
+          + scatter(RULES, _keep_off, open_interior, seed=5))
+
+_LAND = Layout(planet=Planet.EVE, grid=GRID, sea_level=SEA, play_bottom=-20.0, play_top=40.0, pads=PADS,
+               pieces=PIECES, spots=(), port_sites=PORT_SITES, height=height, paint=paint,
+               open_ground=open_ground, open_interior=open_interior)
+
+
+def _on_beach(p: Point) -> Point:
+    """The nearest point to p, within SPAWN_REACH, where both the beach and the ground's mesh are just above the sea."""
+    for k in range(round(SPAWN_REACH / 0.25) + 1):
+        for yaw in range(0, 360, 5) if k else (0,):
+            q = ahead(p, yaw, k * 0.25)
+            q = round(q[0], 2), round(q[1], 2)
+            if all(SPAWN_SAND[0] <= y <= SPAWN_SAND[1] for y in (height(*q), ground_height(_LAND, q))):
+                return q
+    raise ValueError(f"no beach within {SPAWN_REACH} m of {p}")
+
+
+SPOTS = ((Spot("StartHouse", HOUSE_AT, yaw=bearing(HOUSE_AT, RUNWAY_AT)),)
+         + tuple(Spot(f"ClimateSpawn{k}", _on_beach(p), "ClimateSpawns") for k, p in enumerate(CLIMATE_SPAWNS, 1)))
+LAYOUT = dataclasses.replace(_LAND, spots=SPOTS)
