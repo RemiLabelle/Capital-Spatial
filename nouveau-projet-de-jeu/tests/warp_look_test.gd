@@ -5,9 +5,11 @@ extends SceneTree
 ## Views are disabled, so only advance() moves them and each picture belongs to an exact moment.
 ## The bounds come from measuring the spec's look in 480 x 270 pictures (1920 x 1080 for the core).
 ## Positions are in the picture's pixels, y pointing down; H is the picture's height.
+## A test also fails when the engine logged an error or a warning while it ran.
 ## Quits with 1 if a test fails or never reported.
 
 const VIEW := preload("res://assets/space/warp/warp_view.tscn")
+const LoggedErrors := preload("res://tests/logged_errors.gd")
 const TESTS := [
 	"test_idle_stars_are_small_white_dots",
 	"test_stars_stretch_into_coloured_streaks",
@@ -33,10 +35,12 @@ const REC_709 := Vector3(0.2126, 0.7152, 0.0722)
 
 var failed := false
 var reported := []
+var logged := LoggedErrors.new()
 
 
 func _initialize() -> void:
 	create_timer(300.0).timeout.connect(func(): print("FAIL  watchdog"); quit(1))
+	OS.add_logger(logged)
 	var grey := ColorRect.new()
 	grey.color = Color(0.5, 0.5, 0.5)
 	grey.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -439,7 +443,10 @@ func differ(a: Color, b: Color) -> bool:
 	return maxi(absi(a.r8 - b.r8), maxi(absi(a.g8 - b.g8), absi(a.b8 - b.b8))) > DIFFERENT
 
 
+## The engine prints what it logged above the test's line; the line only counts it.
 func check(ok: bool, name: String, detail: String) -> void:
-	print("%s  %s  (%s)" % ["PASS" if ok else "FAIL", name, detail])
+	var errors := logged.take()
+	var passed := ok and errors.is_empty()
+	print("%s  %s  (%s%s)" % ["PASS" if passed else "FAIL", name, detail, errors])
 	reported.append(name)
-	failed = failed or not ok
+	failed = failed or not passed

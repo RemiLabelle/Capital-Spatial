@@ -3,10 +3,12 @@ extends SceneTree
 ## godot --path . --resolution 480x270 --fixed-fps 60 -s tests/warp_test.gd
 ## Views are disabled, so only advance() moves them and each picture belongs to an exact moment;
 ## only test_the_warp_moves_on_its_own_each_frame lets a view run on real frames, as in the game.
+## A test also fails when the engine logged an error or a warning while it ran.
 ## Quits with 1 if a test fails or never reported.
 
 const VIEW := preload("res://assets/space/warp/warp_view.tscn")
 const TUNNEL := preload("res://assets/space/warp/warp_tunnel.tscn")
+const LoggedErrors := preload("res://tests/logged_errors.gd")
 const TESTS := [
 	"test_before_play_the_view_is_opaque_black",
 	"test_play_runs_the_whole_warp_once_and_says_when_it_is_gone",
@@ -31,10 +33,12 @@ const OPAQUE := Vector2i(255, 255)
 
 var failed := false
 var reported := []
+var logged := LoggedErrors.new()
 
 
 func _initialize() -> void:
 	create_timer(300.0).timeout.connect(func(): print("FAIL  watchdog"); quit(1))
+	OS.add_logger(logged)
 	var grey := ColorRect.new()
 	grey.color = Color(0.5, 0.5, 0.5)
 	grey.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -386,7 +390,10 @@ func median_red(image: Image) -> int:
 	return red
 
 
+## The engine prints what it logged above the test's line; the line only counts it.
 func check(ok: bool, name: String, detail: String) -> void:
-	print("%s  %s  (%s)" % ["PASS" if ok else "FAIL", name, detail])
+	var errors := logged.take()
+	var passed := ok and errors.is_empty()
+	print("%s  %s  (%s%s)" % ["PASS" if passed else "FAIL", name, detail, errors])
 	reported.append(name)
-	failed = failed or not ok
+	failed = failed or not passed
