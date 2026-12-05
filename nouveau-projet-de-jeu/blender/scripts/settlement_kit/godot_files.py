@@ -30,10 +30,15 @@ def _first_import(model: Model) -> str:
 
 
 def import_settings(model: Model, existing: Optional[str] = None) -> str:
-    """The .import file with our settings set. What Godot wrote there (its uid above all) is kept."""
+    """The .import file with our settings set where Godot keeps them, and the missing ones added at the end.
+
+    What Godot wrote there (its uid above all) is kept, so building twice, or after Godot's import, changes nothing.
+    """
     wanted = our_params(model)
-    lines = [line for line in (existing or _first_import(model)).splitlines()
-             if line.split("=", 1)[0] not in wanted]
+    lines = []
+    for line in (existing or _first_import(model)).splitlines():
+        key = line.split("=", 1)[0]
+        lines.append(f"{key}={wanted.pop(key)}" if key in wanted else line)
     return "\n".join(lines).rstrip("\n") + "\n" + "".join(f"{key}={value}\n" for key, value in wanted.items())
 
 

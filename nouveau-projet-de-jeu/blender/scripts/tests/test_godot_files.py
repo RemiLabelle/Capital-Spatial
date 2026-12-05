@@ -56,6 +56,13 @@ class GodotFilesTest(unittest.TestCase):
         once = import_settings(MODEL, GODOT_WROTE)
         self.assertEqual(import_settings(MODEL, once), once)
 
+    def test_our_settings_stay_where_godot_put_them(self):
+        lines = import_settings(MODEL, GODOT_WROTE).splitlines()
+        self.assertEqual(lines[lines.index("[params]") + 2], "nodes/root_name=\"ReceivingDockEve\"")
+        self.assertEqual(lines[lines.index("[params]") + 3], "meshes/ensure_tangents=false")
+        self.assertEqual(lines[lines.index("[params]") + 6], "gltf/embedded_image_handling=3")
+        self.assertEqual(lines[-1], "meshes/force_disable_compression=true")
+
     def test_the_wrapper_instances_the_model_and_documents_its_markers(self):
         text = wrapper_scene(MODEL)
         self.assertTrue(text.startswith("[gd_scene format=3]\n"))

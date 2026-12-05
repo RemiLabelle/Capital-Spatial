@@ -34,9 +34,9 @@ def write(model: Model, previews: Path | None) -> dict:
     blender_io.export_glb(glb)
     settings = glb.with_name(glb.name + ".import")
     existing = settings.read_text(encoding="utf-8") if settings.exists() else None
-    settings.write_text(import_settings(model, existing), encoding="utf-8")
+    settings.write_text(import_settings(model, existing), encoding="utf-8", newline="\n")
     wrapper = folder / f"{model.file}.tscn"
-    wrapper.write_text(wrapper_scene(model, current_header(wrapper)), encoding="utf-8")
+    wrapper.write_text(wrapper_scene(model, current_header(wrapper)), encoding="utf-8", newline="\n")
     pictures = [str(p) for p in blender_io.render_previews(model, previews)] if previews else []
     return {"model": model.name, "triangles": model.triangles, "bounds": model.bounds, "pictures": pictures}
 
