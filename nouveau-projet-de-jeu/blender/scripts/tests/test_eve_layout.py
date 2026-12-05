@@ -164,21 +164,25 @@ class EveLayoutTest(unittest.TestCase):
                 self.assertLess(min(height(p) for p in along(ISLAND_CENTRE, small, 0.25)), -6.0)
 
     def test_deep_water_surrounds_each_small_island(self):
-        """Every way across from a small island to the main island crosses water over 6 m deep."""
+        """Every way across from a small island to the main island crosses water over 6 m deep, on the height
+        function and on the ground's mesh the game stands on."""
         step = 0.5
+        grounds = {"height": height, "mesh": lambda p: ground_height(LAYOUT, p)}
         for small in SMALL_ISLANDS:
-            with self.subTest(island=small):
-                start = (round(small[0] / step), round(small[1] / step))
-                shallows, todo = {start}, [start]
-                while todo:
-                    i, j = todo.pop()
-                    for cell in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
-                        p = (cell[0] * step, cell[1] * step)
-                        if cell not in shallows and max(map(abs, p)) <= PLAY_HALF and height(p) >= -6.0:
-                            shallows.add(cell)
-                            todo.append(cell)
-                self.assertNotIn((round(ISLAND_CENTRE[0] / step), round(ISLAND_CENTRE[1] / step)), shallows)
-                self.assertGreater(len(shallows), 400 / step ** 2, "the island's own shallows were flooded")
+            for name, ground in grounds.items():
+                with self.subTest(island=small, ground=name):
+                    start = (round(small[0] / step), round(small[1] / step))
+                    shallows, todo = {start}, [start]
+                    while todo:
+                        i, j = todo.pop()
+                        for cell in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                            p = (cell[0] * step, cell[1] * step)
+                            if cell not in shallows and max(map(abs, p)) <= PLAY_HALF and ground(p) >= -6.0:
+                                shallows.add(cell)
+                                todo.append(cell)
+                    main = (round(ISLAND_CENTRE[0] / step), round(ISLAND_CENTRE[1] / step))
+                    self.assertFalse(main in shallows, f"the shallows reach the main island ({len(shallows)} cells)")
+                    self.assertGreater(len(shallows), 400 / step ** 2, "the island's own shallows were flooded")
 
     def test_the_ocean_floor_falls_from_12_m_to_about_20_m_at_the_ground_s_edge(self):
         for p in ((0.0, -56.0), (-17.0, 56.0), (-56.0, -40.0)):

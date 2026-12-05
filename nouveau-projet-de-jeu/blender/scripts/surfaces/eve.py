@@ -31,12 +31,14 @@ MAIN_CUTS = (18.0, 18.0, 12.0, 8.0)  # how far the NE, SE, SW and NW corners are
 MAIN_ROUND = 8.0
 TERRACE = 1.5
 BEACH = 5.0
-# The lagoon and the reef, off the main island's waterline.
+# The lagoon and the reef, off the main island's waterline. The reef's outer edge stands at 12 m, the near end of
+# the spec's "about 8 to 14", and its wall and the small islands' slopes are steep, so the water below -6 between
+# them is about two grid steps (5 m) wide; any narrower, and the ground's mesh bridges it with shallow triangles.
 LAGOON = -1.2
 TOE = 3.0  # the sand reaches the lagoon's floor this far off the waterline
 REEF_TOP = -0.3
-REEF_FROM, REEF_TO = 8.0, 14.0  # the reef's inner foot and its outer edge
-REEF_WALL = 3.0  # its outer wall falls to the ocean's floor over this
+REEF_FROM, REEF_TO = 8.0, 12.0  # the reef's inner foot and its outer edge
+REEF_WALL = 2.0  # its outer wall falls to the ocean's floor over this
 # The hill, in the north-west corner.
 HILL_AT = (-40.0, -14.0)
 HILL_RADIUS = 9.0
@@ -49,7 +51,7 @@ SMALL_RADIUS = 11.0
 SMALL_ROUND = 2.0
 SMALL_TERRACE = 1.2
 SMALL_BEACH = 2.5
-SMALL_SLOPE = 4.0  # their seabed falls to the ocean's floor over this
+SMALL_SLOPE = 2.0  # their seabed falls to the ocean's floor over this
 
 # Figure 1's pads. The start house and some deposits stand up to 2 m away, so the islands keep deep water between.
 RUNWAY_AT, RUNWAY_LOT = (-20.0, 0.0), (14.0, 8.0)
