@@ -17,6 +17,8 @@ const TESTS := [
 	"test_editing_the_durations_mid_run_changes_nothing",
 	"test_a_long_hitch_still_ends_the_warp_once",
 	"test_every_instance_has_its_own_warp",
+	"test_a_tunnel_played_before_it_is_ready_plays_its_run",
+	"test_a_tunnel_refuses_a_null_timeline",
 	"test_the_backdrop_covers_wide_and_tall_views",
 	"test_the_view_may_hold_children_without_a_shader",
 	"test_the_warp_moves_on_its_own_each_frame",
@@ -42,6 +44,8 @@ func _initialize() -> void:
 	await run(test_editing_the_durations_mid_run_changes_nothing)
 	await run(test_a_long_hitch_still_ends_the_warp_once)
 	await run(test_every_instance_has_its_own_warp)
+	await run(test_a_tunnel_played_before_it_is_ready_plays_its_run)
+	await run(test_a_tunnel_refuses_a_null_timeline)
 	await run(test_the_backdrop_covers_wide_and_tall_views)
 	await run(test_the_view_may_hold_children_without_a_shader)
 	await run(test_the_warp_moves_on_its_own_each_frame)
@@ -177,6 +181,49 @@ func test_every_instance_has_its_own_warp() -> void:
 			% [own_timelines, alpha_a, alpha_b])
 	a.free()
 	b.free()
+
+
+## A cut scene may start the warp before its view is in the tree, so before the tunnel's _ready().
+## The run starts then and plays out once the view is in.
+func test_a_tunnel_played_before_it_is_ready_plays_its_run() -> void:
+	var view: WarpView = VIEW.instantiate()
+	view.process_mode = Node.PROCESS_MODE_DISABLED
+	var tunnel: WarpTunnel = view.get_node("Viewport/WarpTunnel")
+	var idle := tunnel.is_playing()
+	tunnel.play()
+	var playing := tunnel.is_playing()
+	root.add_child(view)
+	await process_frame
+	var heard := finishing_steps(tunnel, RUN_STEPS)
+	check(not idle and playing and ends_near(heard, END_STEP), "test_a_tunnel_played_before_it_is_ready_plays_its_run",
+			"out of the tree playing %s, then %s after play(); in the tree finished on steps %s" % [idle, playing, heard])
+	view.free()
+
+
+## A tunnel that no scene gave a timeline has one. A scene may store a cleared timeline, which is
+## set before the tunnel's _ready(), and a script may set it to null later. Each time the tunnel
+## keeps the timeline it has, and plays a whole run with it.
+func test_a_tunnel_refuses_a_null_timeline() -> void:
+	var bare := WarpTunnel.new()
+	var has_one := bare.timeline != null
+	bare.free()
+	var view: WarpView = VIEW.instantiate()
+	view.process_mode = Node.PROCESS_MODE_DISABLED
+	var tunnel: WarpTunnel = view.get_node("Viewport/WarpTunnel")
+	var kept := tunnel.timeline
+	tunnel.timeline = null
+	root.add_child(view)
+	await process_frame
+	var kept_before_ready := tunnel.timeline == kept
+	tunnel.timeline = null
+	var kept_after_ready := tunnel.timeline == kept
+	tunnel.play()
+	var heard := finishing_steps(tunnel, RUN_STEPS)
+	check(has_one and kept_before_ready and kept_after_ready and ends_near(heard, END_STEP),
+			"test_a_tunnel_refuses_a_null_timeline",
+			"a bare tunnel has a timeline %s; kept when set to null before _ready() %s, after %s; finished on steps %s"
+			% [has_one, kept_before_ready, kept_after_ready, heard])
+	view.free()
 
 
 func test_the_backdrop_covers_wide_and_tall_views() -> void:

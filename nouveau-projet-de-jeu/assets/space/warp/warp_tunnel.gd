@@ -11,12 +11,17 @@ const RING_GAP := 0.5
 const RINGS := 10
 const LOOP := STAR_SPAN * LAYOUTS # 110 = 22 ring spans; travelled is sent modulo LOOP
 
-@export var timeline: WarpTimeline
+## The durations of the next run. It is never null: setting null keeps the timeline it has.
+@export var timeline := WarpTimeline.new():
+	set(value):
+		if value:
+			timeline = value
 
 var _clock := 0.0
 var _played_at := INF
 ## The durations of the current run, copied from timeline so that editing it cannot change the run.
-var _run: WarpTimeline
+## Until the first play() the warp idles, and its durations change nothing.
+var _run := WarpTimeline.new()
 
 @onready var _view: Node2D = $View
 
@@ -24,7 +29,6 @@ var _run: WarpTimeline
 ## The stars' shader places every star itself, so each star's transform is the identity: the zero
 ## transforms of a new multimesh would fold every quad to a point.
 func _ready() -> void:
-	_run = timeline.duplicate()
 	var stars: MultiMesh = $View/Stars.multimesh
 	for star in stars.instance_count:
 		stars.set_instance_transform_2d(star, Transform2D.IDENTITY)
