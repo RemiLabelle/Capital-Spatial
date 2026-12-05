@@ -19,6 +19,7 @@ const TESTS := [
 ]
 const WIDE := 16.0 / 9.0
 const DEFAULT_BOUNDARIES := [0.0, 2.4, 5.6, 7.8, 9.2]
+const CUSTOM_STEPS := [20, 40, 60, 80] # 1, 2, 3 and 4 s, in steps of 0.05 s (see timeline_of)
 const CUSTOM_BOUNDARIES := [0.0, 1.0, 3.0, 6.0, 10.0]
 
 var failed := false
@@ -50,7 +51,7 @@ func test_the_phases_follow_each_other() -> void:
 	var later := [WarpTimeline.Phase.FORM, WarpTimeline.Phase.TRAVEL, WarpTimeline.Phase.UNRAVEL,
 			WarpTimeline.Phase.FADE, WarpTimeline.Phase.GONE]
 	var misses := []
-	for example in [[WarpTimeline.new(), DEFAULT_BOUNDARIES], [custom_timeline(), CUSTOM_BOUNDARIES]]:
+	for example in [[WarpTimeline.new(), DEFAULT_BOUNDARIES], [timeline_of(CUSTOM_STEPS), CUSTOM_BOUNDARIES]]:
 		var timeline: WarpTimeline = example[0]
 		var bounds: Array = example[1]
 		var starts := phase_starts(timeline)
@@ -136,7 +137,7 @@ func test_the_picture_stays_until_the_fade_then_is_gone() -> void:
 
 func test_nothing_jumps() -> void:
 	var worst := 0.0
-	for example in [[WarpTimeline.new(), DEFAULT_BOUNDARIES], [custom_timeline(), CUSTOM_BOUNDARIES]]:
+	for example in [[WarpTimeline.new(), DEFAULT_BOUNDARIES], [timeline_of(CUSTOM_STEPS), CUSTOM_BOUNDARIES]]:
 		var timeline: WarpTimeline = example[0]
 		for channel in [WarpTimeline.Channel.SPEED, WarpTimeline.Channel.TUNNEL, WarpTimeline.Channel.OPACITY]:
 			for b in example[1]:
@@ -205,15 +206,6 @@ func test_the_far_end_sways_only_with_the_tube() -> void:
 		if w.sway(t, WIDE) != Vector2.ZERO:
 			misses.append("sway at %s is %s" % [t, w.sway(t, WIDE)])
 	check_misses(misses, "test_the_far_end_sways_only_with_the_tube")
-
-
-func custom_timeline() -> WarpTimeline:
-	var w := WarpTimeline.new()
-	w.form_seconds = 1.0
-	w.travel_seconds = 2.0
-	w.unravel_seconds = 3.0
-	w.fade_seconds = 4.0
-	return w
 
 
 ## A timeline whose form, travel, unravel and fade last the given numbers of 0.05 s.

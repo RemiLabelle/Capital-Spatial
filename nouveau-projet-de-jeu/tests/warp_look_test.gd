@@ -1,16 +1,13 @@
-extends SceneTree
+extends "res://tests/warp_harness.gd"
 ## Tests of how the time warp looks: small white stars at rest; while it travels, a spinning and
 ## swaying tube of coloured streaks with rings on its walls and a glowing far end:
 ## godot --path . --resolution 480x270 --fixed-fps 60 -s tests/warp_look_test.gd
 ## Views are disabled, so only advance() moves them and each picture belongs to an exact moment.
 ## The bounds come from measuring the spec's look in 480 x 270 pictures (1920 x 1080 for the core).
 ## Positions are in the picture's pixels, y pointing down; H is the picture's height.
-## A test also fails when the engine logged an error or a warning while it ran, its frees included,
-## and anything logged after the last test fails the file.
-## Quits with 1 if a test fails or never reported.
+## The harness it extends fails a test on what the engine logs, and quits with 1 if a test fails or
+## never reported.
 
-const VIEW := preload("res://assets/space/warp/warp_view.tscn")
-const LoggedErrors := preload("res://tests/logged_errors.gd")
 const TESTS := [
 	"test_idle_stars_are_small_white_dots",
 	"test_stars_stretch_into_coloured_streaks",
@@ -27,7 +24,6 @@ const TESTS := [
 	"test_every_uniform_the_tunnel_sets_is_in_its_shaders",
 	"test_the_travel_core_is_as_white_as_the_preview",
 ]
-const STEP := 1.0 / 60.0
 const LIT := 64 # a pixel is lit when its brightest channel is above this
 const WHITE := 245 # and white when its dimmest channel is at least this
 const DIFFERENT := 8 # two pixels differ when one of their channels differs by more than this
@@ -42,18 +38,9 @@ const FAR := 5.0
 const WALL := 0.42 # the tube's radius
 const FOCAL := 0.5
 
-var failed := false
-var reported := []
-var logged := LoggedErrors.new()
-
 
 func _initialize() -> void:
-	create_timer(300.0).timeout.connect(func(): print("FAIL  watchdog"); quit(1))
-	OS.add_logger(logged)
-	var grey := ColorRect.new()
-	grey.color = Color(0.5, 0.5, 0.5)
-	grey.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(grey)
+	begin()
 	await run(test_idle_stars_are_small_white_dots)
 	await run(test_stars_stretch_into_coloured_streaks)
 	await run(test_the_far_end_glows_and_sways)
@@ -68,26 +55,7 @@ func _initialize() -> void:
 	await run(test_the_picture_does_not_depend_on_the_frame_rate)
 	await run(test_every_uniform_the_tunnel_sets_is_in_its_shaders)
 	await run(test_the_travel_core_is_as_white_as_the_preview)
-	for name in TESTS:
-		if not reported.has(name):
-			print("FAIL  %s  (no result: script error)" % name)
-			failed = true
-	var late := logged.take()
-	if not late.is_empty():
-		print("FAIL  after the last test  (%s)" % late.trim_prefix("; "))
-		failed = true
-	quit(1 if failed else 0)
-
-
-## Runs one test, then waits a frame so that anything it queued is freed too. What the engine logged
-## after the test's check, while it freed its views, fails that same test on a line of its own.
-func run(test: Callable) -> void:
-	await test.call()
-	await process_frame
-	var late := logged.take()
-	if not late.is_empty():
-		print("FAIL  %s  (after its check%s)" % [test.get_method(), late])
-		failed = true
+	finish(TESTS)
 
 
 func test_idle_stars_are_small_white_dots() -> void:
@@ -323,36 +291,6 @@ func test_the_travel_core_is_as_white_as_the_preview() -> void:
 	view.free()
 
 
-## A new view on the whole window. It is disabled, so only advance() moves it. Both settings are
-## made before add_child, as a scene that stores them would.
-func new_view(render_scale := 1.0) -> WarpView:
-	var view: WarpView = VIEW.instantiate()
-	view.render_scale = render_scale
-	view.process_mode = Node.PROCESS_MODE_DISABLED
-	root.add_child(view)
-	await process_frame
-	return view
-
-
-## The picture of the frame drawn after the last advance().
-func shot(view: WarpView) -> Image:
-	await RenderingServer.frame_post_draw
-	var image: Image = view.get_node("Viewport").get_texture().get_image()
-	image.convert(Image.FORMAT_RGBA8)
-	return image
-
-
-## Counts steps rather than adding up seconds, which would overshoot by one step.
-func run_to(warp: WarpTunnel, t: float) -> void:
-	warp.play()
-	go_on(warp, t)
-
-
-func go_on(warp: WarpTunnel, seconds: float) -> void:
-	for i in roundi(seconds * 60.0):
-		warp.advance(STEP)
-
-
 ## Hidden stars leave the backdrop alone.
 func show_stars(view: WarpView, shown: bool) -> void:
 	view.warp.get_node("View/Stars").visible = shown
@@ -383,10 +321,6 @@ func step_change(clock: float) -> Dictionary:
 func uniform_names(node: CanvasItem) -> Array:
 	var list: Array = node.material.shader.get_shader_uniform_list() if node else []
 	return list.map(func(uniform: Dictionary) -> String: return uniform.name)
-
-
-func pixels(image: Image) -> int:
-	return image.get_width() * image.get_height()
 
 
 func share(count: int, image: Image) -> String:
@@ -548,12 +482,3 @@ func is_ring_blue(c: Color) -> bool:
 
 func differ(a: Color, b: Color) -> bool:
 	return maxi(absi(a.r8 - b.r8), maxi(absi(a.g8 - b.g8), absi(a.b8 - b.b8))) > DIFFERENT
-
-
-## The engine prints what it logged above the test's line; the line only counts it.
-func check(ok: bool, name: String, detail: String) -> void:
-	var errors := logged.take()
-	var passed := ok and errors.is_empty()
-	print("%s  %s  (%s%s)" % ["PASS" if passed else "FAIL", name, detail, errors])
-	reported.append(name)
-	failed = failed or not passed

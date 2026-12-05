@@ -1,15 +1,12 @@
-extends SceneTree
+extends "res://tests/warp_harness.gd"
 ## Tests of the time warp as it plays, fades and is shown in a window:
 ## godot --path . --resolution 480x270 --fixed-fps 60 -s tests/warp_test.gd
 ## Views are disabled, so only advance() moves them and each picture belongs to an exact moment;
 ## only test_the_warp_moves_on_its_own_each_frame lets a view run on real frames, as in the game.
-## A test also fails when the engine logged an error or a warning while it ran, its frees included,
-## and anything logged after the last test fails the file.
-## Quits with 1 if a test fails or never reported.
+## The harness it extends fails a test on what the engine logs, and quits with 1 if a test fails or
+## never reported.
 
-const VIEW := preload("res://assets/space/warp/warp_view.tscn")
 const TUNNEL := preload("res://assets/space/warp/warp_tunnel.tscn")
-const LoggedErrors := preload("res://tests/logged_errors.gd")
 const TESTS := [
 	"test_before_play_the_view_is_opaque_black",
 	"test_play_runs_the_whole_warp_once_and_says_when_it_is_gone",
@@ -29,23 +26,13 @@ const TESTS := [
 	"test_resizing_the_view_resizes_its_picture",
 	"test_the_render_size_follows_the_picture",
 ]
-const STEP := 1.0 / 60.0
 const END_STEP := 552 # the default run lasts 9.2 s: 552 steps of 1/60 s
 const RUN_STEPS := 600 # more than a whole run
 const OPAQUE := Vector2i(255, 255)
 
-var failed := false
-var reported := []
-var logged := LoggedErrors.new()
-
 
 func _initialize() -> void:
-	create_timer(300.0).timeout.connect(func(): print("FAIL  watchdog"); quit(1))
-	OS.add_logger(logged)
-	var grey := ColorRect.new()
-	grey.color = Color(0.5, 0.5, 0.5)
-	grey.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(grey)
+	begin()
 	await run(test_before_play_the_view_is_opaque_black)
 	await run(test_play_runs_the_whole_warp_once_and_says_when_it_is_gone)
 	await run(test_the_picture_fades_to_fully_transparent)
@@ -63,26 +50,7 @@ func _initialize() -> void:
 	await run(test_a_view_taken_out_of_the_tree_fits_again_when_it_is_back)
 	await run(test_resizing_the_view_resizes_its_picture)
 	await run(test_the_render_size_follows_the_picture)
-	for name in TESTS:
-		if not reported.has(name):
-			print("FAIL  %s  (no result: script error)" % name)
-			failed = true
-	var late := logged.take()
-	if not late.is_empty():
-		print("FAIL  after the last test  (%s)" % late.trim_prefix("; "))
-		failed = true
-	quit(1 if failed else 0)
-
-
-## Runs one test, then waits a frame so that anything it queued is freed too. What the engine logged
-## after the test's check, while it freed its views, fails that same test on a line of its own.
-func run(test: Callable) -> void:
-	await test.call()
-	await process_frame
-	var late := logged.take()
-	if not late.is_empty():
-		print("FAIL  %s  (after its check%s)" % [test.get_method(), late])
-		failed = true
+	finish(TESTS)
 
 
 func test_before_play_the_view_is_opaque_black() -> void:
@@ -337,43 +305,13 @@ func test_the_render_size_follows_the_picture() -> void:
 	check(got == want, "test_the_render_size_follows_the_picture", "sizes %s, wanted %s" % [got, want])
 
 
-## A new view on the whole window. By default it is disabled, so only advance() moves it.
-## Both settings are made before add_child, as a scene that stores them would.
-func new_view(render_scale := 1.0, mode := Node.PROCESS_MODE_DISABLED) -> WarpView:
-	var view: WarpView = VIEW.instantiate()
-	view.render_scale = render_scale
-	view.process_mode = mode
-	root.add_child(view)
-	await process_frame
-	return view
-
-
 func frames(count: int) -> void:
 	for i in count:
 		await process_frame
 
 
-func shot(view: WarpView) -> Image:
-	return await shot_of(view.get_node("Viewport"))
-
-
 func window_shot() -> Image:
 	return await shot_of(root)
-
-
-## The picture of the frame drawn after the last advance().
-func shot_of(viewport: Viewport) -> Image:
-	await RenderingServer.frame_post_draw
-	var image := viewport.get_texture().get_image()
-	image.convert(Image.FORMAT_RGBA8)
-	return image
-
-
-## Counts steps rather than adding up seconds, which would overshoot by one step.
-func run_to(warp: WarpTunnel, t: float) -> void:
-	warp.play()
-	for i in roundi(t * 60.0):
-		warp.advance(STEP)
 
 
 func advance_both(a: WarpView, b: WarpView, steps: int) -> void:
@@ -404,10 +342,6 @@ func finishing_steps(warp: WarpTunnel, steps: int) -> Array:
 
 func ends_near(heard: Array, step: int) -> bool:
 	return heard.size() == 1 and absi(heard[0] - step) <= 1
-
-
-func pixels(image: Image) -> int:
-	return image.get_width() * image.get_height()
 
 
 ## How many pixels have each value, 0 to 255, of one channel: 0 red, 1 green, 2 blue, 3 alpha.
@@ -450,12 +384,3 @@ func median_red(image: Image) -> int:
 		red += 1
 		at_or_below += counts[red]
 	return red
-
-
-## The engine prints what it logged above the test's line; the line only counts it.
-func check(ok: bool, name: String, detail: String) -> void:
-	var errors := logged.take()
-	var passed := ok and errors.is_empty()
-	print("%s  %s  (%s%s)" % ["PASS" if passed else "FAIL", name, detail, errors])
-	reported.append(name)
-	failed = failed or not passed
