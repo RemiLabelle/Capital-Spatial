@@ -37,9 +37,10 @@ float rock_number(int id, float height) {
 void vertex() {
 	// Custom data of each rock: x, y, z = spin axis stored as 0..1, w = speed in radians per second.
 	// A normal MeshInstance3D has no custom data (all 0), so it does not move.
-	float speed = INSTANCE_CUSTOM.w * spin_strength;
+	// Which rocks spin comes from their data, never from spin_strength: at 0 they stop turning but still bob.
 	float number = rock_number(INSTANCE_ID, MODEL_MATRIX[3].y);
-	if (speed != 0.0) {
+	if (INSTANCE_CUSTOM.w != 0.0) {
+		float speed = INSTANCE_CUSTOM.w * spin_strength;
 		vec3 axis = normalize(INSTANCE_CUSTOM.xyz * 2.0 - 1.0 + vec3(0.0001));
 		mat3 spin = turn_around(axis, hourly_angle(speed * 3600.0 / TAU, TIME));
 		VERTEX = spin * VERTEX;
