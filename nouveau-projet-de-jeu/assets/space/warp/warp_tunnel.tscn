@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://assets/space/warp/warp_tunnel.gd" id="1_tunnel"]
 [ext_resource type="Script" path="res://assets/space/warp/warp_timeline.gd" id="2_timeline"]
 [ext_resource type="Shader" path="res://assets/space/warp/warp_backdrop.gdshader" id="3_backdrop"]
+[ext_resource type="Shader" path="res://assets/space/warp/warp_stars.gdshader" id="4_stars"]
 
 [sub_resource type="Resource" id="Resource_timeline"]
 resource_local_to_scene = true
@@ -15,6 +16,18 @@ size = Vector2(8, 1)
 resource_local_to_scene = true
 shader = ExtResource("3_backdrop")
 
+[sub_resource type="QuadMesh" id="QuadMesh_star"]
+size = Vector2(1, 1)
+
+[sub_resource type="MultiMesh" id="MultiMesh_stars"]
+transform_format = 0
+instance_count = 1000
+mesh = SubResource("QuadMesh_star")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_stars"]
+resource_local_to_scene = true
+shader = ExtResource("4_stars")
+
 [node name="WarpTunnel" type="Node2D"]
 script = ExtResource("1_tunnel")
 timeline = SubResource("Resource_timeline")
@@ -24,3 +37,7 @@ timeline = SubResource("Resource_timeline")
 [node name="Backdrop" type="MeshInstance2D" parent="View"]
 material = SubResource("ShaderMaterial_backdrop")
 mesh = SubResource("QuadMesh_backdrop")
+
+[node name="Stars" type="MultiMeshInstance2D" parent="View"]
+material = SubResource("ShaderMaterial_stars")
+multimesh = SubResource("MultiMesh_stars")

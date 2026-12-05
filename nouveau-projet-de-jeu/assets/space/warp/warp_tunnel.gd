@@ -5,6 +5,12 @@ extends Node2D
 
 signal finished
 
+const STAR_SPAN := 5.5 # the depth a star sweeps before it comes back far away
+const LAYOUTS := 20 # each comeback gets a fresh spot, angle and brightness
+const RING_GAP := 0.5
+const RINGS := 10
+const LOOP := STAR_SPAN * LAYOUTS # 110 = 22 ring spans; travelled is sent modulo LOOP
+
 @export var timeline: WarpTimeline
 
 var _clock := 0.0
@@ -15,8 +21,13 @@ var _run: WarpTimeline
 @onready var _view: Node2D = $View
 
 
+## The stars' shader places every star itself, so each star's transform is the identity: the zero
+## transforms of a new multimesh would fold every quad to a point.
 func _ready() -> void:
 	_run = timeline.duplicate()
+	var stars: MultiMesh = $View/Stars.multimesh
+	for star in stars.instance_count:
+		stars.set_instance_transform_2d(star, Transform2D.IDENTITY)
 	advance(0.0)
 
 
@@ -49,10 +60,24 @@ func advance(seconds: float) -> void:
 		finished.emit()
 
 
-## What the shaders need to draw the current moment in a view of _view_size pixels. Only the look
-## of the tunnel will need the size; the fade does not.
-func uniforms(_view_size: Vector2) -> Dictionary:
-	return {"opacity": _run.level(WarpTimeline.Channel.OPACITY, _clock - _played_at)}
+## What the shaders need to draw the current moment in a view of view_size pixels. The spatial
+## numbers live here only; the shaders hold the look of the space they are drawn in.
+func uniforms(view_size: Vector2) -> Dictionary:
+	var t := _clock - _played_at
+	return {
+		"opacity": _run.level(WarpTimeline.Channel.OPACITY, t),
+		"travelled": fposmod(_run.travelled(_clock, _played_at), LOOP),
+		"speed": _run.level(WarpTimeline.Channel.SPEED, t),
+		"tunnel": _run.level(WarpTimeline.Channel.TUNNEL, t),
+		"spin_angle": fposmod(_run.spin_angle(t), TAU),
+		"spin_rate": _run.spin_rate(t),
+		"sway": _run.sway(t, view_size.x / view_size.y),
+		"pixel": 1.0 / view_size.y,
+		"star_span": STAR_SPAN,
+		"layouts": LAYOUTS,
+		"ring_gap": RING_GAP,
+		"rings": RINGS,
+	}
 
 
 func _send(values: Dictionary) -> void:
