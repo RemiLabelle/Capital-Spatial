@@ -12,7 +12,7 @@ from mathutils import Vector
 
 from .mesh_data import loop_uvs, merged
 from .model import Marker, Model
-from .palette import SIZE, Slot, colour_row, light_row, rough_metal_row
+from .palette import WIDTH, Slot, colour_row, light_row, rough_metal_row
 from .preview import FIGURE_HEIGHT, GROUND_COLOURS, WATER_COLOUR, View, figure_feet, stage, views
 from .shapes import Part, box, cylinder, sphere
 
@@ -33,7 +33,7 @@ def _node(tree, kind: str):
 
 
 def _palette_image(name: str, row: list[float], colour_space: str):
-    image = bpy.data.images.new(name, width=SIZE, height=1, alpha=False, float_buffer=False)
+    image = bpy.data.images.new(name, width=WIDTH, height=1, alpha=False, float_buffer=False)
     image.colorspace_settings.name = colour_space
     image.pixels.foreach_set(row)
     image.file_format = "PNG"

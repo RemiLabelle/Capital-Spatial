@@ -1,6 +1,6 @@
 """The one palette every settlement model paints with.
 
-Each face reads the centre of one square of three 16 x 1 pictures: colour, roughness and metal, light.
+Each face reads the centre of one square of three 64 x 1 pictures: colour, roughness and metal, light.
 Colours and lights are sRGB. Metal stays at METAL_CAP or less: the levels light with an ambient colour
 and no reflections, and a fully metallic face turns black there.
 """
@@ -32,6 +32,30 @@ class Slot(IntEnum):
     RUBBER = 13
     LAMP = 14
     CONCRETE = 15
+    BEACH = 16
+    WET_SAND = 17
+    GRASS = 18
+    JUNGLE = 19
+    LEAF = 20
+    DEEP_SEABED = 21
+    REEF = 22
+    CORAL_PINK = 23
+    CORAL_LILAC = 24
+    BASALT = 25
+    DUNE = 26
+    BRICK = 27
+    CREAM = 28
+    DARK_ROCK = 29
+    SALT = 30
+    LAVA = 31
+    ASH = 32
+    DRY_PLANT = 33
+    IRON = 34
+    OIL = 35
+    GRAPHITE = 36
+    COBALT = 37
+    PHOSPHATE = 38
+    LITHIUM = 39
 
 
 def _in_unit_range(*values: float) -> bool:
@@ -69,18 +93,45 @@ PAINTS: dict[Slot, Paint] = {
     Slot.RUBBER: Paint((0.10, 0.10, 0.11), 0.90, 0.0),
     Slot.LAMP: Paint((0.85, 0.95, 1.0), 0.30, 0.0, (0.90, 0.97, 1.0)),
     Slot.CONCRETE: Paint((0.60, 0.60, 0.58), 0.85, 0.0),
+    Slot.BEACH: Paint((0.94, 0.84, 0.62), 0.90, 0.0),
+    Slot.WET_SAND: Paint((0.78, 0.68, 0.50), 0.70, 0.0),
+    Slot.GRASS: Paint((0.36, 0.70, 0.28), 0.90, 0.0),
+    Slot.JUNGLE: Paint((0.16, 0.50, 0.21), 0.90, 0.0),
+    Slot.LEAF: Paint((0.23, 0.65, 0.24), 0.80, 0.0),
+    Slot.DEEP_SEABED: Paint((0.08, 0.22, 0.32), 0.90, 0.0),
+    Slot.REEF: Paint((0.80, 0.68, 0.60), 0.90, 0.0),
+    Slot.CORAL_PINK: Paint((0.93, 0.55, 0.68), 0.70, 0.0),
+    Slot.CORAL_LILAC: Paint((0.62, 0.48, 0.85), 0.70, 0.0),
+    Slot.BASALT: Paint((0.33, 0.33, 0.35), 0.85, 0.0),
+    Slot.DUNE: Paint((0.93, 0.74, 0.50), 0.95, 0.0),
+    Slot.BRICK: Paint((0.62, 0.32, 0.22), 0.90, 0.0),
+    Slot.CREAM: Paint((0.96, 0.90, 0.78), 0.90, 0.0),
+    Slot.DARK_ROCK: Paint((0.38, 0.21, 0.17), 0.90, 0.0),
+    Slot.SALT: Paint((0.97, 0.96, 0.93), 0.60, 0.0),
+    Slot.LAVA: Paint((0.95, 0.45, 0.10), 0.60, 0.0, (1.0, 0.55, 0.15)),
+    Slot.ASH: Paint((0.27, 0.23, 0.22), 0.95, 0.0),
+    Slot.DRY_PLANT: Paint((0.56, 0.46, 0.30), 0.90, 0.0),
+    Slot.IRON: Paint((0.55, 0.50, 0.48), 0.50, 0.3),
+    Slot.OIL: Paint((0.06, 0.06, 0.07), 0.15, 0.0),
+    Slot.GRAPHITE: Paint((0.20, 0.21, 0.23), 0.35, 0.2),
+    Slot.COBALT: Paint((0.16, 0.36, 0.86), 0.35, 0.0, (0.02, 0.06, 0.16)),
+    Slot.PHOSPHATE: Paint((0.52, 0.78, 0.42), 0.60, 0.0),
+    Slot.LITHIUM: Paint((0.86, 0.52, 0.74), 0.50, 0.0),
 }
 
-SIZE = len(Slot)
+WIDTH = 64
+assert len(Slot) <= WIDTH, "the palette picture has no room for every slot"
 
 
 def uv(slot: Slot) -> tuple[float, float]:
     """The centre of the slot's square, where every corner of a face painted with it sits."""
-    return ((int(slot) + 0.5) / SIZE, 0.5)
+    return ((int(slot) + 0.5) / WIDTH, 0.5)
 
 
 def _row(pixel) -> list[float]:
-    return [channel for slot in Slot for channel in (*pixel(PAINTS[slot]), 1.0)]
+    """One pixel per slot, then black to the picture's width."""
+    painted = [channel for slot in Slot for channel in (*pixel(PAINTS[slot]), 1.0)]
+    return painted + [0.0, 0.0, 0.0, 1.0] * (WIDTH - len(Slot))
 
 
 def colour_row() -> list[float]:
