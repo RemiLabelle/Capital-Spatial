@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/surface/runway/runway_adam.glb" id="1_model"]
+
+[node name="RunwayAdam" instance=ExtResource("1_model")]
+
+[node name="ShipPad" parent="RunwayAdam"]
+editor_description = "Where the ship stands on the runway, in the middle of its centreline: -Z points along the runway, the way the ship takes off."
+
+[node name="Arrival" parent="RunwayAdam"]
+editor_description = "Where the player appears after the fade, beside the ship on the runway's front edge: -Z points off the runway's front, at the island's interior on Ève and south on Adam."
