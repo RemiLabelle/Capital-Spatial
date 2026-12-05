@@ -34,6 +34,14 @@ const OPACITY_ROWS := [
 ]
 ## Indexed by Channel.
 const CHANNELS := [SPEED_ROWS, TUNNEL_ROWS, OPACITY_ROWS]
+## Each ease is a cubic a·p + b·p² + c·p³ of the progress p, held as [a, b, c] and indexed by Ease,
+## so that its area is the same cubic integrated: a·p²/2 + b·p³/3 + c·p⁴/4.
+const EASE_CUBICS := [
+	[0.0, 0.0, 0.0], # FLAT: the row holds its from, so it must also end there (from == to)
+	[0.0, 0.0, 1.0], # IN: p³
+	[3.0, -3.0, 1.0], # OUT: 1 - (1 - p)³
+	[0.0, 3.0, -2.0], # SMOOTH: 3p² - 2p³
+]
 
 # A duration under MIN_SECONDS would divide by zero, so each one is held at the minimum.
 @export_range(0.05, 10.0, 0.05, "suffix:s") var form_seconds := 2.4:
@@ -128,25 +136,11 @@ func _running_phase(where: Array) -> Phase:
 
 
 func _ease(kind: Ease, p: float) -> float:
-	match kind:
-		Ease.IN:
-			return p * p * p
-		Ease.OUT:
-			return 1.0 - (1.0 - p) * (1.0 - p) * (1.0 - p)
-		Ease.SMOOTH:
-			return p * p * (3.0 - 2.0 * p)
-		_:
-			return 0.0
+	var cubic: Array = EASE_CUBICS[kind]
+	return p * (cubic[0] + p * (cubic[1] + p * cubic[2]))
 
 
 ## The integral of _ease() from 0 to p.
 func _ease_area(kind: Ease, p: float) -> float:
-	match kind:
-		Ease.IN:
-			return p * p * p * p / 4.0
-		Ease.OUT:
-			return p - (1.0 - pow(1.0 - p, 4.0)) / 4.0
-		Ease.SMOOTH:
-			return p * p * p - p * p * p * p / 2.0
-		_:
-			return 0.0
+	var cubic: Array = EASE_CUBICS[kind]
+	return p * p * (cubic[0] / 2.0 + p * (cubic[1] / 3.0 + p * cubic[2] / 4.0))
