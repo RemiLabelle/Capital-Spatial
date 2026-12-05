@@ -13,6 +13,8 @@ from surfaces.layout import (PAD_MARGIN, PLAY_HALF, RESOURCES, SCATTER_CLEAR, Pa
 
 TOP, REG, SALAR, CANYON_FLOOR = 0.0, -1.5, -2.5, -6.5
 PLATEAU_CENTRE, PLATEAU_SIZE = (0.0, 15.0), (30.0, 20.0)
+PLATEAU_INNER = (PLATEAU_SIZE[0] - 4.0, PLATEAU_SIZE[1] - 4.0)  # clear of the 2 m a figure-1 place may move
+RAMP_SIDES = ("west", "south")
 SALAR_SIZE = (32.0, 20.0)
 CANYON_COURSE = ((-58.0, 33.0), (-44.0, 39.0), (-32.0, 46.0), (-19.0, 52.0))  # through its phosphate deposits
 VOLCANO_AT, VOLCANO_LOT = (10.0, -45.0), (30.0, 30.0)
@@ -111,6 +113,34 @@ def walkable(line):
     return all(math.degrees(math.atan(abs(b - a) / 0.5)) < GENTLE for a, b in zip(ys, ys[1:]))
 
 
+def halfway(line, low, high):
+    """The point of a line whose height is nearest halfway between low and high."""
+    return min(line, key=lambda p: abs(height(p) - (low + high) / 2))
+
+
+def down_the_plateau():
+    """For each side, lines of points 0.5 m apart from the plateau's inner top down to the reg, every 1 m along the
+    side: 14 m out on the west and east, 7 m on the north and 12 m on the south."""
+    west, east = PLATEAU_CENTRE[0] - PLATEAU_INNER[0] / 2, PLATEAU_CENTRE[0] + PLATEAU_INNER[0] / 2
+    north, south = PLATEAU_CENTRE[1] - PLATEAU_INNER[1] / 2, PLATEAU_CENTRE[1] + PLATEAU_INNER[1] / 2
+    across_z, across_x = steps(north, south, 1.0), steps(west, east, 1.0)
+    return {
+        "west": [[(west - k * 0.5, z) for k in range(29)] for z in across_z],
+        "south": [[(x, south + k * 0.5) for k in range(25)] for x in across_x],
+        "east": [[(east + k * 0.5, z) for k in range(29)] for z in across_z],
+        "north": [[(x, north - k * 0.5) for k in range(15)] for x in across_x],
+    }
+
+
+def walks_out_of_the_canyon():
+    """Straight walks of 25 m from figure 1's east end of the canyon, within 30 degrees of east, that climb under 20
+    degrees to the reg."""
+    end = CANYON_COURSE[-1]
+    walks = [[(end[0] + k * 0.5 * heading(yaw)[0], end[1] + k * 0.5 * heading(yaw)[1]) for k in range(51)]
+             for yaw in range(60, 121)]
+    return [walk for walk in walks if walkable(walk) and height(walk[-1]) >= REG]
+
+
 def in_the_salar(p, centre, shrink=0.0):
     rx, rz = SALAR_SIZE[0] / 2 - shrink, SALAR_SIZE[1] / 2 - shrink
     return ((p[0] - centre[0]) / rx) ** 2 + ((p[1] - centre[1]) / rz) ** 2 <= 1.0
@@ -198,7 +228,11 @@ class AdamLayoutTest(unittest.TestCase):
 
     def test_the_crevasse_drops_below_the_play_area(self):
         """From 61 to 67 m out, past the play area's edge at 60, the ground is below the play area's bottom, on
-        the height function and on the ground's mesh, except where the volcano closes the north."""
+        the height function and on the ground's mesh, except where the volcano closes the north.
+
+        The volcano's pad is level over its margin out to z = -65, inside this band, and the spec's Edge row has
+        "the volcano's flank closes the north between crevasses". So the north edge from x -12.5 to 32.5 is left
+        out here, and test_the_volcano_closes_the_north_between_crevasses checks it instead."""
         band = [p for p in over((0.0, 0.0), (0.0, 0.0), 67.0, 0.5) if 61.0 <= edge(p) and not by_the_volcano(p)]
         self.assertGreater(len(band), 5000)
         for name, ground in (("height", height), ("mesh", mesh)):
@@ -246,23 +280,12 @@ class AdamLayoutTest(unittest.TestCase):
                 self.assertEqual([(p, mesh(p)) for p in points if abs(mesh(p) - level) > 1e-9][:3], [])
 
     def test_the_plateau_stands_1_5_m_over_the_reg_with_ramps_south_and_west(self):
-        inner = (PLATEAU_SIZE[0] - 4.0, PLATEAU_SIZE[1] - 4.0)  # clear of the 2 m a figure-1 place may move
-        self.assertEqual([p for p in over(PLATEAU_CENTRE, inner, 0.0, 1.0) if height(p) != TOP][:3], [])
-        west, east = PLATEAU_CENTRE[0] - inner[0] / 2, PLATEAU_CENTRE[0] + inner[0] / 2
-        north, south = PLATEAU_CENTRE[1] - inner[1] / 2, PLATEAU_CENTRE[1] + inner[1] / 2
-        across_z = steps(north, south, 1.0)
-        across_x = steps(west, east, 1.0)
-        sides = {  # each line runs 14 m out on the west and east, 7 m on the north and 12 m on the south
-            "west": [[(west - k * 0.5, z) for k in range(29)] for z in across_z],
-            "south": [[(x, south + k * 0.5) for k in range(25)] for x in across_x],
-            "east": [[(east + k * 0.5, z) for k in range(29)] for z in across_z],
-            "north": [[(x, north - k * 0.5) for k in range(15)] for x in across_x],
-        }
-        for side, lines in sides.items():
+        self.assertEqual([p for p in over(PLATEAU_CENTRE, PLATEAU_INNER, 0.0, 1.0) if height(p) != TOP][:3], [])
+        for side, lines in down_the_plateau().items():
             with self.subTest(side=side):
                 self.assertTrue(all(height(line[-1]) == REG for line in lines), "down to the reg")
                 ramps = [line for line in lines if walkable(line)]
-                if side in ("west", "south"):
+                if side in RAMP_SIDES:
                     self.assertGreaterEqual(len(ramps), 3, "a ramp at least 3 m wide")
                 else:
                     self.assertEqual(ramps, [], "a side dropping to the reg")
@@ -280,11 +303,8 @@ class AdamLayoutTest(unittest.TestCase):
                     with self.subTest(p=p, side=side):
                         self.assertGreaterEqual(max(height(q) for q in out if edge(q) <= 58.0) - CANYON_FLOOR, 5.0,
                                                 "walking out of it, its wall climbs to the rim")
-        end = CANYON_COURSE[-1]
-        ramps = [yaw for yaw in range(60, 121) if walkable([(end[0] + k * 0.5 * heading(yaw)[0],
-                                                             end[1] + k * 0.5 * heading(yaw)[1]) for k in range(51)])
-                 and height((end[0] + 25.0 * heading(yaw)[0], end[1] + 25.0 * heading(yaw)[1])) >= REG]
-        self.assertNotEqual(ramps, [], "a straight walk under 20 degrees climbs east out of it to the reg")
+        self.assertNotEqual(walks_out_of_the_canyon(), [],
+                            "a straight walk under 20 degrees climbs east out of it to the reg")
 
     def test_the_dunes_stay_gentle(self):
         """Under 20 degrees everywhere in the play area but the plateau's sides and ramps, the canyon's walls and
@@ -395,10 +415,21 @@ class AdamLayoutTest(unittest.TestCase):
         self.assertEqual(paint(salar, SALAR, 0.0), Slot.SALT)
         self.assertEqual(paint((-90.0, 0.0), 1.0, 10.0), Slot.DUNE)
         self.assertEqual(paint((-50.0, -40.0), 1.0, 10.0), Slot.DUNE)
-        self.assertEqual(paint((PLATEAU_CENTRE[0], PLATEAU_CENTRE[1] - PLATEAU_SIZE[1] / 2 - 0.5), -0.75, 40.0),
-                         Slot.DARK_ROCK, "the plateau's sides")
+        self.assertEqual(paint(PLATEAU_CENTRE, TOP, 0.0), Slot.DARK_ROCK, "the plateau's top: flat rock")
+        for side, lines in down_the_plateau().items():
+            if side in RAMP_SIDES:
+                lines = [line for line in lines if walkable(line)]
+            p = halfway(lines[len(lines) // 2], REG, TOP)
+            with self.subTest(side=side, p=p):
+                self.assertTrue(REG < height(p) < TOP, "halfway down")
+                self.assertEqual(paint(p, height(p), slope(p)), Slot.SAND if side in RAMP_SIDES else Slot.DARK_ROCK,
+                                 "the plateau's ramps are the reg's sand, its sides rock")
         self.assertEqual(paint((64.0, 0.0), -15.0, 70.0), Slot.DARK_ROCK, "the crevasse's walls")
         self.assertEqual(paint(CANYON_COURSE[1], CANYON_FLOOR, 0.0), Slot.DUNE, "the canyon's floor")
+        walks = walks_out_of_the_canyon()
+        p = halfway(walks[len(walks) // 2], CANYON_FLOOR, REG)
+        self.assertTrue(CANYON_FLOOR + 1.0 < height(p) < REG - 1.0, "halfway up the canyon's ramp")
+        self.assertEqual(paint(p, height(p), slope(p)), Slot.DUNE, "the canyon's sand ramp: the dunes' ochre sand")
         wall = (-54.0, 28.0)  # about 6 m north of the course, west of the first deposit's margin
         self.assertAlmostEqual(course_distance(wall), 6.0, delta=0.5)
         bands = {paint(wall, y, 60.0) for y in steps(CANYON_FLOOR + 0.25, REG - 0.25, 0.25)}

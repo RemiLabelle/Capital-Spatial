@@ -255,6 +255,8 @@ BANDS = (Slot.BRICK, Slot.CREAM, Slot.DUNE)
 
 
 def paint(p: Point, y: float, slope: float) -> Slot:
+    """The ground's colour. The plateau is "flat rock", so its top and its sides are DARK_ROCK, and its ramps are
+    the reg's SAND. The canyon's floor and its "sand ramp" are the dunes' ochre sand, DUNE."""
     if y < CANYON_FLOOR - 0.5 or (_out(p) > EDGE - CLIFF - 1.5 and slope > 30.0):
         return Slot.DARK_ROCK
     canyon = _canyon(p)[0]
