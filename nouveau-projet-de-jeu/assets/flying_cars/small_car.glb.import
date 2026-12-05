@@ -71,6 +71,16 @@ _subresources={
 "use_external/fallback_path": "res://assets/flying_cars/car_jet_material.tres",
 "use_external/path": "uid://cyfkmnqnwoch7"
 },
+"CarLogo": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/flying_cars/car_logo_material.tres",
+"use_external/path": "uid://b4oc5x2hdabyu"
+},
+"CarLogoLight": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/flying_cars/car_logo_light_material.tres",
+"use_external/path": "uid://buxbjs47bp4ye"
+},
 "CarMetal": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/flying_cars/car_metal_material.tres",
