@@ -54,10 +54,14 @@ vec2 on_screen(vec2 free_at, float angle, float z) {
 }
 
 void vertex() {
+	// The editor runs no script, so there every uniform is 0: these floors keep x % 0u and x / 0.0
+	// out of the maths. WarpTunnel sends a span far deeper than NEAR and many layouts, which they
+	// leave as they are.
+	float span = max(star_span, NEAR);
 	uint id = uint(INSTANCE_ID);
-	float along = travelled + random(id, 0u, 0u) * star_span;
-	uint layout = uint(floor(along / star_span)) % uint(layouts); // along is never negative
-	float z = NEAR + star_span - mod(along, star_span);
+	float along = travelled + random(id, 0u, 0u) * span;
+	uint layout = uint(floor(along / span)) % uint(max(layouts, 1)); // along is never negative
+	float z = NEAR + span - mod(along, span);
 	vec2 free_at = (0.04 + sqrt(random(id, layout, 2u)) * 2.2) * dir(random(id, layout, 1u) * TAU);
 	float angle = random(id, layout, 3u) * TAU;
 	float bright = 0.35 + 0.65 * random(id, layout, 4u);
@@ -66,7 +70,7 @@ void vertex() {
 	vec2 tail = on_screen(free_at, angle + spin_angle - spin_rate * 0.1, min(z + speed * 0.05, DEEPEST));
 	float lum = bright * clamp((DEEPEST - z) / 1.6, 0.0, 1.0) * (0.5 + 0.5 * clamp((FAR - z) / FAR, 0.0, 1.0));
 	float level = mix(1.0 / 3.0, 1.0, lum);
-	float shown = clamp((NEAR + star_span - z) / 0.3, 0.0, 1.0) * clamp((z - NEAR) / 0.05, 0.0, 1.0);
+	float shown = clamp((NEAR + span - z) / 0.3, 0.0, 1.0) * clamp((z - NEAR) / 0.05, 0.0, 1.0);
 	float core_gain = mix(1.0, CORE_GAIN, tunnel);
 
 	float weight = 0.6 + level; // brighter stars draw wider lines
