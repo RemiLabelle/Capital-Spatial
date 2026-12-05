@@ -118,17 +118,24 @@ func finished_between(before: float, after: float) -> bool:
 
 
 ## Returns [step, progress]: the step from 0 (form) to 3 (fade) and how far through it t is, 0 to 1.
-## This is the only place that walks the durations to find a phase.
+## This is the only place that walks the durations to find a phase. Before the run t is at the
+## start of the first step, and from total() on at the end of the last: whether the run is over is
+## phase_at()'s call alone.
 func _locate(t: float) -> Array:
-	if t >= total():
-		return [LAST_STEP, 1.0]
 	var run := maxf(t, 0.0)
-	var step := _starts().slice(1, LAST_STEP + 1).filter(func(start: float) -> bool: return start <= run).size()
-	return [step, (run - _starts()[step]) / _lengths()[step]]
+	var starts := _starts()
+	var step := starts.slice(1, LAST_STEP + 1).filter(func(start: float) -> bool: return start <= run).size()
+	return [step, minf((run - starts[step]) / (_ends()[step] - starts[step]), 1.0)]
 
 
 func _starts() -> Array:
 	return [0.0, form_seconds, form_seconds + travel_seconds, form_seconds + travel_seconds + unravel_seconds]
+
+
+## Each step ends where the next one starts, and the last at total(), summed in the same order: so a
+## step's progress is exactly 1 at its end, which its duration alone does not give after rounding.
+func _ends() -> Array:
+	return _starts().slice(1) + [total()]
 
 
 func _lengths() -> Array:
