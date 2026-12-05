@@ -3,3 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://oow5j6habap" path="res://assets/characters/docker/docker_woman.glb" id="1_model"]
 
 [node name="DockerWoman" unique_id=725940787 instance=ExtResource("1_model")]
+
+[node name="AnimationPlayer" parent="." index="1"]
+autoplay = &"Idle"
+playback_default_blend_time = 0.25
