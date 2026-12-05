@@ -1,10 +1,11 @@
+import dataclasses
 import unittest
 
 from settlement_kit.heightfield import Grid
 from settlement_kit.model import Planet
 from settlement_kit.palette import Slot
-from surfaces.layout import (PAD_MARGIN, RESOURCES, Layout, Pad, Resource, blender_xy, deposits, godot_xz,
-                             ground_height, ground_of, still)
+from surfaces.layout import (PAD_MARGIN, RESOURCES, Layout, Pad, Piece, Resource, Spot, blender_xy, deposits,
+                             godot_xz, ground_height, ground_of, still)
 
 GRID = Grid(half=20.0, step=2.5, floor=-5.0, jitter=0.75, seed=1)
 
@@ -59,7 +60,7 @@ class PadTest(unittest.TestCase):
         self.assertFalse(pad.holds((10.0, -29.25), margin=PAD_MARGIN))
 
     def test_still_covers_the_pad_margin_and_one_step(self):
-        is_still = still(layout(pads=(Pad(centre=(10.0, -20.0), size=(4.0, 4.0), level=1.5),)))
+        is_still = still(GRID, (Pad(centre=(10.0, -20.0), size=(4.0, 4.0), level=1.5),))
         reach = 2.0 + PAD_MARGIN + GRID.step
         self.assertTrue(is_still(10.0, 20.0))
         self.assertTrue(is_still(10.0 + reach, 20.0) and is_still(10.0 - reach, 20.0 - reach))
@@ -68,7 +69,7 @@ class PadTest(unittest.TestCase):
         self.assertFalse(is_still(10.0, -20.0))
 
     def test_nothing_is_still_without_pads(self):
-        self.assertFalse(still(layout())(0.0, 0.0))
+        self.assertFalse(still(GRID, ())(0.0, 0.0))
 
 
 class GroundTest(unittest.TestCase):
@@ -93,6 +94,13 @@ class GroundTest(unittest.TestCase):
     def test_the_ground_of_a_layout_is_sampled_once(self):
         one = layout()
         self.assertIs(ground_of(one), ground_of(one))
+
+    def test_a_layout_shares_its_ground_with_the_same_layout_before_its_pieces(self):
+        """So a scatter can read the ground its pieces will stand on, and the ground is still sampled once."""
+        bare = layout(pads=(Pad(centre=(0.0, 0.0), size=(4.0, 4.0), level=0.0),))
+        built = dataclasses.replace(bare, pieces=(Piece("Rock1", "rock_eve", (5.0, 5.0), "Scenery"),),
+                                    spots=(Spot("StartHouse", (0.0, 0.0)),))
+        self.assertTrue(ground_of(built) is ground_of(bare), "the ground was sampled again for the pieces")
 
 
 if __name__ == "__main__":

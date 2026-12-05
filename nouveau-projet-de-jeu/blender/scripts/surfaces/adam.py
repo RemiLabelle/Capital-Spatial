@@ -8,6 +8,7 @@ level. Nothing here needs Blender.
 """
 from __future__ import annotations
 
+import dataclasses
 import math
 from dataclasses import dataclass
 from typing import Optional
@@ -16,8 +17,9 @@ from settlement_kit.heightfield import Grid
 from settlement_kit.model import Planet
 from settlement_kit.palette import Slot
 
-from .layout import PAD_MARGIN, PLAY_HALF, SCATTER_CLEAR, Layout, Pad, Piece, Point, Resource, Spot, deposits
-from .scatter import Rule, scatter
+from .layout import (PAD_MARGIN, PLAY_HALF, SCATTER_CLEAR, Layout, Pad, Piece, Point, Resource, Spot, deposits,
+                     ground_height)
+from .scatter import SOLID_SPAN, Rule, scatter, standing
 from .shapes import course, ellipse, frame, rectangle, smooth_union, smoothstep
 
 GRID = Grid(half=110.0, step=2.5, floor=-40.0, jitter=0.75, seed=6)
@@ -292,6 +294,17 @@ def open_interior(p: Point) -> bool:
     return _open(p) <= -OPEN_EDGE
 
 
+# The land before anything stands on it. Its mesh is the one LAYOUT's pieces stand on, so the scatter chooses their
+# places on it.
+_LAND = Layout(planet=Planet.ADAM, grid=GRID, sea_level=None, play_bottom=-8.0, play_top=52.0, pads=PADS,
+               pieces=(), spots=(), port_sites=(), height=height, paint=paint, open_ground=open_ground,
+               open_interior=open_interior)
+
+
+def _mesh(p: Point) -> float:
+    return ground_height(_LAND, p)
+
+
 def _keep_off(p: Point) -> bool:
     return (any(pad.holds(p, SCATTER_CLEAR) for pad in PADS)
             or any(ramp.footprint(p) <= SCATTER_CLEAR for ramp in RAMPS))
@@ -303,7 +316,7 @@ def _on_dunes(p: Point, inland: float) -> bool:
 
 
 def _by_the_plateau(p: Point) -> bool:
-    return height(*p) == REG and _top(p) <= SIDE + 5.0
+    return _top(p) <= SIDE + 5.0 and abs(_mesh(p) - REG) <= 1e-9  # the mesh's interpolation rounds the reg's level
 
 
 TROUGHS_WITHIN = 44.0  # so both crests of a trough stand inside the play area
@@ -315,19 +328,20 @@ def _in_a_trough(p: Point) -> bool:
     return (wave <= 0.1 and _out(p) <= TROUGHS_WITHIN and _on_dunes(p, 1.0)
             and all(_on_dunes((p[0], p[1] + side * spacing / 2), DUNE_FADE) for side in (-1, 1)))
 
-# Each count leaves room: asked for 400, signs place 9, spires 37, rocks 131 and shrubs, in the few troughs between
-# full crests, 17.
+# Each count leaves room: asked for 400, the rules before it at their counts, signs place 9, spires 33, rocks 119 and
+# shrubs, in the few troughs between full crests, 16.
 RULES = (
-    Rule("neon_sign", "Sign", 3, 10.0, _by_the_plateau, solid=True, scale=(1.0, 1.0)),
-    Rule("spire_adam", "Spire", 10, 12.0, lambda p: _on_dunes(p, 4.0), solid=True, scale=(0.8, 1.2), lean=4.0),
-    Rule("rock_adam", "Rock", 24, 6.0, lambda p: _on_dunes(p, 1.0), solid=True, scale=(0.7, 1.3)),
-    Rule("dry_shrub_adam", "Shrub", 14, 4.0, _in_a_trough, solid=False, scale=(0.7, 1.3)),
+    standing(Rule("neon_sign", "Sign", 3, 10.0, _by_the_plateau, solid=True, scale=(1.0, 1.0), footprint=2.0),
+             _mesh, span=SOLID_SPAN),
+    standing(Rule("spire_adam", "Spire", 10, 12.0, lambda p: _on_dunes(p, 4.0), solid=True, scale=(0.8, 1.2),
+                  lean=4.0, footprint=2.0), _mesh, span=SOLID_SPAN),
+    standing(Rule("rock_adam", "Rock", 24, 6.0, lambda p: _on_dunes(p, 1.0), solid=True, scale=(0.7, 1.3),
+                  footprint=1.5), _mesh, span=SOLID_SPAN),
+    standing(Rule("dry_shrub_adam", "Shrub", 14, 4.0, _in_a_trough, solid=False, scale=(0.7, 1.3)), _mesh),
 )
 PIECES = ((Piece("Runway", "runway_adam", RUNWAY_AT), Piece("SupplyDrop", "supply_drop_adam", SUPPLY_AT),
            Piece("SaltFlat", "salt_flat_adam", SALAR_CENTRE), Piece("Volcano", "volcano_adam", VOLCANO_AT))
           + deposits(FOUND) + scatter(RULES, _keep_off, open_interior, seed=6))
 SPOTS = tuple(Spot(f"ClimateSpawn{k}", p, "ClimateSpawns") for k, p in enumerate(CLIMATE_SPAWNS, 1))
 
-LAYOUT = Layout(planet=Planet.ADAM, grid=GRID, sea_level=None, play_bottom=-8.0, play_top=52.0, pads=PADS,
-                pieces=PIECES, spots=SPOTS, port_sites=(), height=height, paint=paint, open_ground=open_ground,
-                open_interior=open_interior)
+LAYOUT = dataclasses.replace(_LAND, pieces=PIECES, spots=SPOTS)

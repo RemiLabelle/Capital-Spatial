@@ -5,6 +5,7 @@ from models import bush, coral, neon_sign, palm, rock
 from settlement_kit.model import Planet
 from settlement_kit.palette import Slot
 from surfaces import eve
+from surfaces.layout import ground_height
 
 
 def only(module):
@@ -59,7 +60,7 @@ class CoralTest(unittest.TestCase):
         self.assertTrue(corals)
         for piece in corals:
             with self.subTest(piece=piece.name):
-                self.assertGreater(eve.height(*piece.at) + piece.scale * top, eve.SEA)
+                self.assertGreater(ground_height(eve.LAYOUT, piece.at) + piece.scale * top, eve.SEA)
 
 
 class RockTest(unittest.TestCase):

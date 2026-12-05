@@ -1,8 +1,9 @@
+import dataclasses
 import math
 import unittest
 
 from surfaces.layout import PLAY_HALF
-from surfaces.scatter import Rule, scatter
+from surfaces.scatter import Rule, disc, scatter, standing
 
 
 def east(p):
@@ -25,8 +26,22 @@ def the_south_band(p):
     return p[1] > 20
 
 
+def gentle_slope(p):
+    """Ground rising 0.25 m per metre east."""
+    return 0.25 * p[0]
+
+
+def ledge(depth):
+    """Level ground falling `depth` at x = 10."""
+    return lambda p: 0.0 if p[0] < 10.0 else -depth
+
+
 PALMS = Rule("palm_eve", "Palm", 30, 6.0, east, solid=True, lean=8.0)
 BUSHES = Rule("bush_eve", "Bush", 60, 3.0, anywhere, solid=False, scale=(0.7, 1.3))
+
+
+def rock(where=anywhere, footprint=1.5):
+    return Rule("rock_eve", "Rock", 12, 6.0, where, solid=True, footprint=footprint)
 
 
 def scattered(seed=7):
@@ -75,6 +90,41 @@ class ScatterTest(unittest.TestCase):
         with self.assertRaises(ValueError) as caught:
             scatter((palms,), nowhere, nowhere, seed=1)
         self.assertEqual(str(caught.exception), "Palm: placed 3 of 50")
+
+
+class StandingTest(unittest.TestCase):
+    def test_a_disc_samples_every_0_25_m_within_its_radius(self):
+        centre = (1.0, 2.0)
+        self.assertEqual(len(disc(centre, 1.5)), 113)
+        self.assertIn((2.5, 2.0), disc(centre, 1.5))
+        near = disc(centre, 1.2)
+        self.assertIn((2.0, 2.5), near)
+        self.assertEqual([p for p in near if math.dist(p, centre) > 1.2], [])
+
+    def test_a_rule_s_footprint_is_1_m_unless_given(self):
+        self.assertEqual((PALMS.footprint, rock().footprint), (1.0, 1.5))
+
+    def test_the_ground_under_the_footprint_spans_at_most_the_span(self):
+        """The slope spans 0.5 m across a 1 m footprint and 0.75 m across a 1.5 m one."""
+        self.assertTrue(standing(rock(footprint=1.0), gentle_slope, span=0.6).where((0.0, 0.0)))
+        self.assertFalse(standing(rock(footprint=1.5), gentle_slope, span=0.6).where((0.0, 0.0)))
+        self.assertFalse(standing(rock(footprint=1.0), gentle_slope, span=0.4).where((0.0, 0.0)))
+        self.assertTrue(standing(rock(footprint=1.5), gentle_slope).where((0.0, 0.0)), "no span, no limit")
+
+    def test_no_ground_within_3_m_lies_more_than_1_5_m_below(self):
+        self.assertTrue(standing(rock(), ledge(5.0)).where((6.9, 0.0)), "3.1 m from the ledge")
+        self.assertFalse(standing(rock(), ledge(5.0)).where((7.1, 0.0)), "2.9 m from the ledge")
+        self.assertTrue(standing(rock(), ledge(1.5)).where((9.0, 0.0)))
+        self.assertFalse(standing(rock(), ledge(1.6)).where((9.0, 0.0)))
+        self.assertTrue(standing(rock(), ledge(5.0)).where((10.5, 0.0)), "below the ledge, the ground rises")
+        self.assertTrue(standing(rock(), ledge(5.0), off_drops=False).where((9.0, 0.0)))
+
+    def test_standing_keeps_the_rule_s_own_where_and_the_rest_of_it(self):
+        self.assertFalse(standing(rock(where=nowhere), gentle_slope).where((0.0, 0.0)))
+        self.assertFalse(standing(rock(where=east), gentle_slope).where((-5.0, 0.0)))
+        self.assertTrue(standing(rock(where=east), gentle_slope).where((5.0, 0.0)))
+        rule = rock()
+        self.assertEqual(dataclasses.replace(standing(rule, gentle_slope, span=0.6), where=rule.where), rule)
 
 
 if __name__ == "__main__":

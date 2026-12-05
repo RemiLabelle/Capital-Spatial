@@ -23,10 +23,17 @@ TERRACE, SMALL_TERRACE = 1.5, 1.2
 PORT_WIDTH, PORT_LENGTH = 6.0, 10.0
 SCATTER = {"Palm": "palm_eve", "Bush": "bush_eve", "Coral": "coral_eve", "Rock": "rock_eve", "Sign": "neon_sign"}
 SOLID = {"palm_eve", "coral_eve", "rock_eve", "neon_sign"}
+# The radius round a solid prop its ground is sampled over: half the sign's 4 m and half the rock's 3 m lot; a palm's
+# trunk and a coral's head stand within 1 m.
+FOOTPRINT = {"Palm": 1.0, "Coral": 1.0, "Rock": 1.5, "Sign": 2.0}
 
 
 def height(p):
     return LAYOUT.height(*p)
+
+
+def mesh(p):
+    return ground_height(LAYOUT, p)
 
 
 def steps(a, b, step):
@@ -39,6 +46,13 @@ def over(centre, size, margin, step):
     xs = steps(centre[0] - size[0] / 2 - margin, centre[0] + size[0] / 2 + margin, step)
     zs = steps(centre[1] - size[1] / 2 - margin, centre[1] + size[1] / 2 + margin, step)
     return [(x, z) for x in xs for z in zs]
+
+
+def disc(centre, radius, step=0.25):
+    """Points every `step` within `radius` of centre, centre included."""
+    k = round(radius / step)
+    return [(centre[0] + i * step, centre[1] + j * step) for i in range(-k, k + 1) for j in range(-k, k + 1)
+            if i * i + j * j <= k * k]
 
 
 def along(a, b, step):
@@ -304,6 +318,35 @@ class EveLayoutTest(unittest.TestCase):
                     self.assertLess(ground, LAYOUT.sea_level)
                 else:
                     self.assertGreaterEqual(ground, 0.3, "on dry ground")
+
+    def test_every_coral_breaks_the_surface(self):
+        """The mesh a coral stands on is just under the sea, so its head breaks the surface."""
+        corals = [piece for piece in scenery() if piece.asset == "coral_eve"]
+        self.assertTrue(corals)
+        for piece in corals:
+            with self.subTest(piece=piece.name):
+                self.assertGreaterEqual(mesh(piece.at), -0.6)
+                self.assertLessEqual(mesh(piece.at), -0.2)
+
+    def test_solid_props_stand_on_gentle_mesh(self):
+        """The mesh under a solid prop's footprint spans at most 0.6 m, and 0.4 m under a coral on the reef's top."""
+        solid = [piece for piece in scenery() if piece.asset in SOLID]
+        self.assertGreater(len(solid), 20)
+        for piece in solid:
+            ys = [mesh(p) for p in disc(piece.at, FOOTPRINT[piece.name.rstrip("0123456789")])]
+            with self.subTest(piece=piece.name):
+                self.assertLessEqual(max(ys) - min(ys), 0.4 if piece.asset == "coral_eve" else 0.6)
+
+    def test_no_prop_stands_by_a_drop(self):
+        """No mesh within 3 m of a prop lies more than 1.5 m below the prop's own: not the shore of an island's
+        terrace, nor the reef's wall. Corals stand on the reef's edge on purpose: its top is under 3 m wide and its
+        outer wall falls 11.7 m, and nobody walks there."""
+        props = [piece for piece in scenery() if piece.asset != "coral_eve"]
+        self.assertGreater(len(props), 20)
+        for piece in props:
+            drop = mesh(piece.at) - min(mesh(p) for p in disc(piece.at, 3.0))
+            with self.subTest(piece=piece.name):
+                self.assertLessEqual(drop, 1.5)
 
     def test_solid_props_keep_to_the_edges_of_open_ground(self):
         solid = [piece for piece in scenery() if piece.asset in SOLID]

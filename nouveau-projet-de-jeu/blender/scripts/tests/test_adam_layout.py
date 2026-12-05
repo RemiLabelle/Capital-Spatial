@@ -28,6 +28,9 @@ DEPOSIT_LEVELS = {"Iron": REG, "Oil": REG, "Phosphate": CANYON_FLOOR, "Lithium":
 FIGURE_1_SPAWNS = ((-25.0, -21.0), (-35.0, 15.0), (31.0, 10.0), (5.0, 45.0))
 SCATTER = {"Rock": "rock_adam", "Spire": "spire_adam", "Shrub": "dry_shrub_adam", "Sign": "neon_sign"}
 SOLID = {"rock_adam", "spire_adam", "neon_sign"}
+# The radius round a solid prop its ground is sampled over: half the sign's 4 m, the spire's 4 m and the rock's 3 m
+# lot.
+FOOTPRINT = {"Rock": 1.5, "Spire": 2.0, "Sign": 2.0}
 GENTLE = 20.0  # degrees
 
 
@@ -49,6 +52,13 @@ def over(centre, size, margin, step):
     xs = steps(centre[0] - size[0] / 2 - margin, centre[0] + size[0] / 2 + margin, step)
     zs = steps(centre[1] - size[1] / 2 - margin, centre[1] + size[1] / 2 + margin, step)
     return [(x, z) for x in xs for z in zs]
+
+
+def disc(centre, radius, step=0.25):
+    """Points every `step` within `radius` of centre, centre included."""
+    k = round(radius / step)
+    return [(centre[0] + i * step, centre[1] + j * step) for i in range(-k, k + 1) for j in range(-k, k + 1)
+            if i * i + j * j <= k * k]
 
 
 def heading(degrees):
@@ -394,6 +404,25 @@ class AdamLayoutTest(unittest.TestCase):
                         line = [(piece.at[0], piece.at[1] + side * k) for k in steps(0.5, 15.0, 0.5)]
                         crest = max(height(p) for p in line if edge(p) <= 58.0)
                         self.assertGreaterEqual(crest - ground, 0.5, "in a trough, a crest higher on each side")
+
+    def test_solid_props_stand_on_gentle_mesh(self):
+        """The mesh under a solid prop's footprint spans at most 0.6 m: a sign's 4 m stand off the plateau's side."""
+        solid = [piece for piece in scenery() if piece.asset in SOLID]
+        self.assertGreater(len(solid), 20)
+        for piece in solid:
+            ys = [mesh(p) for p in disc(piece.at, FOOTPRINT[piece.name.rstrip("0123456789")])]
+            with self.subTest(piece=piece.name):
+                self.assertLessEqual(max(ys) - min(ys), 0.6)
+
+    def test_no_prop_stands_by_a_drop(self):
+        """No mesh within 3 m of a prop lies more than 1.5 m below the prop's own: not the crevasse's cliff, nor the
+        canyon's rim."""
+        props = scenery()
+        self.assertGreater(len(props), 20)
+        for piece in props:
+            drop = mesh(piece.at) - min(mesh(p) for p in disc(piece.at, 3.0))
+            with self.subTest(piece=piece.name):
+                self.assertLessEqual(drop, 1.5)
 
     def test_solid_props_keep_to_the_edges_of_open_ground(self):
         solid = [piece for piece in scenery() if piece.asset in SOLID]

@@ -117,19 +117,26 @@ def deposits(found: dict[Resource, tuple[Point, ...]]) -> tuple[Piece, ...]:
                  for resource, places in found.items() for k, at in enumerate(places, start=1))
 
 
-def still(layout: Layout) -> Callable[[float, float], bool]:
+def still(grid: Grid, pads: tuple[Pad, ...]) -> Callable[[float, float], bool]:
     """Whether a Blender (x, y) lies within PAD_MARGIN + one grid step of a pad's lot, where no vertex moves."""
-    reach = PAD_MARGIN + layout.grid.step
+    reach = PAD_MARGIN + grid.step
 
     def is_still(x: float, y: float) -> bool:
-        return any(pad.holds(godot_xz(x, y), reach) for pad in layout.pads)
+        return any(pad.holds(godot_xz(x, y), reach) for pad in pads)
     return is_still
 
 
-@functools.cache
 def ground_of(layout: Layout) -> Heightfield:
-    """The one way the ground is sampled: the ground model and the land scene's writer both read it."""
-    return heightfield(layout.grid, lambda x, y: layout.height(*godot_xz(x, y)), still(layout))
+    """The one way the ground is sampled: the scatter, the ground model and the land scene's writer all read it.
+
+    It depends on the grid, the height and the pads only, so a layout shares it with the same layout before its
+    pieces and spots are placed on it."""
+    return _ground(layout.grid, layout.height, layout.pads)
+
+
+@functools.cache
+def _ground(grid: Grid, height: Callable[[float, float], float], pads: tuple[Pad, ...]) -> Heightfield:
+    return heightfield(grid, lambda x, y: height(*godot_xz(x, y)), still(grid, pads))
 
 
 def ground_height(layout: Layout, p: Point) -> float:

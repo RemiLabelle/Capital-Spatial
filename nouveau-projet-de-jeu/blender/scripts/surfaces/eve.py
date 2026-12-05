@@ -16,7 +16,7 @@ from settlement_kit.palette import Slot
 
 from .layout import (PAD_MARGIN, SCATTER_CLEAR, Layout, Pad, Piece, Point, PortSite, Resource, Spot, deposits,
                      ground_height)
-from .scatter import Rule, scatter
+from .scatter import SOLID_SPAN, Rule, scatter, standing
 from .shapes import ahead, bearing, frame, polygon, rectangle, smooth_union, smoothstep
 
 SEA = 0.0
@@ -296,9 +296,20 @@ def _keep_off(p: Point) -> bool:
             or any(_port_holds(site, p, SCATTER_CLEAR) for site in PORT_SITES))
 
 
+# The land before anything stands on it. Its mesh is the one LAYOUT's pieces stand on, so the scatter and the spots
+# choose their places on it.
+_LAND = Layout(planet=Planet.EVE, grid=GRID, sea_level=SEA, play_bottom=-20.0, play_top=40.0, pads=PADS,
+               pieces=(), spots=(), port_sites=PORT_SITES, height=height, paint=paint,
+               open_ground=open_ground, open_interior=open_interior)
+
+
+def _mesh(p: Point) -> float:
+    return ground_height(_LAND, p)
+
+
 def _coast(p: Point, inland: float) -> bool:
     """Whether p is on dry ground no further than `inland` past an island's beach."""
-    return height(*p) >= 0.5 and max(-island.shore(p) - island.beach for island in ISLANDS) <= inland
+    return _mesh(p) >= 0.5 and max(-island.shore(p) - island.beach for island in ISLANDS) <= inland
 
 
 def _by_the_runway(p: Point) -> bool:
@@ -306,27 +317,30 @@ def _by_the_runway(p: Point) -> bool:
 
 
 def _reef_top(p: Point) -> bool:
-    return _on_reef(p) and -0.6 <= height(*p) <= -0.2
+    return _on_reef(p) and -0.6 <= _mesh(p) <= -0.2
 
 
 def _rocky(p: Point) -> bool:
     return _coast(p, 2.0) or math.dist(p, HILL_AT) < HILL_RADIUS
 
 
-# Each count leaves room: the first to fall short, palms, still places 60 on this layout.
+CORAL_SPAN = 0.4  # the reef's top under a coral rises or falls at most this, so its whole head breaks the surface
+# Each count leaves room: asked for 400, the rules before it at their counts, signs place 5, rocks 38, palms 52,
+# corals, on the reef's narrow top, 22 and bushes 133.
 RULES = (
-    Rule("neon_sign", "Sign", 2, 10.0, _by_the_runway, solid=True, scale=(1.0, 1.0)),
-    Rule("rock_eve", "Rock", 12, 6.0, _rocky, solid=True, scale=(0.7, 1.3)),
-    Rule("palm_eve", "Palm", 45, 5.0, lambda p: _coast(p, 6.0), solid=True, lean=10.0),
-    Rule("coral_eve", "Coral", 30, 4.0, _reef_top, solid=True, scale=(0.7, 1.3)),
-    Rule("bush_eve", "Bush", 50, 3.0, lambda p: _coast(p, 12.0), solid=False, scale=(0.7, 1.3)),
+    standing(Rule("neon_sign", "Sign", 2, 10.0, _by_the_runway, solid=True, scale=(1.0, 1.0), footprint=2.0),
+             _mesh, span=SOLID_SPAN),
+    standing(Rule("rock_eve", "Rock", 12, 6.0, _rocky, solid=True, scale=(0.7, 1.3), footprint=1.5),
+             _mesh, span=SOLID_SPAN),
+    standing(Rule("palm_eve", "Palm", 45, 5.0, lambda p: _coast(p, 6.0), solid=True, lean=10.0),
+             _mesh, span=SOLID_SPAN),
+    # Corals stand by the reef's outer wall, on purpose and where nobody walks: its top is under 3 m wide.
+    standing(Rule("coral_eve", "Coral", 20, 4.0, _reef_top, solid=True, scale=(0.7, 1.3)),
+             _mesh, span=CORAL_SPAN, off_drops=False),
+    standing(Rule("bush_eve", "Bush", 50, 3.0, lambda p: _coast(p, 12.0), solid=False, scale=(0.7, 1.3)), _mesh),
 )
 PIECES = ((Piece("Runway", "runway_eve", RUNWAY_AT),) + deposits(FOUND)
           + scatter(RULES, _keep_off, open_interior, seed=5))
-
-_LAND = Layout(planet=Planet.EVE, grid=GRID, sea_level=SEA, play_bottom=-20.0, play_top=40.0, pads=PADS,
-               pieces=PIECES, spots=(), port_sites=PORT_SITES, height=height, paint=paint,
-               open_ground=open_ground, open_interior=open_interior)
 
 
 def _on_beach(p: Point) -> Point:
@@ -335,11 +349,11 @@ def _on_beach(p: Point) -> Point:
         for yaw in range(0, 360, 5) if k else (0,):
             q = ahead(p, yaw, k * 0.25)
             q = round(q[0], 2), round(q[1], 2)
-            if all(SPAWN_SAND[0] <= y <= SPAWN_SAND[1] for y in (height(*q), ground_height(_LAND, q))):
+            if all(SPAWN_SAND[0] <= y <= SPAWN_SAND[1] for y in (height(*q), _mesh(q))):
                 return q
     raise ValueError(f"no beach within {SPAWN_REACH} m of {p}")
 
 
 SPOTS = ((Spot("StartHouse", HOUSE_AT, yaw=bearing(HOUSE_AT, RUNWAY_AT)),)
          + tuple(Spot(f"ClimateSpawn{k}", _on_beach(p), "ClimateSpawns") for k, p in enumerate(CLIMATE_SPAWNS, 1)))
-LAYOUT = dataclasses.replace(_LAND, spots=SPOTS)
+LAYOUT = dataclasses.replace(_LAND, pieces=PIECES, spots=SPOTS)
