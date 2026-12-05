@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/buildings/port/port_eve.glb" id="1_model"]
+
+[node name="PortEve" instance=ExtResource("1_model")]
+
+[node name="Berth" parent="PortEve"]
+editor_description = "The port boat floats here, on the water line in the slip; -Z points where its bow points, out to sea through the arched opening."
+
+[node name="Boarding" parent="PortEve"]
+editor_description = "Colonists wait here on the right-hand quay to step aboard the boat, over the gunwale of its open aft deck, between the engine hatch and the cabin; -Z points at the boat. The doorway in the front wall leads here along the quay."
