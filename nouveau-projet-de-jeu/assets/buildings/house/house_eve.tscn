@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/buildings/house/house_eve.glb" id="1_model"]
+
+[node name="HouseEve" instance=ExtResource("1_model")]
+
+[node name="Door" parent="HouseEve"]
+editor_description = "Colonists walk here to rest and to shelter, then go in; -Z points in, toward the airlock. It is on the ground, at the foot of the way up."
