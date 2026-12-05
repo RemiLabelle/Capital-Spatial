@@ -10,12 +10,12 @@ from __future__ import annotations
 
 import math
 
-from settlement_kit.model import AssetSpec, Folder, Marker, Model
+from settlement_kit.model import AssetSpec, Collision, Folder, Marker, Model
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import Part, beam, block, cylinder, extrude_y, lathe, sphere
 
 ASSET = AssetSpec("cargo_capsule", Folder.VEHICLES, lot=(2.6, 2.6), max_height=6.0, lowest=0.0, budget=1500,
-                  markers=("Exhaust",), solid=False)
+                  markers=("Exhaust",), collision=Collision.NONE)
 
 SIDES = 12
 RADIUS = 0.8

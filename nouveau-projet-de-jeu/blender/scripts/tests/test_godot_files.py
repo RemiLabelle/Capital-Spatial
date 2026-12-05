@@ -3,9 +3,9 @@ import unittest
 from pathlib import Path
 
 from settlement_kit.godot_files import asset_dir, current_header, import_settings, wrapper_scene
-from settlement_kit.model import AssetSpec, Folder, Marker, Model, Planet
+from settlement_kit.model import AssetSpec, Collision, Folder, Marker, Model, Planet
 
-DOCK = AssetSpec("receiving_dock", Folder.BUILDINGS, (8, 8), 8, 0, 3000, ("LandingSpot",), True)
+DOCK = AssetSpec("receiving_dock", Folder.BUILDINGS, (8, 8), 8, 0, 3000, ("LandingSpot",), Collision.BOXES)
 SPOT = Marker("LandingSpot", (0, 0, 0.4), (0, 0, -1), "The capsule lands \"here\".")
 MODEL = Model(DOCK, Planet.EVE, (), (SPOT,), ())
 GODOT_WROTE = """[remap]
@@ -62,6 +62,12 @@ class GodotFilesTest(unittest.TestCase):
         self.assertEqual(lines[lines.index("[params]") + 3], "meshes/ensure_tangents=false")
         self.assertEqual(lines[lines.index("[params]") + 6], "gltf/embedded_image_handling=3")
         self.assertEqual(lines[-1], "meshes/force_disable_compression=true")
+
+    def test_the_wrapper_puts_the_solid_in_its_group(self):
+        ground = AssetSpec("ground", Folder.SURFACE, (8, 8), 4, -1, 3000, (), Collision.MESH, group="ground")
+        text = wrapper_scene(Model(ground, Planet.EVE, ()))
+        self.assertIn("[node name=\"Solid\" parent=\"GroundEve\" groups=[\"ground\"]]\n", text)
+        self.assertNotIn("Solid", wrapper_scene(MODEL))
 
     def test_the_wrapper_instances_the_model_and_documents_its_markers(self):
         text = wrapper_scene(MODEL)

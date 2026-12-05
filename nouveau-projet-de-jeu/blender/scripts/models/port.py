@@ -19,12 +19,12 @@ from __future__ import annotations
 
 import math
 
-from settlement_kit.model import AssetSpec, Box, Folder, Marker, Model, Planet, Setting
+from settlement_kit.model import AssetSpec, Box, Collision, Folder, Marker, Model, Planet, Setting
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import Part, beam, block, cylinder, extrude_y, make_part, outline_area, sphere
 
 ASSET = AssetSpec("port", Folder.BUILDINGS, lot=(6.0, 10.0), max_height=6.0, lowest=-2.5, budget=3000,
-                  markers=("Berth", "Boarding"), solid=True, setting=Setting.SHORE)
+                  markers=("Berth", "Boarding"), collision=Collision.BOXES, setting=Setting.SHORE)
 
 Point2 = tuple[float, float]
 

@@ -2,14 +2,14 @@ import math
 import unittest
 
 from settlement_kit.mesh_data import loop_uvs, merged
-from settlement_kit.model import AssetSpec, Folder, Model, Planet, Setting
+from settlement_kit.model import AssetSpec, Collision, Folder, Model, Planet, Setting
 from settlement_kit.palette import Slot, uv
 from settlement_kit.preview import EYE_HEIGHT, figure_feet, stage, views
 from settlement_kit.shapes import block, box
 
 
 def asset(setting=Setting.LAND, lowest=0.0):
-    return AssetSpec("hut", Folder.BUILDINGS, (4.0, 6.0), 5.0, lowest, 100, (), True, setting)
+    return AssetSpec("hut", Folder.BUILDINGS, (4.0, 6.0), 5.0, lowest, 100, (), Collision.BOXES, setting)
 
 
 HUT = Model(asset(), Planet.EVE, (block("body", (-2, -3, 0), (2, 3, 4), Slot.WHITE),))

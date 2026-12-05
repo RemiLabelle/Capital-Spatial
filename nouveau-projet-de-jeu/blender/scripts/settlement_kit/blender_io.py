@@ -11,7 +11,7 @@ import bpy
 from mathutils import Vector
 
 from .mesh_data import loop_uvs, merged
-from .model import Box, Marker, Model
+from .model import Marker, Model
 from .palette import SIZE, Slot, colour_row, light_row, rough_metal_row
 from .preview import FIGURE_HEIGHT, GROUND_COLOURS, WATER_COLOUR, View, figure_feet, stage, views
 from .shapes import Part, box, cylinder, sphere
@@ -88,9 +88,9 @@ def mesh_object(model: Model):
     return _linked(bpy.data.objects.new(model.name, mesh))
 
 
-def solid_object(solids: tuple[Box, ...], parent):
+def solid_object(parts, parent):
     """Godot turns an object named Solid-colonly into a StaticBody3D named Solid."""
-    mesh, _, _ = _mesh("Solid", [box("solid", s.size, Slot.WHITE).moved(*s.centre) for s in solids])
+    mesh, _, _ = _mesh("Solid", parts)
     obj = _linked(bpy.data.objects.new("Solid-colonly", mesh), parent)
     obj.hide_render, obj.display_type = True, "WIRE"
     return obj
@@ -104,8 +104,8 @@ def marker_object(marker: Marker, parent):
 
 
 def _attach_solids(model: Model, body) -> None:
-    for solids in model.solid_groups:
-        solid_object(solids, body)
+    for parts in model.solid_groups:
+        solid_object(parts, body)
 
 
 def _attach_markers(model: Model, body) -> None:

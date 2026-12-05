@@ -17,12 +17,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from settlement_kit.grounds import plinth as ochre_plinth, wooden_stairs
-from settlement_kit.model import AssetSpec, Box, Folder, Model, Planet
+from settlement_kit.model import AssetSpec, Box, Collision, Folder, Model, Planet
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import Part, beam, block, cylinder, lathe, sphere
 
 ASSET = AssetSpec("storage", Folder.BUILDINGS, lot=(6.0, 6.0), max_height=8.0, lowest=0.0, budget=3000,
-                  markers=(), solid=True)
+                  markers=(), collision=Collision.BOXES)
 
 SIDES = 12  # a flat side of each silo faces every 30 degrees, the front (-Y) among them, like the house's pods
 FOOT_OUT, FOOT_HEIGHT = 0.12, 0.15  # the ring each silo stands on

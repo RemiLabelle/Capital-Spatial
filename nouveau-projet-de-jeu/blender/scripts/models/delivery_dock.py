@@ -21,12 +21,12 @@ import math
 from dataclasses import dataclass
 
 from models import cargo_capsule as capsule
-from settlement_kit.model import AssetSpec, Box, Folder, Marker, Model, Planet
+from settlement_kit.model import AssetSpec, Box, Collision, Folder, Marker, Model, Planet
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import Part, Vec, beam, block, cylinder, extrude, extrude_x, extrude_y, lathe, make_part, snap, sphere
 
 ASSET = AssetSpec("delivery_dock", Folder.BUILDINGS, lot=(8.0, 8.0), max_height=11.0, lowest=0.0, budget=3000,
-                  markers=("CapsuleSocket",), solid=True)
+                  markers=("CapsuleSocket",), collision=Collision.BOXES)
 
 # The pad's language, shared with the receiving dock.
 EVE_PAD, ADAM_PAD = 1.1, 0.45  # the pad's surface: Ève's slab on piles, Adam's plinth

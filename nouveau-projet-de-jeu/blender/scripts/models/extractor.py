@@ -16,12 +16,12 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from settlement_kit.model import AssetSpec, Box, Folder, Marker, Model, Planet
+from settlement_kit.model import AssetSpec, Box, Collision, Folder, Marker, Model, Planet
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import Part, Vec, beam, block, box, cylinder, extrude_y, lathe, snap, sphere
 
 ASSET = AssetSpec("extractor", Folder.BUILDINGS, lot=(4.0, 4.0), max_height=6.0, lowest=0.0, budget=3000,
-                  markers=("WorkSpot1", "WorkSpot2"), solid=True)
+                  markers=("WorkSpot1", "WorkSpot2"), collision=Collision.BOXES)
 
 LEGS = (("Back", 90.0), ("FrontLeft", 210.0), ("FrontRight", 330.0))  # the front stays open, an A over the column
 FOOT_REACH = 1.7  # from the centre to each foot pad

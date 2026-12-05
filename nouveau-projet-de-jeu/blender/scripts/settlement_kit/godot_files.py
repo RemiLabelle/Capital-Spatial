@@ -54,6 +54,8 @@ def wrapper_scene(model: Model, header: Optional[str] = None) -> str:
     lines = [header or "[gd_scene format=3]", "",
              f"[ext_resource type=\"PackedScene\" path=\"{model.godot_path}.glb\" id=\"1_model\"]", "",
              f"[node name=\"{model.name}\" instance=ExtResource(\"1_model\")]"]
+    if model.asset.group:
+        lines += ["", f"[node name=\"Solid\" parent=\"{model.name}\" groups=[\"{model.asset.group}\"]]"]
     for marker in model.markers:
         lines += ["", f"[node name=\"{marker.name}\" parent=\"{model.name}\"]"]
         if marker.doc:

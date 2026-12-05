@@ -5,9 +5,9 @@ from pathlib import Path
 
 from settlement_kit.building import run
 from settlement_kit.godot_files import existing_text
-from settlement_kit.model import AssetSpec, Folder, Model, Planet
+from settlement_kit.model import AssetSpec, Collision, Folder, Model, Planet
 
-SHED = AssetSpec("shed", Folder.BUILDINGS, (4, 4), 3, 0, 100, (), True)
+SHED = AssetSpec("shed", Folder.BUILDINGS, (4, 4), 3, 0, 100, (), Collision.BOXES)
 GOOD, BAD = Model(SHED, Planet.EVE, ()), Model(SHED, Planet.ADAM, ())
 
 

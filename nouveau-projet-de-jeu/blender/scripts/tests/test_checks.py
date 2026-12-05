@@ -1,12 +1,12 @@
 import unittest
 
 from settlement_kit.checks import GROUND, LOT_MARGIN, TOUCH, check_model, is_closed
-from settlement_kit.model import AssetSpec, Box, Folder, Marker, Model, Planet
+from settlement_kit.model import AssetSpec, Box, Collision, Folder, Marker, Model, Planet
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import Part, block, box
 
 SHED = AssetSpec("shed", Folder.BUILDINGS, lot=(4.0, 4.0), max_height=3.0, lowest=0.0, budget=100,
-                 markers=("Door",), solid=True)
+                 markers=("Door",), collision=Collision.BOXES)
 SOLID = (Box((0, 0, 1), (3.5, 3.5, 2)),)
 DOOR = (Marker("Door", (0, -2.0, 0), (0, 1, 0)),)
 
@@ -88,22 +88,36 @@ class CheckTest(unittest.TestCase):
         self.assert_problem(shed(solids=()), "solid")
         self.assert_problem(shed(solids=(Box((0, 0, 1), (5, 1, 1)),)), "solid", "outside")
 
-    def test_a_vehicle_has_no_solid(self):
-        cart = AssetSpec("cart", Folder.VEHICLES, (4.0, 4.0), 3.0, 0.0, 100, ("Door",), False)
-        self.assert_problem(shed(spec=cart, planet=None), "solid")
+    def test_checks_refuse_a_solid_where_none_is_asked(self):
+        cart = AssetSpec("port_boat", Folder.VEHICLES, (4.0, 4.0), 3.0, 0.0, 100, ("Door",), Collision.NONE)
+        self.assertIn("PortBoat asks for no collision and carries a solid", check_model(shed(spec=cart, planet=None)))
         self.assertEqual(check_model(shed(spec=cart, planet=None, solids=())), [])
+
+    def test_checks_refuse_boxes_on_a_mesh_collision(self):
+        ground = AssetSpec("ground", Folder.SURFACE, (4.0, 4.0), 3.0, 0.0, 100, ("Door",), Collision.MESH)
+        self.assertIn("GroundEve collides with its own mesh and carries boxes too", check_model(shed(spec=ground)))
+        self.assertEqual(check_model(shed(spec=ground, solids=())), [])
 
     def test_names_come_from_the_asset_and_the_planet(self):
         self.assertEqual(shed().name, "ShedEve")
         self.assertEqual(shed(planet=Planet.ADAM).file, "shed_adam")
-        dock = AssetSpec("receiving_dock", Folder.BUILDINGS, (8, 8), 8, 0, 3000, (), True)
+        dock = AssetSpec("receiving_dock", Folder.BUILDINGS, (8, 8), 8, 0, 3000, (), Collision.BOXES)
         self.assertEqual(Model(dock, None, (), (), ()).name, "ReceivingDock")
         self.assertEqual(Model(dock, None, (), (), ()).file, "receiving_dock")
         self.assertEqual(Model(dock, None, (), (), ()).godot_path, "res://assets/buildings/receiving_dock/receiving_dock")
 
-    def test_a_building_gets_one_solid_object_and_a_vehicle_none(self):
-        self.assertEqual(shed().solid_groups, (SOLID,))
-        self.assertEqual(shed(solids=()).solid_groups, ())
+    def test_box_collision_is_its_boxes_as_parts(self):
+        (group,) = shed().solid_groups
+        self.assertEqual([part.bounds for part in group], [box.bounds for box in SOLID])
+
+    def test_a_mesh_collision_is_the_model_itself(self):
+        ground = AssetSpec("ground", Folder.SURFACE, (4.0, 4.0), 3.0, 0.0, 100, (), Collision.MESH)
+        parts = (block("body", (-1, -1, 0), (1, 1, 1), Slot.WHITE),)
+        self.assertEqual(Model(ground, None, parts).solid_groups, (parts,))
+
+    def test_no_collision_has_no_solid(self):
+        cart = AssetSpec("cart", Folder.VEHICLES, (4.0, 4.0), 3.0, 0.0, 100, (), Collision.NONE)
+        self.assertEqual(Model(cart, None, (), (), ()).solid_groups, ())
 
     def test_a_marker_turns_to_face_its_direction(self):
         def euler(facing):
@@ -119,7 +133,7 @@ class CheckTest(unittest.TestCase):
 
 
 HALL = AssetSpec("hall", Folder.BUILDINGS, lot=(4.0, 8.0), max_height=3.0, lowest=0.0, budget=100,
-                 markers=("Beacon",), solid=True)
+                 markers=("Beacon",), collision=Collision.BOXES)
 HALL_SOLID = (Box((0, 0, 1), (3.5, 7.5, 2)),)
 
 

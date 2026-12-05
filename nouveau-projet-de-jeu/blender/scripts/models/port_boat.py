@@ -15,12 +15,12 @@ from __future__ import annotations
 
 from typing import Sequence
 
-from settlement_kit.model import AssetSpec, Folder, Marker, Model, Setting
+from settlement_kit.model import AssetSpec, Collision, Folder, Marker, Model, Setting
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import Part, beam, block, cylinder, extrude_x, make_part, sphere
 
 ASSET = AssetSpec("port_boat", Folder.VEHICLES, lot=(2.2, 5.2), max_height=2.5, lowest=-0.6, budget=1500,
-                  markers=("Seat1", "Seat2", "Seat3", "Seat4"), solid=False, setting=Setting.WATER)
+                  markers=("Seat1", "Seat2", "Seat3", "Seat4"), collision=Collision.NONE, setting=Setting.WATER)
 
 Point2 = tuple[float, float]
 

@@ -10,12 +10,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from settlement_kit.grounds import plinth as ochre_plinth, wooden_stairs
-from settlement_kit.model import AssetSpec, Box, Folder, Marker, Model, Planet
+from settlement_kit.model import AssetSpec, Box, Collision, Folder, Marker, Model, Planet
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import Part, beam, block, capsule_x, cylinder, extrude, sphere
 
 ASSET = AssetSpec("house", Folder.BUILDINGS, lot=(5.0, 5.0), max_height=7.5, lowest=0.0, budget=3000,
-                  markers=("Door",), solid=True)
+                  markers=("Door",), collision=Collision.BOXES)
 
 POD_Y = 1.0  # the pods' axis, toward the back of the lot
 LOW_RADIUS, LOW_LENGTH = 1.25, 2.1  # 4.6 m long

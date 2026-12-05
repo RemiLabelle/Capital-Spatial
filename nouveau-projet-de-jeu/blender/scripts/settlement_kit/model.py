@@ -9,12 +9,14 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Optional
 
-from .shapes import Part, Vec, length
+from .palette import Slot
+from .shapes import Part, Vec, box, length
 
 
 class Folder(Enum):
     BUILDINGS = "buildings"
     VEHICLES = "vehicles"
+    SURFACE = "surface"
 
 
 class Planet(Enum):
@@ -29,6 +31,13 @@ class Setting(Enum):
     WATER = "water"
 
 
+class Collision(Enum):
+    """What a model collides with: nothing, the boxes it carries, or its own mesh."""
+    NONE = "none"
+    BOXES = "boxes"
+    MESH = "mesh"
+
+
 @dataclass(frozen=True)
 class AssetSpec:
     name: str
@@ -38,8 +47,9 @@ class AssetSpec:
     lowest: float
     budget: int
     markers: tuple[str, ...]
-    solid: bool
+    collision: Collision
     setting: Setting = Setting.LAND
+    group: str = ""  # the Godot group of the Solid body, when the game looks for it
 
 
 @dataclass(frozen=True)
@@ -97,9 +107,13 @@ class Model:
         return f"res://assets/{self.asset.folder.value}/{self.asset.name}/{self.file}"
 
     @property
-    def solid_groups(self) -> tuple[tuple[Box, ...], ...]:
-        """The solid objects to make: one holding every box of a building, none for a vehicle."""
-        return (self.solids,) if self.solids else ()
+    def solid_groups(self) -> tuple[tuple[Part, ...], ...]:
+        """The parts of each solid object to make: the boxes of a building, the mesh itself, or none."""
+        if self.asset.collision is Collision.MESH:
+            return (self.parts,)
+        if self.asset.collision is Collision.BOXES and self.solids:
+            return (tuple(box("solid", s.size, Slot.WHITE).moved(*s.centre) for s in self.solids),)
+        return ()
 
     @property
     def triangles(self) -> int:

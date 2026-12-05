@@ -29,6 +29,8 @@ const ASSETS := [
 	{"name": "cargo_capsule", "lot": Vector2(2.6, 2.6), "height": 6.0, "lowest": 0.0, "triangles": 1500, "markers": ["Exhaust"], "planets": [""]},
 ]
 const VEHICLES := ["port_boat", "hangar_shuttle", "cargo_capsule"]
+# An asset entry may also say "folder" (default: vehicles or buildings) and "collision" ("boxes", "mesh" or "none";
+# default: none for a vehicle, boxes otherwise).
 # Where each vehicle goes, and which way it leaves: [building, planet, marker, vehicle, way out (in the marker's axes), distance].
 const BERTHS := [
 	["delivery_dock", "eve", "CapsuleSocket", "cargo_capsule", Vector3.UP, 14.0],
@@ -61,9 +63,19 @@ func wanted(asset_name: String) -> bool:
 
 
 func scene_path(asset_name: String, planet: String) -> String:
-	var folder := "vehicles" if asset_name in VEHICLES else "buildings"
 	var file := asset_name + ("_" + planet if planet else "")
-	return "res://assets/%s/%s/%s.tscn" % [folder, asset_name, file]
+	return "res://assets/%s/%s/%s.tscn" % [folder_of(asset_name), asset_name, file]
+
+
+func entry(asset_name: String) -> Dictionary:
+	for asset in ASSETS:
+		if asset.name == asset_name:
+			return asset
+	return {}
+
+
+func folder_of(asset_name: String) -> String:
+	return entry(asset_name).get("folder", "vehicles" if asset_name in VEHICLES else "buildings")
 
 
 func root_name(asset_name: String, planet: String) -> String:
@@ -107,7 +119,7 @@ func test_model(asset: Dictionary, planet: String) -> void:
 	if body:
 		test_mesh(label, body, asset)
 		test_markers(label, body, asset)
-		test_solid(label, body, asset.name in VEHICLES, asset.lot)
+		test_solid(label, body, asset)
 	await despawn([model])
 
 
@@ -216,17 +228,27 @@ func test_drill_reaches_the_vein(label: String, spot: Node3D) -> void:
 	expect(label, ray_hit(point + Vector3.UP * 0.25, point + Vector3.DOWN * 0.1).is_empty(), "the drill at %s hits the building" % spot.name)
 
 
-func test_solid(label: String, body: MeshInstance3D, is_vehicle: bool, lot: Vector2) -> void:
+func collision_of(asset: Dictionary) -> String:
+	return asset.get("collision", "none" if asset.name in VEHICLES else "boxes")
+
+
+func test_solid(label: String, body: MeshInstance3D, asset: Dictionary) -> void:
 	var solids := body.find_children("*", "CollisionObject3D", true, false)
-	if is_vehicle:
-		expect(label, solids.is_empty(), "is a vehicle with a collider")
+	var collision := collision_of(asset)
+	if collision == "none":
+		expect(label, solids.is_empty(), "asks for no collision and has a collider")
 		return
+	var lot: Vector2 = asset.lot
 	var solid := body.get_node_or_null("Solid") as StaticBody3D
 	expect(label, solid != null, "has no Solid body")
 	expect(label, solids.size() == 1, "has %d colliders, not one Solid" % solids.size())
 	if solid == null:
 		return
-	var hit := ray_hit(Vector3(0, 1.2, lot.y / 2 + 3), Vector3(0, 1.2, -lot.y / 2))
+	if collision == "mesh":
+		var shapes := solid.find_children("*", "CollisionShape3D", true, false)
+		expect(label, shapes.size() == 1 and shapes[0].shape is ConcavePolygonShape3D, "its Solid is not a concave mesh")
+	var chest := minf(1.2, asset.height * 0.5)
+	var hit := ray_hit(Vector3(0, chest, lot.y / 2 + 3), Vector3(0, chest, -lot.y / 2))
 	expect(label, hit.get("collider") == solid, "a ray at chest height from the front does not hit it")
 
 
