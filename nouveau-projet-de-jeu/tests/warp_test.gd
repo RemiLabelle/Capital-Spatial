@@ -28,6 +28,7 @@ const TESTS := [
 	"test_changing_the_render_scale_of_a_ready_view_resizes_its_picture",
 	"test_a_view_taken_out_of_the_tree_fits_again_when_it_is_back",
 	"test_resizing_the_view_resizes_its_picture",
+	"test_resizing_the_window_resizes_the_picture",
 	"test_the_render_size_follows_the_picture",
 ]
 const END_STEP := 552 # the default run lasts 9.2 s: 552 steps of 1/60 s
@@ -57,6 +58,7 @@ func _initialize() -> void:
 	await run(test_changing_the_render_scale_of_a_ready_view_resizes_its_picture)
 	await run(test_a_view_taken_out_of_the_tree_fits_again_when_it_is_back)
 	await run(test_resizing_the_view_resizes_its_picture)
+	await run(test_resizing_the_window_resizes_the_picture)
 	await run(test_the_render_size_follows_the_picture)
 	finish(TESTS)
 
@@ -375,6 +377,24 @@ func test_resizing_the_view_resizes_its_picture() -> void:
 	var viewport_size: Vector2i = view.get_node("Viewport").size
 	check(viewport_size == Vector2i(240, 270), "test_resizing_the_view_resizes_its_picture",
 			"view %s, viewport %s" % [view.size, viewport_size])
+	view.free()
+
+
+## A window that doubles keeps its aspect, so the view keeps its 1152 x 648 and never gets resized:
+## only the window says it changed. The picture then needs twice the pixels, and must still be
+## covered. The window gets its size back afterwards.
+func test_resizing_the_window_resizes_the_picture() -> void:
+	var view: WarpView = await new_view()
+	var window_size := root.size
+	root.size = window_size * 2
+	await process_frame
+	var view_size := view.size
+	var viewport_size: Vector2i = view.get_node("Viewport").size
+	var alpha := alphas(await shot(view))
+	root.size = window_size
+	await process_frame
+	check(viewport_size == Vector2i(960, 540) and alpha == OPAQUE, "test_resizing_the_window_resizes_the_picture",
+			"window %s, view %s, viewport %s, picture alpha %s" % [window_size * 2, view_size, viewport_size, alpha])
 	view.free()
 
 
