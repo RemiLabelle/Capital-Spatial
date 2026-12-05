@@ -26,6 +26,7 @@ func _initialize() -> void:
 	test_belt_travels_one_lap_in_27_minutes(start, end, seconds)
 	test_colliders_travel_with_their_rocks(belt, end)
 	await test_a_rock_pushes_what_it_touches(belt)
+	test_bobbing_rocks_are_not_culled_too_early(belt)
 	quit(1 if failed else 0)
 
 
@@ -96,6 +97,19 @@ func test_a_rock_pushes_what_it_touches(belt: Node3D) -> void:
 	check(face != Vector3.ZERO and ball_travel > rock_travel * 0.5 and times_inside == 0,
 			"test_a_rock_pushes_what_it_touches",
 			"rock face found at %s; the rock went %.1f m, the ball %.1f m; ball inside a rock %d times out of 40" % [face, rock_travel, ball_travel, times_inside])
+
+
+## A bobbing rock leaves the culling box of its MultiMesh by up to bob_metres. The box must grow
+## by that much, or a rock vanishes before it has left the screen.
+func test_bobbing_rocks_are_not_culled_too_early(belt: Node3D) -> void:
+	var too_small := 0
+	var drawn := belt.get_node("Rocks").find_children("*", "MultiMeshInstance3D")
+	var bob: Variant = drawn[0].material_override.get_shader_parameter("bob_metres")
+	for rocks: MultiMeshInstance3D in drawn:
+		if bob == null or rocks.extra_cull_margin < bob:
+			too_small += 1
+	check(bob != null and bob > 0.0 and too_small == 0, "test_bobbing_rocks_are_not_culled_too_early",
+			"rocks bob %s m; %d of %d MultiMeshes keep a smaller margin" % [bob, too_small, drawn.size()])
 
 
 ## Where every drawn rock is in the world, and how fast it spins (0 = a front rock that does not spin).

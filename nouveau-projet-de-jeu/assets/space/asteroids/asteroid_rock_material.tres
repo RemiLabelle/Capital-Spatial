@@ -6,4 +6,6 @@
 shader = ExtResource("1_rock")
 shader_parameter/tint = Color(0.815, 0.745, 0.675, 1)
 shader_parameter/shade_tint = Color(0.17, 0.152, 0.262, 1)
-shader_parameter/spin_strength = 1.0
+shader_parameter/spin_strength = 3.0
+shader_parameter/lean_degrees = 4.0
+shader_parameter/bob_metres = 0.8

@@ -12,6 +12,13 @@ var _seconds := 0.0
 @onready var _solid_rocks: AnimatableBody3D = $SolidRocks
 
 
+func _ready() -> void:
+	# A bobbing rock leaves the culling box of its MultiMesh by up to bob_metres. Widen the box by as
+	# much, or the rock vanishes before it has left the screen.
+	for drawn: MultiMeshInstance3D in _rocks.find_children("*", "MultiMeshInstance3D"):
+		drawn.extra_cull_margin = drawn.material_override.get_shader_parameter("bob_metres")
+
+
 func _physics_process(delta: float) -> void:
 	_seconds += delta
 	var angle := fmod(_seconds / 3600.0 * laps_per_hour, 1.0) * TAU
