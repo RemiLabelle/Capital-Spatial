@@ -1,7 +1,8 @@
 extends SceneTree
 ## Tests of the time warp as it plays, fades and is shown in a window:
 ## godot --path . --resolution 480x270 --fixed-fps 60 -s tests/warp_test.gd
-## Every view is disabled, so only advance() moves it and each picture belongs to an exact moment.
+## Views are disabled, so only advance() moves them and each picture belongs to an exact moment;
+## only test_the_warp_moves_on_its_own_each_frame lets a view run on real frames, as in the game.
 ## Quits with 1 if a test fails or never reported.
 
 const VIEW := preload("res://assets/space/warp/warp_view.tscn")
@@ -17,6 +18,8 @@ const TESTS := [
 	"test_a_long_hitch_still_ends_the_warp_once",
 	"test_every_instance_has_its_own_warp",
 	"test_the_backdrop_covers_wide_and_tall_views",
+	"test_the_warp_moves_on_its_own_each_frame",
+	"test_a_render_scale_stored_before_entering_the_tree_is_applied",
 	"test_the_render_size_follows_the_picture",
 ]
 const STEP := 1.0 / 60.0
@@ -44,6 +47,8 @@ func _initialize() -> void:
 	await test_a_long_hitch_still_ends_the_warp_once()
 	await test_every_instance_has_its_own_warp()
 	await test_the_backdrop_covers_wide_and_tall_views()
+	await test_the_warp_moves_on_its_own_each_frame()
+	await test_a_render_scale_stored_before_entering_the_tree_is_applied()
 	test_the_render_size_follows_the_picture()
 	for name in TESTS:
 		if not reported.has(name):
@@ -196,6 +201,35 @@ func test_the_backdrop_covers_wide_and_tall_views() -> void:
 	viewport.free()
 
 
+## The game's path: nothing calls advance(), the frames do (1/60 s each under --fixed-fps 60).
+func test_the_warp_moves_on_its_own_each_frame() -> void:
+	var view: WarpView = await new_view(1.0, Node.PROCESS_MODE_INHERIT)
+	var heard := listen(view.warp)
+	view.warp.play()
+	await frames(60)
+	var playing := view.warp.is_playing()
+	var alpha := alphas(await shot(view))
+	await frames(END_STEP - 60 + 10)
+	check(playing and alpha == OPAQUE and heard.size() == 1 and not view.warp.visible,
+			"test_the_warp_moves_on_its_own_each_frame",
+			"after 1 s playing %s and alpha %s; after %d frames finished %d times, warp visible %s"
+			% [playing, alpha, END_STEP + 10, heard.size(), view.warp.visible])
+	view.free()
+
+
+## A scene that stores render_scale sets it before the view is in the tree. The tunnel first places
+## itself for the SubViewport's default 512 x 512; at 2.0 the picture is 540 px tall, so it is only
+## covered if resizing also advanced the warp. (At 0.5, 240 x 135, the first placement still covers it.)
+func test_a_render_scale_stored_before_entering_the_tree_is_applied() -> void:
+	var view: WarpView = await new_view(2.0)
+	var viewport_size: Vector2i = view.get_node("Viewport").size
+	var alpha := alphas(await shot(view))
+	check(viewport_size == Vector2i(960, 540) and alpha == OPAQUE,
+			"test_a_render_scale_stored_before_entering_the_tree_is_applied",
+			"viewport %s, first picture alpha %s" % [viewport_size, alpha])
+	view.free()
+
+
 func test_the_render_size_follows_the_picture() -> void:
 	var full := Vector2(1152, 648)
 	var hd := Vector2i(1920, 1080)
@@ -209,13 +243,20 @@ func test_the_render_size_follows_the_picture() -> void:
 	check(got == want, "test_the_render_size_follows_the_picture", "sizes %s, wanted %s" % [got, want])
 
 
-## A new view on the whole window that only advance() moves.
-func new_view() -> WarpView:
+## A new view on the whole window. By default it is disabled, so only advance() moves it.
+## Both settings are made before add_child, as a scene that stores them would.
+func new_view(render_scale := 1.0, mode := Node.PROCESS_MODE_DISABLED) -> WarpView:
 	var view: WarpView = VIEW.instantiate()
-	view.process_mode = Node.PROCESS_MODE_DISABLED
+	view.render_scale = render_scale
+	view.process_mode = mode
 	root.add_child(view)
 	await process_frame
 	return view
+
+
+func frames(count: int) -> void:
+	for i in count:
+		await process_frame
 
 
 func shot(view: WarpView) -> Image:
