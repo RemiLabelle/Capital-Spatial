@@ -19,7 +19,7 @@ from settlement_kit.palette import Slot
 
 from .layout import (PAD_MARGIN, PLAY_HALF, SCATTER_CLEAR, Layout, Pad, Piece, Point, Resource, Spot, deposits,
                      ground_height)
-from .scatter import SOLID_SPAN, Rule, scatter, standing
+from .scatter import SAMPLE, SOLID_SPAN, Rule, scatter, standing
 from .shapes import course, ellipse, frame, rectangle, smooth_union, smoothstep
 
 GRID = Grid(half=110.0, step=2.5, floor=-40.0, jitter=0.75, seed=6)
@@ -320,13 +320,22 @@ def _by_the_plateau(p: Point) -> bool:
 
 
 TROUGHS_WITHIN = 44.0  # so both crests of a trough stand inside the play area
+AT_THE_BOTTOM = 0.1  # a trough's bottom: this share of its depth, at most, above its lowest ground
 
 
 def _in_a_trough(p: Point) -> bool:
-    """Whether p is at the bottom of a trough whose crests, north and south of it, both stand clear of the fade."""
-    wave, spacing = _dune_shape(p)
-    return (wave <= 0.1 and _out(p) <= TROUGHS_WITHIN and _on_dunes(p, 1.0)
-            and all(_on_dunes((p[0], p[1] + side * spacing / 2), DUNE_FADE) for side in (-1, 1)))
+    """Whether p is at the bottom of a trough whose crests, north and south of it, both stand clear of the fade.
+
+    The bottom is found on the mesh, along the line north and south through p from crest to crest; the dunes' shape
+    only says how far apart the crests stand."""
+    spacing = _dune_shape(p)[1]
+    if not (_out(p) <= TROUGHS_WITHIN and _on_dunes(p, 1.0)
+            and all(_on_dunes((p[0], p[1] + side * spacing / 2), DUNE_FADE) for side in (-1, 1))):
+        return False
+    k = math.floor(spacing / 2 / SAMPLE)
+    line = [_mesh((p[0], p[1] + j * SAMPLE)) for j in range(-k, k + 1)]
+    low = min(line)
+    return _mesh(p) - low <= AT_THE_BOTTOM * (max(line) - low)
 
 # Each count leaves room: asked for 400, the rules before it at their counts, signs place 9, spires 33, rocks 119 and
 # shrubs, in the few troughs between full crests, 16.

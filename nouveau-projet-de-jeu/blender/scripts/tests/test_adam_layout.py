@@ -32,6 +32,7 @@ SOLID = {"rock_adam", "spire_adam", "neon_sign"}
 # lot.
 FOOTPRINT = {"Rock": 1.5, "Spire": 2.0, "Sign": 2.0}
 GENTLE = 20.0  # degrees
+AT_THE_BOTTOM = 0.1  # a shrub stands within this share of its trough's depth above the trough's lowest ground
 
 
 def height(p):
@@ -399,11 +400,6 @@ class AdamLayoutTest(unittest.TestCase):
                     continue
                 self.assertGreaterEqual(ground, REG, "on the dunes: not in the salar, the canyon or the crevasse")
                 self.assertFalse(LAYOUT.open_ground(piece.at), "on the dunes, off the open level ground")
-                if piece.asset == "dry_shrub_adam":
-                    for side in (-1, 1):
-                        line = [(piece.at[0], piece.at[1] + side * k) for k in steps(0.5, 15.0, 0.5)]
-                        crest = max(height(p) for p in line if edge(p) <= 58.0)
-                        self.assertGreaterEqual(crest - ground, 0.5, "in a trough, a crest higher on each side")
 
     def test_solid_props_stand_on_gentle_mesh(self):
         """The mesh under a solid prop's footprint spans at most 0.6 m: a sign's 4 m stand off the plateau's side."""
@@ -423,6 +419,22 @@ class AdamLayoutTest(unittest.TestCase):
             drop = mesh(piece.at) - min(mesh(p) for p in disc(piece.at, 3.0))
             with self.subTest(piece=piece.name):
                 self.assertLessEqual(drop, 1.5)
+
+    def test_every_shrub_stands_at_the_bottom_of_a_trough(self):
+        """On the mesh, along the line north and south through a shrub: a crest on each side stands at least 0.5 m
+        above it, and it stands within a tenth of the trough's depth above the lowest ground between those crests."""
+        shrubs = [piece for piece in scenery() if piece.asset == "dry_shrub_adam"]
+        self.assertGreater(len(shrubs), 10)
+        for piece in shrubs:
+            x, z = piece.at
+            sides = [[mesh(p) for p in [(x, z + side * k) for k in steps(0.0, 15.0, 0.25)] if edge(p) <= 58.0]
+                     for side in (-1, 1)]  # each from the shrub out
+            crests = [max(ys) for ys in sides]
+            bottom = min(min(ys[:ys.index(crest) + 1]) for ys, crest in zip(sides, crests))
+            ground = mesh(piece.at)
+            with self.subTest(piece=piece.name):
+                self.assertGreaterEqual(min(crests) - ground, 0.5, "a crest higher on each side")
+                self.assertLessEqual(ground - bottom, AT_THE_BOTTOM * (max(crests) - bottom), "at the bottom")
 
     def test_solid_props_keep_to_the_edges_of_open_ground(self):
         solid = [piece for piece in scenery() if piece.asset in SOLID]
