@@ -44,13 +44,13 @@ func play() -> void:
 
 
 func is_playing() -> bool:
-	return _run.phase_at(_clock - _played_at) not in [WarpTimeline.Phase.IDLE, WarpTimeline.Phase.GONE]
+	return _run.phase_at(_since_play()) not in [WarpTimeline.Phase.IDLE, WarpTimeline.Phase.GONE]
 
 
 func advance(seconds: float) -> void:
-	var t_before := _clock - _played_at
+	var t_before := _since_play()
 	_clock += seconds
-	var t_after := _clock - _played_at
+	var t_after := _since_play()
 	var view_size := get_viewport_rect().size
 	_view.position = view_size / 2.0
 	_view.scale = Vector2(view_size.y, view_size.y)
@@ -63,7 +63,7 @@ func advance(seconds: float) -> void:
 ## What the shaders need to draw the current moment in a view of view_size pixels. The spatial
 ## numbers live here only; the shaders hold the look of the space they are drawn in.
 func uniforms(view_size: Vector2) -> Dictionary:
-	var t := _clock - _played_at
+	var t := _since_play()
 	return {
 		"opacity": _run.level(WarpTimeline.Channel.OPACITY, t),
 		"travelled": fposmod(_run.travelled(_clock, _played_at), LOOP),
@@ -78,6 +78,11 @@ func uniforms(view_size: Vector2) -> Dictionary:
 		"ring_gap": RING_GAP,
 		"rings": RINGS,
 	}
+
+
+## The t that the timeline reads: -INF until the first play().
+func _since_play() -> float:
+	return _clock - _played_at
 
 
 ## Every shader drawn in View gets every value; anything else put there is left alone.

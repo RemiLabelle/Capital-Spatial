@@ -15,9 +15,13 @@ uniform float star_span;
 uniform int layouts;
 
 // Scales the light of the stars in the formed tube, so that the white core of the travel is as wide
-// as the preview's 0.205 H: calibrated by test_the_travel_core_is_as_white_as_the_preview (1.0 gave
-// 0.209 H, 0.97 gives 0.2051 H).
+// as the preview's 0.205 H: 1.0 gives 0.2090 H and 0.97 gives 0.2051 H. The test that measures it,
+// test_the_travel_core_is_as_white_as_the_preview, holds the core to 0.205 ± 0.006 H, which any gain
+// from about 0.945 to 1.01 meets: it pins the look, not this value.
 const float CORE_GAIN = 0.97;
+// The deepest a star or its tail goes, a little past where stars come back (NEAR + star_span): a
+// star brightens over its first 1.6 of depth from here.
+const float DEEPEST = FAR + 0.6;
 const vec3 BANDS[3] = vec3[3](vec3(47.0, 224.0, 200.0) / 255.0, vec3(79.0, 134.0, 255.0) / 255.0,
 		vec3(165.0, 101.0, 255.0) / 255.0); // teal, blue and violet, one for each third of the wall
 const vec3 CORE = vec3(238.0, 244.0, 255.0) / 255.0;
@@ -59,14 +63,16 @@ void vertex() {
 	float bright = 0.35 + 0.65 * random(id, layout, 4u);
 
 	vec2 head = on_screen(free_at, angle + spin_angle, z);
-	vec2 tail = on_screen(free_at, angle + spin_angle - spin_rate * 0.1, min(z + speed * 0.05, FAR + 0.6));
-	float lum = bright * clamp((FAR + 0.6 - z) / 1.6, 0.0, 1.0) * (0.5 + 0.5 * clamp((FAR - z) / FAR, 0.0, 1.0));
+	vec2 tail = on_screen(free_at, angle + spin_angle - spin_rate * 0.1, min(z + speed * 0.05, DEEPEST));
+	float lum = bright * clamp((DEEPEST - z) / 1.6, 0.0, 1.0) * (0.5 + 0.5 * clamp((FAR - z) / FAR, 0.0, 1.0));
 	float level = mix(1.0 / 3.0, 1.0, lum);
 	float shown = clamp((NEAR + star_span - z) / 0.3, 0.0, 1.0) * clamp((z - NEAR) / 0.05, 0.0, 1.0);
 	float core_gain = mix(1.0, CORE_GAIN, tunnel);
 
-	float glow_width = max((2.0 + 2.4 * tunnel) * (0.6 + level) * UNIT, 0.6 * pixel);
-	float core_width = max(0.9 * (0.6 + level) * UNIT, 0.6 * pixel);
+	float weight = 0.6 + level; // brighter stars draw wider lines
+	float thinnest = 0.6 * pixel; // no line is drawn thinner than 0.6 px
+	float glow_width = max((2.0 + 2.4 * tunnel) * weight * UNIT, thinnest);
+	float core_width = max(0.9 * weight * UNIT, thinnest);
 	float quad = glow_width + 2.0 * pixel; // a pixel to spare on each side for the antialiasing
 	vec2 stretch = tail - head;
 	float len = length(stretch);
