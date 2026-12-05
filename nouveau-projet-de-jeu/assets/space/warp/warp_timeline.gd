@@ -105,9 +105,10 @@ func spin_rate(t: float) -> float:
 	return TOP_SPIN * level(Channel.TUNNEL, t)
 
 
-## Where the far end of the tube is, in view heights. It holds still outside the run.
+## Where the far end of the tube is, in view heights. It holds still outside the run: the tube is
+## gone after it, and before play() t is -INF, whose sine would be NaN.
 func sway(t: float, aspect: float) -> Vector2:
-	var run := clampf(t, 0.0, total())
+	var run := maxf(t, 0.0)
 	var swing := Vector2(sin(0.9 * run) * 0.1 * aspect, cos(0.7 * run) * 0.08)
 	return swing * level(Channel.TUNNEL, t)
 
@@ -121,7 +122,7 @@ func finished_between(before: float, after: float) -> bool:
 func _locate(t: float) -> Array:
 	if t >= total():
 		return [LAST_STEP, 1.0]
-	var run := clampf(t, 0.0, total())
+	var run := maxf(t, 0.0)
 	var step := _starts().slice(1, LAST_STEP + 1).filter(func(start: float) -> bool: return start <= run).size()
 	return [step, (run - _starts()[step]) / _lengths()[step]]
 
