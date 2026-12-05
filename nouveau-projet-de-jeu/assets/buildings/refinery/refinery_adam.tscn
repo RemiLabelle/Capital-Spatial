@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/buildings/refinery/refinery_adam.glb" id="1_model"]
+
+[node name="RefineryAdam" instance=ExtResource("1_model")]
+
+[node name="WorkSpot" parent="RefineryAdam"]
+editor_description = "The colonist who runs the refinery stands here, on the ground, and works the console; -Z points at its screen, toward the furnace window."
