@@ -1,0 +1,2142 @@
+[gd_scene format=3 uid="uid://cklxmyya8b1wk"]
+
+[ext_resource type="Environment" uid="uid://ciqhefeorcwyb" path="res://assets/city/neon_city_environment.tres" id="1_neon_city_environment"]
+[ext_resource type="PackedScene" uid="uid://m4t0suj2703y" path="res://assets/city/neon/neon_tower.glb" id="2_neon_tower"]
+[ext_resource type="PackedScene" uid="uid://baonjwa8pnnjk" path="res://assets/city/neon/neon_podium.glb" id="3_neon_podium"]
+[ext_resource type="PackedScene" uid="uid://be0x3tieraf4l" path="res://assets/city/neon/neon_forecourt.glb" id="4_neon_forecourt"]
+[ext_resource type="PackedScene" uid="uid://cgywt02ya2xc0" path="res://assets/city/neon/neon_totem.glb" id="5_neon_totem"]
+[ext_resource type="PackedScene" uid="uid://ym7l5k2iea1q" path="res://assets/city/roads/road_crossing.glb" id="6_road_crossing"]
+[ext_resource type="PackedScene" uid="uid://bhiolrsxwygkt" path="res://assets/city/roads/road_plaza_walkway.glb" id="7_road_plaza_walkway"]
+[ext_resource type="PackedScene" uid="uid://bo4okdoufjlii" path="res://assets/city/roads/road_plaza_side.glb" id="8_road_plaza_side"]
+[ext_resource type="PackedScene" uid="uid://dohsqesldi7el" path="res://assets/city/roads/road_pier.glb" id="9_road_pier"]
+[ext_resource type="PackedScene" uid="uid://c6hr1xvhbfcoi" path="res://assets/city/roads/road_straight.glb" id="10_road_straight"]
+[ext_resource type="PackedScene" uid="uid://cv3aiogy6td7v" path="res://assets/city/roads/road_door_side.glb" id="11_road_door_side"]
+[ext_resource type="PackedScene" uid="uid://bnfjcqp7aa456" path="res://assets/city/roads/road_portal.glb" id="12_road_portal"]
+[ext_resource type="PackedScene" uid="uid://02lkxfrfivih" path="res://assets/city/roads/road_tunnel.glb" id="13_road_tunnel"]
+[ext_resource type="PackedScene" uid="uid://do6h2k5is5ro" path="res://assets/city/roads/road_tunnel_end.glb" id="14_road_tunnel_end"]
+[ext_resource type="PackedScene" uid="uid://ciiig0wqe1i76" path="res://assets/city/roads/traffic_light.glb" id="15_traffic_light"]
+[ext_resource type="PackedScene" uid="uid://cqx0awwah8u18" path="res://assets/city/roads/street_lamp.glb" id="16_street_lamp"]
+[ext_resource type="PackedScene" uid="uid://di5rs4r82wb5o" path="res://assets/city/roads/road_gantry.glb" id="17_road_gantry"]
+[ext_resource type="PackedScene" uid="uid://c675nme2f68c" path="res://assets/city/roads/road_gantry_west.glb" id="18_road_gantry_west"]
+[ext_resource type="PackedScene" uid="uid://d30evls12w4ru" path="res://assets/city/roads/bollard.glb" id="19_bollard"]
+[ext_resource type="PackedScene" uid="uid://c0ny2fq5ipd4l" path="res://assets/city/roads/road_barrier.glb" id="20_road_barrier"]
+[ext_resource type="PackedScene" uid="uid://badf2dd8fd4lj" path="res://assets/city/walkways/walkway_straight.glb" id="21_walkway_straight"]
+[ext_resource type="PackedScene" uid="uid://2i4w4kux7thw" path="res://assets/city/walkways/walkway_pylon.glb" id="22_walkway_pylon"]
+[ext_resource type="PackedScene" uid="uid://bm8uq1dywl1iy" path="res://assets/city/walkways/walkway_lamp.glb" id="23_walkway_lamp"]
+[ext_resource type="PackedScene" uid="uid://dk5ngx46scjfd" path="res://assets/city/walkways/quai_station.glb" id="24_quai_station"]
+[ext_resource type="PackedScene" uid="uid://ceha25223jbdq" path="res://assets/city/walkways/walkway_curve.glb" id="25_walkway_curve"]
+[ext_resource type="PackedScene" uid="uid://qw0k8i4xolkb" path="res://assets/city/walkways/walkway_stairs.glb" id="26_walkway_stairs"]
+[ext_resource type="PackedScene" uid="uid://clp1rp4e2t6ga" path="res://assets/city/walkways/walkway_end.glb" id="27_walkway_end"]
+[ext_resource type="PackedScene" uid="uid://cq1bq4uub1xvn" path="res://assets/city/walkways/control_gate.glb" id="28_control_gate"]
+[ext_resource type="PackedScene" uid="uid://b05p1o6euiskd" path="res://assets/city/walkways/guard_booth.glb" id="29_guard_booth"]
+[ext_resource type="PackedScene" uid="uid://52bfhsfkls0k" path="res://assets/city/walkways/ticket_terminal.glb" id="30_ticket_terminal"]
+[ext_resource type="PackedScene" uid="uid://cwtnnlq0ku58g" path="res://assets/city/walkways/bench.glb" id="31_bench"]
+[ext_resource type="PackedScene" uid="uid://dxfg2ce2p6cqi" path="res://assets/city/signs/sign_controle.glb" id="32_sign_controle"]
+[ext_resource type="PackedScene" uid="uid://ygpyu8k8ut2h" path="res://assets/city/signs/sign_quai4.glb" id="33_sign_quai4"]
+[ext_resource type="PackedScene" uid="uid://b56rlpjdudts7" path="res://assets/city/signs/mark_sector10.glb" id="34_mark_sector10"]
+[ext_resource type="PackedScene" uid="uid://c3gdhsch0i65v" path="res://assets/city/props/crate.glb" id="35_crate"]
+[ext_resource type="PackedScene" uid="uid://cw8qs3aees6ru" path="res://assets/city/props/barrel.glb" id="36_barrel"]
+[ext_resource type="PackedScene" uid="uid://dr3o05sikpc5k" path="res://assets/city/industry/vulkhar_foundry.glb" id="37_vulkhar_foundry"]
+[ext_resource type="PackedScene" uid="uid://ikldai827qtv" path="res://assets/city/signs/sign_vulkhar.glb" id="38_sign_vulkhar"]
+[ext_resource type="PackedScene" uid="uid://cw7r16lgiscmb" path="res://assets/city/industry/chimney.glb" id="39_chimney"]
+[ext_resource type="PackedScene" uid="uid://dj6mn034gdrwe" path="res://assets/city/industry/truss_mast.glb" id="40_truss_mast"]
+[ext_resource type="PackedScene" uid="uid://chh1d6ulu3yak" path="res://assets/city/industry/cable_span.glb" id="41_cable_span"]
+[ext_resource type="PackedScene" uid="uid://ikx1qdofnr5t" path="res://assets/city/industry/city_ground.glb" id="42_city_ground"]
+[ext_resource type="PackedScene" uid="uid://b5y4n1r2f76di" path="res://assets/city/industry/molten_canal.glb" id="43_molten_canal"]
+[ext_resource type="PackedScene" uid="uid://10su6ct05ups" path="res://assets/city/industry/shaft_floor.glb" id="44_shaft_floor"]
+[ext_resource type="PackedScene" uid="uid://dc2l4kri66s8" path="res://assets/city/industry/ladle_crane.glb" id="45_ladle_crane"]
+[ext_resource type="PackedScene" uid="uid://c8ax3gw0s480q" path="res://assets/city/industry/deep_plant.glb" id="46_deep_plant"]
+[ext_resource type="PackedScene" uid="uid://c5h512ttxqtdi" path="res://assets/city/industry/storage_tank.glb" id="47_storage_tank"]
+[ext_resource type="PackedScene" uid="uid://scf1kyimsn2b" path="res://assets/city/industry/power_pylon.glb" id="48_power_pylon"]
+[ext_resource type="PackedScene" uid="uid://cggc7jiof8cun" path="res://assets/city/industry/pipe_rack.glb" id="49_pipe_rack"]
+[ext_resource type="PackedScene" uid="uid://c2ljmneom1wer" path="res://assets/city/industry/cooling_tower.glb" id="50_cooling_tower"]
+[ext_resource type="PackedScene" uid="uid://dre0ie22tf6so" path="res://assets/city/buildings/telescreen_block.glb" id="51_telescreen_block"]
+[ext_resource type="PackedScene" uid="uid://coqoktx7xmqr7" path="res://assets/city/buildings/mordea_block.glb" id="52_mordea_block"]
+[ext_resource type="PackedScene" uid="uid://dj6iqa07oqkvq" path="res://assets/city/signs/sign_mordea.glb" id="53_sign_mordea"]
+[ext_resource type="PackedScene" uid="uid://4664ukuth3pv" path="res://assets/city/signs/sign_couvre_feu.glb" id="54_sign_couvre_feu"]
+[ext_resource type="PackedScene" uid="uid://d36gpc3mxgn8p" path="res://assets/city/industry/radio_dish.glb" id="55_radio_dish"]
+[ext_resource type="PackedScene" uid="uid://d285vh0uocyd4" path="res://assets/city/buildings/nuibref_block.glb" id="56_nuibref_block"]
+[ext_resource type="PackedScene" uid="uid://bk0lyaetk814b" path="res://assets/city/signs/sign_nuibref.glb" id="57_sign_nuibref"]
+[ext_resource type="PackedScene" uid="uid://cvycv24u5rt7w" path="res://assets/city/buildings/orbane_depot.glb" id="58_orbane_depot"]
+[ext_resource type="PackedScene" uid="uid://dehb3vi1pqkgu" path="res://assets/city/signs/sign_orbane.glb" id="59_sign_orbane"]
+[ext_resource type="PackedScene" uid="uid://dpblb72xwxb45" path="res://assets/city/buildings/kabelin_exchange.glb" id="60_kabelin_exchange"]
+[ext_resource type="PackedScene" uid="uid://24c7mg6arocf" path="res://assets/city/signs/sign_kabelin.glb" id="61_sign_kabelin"]
+[ext_resource type="PackedScene" uid="uid://ckfpg6o5w8k31" path="res://assets/city/buildings/oublix_archive.glb" id="62_oublix_archive"]
+[ext_resource type="PackedScene" uid="uid://bgl0g75vfn03w" path="res://assets/city/signs/sign_oublix.glb" id="63_sign_oublix"]
+[ext_resource type="PackedScene" uid="uid://c06w7ruwc64ad" path="res://assets/city/buildings/halene_bottler.glb" id="64_halene_bottler"]
+[ext_resource type="PackedScene" uid="uid://brgjv63ab5suu" path="res://assets/city/signs/sign_halene.glb" id="65_sign_halene"]
+[ext_resource type="PackedScene" uid="uid://dg8v0sjv3wtit" path="res://assets/city/buildings/vraivue_studio.glb" id="66_vraivue_studio"]
+[ext_resource type="PackedScene" uid="uid://bqiudaavelue3" path="res://assets/city/signs/sign_vraivue.glb" id="67_sign_vraivue"]
+[ext_resource type="PackedScene" uid="uid://dna68ruuog4vp" path="res://assets/city/buildings/block_e.glb" id="68_block_e"]
+[ext_resource type="PackedScene" uid="uid://cy0j5jjnc4l48" path="res://assets/city/buildings/block_f.glb" id="69_block_f"]
+[ext_resource type="PackedScene" uid="uid://15k4bqbn5ibf" path="res://assets/city/buildings/block_c.glb" id="70_block_c"]
+[ext_resource type="PackedScene" uid="uid://hrh8cog40jbl" path="res://assets/city/buildings/block_b.glb" id="71_block_b"]
+[ext_resource type="PackedScene" uid="uid://cmcfwu2klwf15" path="res://assets/city/buildings/block_a.glb" id="72_block_a"]
+[ext_resource type="PackedScene" uid="uid://1wdcx1cljtn" path="res://assets/city/buildings/block_d.glb" id="73_block_d"]
+[ext_resource type="PackedScene" uid="uid://hubrdm0qf0en" path="res://assets/city/signs/billboard_wide.glb" id="74_billboard_wide"]
+[ext_resource type="PackedScene" uid="uid://cmish3na65mrg" path="res://assets/city/signs/billboard_tall.glb" id="75_billboard_tall"]
+[ext_resource type="PackedScene" uid="uid://xw2i3s7017fi" path="res://assets/city/signs/poster_stand.glb" id="76_poster_stand"]
+[ext_resource type="PackedScene" uid="uid://cnbj5pj7kmrl1" path="res://assets/city/signs/holo_sign.glb" id="77_holo_sign"]
+[ext_resource type="PackedScene" uid="uid://f3r3eyiay7vx" path="res://assets/city/props/camera_pole.glb" id="78_camera_pole"]
+[ext_resource type="PackedScene" uid="uid://bs5d2os7e6wj1" path="res://assets/city/props/loudspeaker_pole.glb" id="79_loudspeaker_pole"]
+[ext_resource type="PackedScene" uid="uid://bly1g8jimtark" path="res://assets/city/props/vending_machine.glb" id="80_vending_machine"]
+[ext_resource type="PackedScene" uid="uid://bq0nkl3wdre2s" path="res://assets/city/props/waste_bin.glb" id="81_waste_bin"]
+[ext_resource type="PackedScene" uid="uid://i4lw2jba6g0p" path="res://assets/city/props/patrol_craft.glb" id="82_patrol_craft"]
+[ext_resource type="PackedScene" uid="uid://cgfn3pgkvkcn4" path="res://assets/city/props/cargo_hauler.glb" id="83_cargo_hauler"]
+[ext_resource type="PackedScene" uid="uid://ceed1m5k0n2su" path="res://assets/city/props/watch_drone.glb" id="84_watch_drone"]
+[ext_resource type="PackedScene" uid="uid://cmrceu03ub1nt" path="res://assets/city/props/cargo_container.glb" id="85_cargo_container"]
+[ext_resource type="PackedScene" uid="uid://1sjfsayop1d6" path="res://assets/city/props/cable_spool.glb" id="86_cable_spool"]
+[ext_resource type="PackedScene" uid="uid://bhltctky8jt7d" path="res://assets/city/props/vent_unit.glb" id="87_vent_unit"]
+[ext_resource type="Material" uid="uid://cdbf6jvr81sv6" path="res://assets/city/materials/seam_halo_material.tres" id="88_seam_halo_material"]
+[ext_resource type="Material" uid="uid://bdv5e2c1rwfc1" path="res://assets/city/materials/telescreen_halo_material.tres" id="89_telescreen_halo_material"]
+[ext_resource type="Material" uid="uid://bkq4i4cksotx7" path="res://assets/city/materials/search_beam_material.tres" id="90_search_beam_material"]
+[ext_resource type="PackedScene" uid="uid://b8kmba1yksmwb" path="res://assets/flying_cars/sport_car.tscn" id="91_sport_car"]
+[ext_resource type="PackedScene" uid="uid://dmhbblbth5p0p" path="res://assets/flying_cars/high_tech_car.tscn" id="92_high_tech_car"]
+[ext_resource type="PackedScene" uid="uid://bmxu0ynvw22u6" path="res://assets/flying_cars/small_car.tscn" id="93_small_car"]
+
+[sub_resource type="QuadMesh" id="unit_quad"]
+
+
+[sub_resource type="BoxShape3D" id="car_box_12"]
+size = Vector3(2.18, 1.66, 3.05)
+
+[sub_resource type="BoxShape3D" id="car_box_13"]
+size = Vector3(2.5, 1.22, 4.98)
+
+[sub_resource type="BoxShape3D" id="car_box_14"]
+size = Vector3(2.18, 1.66, 3.05)
+
+[sub_resource type="Gradient" id="ember_colors"]
+offsets = PackedFloat32Array(0, 0.15, 0.7, 1)
+colors = PackedColorArray(1, 0.6, 0.15, 0, 1, 0.55, 0.12, 1, 1, 0.2, 0.04, 1, 0.6, 0.05, 0, 0)
+
+[sub_resource type="GradientTexture1D" id="ember_ramp"]
+gradient = SubResource("ember_colors")
+
+[sub_resource type="ParticleProcessMaterial" id="ember_flight"]
+emission_shape = 3
+emission_box_extents = Vector3(60, 24, 90)
+direction = Vector3(0.2, 1, 0)
+spread = 35.0
+angle_min = 15.0
+angle_max = 75.0
+initial_velocity_min = 1.5
+initial_velocity_max = 5.0
+gravity = Vector3(0, 0.4, 0)
+scale_min = 0.5
+scale_max = 1.6
+color_ramp = SubResource("ember_ramp")
+turbulence_enabled = true
+turbulence_noise_strength = 1.2
+turbulence_noise_scale = 6.0
+
+[sub_resource type="StandardMaterial3D" id="ember_light"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+transparency = 1
+blend_mode = 1
+billboard_mode = 3
+albedo_color = Color(2.4, 1.6, 1.2, 1)
+distance_fade_mode = 1
+distance_fade_min_distance = 9.0
+distance_fade_max_distance = 22.0
+
+[sub_resource type="QuadMesh" id="ember_mesh"]
+material = SubResource("ember_light")
+size = Vector2(0.22, 0.05)
+
+[node name="NeonCity" type="Node3D"]
+
+[node name="CityEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("1_neon_city_environment")
+
+[node name="SkyLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.9063, -0.2602, 0.333, 0, 0.788, 0.6157, -0.4226, 0.558, -0.7142, 0, 60, 0)
+light_color = Color(0.651, 0.8314, 0.8941, 1)
+light_energy = 0.6
+shadow_enabled = true
+directional_shadow_pancake_size = 120.0
+shadow_normal_bias = 4.0
+directional_shadow_max_distance = 80.0
+
+[node name="FillLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.9397, 0.171, -0.2962, 0, 0.866, 0.5, 0.342, -0.4698, 0.8138, 0, 60, 20)
+light_color = Color(0.3725, 0.6392, 0.7059, 1)
+light_energy = 0.6
+light_specular = 0.0
+
+[node name="Headquarters" type="Node3D" parent="."]
+
+[node name="NeonTower" parent="Headquarters" instance=ExtResource("2_neon_tower")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 40, -402)
+
+[node name="NeonPodium" parent="Headquarters" instance=ExtResource("3_neon_podium")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, -390)
+
+[node name="NeonForecourt" parent="Headquarters" instance=ExtResource("4_neon_forecourt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, -366)
+
+[node name="NeonTotem" parent="Headquarters" instance=ExtResource("5_neon_totem")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -376)
+
+[node name="NeonTotem2" parent="Headquarters" instance=ExtResource("5_neon_totem")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86, 0, -376)
+
+[node name="Roads" type="Node3D" parent="."]
+
+[node name="RoadCrossing" parent="Roads" instance=ExtResource("6_road_crossing")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, -330)
+
+[node name="RoadPlazaWalkway" parent="Roads" instance=ExtResource("7_road_plaza_walkway")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 10, 0, -330)
+
+[node name="RoadPlazaSide" parent="Roads" instance=ExtResource("8_road_plaza_side")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 82, 0, -330)
+
+[node name="RoadPlazaSide2" parent="Roads" instance=ExtResource("8_road_plaza_side")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -14, 0, -330)
+
+[node name="RoadPier" parent="Roads" instance=ExtResource("9_road_pier")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -26, 0, -330)
+
+[node name="RoadPlazaSide3" parent="Roads" instance=ExtResource("8_road_plaza_side")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 106, 0, -330)
+
+[node name="RoadPier2" parent="Roads" instance=ExtResource("9_road_pier")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 118, 0, -330)
+
+[node name="RoadPlazaWalkway2" parent="Roads" instance=ExtResource("7_road_plaza_walkway")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -38, 0, -330)
+
+[node name="RoadPlazaSide4" parent="Roads" instance=ExtResource("8_road_plaza_side")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 130, 0, -330)
+
+[node name="RoadStraight" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -62, 0, -330)
+
+[node name="RoadPier3" parent="Roads" instance=ExtResource("9_road_pier")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -74, 0, -330)
+
+[node name="RoadStraight2" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 154, 0, -330)
+
+[node name="RoadPier4" parent="Roads" instance=ExtResource("9_road_pier")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 166, 0, -330)
+
+[node name="RoadDoorSide" parent="Roads" instance=ExtResource("11_road_door_side")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -86, 0, -330)
+
+[node name="RoadDoorSide2" parent="Roads" instance=ExtResource("11_road_door_side")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 178, 0, -330)
+
+[node name="RoadStraight3" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -110, 0, -330)
+
+[node name="RoadPier5" parent="Roads" instance=ExtResource("9_road_pier")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -122, 0, -330)
+
+[node name="RoadDoorSide3" parent="Roads" instance=ExtResource("11_road_door_side")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 202, 0, -330)
+
+[node name="RoadPier6" parent="Roads" instance=ExtResource("9_road_pier")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 214, 0, -330)
+
+[node name="RoadStraight4" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -134, 0, -330)
+
+[node name="RoadStraight5" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 226, 0, -330)
+
+[node name="RoadStraight6" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -158, 0, -330)
+
+[node name="RoadPier7" parent="Roads" instance=ExtResource("9_road_pier")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -170, 0, -330)
+
+[node name="RoadStraight7" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 250, 0, -330)
+
+[node name="RoadPier8" parent="Roads" instance=ExtResource("9_road_pier")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 262, 0, -330)
+
+[node name="RoadStraight8" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -182, 0, -330)
+
+[node name="RoadStraight9" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 274, 0, -330)
+
+[node name="RoadStraight10" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -206, 0, -330)
+
+[node name="RoadPier9" parent="Roads" instance=ExtResource("9_road_pier")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -218, 0, -330)
+
+[node name="RoadStraight11" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 298, 0, -330)
+
+[node name="RoadPier10" parent="Roads" instance=ExtResource("9_road_pier")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 310, 0, -330)
+
+[node name="RoadStraight12" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -230, 0, -330)
+
+[node name="RoadStraight13" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 322, 0, -330)
+
+[node name="RoadStraight14" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, -294)
+
+[node name="RoadStraight15" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, -270)
+
+[node name="RoadPier11" parent="Roads" instance=ExtResource("9_road_pier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, -258)
+
+[node name="RoadStraight16" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, -246)
+
+[node name="RoadStraight17" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, -222)
+
+[node name="RoadPier12" parent="Roads" instance=ExtResource("9_road_pier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, -210)
+
+[node name="RoadStraight18" parent="Roads" instance=ExtResource("10_road_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, -198)
+
+[node name="RoadPortal" parent="Roads" instance=ExtResource("12_road_portal")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 46, 0, -186)
+
+[node name="RoadTunnel" parent="Roads" instance=ExtResource("13_road_tunnel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, -174)
+
+[node name="RoadTunnel2" parent="Roads" instance=ExtResource("13_road_tunnel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, -150)
+
+[node name="RoadTunnel3" parent="Roads" instance=ExtResource("13_road_tunnel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, -126)
+
+[node name="RoadTunnelEnd" parent="Roads" instance=ExtResource("14_road_tunnel_end")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 46, 0, -114)
+
+[node name="RoadPortal2" parent="Roads" instance=ExtResource("12_road_portal")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -242, 0, -330)
+
+[node name="RoadTunnel4" parent="Roads" instance=ExtResource("13_road_tunnel")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -254, 0, -330)
+
+[node name="RoadTunnelEnd2" parent="Roads" instance=ExtResource("14_road_tunnel_end")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -266, 0, -330)
+
+[node name="RoadPortal3" parent="Roads" instance=ExtResource("12_road_portal")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 334, 0, -330)
+
+[node name="RoadTunnel5" parent="Roads" instance=ExtResource("13_road_tunnel")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 346, 0, -330)
+
+[node name="RoadTunnelEnd3" parent="Roads" instance=ExtResource("14_road_tunnel_end")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 358, 0, -330)
+
+[node name="TrafficLight" parent="Roads" instance=ExtResource("15_traffic_light")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.6, 0.15, -316.4)
+
+[node name="TrafficLight2" parent="Roads" instance=ExtResource("15_traffic_light")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 59.6, 0.15, -343.6)
+
+[node name="TrafficLight3" parent="Roads" instance=ExtResource("15_traffic_light")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 32.4, 0.15, -343.6)
+
+[node name="TrafficLight4" parent="Roads" instance=ExtResource("15_traffic_light")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 32.4, 0.15, -316.4)
+
+[node name="StreetLamp" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -339.9)
+
+[node name="StreetLamp2" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 82, 0, -320.1)
+
+[node name="StreetLamp3" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 82, 0, -339.9)
+
+[node name="StreetLamp4" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -14, 0, -320.1)
+
+[node name="StreetLamp5" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -339.9)
+
+[node name="StreetLamp6" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 106, 0, -320.1)
+
+[node name="StreetLamp7" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94, 0, -339.9)
+
+[node name="StreetLamp8" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0, -339.9)
+
+[node name="StreetLamp9" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 130, 0, -320.1)
+
+[node name="StreetLamp10" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118, 0, -339.9)
+
+[node name="StreetLamp11" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -62, 0, -320.1)
+
+[node name="StreetLamp12" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, 0, -339.9)
+
+[node name="StreetLamp13" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 154, 0, -320.1)
+
+[node name="StreetLamp14" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 142, 0, -339.9)
+
+[node name="StreetLamp15" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -86, 0, -320.1)
+
+[node name="StreetLamp16" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74, 0, -339.9)
+
+[node name="StreetLamp17" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 178, 0, -320.1)
+
+[node name="StreetLamp18" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 166, 0, -339.9)
+
+[node name="StreetLamp19" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -110, 0, -320.1)
+
+[node name="StreetLamp20" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -95, 0, -339.9)
+
+[node name="StreetLamp21" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 193, 0, -339.9)
+
+[node name="StreetLamp22" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -134, 0, -320.1)
+
+[node name="StreetLamp23" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -122, 0, -339.9)
+
+[node name="StreetLamp24" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 226, 0, -320.1)
+
+[node name="StreetLamp25" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 214, 0, -339.9)
+
+[node name="StreetLamp26" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -158, 0, -320.1)
+
+[node name="StreetLamp27" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -146, 0, -339.9)
+
+[node name="StreetLamp28" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 250, 0, -320.1)
+
+[node name="StreetLamp29" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 238, 0, -339.9)
+
+[node name="StreetLamp30" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -182, 0, -320.1)
+
+[node name="StreetLamp31" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -170, 0, -339.9)
+
+[node name="StreetLamp32" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 274, 0, -320.1)
+
+[node name="StreetLamp33" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 262, 0, -339.9)
+
+[node name="StreetLamp34" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -206, 0, -320.1)
+
+[node name="StreetLamp35" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -194, 0, -339.9)
+
+[node name="StreetLamp36" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 298, 0, -320.1)
+
+[node name="StreetLamp37" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 286, 0, -339.9)
+
+[node name="StreetLamp38" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -230, 0, -320.1)
+
+[node name="StreetLamp39" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -218, 0, -339.9)
+
+[node name="StreetLamp40" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 322, 0, -320.1)
+
+[node name="StreetLamp41" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 310, 0, -339.9)
+
+[node name="StreetLamp42" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 36.1, 0, -294)
+
+[node name="StreetLamp43" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 55.9, 0, -270)
+
+[node name="StreetLamp44" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 36.1, 0, -246)
+
+[node name="StreetLamp45" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 55.9, 0, -222)
+
+[node name="StreetLamp46" parent="Roads" instance=ExtResource("16_street_lamp")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 36.1, 0, -198)
+
+[node name="RoadGantry" parent="Roads" instance=ExtResource("17_road_gantry")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, -195)
+
+[node name="RoadGantry2" parent="Roads" instance=ExtResource("18_road_gantry_west")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -98, 0, -330)
+
+[node name="RoadGantry3" parent="Roads" instance=ExtResource("17_road_gantry")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 190, 0, -330)
+
+[node name="Bollard" parent="Roads" instance=ExtResource("19_bollard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.5, 0.15, -343.2)
+
+[node name="Bollard2" parent="Roads" instance=ExtResource("19_bollard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.5, 0.15, -343.2)
+
+[node name="Bollard3" parent="Roads" instance=ExtResource("19_bollard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 0.15, -343.2)
+
+[node name="Bollard4" parent="Roads" instance=ExtResource("19_bollard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75.5, 0.15, -343.2)
+
+[node name="Bollard5" parent="Roads" instance=ExtResource("19_bollard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 0.15, -343.2)
+
+[node name="Bollard6" parent="Roads" instance=ExtResource("19_bollard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.5, 0.15, -343.2)
+
+[node name="Bollard7" parent="Roads" instance=ExtResource("19_bollard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0.15, -343.2)
+
+[node name="Bollard8" parent="Roads" instance=ExtResource("19_bollard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.5, 0.15, -343.2)
+
+[node name="Bollard9" parent="Roads" instance=ExtResource("19_bollard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 0.15, -343.2)
+
+[node name="Bollard10" parent="Roads" instance=ExtResource("19_bollard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84.5, 0.15, -343.2)
+
+[node name="Bollard11" parent="Roads" instance=ExtResource("19_bollard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0.15, -343.2)
+
+[node name="Bollard12" parent="Roads" instance=ExtResource("19_bollard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 87.5, 0.15, -343.2)
+
+[node name="Bollard13" parent="Roads" instance=ExtResource("19_bollard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.15, -343.2)
+
+[node name="Bollard14" parent="Roads" instance=ExtResource("19_bollard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90.5, 0.15, -343.2)
+
+[node name="Bollard15" parent="Roads" instance=ExtResource("19_bollard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.15, -343.2)
+
+[node name="Bollard16" parent="Roads" instance=ExtResource("19_bollard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 93.5, 0.15, -343.2)
+
+[node name="RoadBarrier" parent="Roads" instance=ExtResource("20_road_barrier")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 50.5, 0, -362)
+
+[node name="RoadBarrier2" parent="Roads" instance=ExtResource("20_road_barrier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.5, 0, -362)
+
+[node name="Walkways" type="Node3D" parent="."]
+
+[node name="WalkwayStraight" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 19.31, 8, 33.2727)
+
+[node name="WalkwayPylon" parent="Walkways" instance=ExtResource("22_walkway_pylon")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 16.31, 8, 28.0765)
+
+[node name="WalkwayLamp" parent="Walkways" instance=ExtResource("23_walkway_lamp")]
+transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, 17.9121, 8, 27.1515)
+
+[node name="WalkwayStraight2" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 13.31, 8, 22.8804)
+
+[node name="WalkwayStraight3" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 7.31, 8, 12.4881)
+
+[node name="WalkwayStraight4" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 1.31, 8, 2.0958)
+
+[node name="WalkwayPylon2" parent="Walkways" instance=ExtResource("22_walkway_pylon")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -1.69, 8, -3.1004)
+
+[node name="WalkwayStraight5" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -4.69, 8, -8.2965)
+
+[node name="QuaiStation" parent="Walkways" instance=ExtResource("24_quai_station")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -13.69, 8, -23.885)
+
+[node name="WalkwayStraight6" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -22.69, 8, -39.4734)
+
+[node name="WalkwayPylon3" parent="Walkways" instance=ExtResource("22_walkway_pylon")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -25.69, 8, -44.6696)
+
+[node name="WalkwayLamp2" parent="Walkways" instance=ExtResource("23_walkway_lamp")]
+transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, -24.0879, 8, -45.5946)
+
+[node name="WalkwayStraight7" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -28.69, 8, -49.8657)
+
+[node name="WalkwayCurve" parent="Walkways" instance=ExtResource("25_walkway_curve")]
+transform = Transform3D(0.9239, 0, 0.3827, 0, 1, 0, -0.3827, 0, 0.9239, -34.3418, 8, -60.4393)
+
+[node name="WalkwayCurve2" parent="Walkways" instance=ExtResource("25_walkway_curve")]
+transform = Transform3D(0.9914, 0, 0.1305, 0, 1, 0, -0.1305, 0, 0.9914, -37.4388, 8, -71.9973)
+
+[node name="WalkwayPylon4" parent="Walkways" instance=ExtResource("22_walkway_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -77.9802)
+
+[node name="WalkwayStraight8" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -83.9802)
+
+[node name="WalkwayStraight9" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -95.9802)
+
+[node name="WalkwayStraight10" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -107.9802)
+
+[node name="WalkwayPylon5" parent="Walkways" instance=ExtResource("22_walkway_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -113.9802)
+
+[node name="WalkwayLamp3" parent="Walkways" instance=ExtResource("23_walkway_lamp")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -35.9809, 8, -113.9802)
+
+[node name="WalkwayStraight11" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -119.9802)
+
+[node name="WalkwayStraight12" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -131.9802)
+
+[node name="WalkwayStraight13" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -143.9802)
+
+[node name="WalkwayPylon6" parent="Walkways" instance=ExtResource("22_walkway_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -149.9802)
+
+[node name="WalkwayLamp4" parent="Walkways" instance=ExtResource("23_walkway_lamp")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -35.9809, 8, -149.9802)
+
+[node name="WalkwayStraight14" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -155.9802)
+
+[node name="WalkwayStraight15" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -167.9802)
+
+[node name="WalkwayStraight16" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -179.9802)
+
+[node name="WalkwayPylon7" parent="Walkways" instance=ExtResource("22_walkway_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -185.9802)
+
+[node name="WalkwayLamp5" parent="Walkways" instance=ExtResource("23_walkway_lamp")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -35.9809, 8, -185.9802)
+
+[node name="WalkwayStraight17" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -191.9802)
+
+[node name="WalkwayStraight18" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -203.9802)
+
+[node name="WalkwayStraight19" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -215.9802)
+
+[node name="WalkwayPylon8" parent="Walkways" instance=ExtResource("22_walkway_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -221.9802)
+
+[node name="WalkwayLamp6" parent="Walkways" instance=ExtResource("23_walkway_lamp")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -35.9809, 8, -221.9802)
+
+[node name="WalkwayStraight20" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -227.9802)
+
+[node name="WalkwayStraight21" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -239.9802)
+
+[node name="WalkwayStraight22" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -251.9802)
+
+[node name="WalkwayPylon9" parent="Walkways" instance=ExtResource("22_walkway_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -257.9802)
+
+[node name="WalkwayLamp7" parent="Walkways" instance=ExtResource("23_walkway_lamp")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -35.9809, 8, -257.9802)
+
+[node name="WalkwayStraight23" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -263.9802)
+
+[node name="WalkwayStraight24" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -275.9802)
+
+[node name="WalkwayStraight25" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -287.9802)
+
+[node name="WalkwayPylon10" parent="Walkways" instance=ExtResource("22_walkway_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -293.9802)
+
+[node name="WalkwayLamp8" parent="Walkways" instance=ExtResource("23_walkway_lamp")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -35.9809, 8, -293.9802)
+
+[node name="WalkwayStairs" parent="Walkways" instance=ExtResource("26_walkway_stairs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 8, -299.9802)
+
+[node name="WalkwayStairs2" parent="Walkways" instance=ExtResource("26_walkway_stairs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.8309, 4, -311.9802)
+
+[node name="WalkwayStraight26" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 36.1532, 4, 15.1393)
+
+[node name="WalkwayPylon11" parent="Walkways" instance=ExtResource("22_walkway_pylon")]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 31.9105, 4, 10.8967)
+
+[node name="WalkwayLamp9" parent="Walkways" instance=ExtResource("23_walkway_lamp")]
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 33.2187, 4, 9.5885)
+
+[node name="WalkwayStraight27" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 27.6679, 4, 6.654)
+
+[node name="WalkwayCurve3" parent="Walkways" instance=ExtResource("25_walkway_curve")]
+transform = Transform3D(0.7934, 0, 0.6088, 0, 1, 0, -0.6088, 0, 0.7934, 19.472, 4, -2.0964)
+
+[node name="WalkwayCurve4" parent="Walkways" instance=ExtResource("25_walkway_curve")]
+transform = Transform3D(0.9239, 0, 0.3827, 0, 1, 0, -0.3827, 0, 0.9239, 13.4891, 4, -12.4591)
+
+[node name="WalkwayCurve5" parent="Walkways" instance=ExtResource("25_walkway_curve")]
+transform = Transform3D(0.9914, 0, 0.1305, 0, 1, 0, -0.1305, 0, 0.9914, 10.3921, 4, -24.0171)
+
+[node name="WalkwayPylon12" parent="Walkways" instance=ExtResource("22_walkway_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -30)
+
+[node name="WalkwayStraight28" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -36)
+
+[node name="WalkwayStraight29" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -48)
+
+[node name="WalkwayStraight30" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -60)
+
+[node name="WalkwayStraight31" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -72)
+
+[node name="WalkwayPylon13" parent="Walkways" instance=ExtResource("22_walkway_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -78)
+
+[node name="WalkwayLamp10" parent="Walkways" instance=ExtResource("23_walkway_lamp")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 11.85, 4, -78)
+
+[node name="WalkwayStraight32" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -84)
+
+[node name="WalkwayStraight33" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -96)
+
+[node name="WalkwayStraight34" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -108)
+
+[node name="WalkwayStraight35" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -120)
+
+[node name="WalkwayPylon14" parent="Walkways" instance=ExtResource("22_walkway_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -126)
+
+[node name="WalkwayLamp11" parent="Walkways" instance=ExtResource("23_walkway_lamp")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 11.85, 4, -126)
+
+[node name="WalkwayStraight36" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -132)
+
+[node name="WalkwayStraight37" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -144)
+
+[node name="WalkwayStraight38" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -156)
+
+[node name="WalkwayStraight39" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -168)
+
+[node name="WalkwayPylon15" parent="Walkways" instance=ExtResource("22_walkway_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -174)
+
+[node name="WalkwayLamp12" parent="Walkways" instance=ExtResource("23_walkway_lamp")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 11.85, 4, -174)
+
+[node name="WalkwayStraight40" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -180)
+
+[node name="WalkwayStraight41" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -192)
+
+[node name="WalkwayStraight42" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -204)
+
+[node name="WalkwayStraight43" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -216)
+
+[node name="WalkwayPylon16" parent="Walkways" instance=ExtResource("22_walkway_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -222)
+
+[node name="WalkwayLamp13" parent="Walkways" instance=ExtResource("23_walkway_lamp")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 11.85, 4, -222)
+
+[node name="WalkwayStraight44" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -228)
+
+[node name="WalkwayStraight45" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -240)
+
+[node name="WalkwayStraight46" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -252)
+
+[node name="WalkwayStraight47" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -264)
+
+[node name="WalkwayPylon17" parent="Walkways" instance=ExtResource("22_walkway_pylon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -270)
+
+[node name="WalkwayLamp14" parent="Walkways" instance=ExtResource("23_walkway_lamp")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 11.85, 4, -270)
+
+[node name="WalkwayStraight48" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -276)
+
+[node name="WalkwayStraight49" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -288)
+
+[node name="WalkwayStraight50" parent="Walkways" instance=ExtResource("21_walkway_straight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -300)
+
+[node name="WalkwayStairs3" parent="Walkways" instance=ExtResource("26_walkway_stairs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4, -312)
+
+[node name="WalkwayEnd" parent="Walkways" instance=ExtResource("27_walkway_end")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 22.31, 8, 38.4688)
+
+[node name="WalkwayEnd2" parent="Walkways" instance=ExtResource("27_walkway_end")]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 40.3958, 4, 19.382)
+
+[node name="ControlGate" parent="Walkways" instance=ExtResource("28_control_gate")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -12.19, 8, -21.2869)
+
+[node name="GuardBooth" parent="Walkways" instance=ExtResource("29_guard_booth")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -9.5527, 8, -25.119)
+
+[node name="TicketTerminal" parent="Walkways" instance=ExtResource("30_ticket_terminal")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -13.4613, 8, -17.0888)
+
+[node name="Bench" parent="Walkways" instance=ExtResource("31_bench")]
+transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, -18.6737, 8, -23.317)
+
+[node name="Bench2" parent="Walkways" instance=ExtResource("31_bench")]
+transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, -20.6737, 8, -26.7811)
+
+[node name="Signs" type="Node3D" parent="."]
+
+[node name="SignControle" parent="Signs" instance=ExtResource("32_sign_controle")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -11.54, 11.3, -20.1611)
+
+[node name="SignQuai4" parent="Signs" instance=ExtResource("33_sign_quai4")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -9.5745, 14.1, -20.2566)
+
+[node name="MarkSector10" parent="Signs" instance=ExtResource("34_mark_sector10")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -5.19, 8.02, -9.1625)
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="Crate" parent="Props" instance=ExtResource("35_crate")]
+transform = Transform3D(0.788, 0, 0.6157, 0, 1, 0, -0.6157, 0, 0.788, -6.9382, 8, -9.8506)
+
+[node name="Barrel" parent="Props" instance=ExtResource("36_barrel")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -8.0557, 8, -11.2262)
+
+[node name="Barrel2" parent="Props" instance=ExtResource("36_barrel")]
+transform = Transform3D(0.342, 0, 0.9397, 0, 1, 0, -0.9397, 0, 0.342, -8.4207, 8, -11.8583)
+
+[node name="Barrel3" parent="Props" instance=ExtResource("36_barrel")]
+transform = Transform3D(0.6428, 0, 0.766, 0, 1, 0, -0.766, 0, 0.6428, -7.6255, 8, -11.821)
+
+[node name="Crate2" parent="Props" instance=ExtResource("35_crate")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 5.2825, 8, 6.4764)
+
+[node name="Crate3" parent="Props" instance=ExtResource("35_crate")]
+transform = Transform3D(0.7431, 0, 0.6691, 0, 1, 0, -0.6691, 0, 0.7431, 6.3786, 8, 8.6149)
+
+[node name="Barrel4" parent="Props" instance=ExtResource("36_barrel")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 8.8876, 8, 18.0205)
+
+[node name="Barrel5" parent="Props" instance=ExtResource("36_barrel")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 9.3443, 8, 18.9115)
+
+[node name="Industry" type="Node3D" parent="."]
+
+[node name="VulkharFoundry" parent="Industry" instance=ExtResource("37_vulkhar_foundry")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -44, 0, -29)
+
+[node name="SignVulkhar" parent="Signs" instance=ExtResource("38_sign_vulkhar")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -41, 22.1, -36.2)
+
+[node name="Chimney" parent="Industry" instance=ExtResource("39_chimney")]
+transform = Transform3D(0.5826, 0, 0.2121, 0, 0.62, 0, -0.2121, 0, 0.5826, -53, 25, -42)
+
+[node name="Chimney2" parent="Industry" instance=ExtResource("39_chimney")]
+transform = Transform3D(0.4698, 0, 0.171, 0, 0.5, 0, -0.171, 0, 0.4698, -59, 25, -49)
+
+[node name="Chimney3" parent="Industry" instance=ExtResource("39_chimney")]
+transform = Transform3D(0.7048, 0, 0.2565, 0, 0.75, 0, -0.2565, 0, 0.7048, -69, 25, -46)
+
+[node name="TrussMast" parent="Industry" instance=ExtResource("40_truss_mast")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -12.5, 31, -52)
+
+[node name="CableSpan" parent="Industry" instance=ExtResource("41_cable_span")]
+transform = Transform3D(1.4733, 0, 0.0677, 0, 0.4, 0, -0.1, 0, 0.9977, -35.1, 28, -50.5)
+
+[node name="CableSpan2" parent="Industry" instance=ExtResource("41_cable_span")]
+transform = Transform3D(1.26, 0, 0.2413, 0, 0.45, 0, -0.3133, 0, 0.9704, -31.9, 27.4, -47.3)
+
+[node name="CityGround" parent="Industry" instance=ExtResource("42_city_ground")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, -70.2, -200)
+
+[node name="MoltenCanal" parent="Industry" instance=ExtResource("43_molten_canal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, -70, 24)
+
+[node name="MoltenCanal2" parent="Industry" instance=ExtResource("43_molten_canal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, -70, -24)
+
+[node name="MoltenCanal3" parent="Industry" instance=ExtResource("43_molten_canal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, -70, -72)
+
+[node name="MoltenCanal4" parent="Industry" instance=ExtResource("43_molten_canal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, -70, -120)
+
+[node name="MoltenCanal5" parent="Industry" instance=ExtResource("43_molten_canal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, -70, -168)
+
+[node name="MoltenCanal6" parent="Industry" instance=ExtResource("43_molten_canal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, -70, -216)
+
+[node name="MoltenCanal7" parent="Industry" instance=ExtResource("43_molten_canal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, -70, -264)
+
+[node name="MoltenCanal8" parent="Industry" instance=ExtResource("43_molten_canal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, -70, -312)
+
+[node name="ShaftFloor" parent="Industry" instance=ExtResource("44_shaft_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, -70, 0)
+
+[node name="ShaftFloor2" parent="Industry" instance=ExtResource("44_shaft_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, -70, 0)
+
+[node name="ShaftFloor3" parent="Industry" instance=ExtResource("44_shaft_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, -70, -96)
+
+[node name="ShaftFloor4" parent="Industry" instance=ExtResource("44_shaft_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, -70, -96)
+
+[node name="ShaftFloor5" parent="Industry" instance=ExtResource("44_shaft_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, -70, -192)
+
+[node name="ShaftFloor6" parent="Industry" instance=ExtResource("44_shaft_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, -70, -192)
+
+[node name="ShaftFloor7" parent="Industry" instance=ExtResource("44_shaft_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, -70, -288)
+
+[node name="ShaftFloor8" parent="Industry" instance=ExtResource("44_shaft_floor")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, -70, -288)
+
+[node name="LadleCrane" parent="Industry" instance=ExtResource("45_ladle_crane")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, -78, -232)
+
+[node name="LadleCrane2" parent="Industry" instance=ExtResource("45_ladle_crane")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, -70, -138)
+
+[node name="DeepPlant" parent="Industry" instance=ExtResource("46_deep_plant")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, -70, -118)
+
+[node name="DeepPlant2" parent="Industry" instance=ExtResource("46_deep_plant")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -62, -70, -170)
+
+[node name="DeepPlant3" parent="Industry" instance=ExtResource("46_deep_plant")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 36, -70, -150)
+
+[node name="DeepPlant4" parent="Industry" instance=ExtResource("46_deep_plant")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70, -70, -262)
+
+[node name="DeepPlant5" parent="Industry" instance=ExtResource("46_deep_plant")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -112, -70, -268)
+
+[node name="DeepPlant6" parent="Industry" instance=ExtResource("46_deep_plant")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, -70, -232)
+
+[node name="DeepPlant7" parent="Industry" instance=ExtResource("46_deep_plant")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 150, -70, -250)
+
+[node name="DeepPlant8" parent="Industry" instance=ExtResource("46_deep_plant")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 112, -70, -168)
+
+[node name="DeepPlant9" parent="Industry" instance=ExtResource("46_deep_plant")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -150, -70, -290)
+
+[node name="StorageTank" parent="Industry" instance=ExtResource("47_storage_tank")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -58, -70, -63)
+
+[node name="StorageTank2" parent="Industry" instance=ExtResource("47_storage_tank")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -78, -70, -63)
+
+[node name="StorageTank3" parent="Industry" instance=ExtResource("47_storage_tank")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -97, -70, -50)
+
+[node name="StorageTank4" parent="Industry" instance=ExtResource("47_storage_tank")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -97, -70, -28)
+
+[node name="PowerPylon" parent="Industry" instance=ExtResource("48_power_pylon")]
+transform = Transform3D(1.8, 0, 0, 0, 1.8, 0, 0, 0, 1.8, 92, -70, -108)
+
+[node name="PowerPylon2" parent="Industry" instance=ExtResource("48_power_pylon")]
+transform = Transform3D(1.8, 0, 0, 0, 1.8, 0, 0, 0, 1.8, 92, -70, -170)
+
+[node name="PowerPylon3" parent="Industry" instance=ExtResource("48_power_pylon")]
+transform = Transform3D(1.8, 0, 0, 0, 1.8, 0, 0, 0, 1.8, 160, -70, -232)
+
+[node name="PipeRack" parent="Industry" instance=ExtResource("49_pipe_rack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66, -30, -102)
+
+[node name="PipeRack2" parent="Industry" instance=ExtResource("49_pipe_rack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66, -30, -126)
+
+[node name="PipeRack3" parent="Industry" instance=ExtResource("49_pipe_rack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66, -30, -150)
+
+[node name="CoolingTower" parent="Industry" instance=ExtResource("50_cooling_tower")]
+transform = Transform3D(1.3, 0, 0, 0, 1.6, 0, 0, 0, 1.3, 250, -70.3, -470)
+
+[node name="CoolingTower2" parent="Industry" instance=ExtResource("50_cooling_tower")]
+transform = Transform3D(1.3, 0, 0, 0, 1.6, 0, 0, 0, 1.3, 330, -70.3, -440)
+
+[node name="CoolingTower3" parent="Industry" instance=ExtResource("50_cooling_tower")]
+transform = Transform3D(1.3, 0, 0, 0, 1.6, 0, 0, 0, 1.3, 300, -70.3, -540)
+
+[node name="Buildings" type="Node3D" parent="."]
+
+[node name="TelescreenBlock" parent="Buildings" instance=ExtResource("51_telescreen_block")]
+transform = Transform3D(0.8572, 0, 0.515, 0, 1, 0, -0.515, 0, 0.8572, -125, 0, -196)
+
+[node name="MordeaBlock" parent="Buildings" instance=ExtResource("52_mordea_block")]
+transform = Transform3D(0.3746, 0, -0.9272, 0, 1, 0, 0.9272, 0, 0.3746, 38.7, 0, -61.3)
+
+[node name="SignMordea" parent="Signs" instance=ExtResource("53_sign_mordea")]
+transform = Transform3D(0.3746, 0, -0.9272, 0, 1, 0, 0.9272, 0, 0.3746, 34.0454, 12.9, -64.8121)
+
+[node name="SignCouvreFeu" parent="Signs" instance=ExtResource("54_sign_couvre_feu")]
+transform = Transform3D(0.3746, 0, -0.9272, 0, 1, 0, 0.9272, 0, 0.3746, 35.0653, 1, -65.2242)
+
+[node name="RadioDish" parent="Industry" instance=ExtResource("55_radio_dish")]
+transform = Transform3D(0.6428, 0, -0.766, 0, 1, 0, 0.766, 0, 0.6428, 44.6004, 32, -73.3907)
+
+[node name="NuibrefBlock" parent="Buildings" instance=ExtResource("56_nuibref_block")]
+transform = Transform3D(0.1045, 0, -0.9945, 0, 1, 0, 0.9945, 0, 0.1045, 100, 0, -236)
+
+[node name="SignNuibref" parent="Signs" instance=ExtResource("57_sign_nuibref")]
+transform = Transform3D(0.1045, 0, -0.9945, 0, 1, 0, 0.9945, 0, 0.1045, 98.3093, 62, -235.8223)
+
+[node name="OrbaneDepot" parent="Buildings" instance=ExtResource("58_orbane_depot")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 202, 0, -312)
+
+[node name="SignOrbane" parent="Signs" instance=ExtResource("59_sign_orbane")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 202, 36, -313.2)
+
+[node name="KabelinExchange" parent="Buildings" instance=ExtResource("60_kabelin_exchange")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -87.5, 0, -352)
+
+[node name="SignKabelin" parent="Signs" instance=ExtResource("61_sign_kabelin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -87.5, 60, -350.8)
+
+[node name="OublixArchive" parent="Buildings" instance=ExtResource("62_oublix_archive")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 186, 0, -352)
+
+[node name="SignOublix" parent="Signs" instance=ExtResource("63_sign_oublix")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 186, 50, -350.8)
+
+[node name="HaleneBottler" parent="Buildings" instance=ExtResource("64_halene_bottler")]
+transform = Transform3D(-0.1736, 0, -0.9848, 0, 1, 0, 0.9848, 0, -0.1736, 62, 0, 4)
+
+[node name="SignHalene" parent="Signs" instance=ExtResource("65_sign_halene")]
+transform = Transform3D(-0.1736, 0, -0.9848, 0, 1, 0, 0.9848, 0, -0.1736, 60.8182, 22, 3.7916)
+
+[node name="VraivueStudio" parent="Buildings" instance=ExtResource("66_vraivue_studio")]
+transform = Transform3D(0.342, 0, 0.9397, 0, 1, 0, -0.9397, 0, 0.342, -56, 0, 34)
+
+[node name="SignVraivue" parent="Signs" instance=ExtResource("67_sign_vraivue")]
+transform = Transform3D(0.342, 0, 0.9397, 0, 1, 0, -0.9397, 0, 0.342, -54.8724, 50, 34.4104)
+
+[node name="Blocks" type="Node3D" parent="."]
+
+[node name="BlockE" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.9364, -54.1386, -866.3009)
+
+[node name="BlockF" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(0.9877, 0, -0.1564, 0, 1, 0, 0.1564, 0, 0.9877, 82.1947, -3.3161, -862.1605)
+
+[node name="BlockC" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-0.2079, 0, 0.9781, 0, 1, 0, -0.9781, 0, -0.2079, 190.2273, -16.9742, -872.9017)
+
+[node name="BlockC2" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, -288.5589, -5.3693, -807.9862)
+
+[node name="BlockC3" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -239.9628, -0.3, -819.8295)
+
+[node name="BlockB" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, -50.2549, -0.3, -811.2496)
+
+[node name="BlockA" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(-0.1564, 0, -0.9877, 0, 1, 0, 0.9877, 0, -0.1564, 118.6919, -0.3, -814.2698)
+
+[node name="BlockA2" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(0.9877, 0, -0.1564, 0, 1, 0, 0.1564, 0, 0.9877, 166.035, -32.6529, -808.2332)
+
+[node name="BlockE2" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -262.0654, -40.8379, -751.7752)
+
+[node name="BlockE3" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -33.6453, -7.4635, -760.2385)
+
+[node name="BlockA3" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 79.1034, -0.3, -759.7183)
+
+[node name="BlockC4" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-0.2079, 0, 0.9781, 0, 1, 0, -0.9781, 0, -0.2079, 130.4958, -0.3, -752.9675)
+
+[node name="BlockF2" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 361.5218, -6.0075, -752.0571)
+
+[node name="BlockF3" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(0.2079, 0, -0.9781, 0, 1, 0, 0.9781, 0, 0.2079, 432.6101, -52.514, -746.3479)
+
+[node name="BlockC5" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-0.2079, 0, 0.9781, 0, 1, 0, -0.9781, 0, -0.2079, -286.7699, -16.2724, -695.552)
+
+[node name="BlockC6" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -111.4346, -0.3, -699.6637)
+
+[node name="BlockE4" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -59.5177, -0.3, -695.6064)
+
+[node name="BlockE5" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, 123.8578, -24.6867, -692.3471)
+
+[node name="BlockA4" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(-0.9877, 0, 0.1564, 0, 1, 0, -0.1564, 0, -0.9877, 177.0679, -17.6588, -690.2902)
+
+[node name="BlockB2" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(0.2079, 0, -0.9781, 0, 1, 0, 0.9781, 0, 0.2079, 239.9085, -40.6531, -697.8202)
+
+[node name="BlockA5" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 342.0326, -0.3, -703.2764)
+
+[node name="BlockB3" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 469.0284, -19.8893, -700.6984)
+
+[node name="BlockC7" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -388.5466, -2.7564, -634.2136)
+
+[node name="BlockB4" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(-0.2079, 0, 0.9781, 0, 1, 0, -0.9781, 0, -0.2079, 24.0096, -0.3, -636.4705)
+
+[node name="BlockA6" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(-0.1564, 0, -0.9877, 0, 1, 0, 0.9877, 0, -0.1564, 134.2814, -42.2965, -636.441)
+
+[node name="BlockF4" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 187.6349, -43.1562, -638.3118)
+
+[node name="BlockB5" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(-0.9877, 0, 0.1564, 0, 1, 0, -0.1564, 0, -0.9877, 256.0629, -23.9366, -641.8305)
+
+[node name="BlockB6" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 315.4741, -9.1083, -642.7265)
+
+[node name="BlockC8" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -471.0358, -28.3769, -577.5884)
+
+[node name="BlockD" parent="Blocks" instance=ExtResource("73_block_d")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -402.3025, -0.3, -574.6668)
+
+[node name="BlockE6" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(0.2079, 0, -0.9781, 0, 1, 0, 0.9781, 0, 0.2079, -341.7564, -0.3, -572.3096)
+
+[node name="BlockE7" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(-0.1564, 0, -0.9877, 0, 1, 0, 0.9877, 0, -0.1564, -283.7667, -0.3, -572.6808)
+
+[node name="BlockC9" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -228.7783, -58.4598, -573.4277)
+
+[node name="BlockF5" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -177.3164, -0.3, -578.3002)
+
+[node name="BlockF6" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -110.3689, -5.5048, -578.7166)
+
+[node name="BlockC10" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5012, -0.3, -582.7176)
+
+[node name="BlockC11" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-0.2079, 0, 0.9781, 0, 1, 0, -0.9781, 0, -0.2079, 54.3729, -0.3, -575.7665)
+
+[node name="BlockD2" parent="Blocks" instance=ExtResource("73_block_d")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 114.6137, -0.3, -579.904)
+
+[node name="BlockE8" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 238.7346, -49.5187, -578.6665)
+
+[node name="BlockC12" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-0.2079, 0, 0.9781, 0, 1, 0, -0.9781, 0, -0.2079, -500.546, -18.4853, -524.2299)
+
+[node name="BlockB7" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -212.0037, -0.3, -526.1829)
+
+[node name="BlockD3" parent="Blocks" instance=ExtResource("73_block_d")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 195.7439, -32.0421, -529.8493)
+
+[node name="BlockA7" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(0.9781, 0, 0.2079, 0, 1, 0, -0.2079, 0, 0.9781, 375.5095, -0.3, -514.1739)
+
+[node name="BlockB8" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 431.399, -3.1419, -526.417)
+
+[node name="BlockC13" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(0.9781, 0, 0.2079, 0, 1, 0, -0.2079, 0, 0.9781, 485.2333, -12.4044, -522.3606)
+
+[node name="BlockE9" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(0.1564, 0, 0.9877, 0, 1, 0, -0.9877, 0, 0.1564, 546.6698, -15.3507, -523.4051)
+
+[node name="BlockB9" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(0.2079, 0, -0.9781, 0, 1, 0, 0.9781, 0, 0.2079, -470.1422, -22.9596, -462.9373)
+
+[node name="BlockC14" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -109.8205, -94.0884, -458.3832)
+
+[node name="BlockD4" parent="Blocks" instance=ExtResource("73_block_d")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 404.0053, -53.5055, -466.129)
+
+[node name="BlockC15" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, 518.4452, -71.1119, -461.3858)
+
+[node name="BlockF7" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -552.7797, -29.7803, -398.2773)
+
+[node name="BlockF8" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(0.9877, 0, -0.1564, 0, 1, 0, 0.1564, 0, 0.9877, -378.5818, -50.01, -412.3508)
+
+[node name="BlockC16" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(0.9781, 0, 0.2079, 0, 1, 0, -0.2079, 0, 0.9781, -266.9038, -84.2216, -404.0437)
+
+[node name="BlockC17" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -210.686, -91.4793, -411.7324)
+
+[node name="BlockC18" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, -154.4233, -40.8876, -413.4176)
+
+[node name="BlockB10" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(-0.2079, 0, 0.9781, 0, 1, 0, -0.9781, 0, -0.2079, 431.9175, -19.5239, -412.6493)
+
+[node name="BlockA8" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(-0.1564, 0, -0.9877, 0, 1, 0, 0.9877, 0, -0.1564, 481.4936, -34.6958, -403.8564)
+
+[node name="BlockC19" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 545.6334, -48.5704, -400.0502)
+
+[node name="BlockF9" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(0.1564, 0, 0.9877, 0, 1, 0, -0.9877, 0, 0.1564, 660.1992, -72.7801, -398.365)
+
+[node name="BlockC20" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -585.0156, -81.9846, -348.1197)
+
+[node name="BlockA9" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -527.8695, -13.4039, -352.2823)
+
+[node name="BlockA10" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(-0.9877, 0, 0.1564, 0, 1, 0, -0.1564, 0, -0.9877, -340.674, -35.7227, -354.9404)
+
+[node name="BlockE10" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 411.2665, -83.2816, -350.9492)
+
+[node name="BlockE11" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 466.8026, -53.2183, -345.5543)
+
+[node name="BlockE12" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(0.9781, 0, 0.2079, 0, 1, 0, -0.2079, 0, 0.9781, 523.2762, -16.843, -344.7808)
+
+[node name="BlockF10" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 586.6714, -38.0232, -344.8014)
+
+[node name="BlockB11" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(-0.2079, 0, 0.9781, 0, 1, 0, -0.9781, 0, -0.2079, -506.5463, -28.2507, -290.0999)
+
+[node name="BlockC21" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-0.2079, 0, 0.9781, 0, 1, 0, -0.9781, 0, -0.2079, -385.2556, -80.6799, -284.1926)
+
+[node name="BlockF11" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, -331.0092, -69.8572, -283.6795)
+
+[node name="BlockA11" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(0.9877, 0, -0.1564, 0, 1, 0, 0.1564, 0, 0.9877, 311.2506, -32.6419, -290.7278)
+
+[node name="BlockB12" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, 422.1151, -84.5569, -295.9419)
+
+[node name="BlockE13" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 491.0635, -47.3036, -295.6646)
+
+[node name="BlockB13" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -404.1235, -19.053, -233.4465)
+
+[node name="BlockA12" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -346.9757, -44.8701, -235.7951)
+
+[node name="BlockD5" parent="Blocks" instance=ExtResource("73_block_d")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -284.511, -31.1698, -238.5893)
+
+[node name="BlockC22" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 231.1609, -94.6394, -225.1458)
+
+[node name="BlockF12" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, 286.6229, -92.0003, -224.9668)
+
+[node name="BlockA13" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 345.7647, -29.9813, -237.7452)
+
+[node name="BlockC23" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 399.757, -88.7535, -239.2778)
+
+[node name="BlockE14" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 457.118, -20.1148, -230.8801)
+
+[node name="BlockE15" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 518.7949, -45.298, -237.884)
+
+[node name="BlockC24" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, -447.5322, -32.5018, -178.287)
+
+[node name="BlockC25" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -390.063, -79.1262, -169.3232)
+
+[node name="BlockF13" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, -328.6301, -48.9341, -176.8474)
+
+[node name="BlockC26" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 140.0963, -56.1613, -171.8389)
+
+[node name="BlockD6" parent="Blocks" instance=ExtResource("73_block_d")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, 196.6945, -30.2033, -170.9637)
+
+[node name="BlockC27" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(0.2079, 0, -0.9781, 0, 1, 0, 0.9781, 0, 0.2079, 245.0918, -54.691, -177.1044)
+
+[node name="BlockC28" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(0.9781, 0, 0.2079, 0, 1, 0, -0.2079, 0, 0.9781, 308.2666, -92.6663, -180.9386)
+
+[node name="BlockB14" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 362.1925, -63.6325, -178.3579)
+
+[node name="BlockA14" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, 596.3845, -10.9988, -170.7904)
+
+[node name="BlockD7" parent="Blocks" instance=ExtResource("73_block_d")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -577.9769, -16.2984, -112.8798)
+
+[node name="BlockB15" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -466.826, -28.4784, -108.3753)
+
+[node name="BlockF14" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(-0.2079, 0, 0.9781, 0, 1, 0, -0.9781, 0, -0.2079, -411.4968, -84.2014, -108.4941)
+
+[node name="BlockB16" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -349.0642, -10.0118, -112.8807)
+
+[node name="BlockA15" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -290.6635, -73.1264, -115.0642)
+
+[node name="BlockB17" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -239.7799, -33.9789, -121.7818)
+
+[node name="BlockE16" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(-0.1564, 0, -0.9877, 0, 1, 0, 0.9877, 0, -0.1564, -118.4354, -77.3573, -108.0942)
+
+[node name="BlockF15" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, 118.1366, -13.9175, -121.8374)
+
+[node name="BlockA16" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(0.9877, 0, -0.1564, 0, 1, 0, 0.1564, 0, 0.9877, 177.1189, -49.6769, -110.8324)
+
+[node name="BlockF16" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 229.0751, -19.9156, -114.2602)
+
+[node name="BlockC29" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 289.4668, -59.364, -117.0718)
+
+[node name="BlockC30" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 342.1637, -85.9673, -111.037)
+
+[node name="BlockB18" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 401.7546, -49.5885, -115.2332)
+
+[node name="BlockE17" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 462.0243, -39.2794, -116.6354)
+
+[node name="BlockF17" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 529.8263, -92.4218, -110.0199)
+
+[node name="BlockB19" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 645.7921, -29.747, -111.0702)
+
+[node name="BlockF18" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -556.2127, -38.8638, -57.588)
+
+[node name="BlockC31" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -507.304, -19.1322, -52.7027)
+
+[node name="BlockD8" parent="Blocks" instance=ExtResource("73_block_d")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -439.4388, -32.2008, -53.4407)
+
+[node name="BlockE18" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -334.9908, -38.716, -50.9528)
+
+[node name="BlockE19" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(-0.1564, 0, -0.9877, 0, 1, 0, 0.9877, 0, -0.1564, -270.5108, -77.9624, -54.1956)
+
+[node name="BlockD9" parent="Blocks" instance=ExtResource("73_block_d")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, -209.5195, -35.3076, -53.4507)
+
+[node name="BlockA17" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, 138.8801, -22.815, -65.4146)
+
+[node name="BlockA18" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 189.3261, -19.0392, -57.4082)
+
+[node name="BlockC32" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-0.1564, 0, -0.9877, 0, 1, 0, 0.9877, 0, -0.1564, 257.4565, -40.2374, -58.5749)
+
+[node name="BlockB20" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 304.5703, -94.4033, -52.778)
+
+[node name="BlockB21" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, 365.988, -29.8968, -50.9015)
+
+[node name="BlockE20" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(0.9781, 0, 0.2079, 0, 1, 0, -0.2079, 0, 0.9781, 433.3429, -34.9046, -52.0592)
+
+[node name="BlockF19" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(-0.1564, 0, -0.9877, 0, 1, 0, 0.9877, 0, -0.1564, 490.4065, -25.5063, -60.4758)
+
+[node name="BlockC33" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 547.3312, -77.3203, -58.497)
+
+[node name="BlockF20" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 598.0925, -61.8442, -56.9727)
+
+[node name="BlockB22" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -462.0619, -14.5854, 1.5862)
+
+[node name="BlockE21" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -402.1044, -87.9676, -6.8967)
+
+[node name="BlockA19" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(-0.1564, 0, -0.9877, 0, 1, 0, 0.9877, 0, -0.1564, -228.5131, -61.5369, 2.296)
+
+[node name="BlockB23" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -166.3262, -16.0445, 7.5416)
+
+[node name="BlockC34" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, 178.3463, -74.1871, 4.8838)
+
+[node name="BlockD10" parent="Blocks" instance=ExtResource("73_block_d")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 238.6483, -78.6253, 7.7944)
+
+[node name="BlockC35" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 296.4583, -83.6787, 0.6397)
+
+[node name="BlockE22" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(0.1564, 0, 0.9877, 0, 1, 0, -0.9877, 0, 0.1564, 354.9795, -51.5153, 2.9138)
+
+[node name="BlockC36" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 400.2396, -94.8817, 6.3084)
+
+[node name="BlockE23" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -556.5837, -31.1926, 55.5673)
+
+[node name="BlockC37" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-0.9877, 0, 0.1564, 0, 1, 0, -0.1564, 0, -0.9877, -447.3267, -44.8511, 57.9366)
+
+[node name="BlockA20" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -321.0539, -92.5443, 62.3875)
+
+[node name="BlockA21" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -155.9758, -25.7606, 61.4998)
+
+[node name="BlockB24" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 134.8552, -70.4443, 62.9466)
+
+[node name="BlockC38" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 602.2143, -58.9758, 62.9171)
+
+[node name="BlockC39" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -468.159, -84.6702, 121.9257)
+
+[node name="BlockC40" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, -0.9781, -345.5695, -91.8643, 120.4462)
+
+[node name="BlockE24" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(0.9877, 0, -0.1564, 0, 1, 0, 0.1564, 0, 0.9877, -287.2395, -88.8167, 121.7921)
+
+[node name="BlockC41" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-0.1564, 0, -0.9877, 0, 1, 0, 0.9877, 0, -0.1564, -179.4747, -40.6786, 110.517)
+
+[node name="BlockB25" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(0.9877, 0, -0.1564, 0, 1, 0, 0.1564, 0, 0.9877, -116.4636, -74.4301, 118.9906)
+
+[node name="BlockB26" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -60.7482, -100.2363, 109.9041)
+
+[node name="BlockB27" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(0.1564, 0, 0.9877, 0, 1, 0, -0.9877, 0, 0.1564, 0.959, -74.9801, 118.3803)
+
+[node name="BlockB28" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 118.3502, -60.3737, 118.2883)
+
+[node name="BlockC42" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(0.9877, 0, -0.1564, 0, 1, 0, 0.1564, 0, 0.9877, 176.5003, -65.5721, 123.567)
+
+[node name="BlockB29" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 224.3145, -30.1762, 108.2381)
+
+[node name="BlockB30" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(0.1564, 0, 0.9877, 0, 1, 0, -0.9877, 0, 0.1564, 411.8504, -66.0743, 120.2969)
+
+[node name="BlockB31" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(0.2079, 0, -0.9781, 0, 1, 0, 0.9781, 0, 0.2079, -498.8889, -13.1268, 175.6936)
+
+[node name="BlockA22" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(0.2079, 0, -0.9781, 0, 1, 0, 0.9781, 0, 0.2079, -449.0363, -87.9913, 175.2507)
+
+[node name="BlockE25" parent="Blocks" instance=ExtResource("68_block_e")]
+transform = Transform3D(-0.2079, 0, 0.9781, 0, 1, 0, -0.9781, 0, -0.2079, -324.0903, -70.9993, 171.3525)
+
+[node name="BlockF21" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -262.914, -68.9532, 169.958)
+
+[node name="BlockF22" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -160.4601, -61.77, 168.5148)
+
+[node name="BlockA23" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -88.401, -73.4983, 166.1115)
+
+[node name="BlockF23" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(-0.1564, 0, -0.9877, 0, 1, 0, 0.9877, 0, -0.1564, -30.0269, -84.6951, 179.8229)
+
+[node name="BlockA24" parent="Blocks" instance=ExtResource("72_block_a")]
+transform = Transform3D(0.1564, 0, 0.9877, 0, 1, 0, -0.9877, 0, 0.1564, 82.1634, -54.1144, 172.8208)
+
+[node name="BlockC43" parent="Blocks" instance=ExtResource("70_block_c")]
+transform = Transform3D(-0.1564, 0, -0.9877, 0, 1, 0, 0.9877, 0, -0.1564, 140.2455, -47.3357, 178.1842)
+
+[node name="BlockF24" parent="Blocks" instance=ExtResource("69_block_f")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 251.0854, -27.2661, 167.8586)
+
+[node name="BlockB32" parent="Blocks" instance=ExtResource("71_block_b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 361.358, -23.7197, 166.489)
+
+[node name="BlockD11" parent="Blocks" instance=ExtResource("73_block_d")]
+transform = Transform3D(-0.6884, 0, -0.7254, 0, 1, 0, 0.7254, 0, -0.6884, 41.8, -6, 55.4)
+
+[node name="BillboardWide" parent="Signs" instance=ExtResource("74_billboard_wide")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -242.5, 12.2, -330)
+
+[node name="BillboardWide2" parent="Signs" instance=ExtResource("74_billboard_wide")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 334.5, 12.2, -330)
+
+[node name="BillboardTall" parent="Signs" instance=ExtResource("75_billboard_tall")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -47, 0.15, -350)
+
+[node name="BillboardTall2" parent="Signs" instance=ExtResource("75_billboard_tall")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 139, 0.15, -350)
+
+[node name="PosterStand" parent="Signs" instance=ExtResource("76_poster_stand")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 20, 0.15, -319.6)
+
+[node name="PosterStand2" parent="Signs" instance=ExtResource("76_poster_stand")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 98, 0.15, -319.6)
+
+[node name="PosterStand3" parent="Signs" instance=ExtResource("76_poster_stand")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0.15, -348)
+
+[node name="PosterStand4" parent="Signs" instance=ExtResource("76_poster_stand")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 0.15, -348)
+
+[node name="PosterStand5" parent="Signs" instance=ExtResource("76_poster_stand")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 56.9, 0.15, -278)
+
+[node name="PosterStand6" parent="Signs" instance=ExtResource("76_poster_stand")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -54, 0.15, -340.4)
+
+[node name="HoloSign" parent="Signs" instance=ExtResource("77_holo_sign")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0.15, -372)
+
+[node name="HoloSign2" parent="Signs" instance=ExtResource("77_holo_sign")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 106, 0.15, -372)
+
+[node name="CameraPole" parent="Props" instance=ExtResource("78_camera_pole")]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 27, 0.15, -311)
+
+[node name="CameraPole2" parent="Props" instance=ExtResource("78_camera_pole")]
+transform = Transform3D(-0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, -0.7071, 65, 0.15, -349)
+
+[node name="LoudspeakerPole" parent="Props" instance=ExtResource("79_loudspeaker_pole")]
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 65, 0.15, -311)
+
+[node name="LoudspeakerPole2" parent="Props" instance=ExtResource("79_loudspeaker_pole")]
+transform = Transform3D(-0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, -0.7071, 27, 0.15, -349)
+
+[node name="LoudspeakerPole3" parent="Props" instance=ExtResource("79_loudspeaker_pole")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.15, -346)
+
+[node name="LoudspeakerPole4" parent="Props" instance=ExtResource("79_loudspeaker_pole")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0.15, -346)
+
+[node name="VendingMachine" parent="Props" instance=ExtResource("80_vending_machine")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 16.8, 0.15, -319.4)
+
+[node name="VendingMachine2" parent="Props" instance=ExtResource("80_vending_machine")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 15.3, 0.15, -319.4)
+
+[node name="VendingMachine3" parent="Props" instance=ExtResource("80_vending_machine")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 76, 0.15, -319.4)
+
+[node name="WasteBin" parent="Props" instance=ExtResource("81_waste_bin")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 102, 0.15, -319.5)
+
+[node name="WasteBin2" parent="Props" instance=ExtResource("81_waste_bin")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -23, 0.15, -319.5)
+
+[node name="WasteBin3" parent="Props" instance=ExtResource("81_waste_bin")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 128, 0.15, -319.5)
+
+[node name="WasteBin4" parent="Props" instance=ExtResource("81_waste_bin")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -49, 0.15, -319.5)
+
+[node name="WasteBin5" parent="Props" instance=ExtResource("81_waste_bin")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 154, 0.15, -319.5)
+
+[node name="WasteBin6" parent="Props" instance=ExtResource("81_waste_bin")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -75, 0.15, -319.5)
+
+[node name="Traffic" type="Node3D" parent="."]
+
+[node name="PatrolCraft" parent="Traffic" instance=ExtResource("82_patrol_craft")]
+transform = Transform3D(1.3595, 0, 0.6339, 0, 1.5, 0, -0.6339, 0, 1.3595, 34, 76, -95)
+
+[node name="PatrolCraft2" parent="Traffic" instance=ExtResource("82_patrol_craft")]
+transform = Transform3D(-0.75, 0, 1.299, 0, 1.5, 0, -1.299, 0, -0.75, -40, 96, -250)
+
+[node name="PatrolCraft3" parent="Traffic" instance=ExtResource("82_patrol_craft")]
+transform = Transform3D(-0.866, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866, 76, 54, -352)
+
+[node name="CargoHauler" parent="Traffic" instance=ExtResource("83_cargo_hauler")]
+transform = Transform3D(0.5, 0, 0.866, 0, 1, 0, -0.866, 0, 0.5, 150, 70, -240)
+
+[node name="CargoHauler2" parent="Traffic" instance=ExtResource("83_cargo_hauler")]
+transform = Transform3D(0.1736, 0, -0.9848, 0, 1, 0, 0.9848, 0, 0.1736, -78, 130, -420)
+
+[node name="WatchDrone" parent="Traffic" instance=ExtResource("84_watch_drone")]
+transform = Transform3D(0.766, 0, 0.6428, 0, 1, 0, -0.6428, 0, 0.766, 3, 12.5, -20)
+
+[node name="WatchDrone2" parent="Traffic" instance=ExtResource("84_watch_drone")]
+transform = Transform3D(0.766, 0, 0.6428, 0, 1, 0, -0.6428, 0, 0.766, 32, 9, -314)
+
+[node name="WatchDrone3" parent="Traffic" instance=ExtResource("84_watch_drone")]
+transform = Transform3D(0.766, 0, 0.6428, 0, 1, 0, -0.6428, 0, 0.766, -34, 13, -120)
+
+[node name="CargoContainer" parent="Props" instance=ExtResource("85_cargo_container")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 227.7, 0, -316.5)
+
+[node name="CargoContainer2" parent="Props" instance=ExtResource("85_cargo_container")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 227.7, 0, -313.6)
+
+[node name="CargoContainer3" parent="Props" instance=ExtResource("85_cargo_container")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 175.5, 0, -316.55)
+
+[node name="CargoContainer4" parent="Props" instance=ExtResource("85_cargo_container")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 209.5, 0, -308.8)
+
+[node name="CargoContainer5" parent="Props" instance=ExtResource("85_cargo_container")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 213.2, 0, -308.8)
+
+[node name="CargoContainer6" parent="Props" instance=ExtResource("85_cargo_container")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 191, 0, -308)
+
+[node name="CableSpool" parent="Props" instance=ExtResource("86_cable_spool")]
+transform = Transform3D(0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, 0.9397, -97.9, 0, -349.4)
+
+[node name="CableSpool2" parent="Props" instance=ExtResource("86_cable_spool")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74.5, 0, -349.8)
+
+[node name="VentUnit" parent="Props" instance=ExtResource("87_vent_unit")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 58.6, 9.6, -122)
+
+[node name="VentUnit2" parent="Props" instance=ExtResource("87_vent_unit")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 34, 9.6, -140)
+
+[node name="VentUnit3" parent="Props" instance=ExtResource("87_vent_unit")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 9.6, -160)
+
+[node name="VentUnit4" parent="Props" instance=ExtResource("87_vent_unit")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 38, 9.6, -176)
+
+[node name="WaitLight" parent="Roads/TrafficLight/TrafficLight"]
+visible = false
+
+[node name="StopLight" parent="Roads/TrafficLight/TrafficLight"]
+visible = false
+
+[node name="GoLight" parent="Roads/TrafficLight2/TrafficLight"]
+visible = false
+
+[node name="WaitLight" parent="Roads/TrafficLight2/TrafficLight"]
+visible = false
+
+[node name="WaitLight" parent="Roads/TrafficLight3/TrafficLight"]
+visible = false
+
+[node name="StopLight" parent="Roads/TrafficLight3/TrafficLight"]
+visible = false
+
+[node name="GoLight" parent="Roads/TrafficLight4/TrafficLight"]
+visible = false
+
+[node name="WaitLight" parent="Roads/TrafficLight4/TrafficLight"]
+visible = false
+
+[node name="Arm" parent="Roads/RoadBarrier/RoadBarrier"]
+transform = Transform3D(0.1392, -0.9903, 0, 0.9903, 0.1392, 0, 0, 0, 1, -3.05, 0.98, 0.36)
+
+[node name="Arm" parent="Roads/RoadBarrier2/RoadBarrier"]
+transform = Transform3D(0.1392, -0.9903, 0, 0.9903, 0.1392, 0, 0, 0, 1, -3.05, 0.98, 0.36)
+
+[node name="Lights" type="Node3D" parent="."]
+
+[node name="StationLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.69, 12.4, -22.1529)
+light_color = Color(1, 0.6039, 0.3137, 1)
+light_energy = 3.2
+omni_range = 14
+omni_attenuation = 1.2
+
+[node name="StationFrontLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.891, 13, -16.8408)
+light_color = Color(1, 0.4784, 0.1882, 1)
+light_energy = 2
+omni_range = 12
+omni_attenuation = 1.2
+
+[node name="WalkwayLight" type="SpotLight3D" parent="Lights"]
+transform = Transform3D(0.9063, 0.3971, -0.1445, 0, 0.342, 0.9397, 0.4226, -0.8517, 0.31, -7.534, 17, -17.2942)
+light_color = Color(0.4157, 0.7059, 1, 1)
+light_energy = 6
+spot_range = 24
+spot_angle = 50
+
+[node name="MordeaLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.2639, 2, -63.6883)
+light_color = Color(1, 0.4784, 0.1882, 1)
+light_energy = 3.5
+omni_range = 20
+omni_attenuation = 1.2
+
+[node name="FoundryPourLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -51.5, -3.5, -40.8)
+light_color = Color(1, 0.3529, 0.0784, 1)
+light_energy = 9
+omni_range = 26
+omni_attenuation = 1.2
+
+[node name="FoundryFrontLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 2, -37)
+light_color = Color(1, 0.4157, 0.1882, 1)
+light_energy = 5
+omni_range = 24
+omni_attenuation = 1.2
+
+[node name="HaleneLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.5674, 10, 11.7748)
+light_color = Color(0.1843, 0.8784, 0.6902, 1)
+light_energy = 4
+omni_range = 20
+omni_attenuation = 1.2
+
+[node name="VraivueLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.5428, 22, 37.0782)
+light_color = Color(1, 0.2275, 0.6118, 1)
+light_energy = 6
+omni_range = 34
+omni_attenuation = 1.2
+
+[node name="OrbaneLight1" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 224.5, 6, -310)
+light_color = Color(1, 0.6588, 0.3137, 1)
+light_energy = 3
+omni_range = 18
+omni_attenuation = 1.2
+
+[node name="OrbaneLight2" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 209.5, 6, -310)
+light_color = Color(1, 0.6588, 0.3137, 1)
+light_energy = 3
+omni_range = 18
+omni_attenuation = 1.2
+
+[node name="OrbaneLight3" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 194.5, 6, -310)
+light_color = Color(1, 0.6588, 0.3137, 1)
+light_energy = 3
+omni_range = 18
+omni_attenuation = 1.2
+
+[node name="CrossingLight1" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 9, -315)
+light_color = Color(1, 0.6902, 0.4392, 1)
+light_energy = 3.2
+omni_range = 26
+omni_attenuation = 1.2
+
+[node name="CrossingLight2" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 9, -345)
+light_color = Color(0.6039, 0.8627, 1, 1)
+light_energy = 3.2
+omni_range = 26
+omni_attenuation = 1.2
+
+[node name="CrossingLight3" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 9, -345)
+light_color = Color(0.6039, 0.8627, 1, 1)
+light_energy = 3.2
+omni_range = 26
+omni_attenuation = 1.2
+
+[node name="CrossingLight4" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 9, -315)
+light_color = Color(1, 0.6902, 0.4392, 1)
+light_energy = 3.2
+omni_range = 26
+omni_attenuation = 1.2
+
+[node name="GateLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 9, -396)
+light_color = Color(0.2235, 0.8745, 1, 1)
+light_energy = 6
+omni_range = 48
+omni_attenuation = 1.2
+
+[node name="LobbyLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 8, -410)
+light_color = Color(0.5608, 0.9373, 1, 1)
+light_energy = 5
+omni_range = 34
+omni_attenuation = 1.2
+
+[node name="GateFloorLight" type="SpotLight3D" parent="Lights"]
+transform = Transform3D(-1, 0, 0, 0, 0.2079, 0.9781, 0, 0.9781, -0.2079, 46, 34, -372)
+light_color = Color(0.2235, 0.8745, 1, 1)
+light_energy = 10
+spot_range = 60
+spot_angle = 55
+
+[node name="TunnelLight1" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 6, -174)
+light_color = Color(1, 0.6902, 0.3765, 1)
+light_energy = 9
+omni_range = 18
+omni_attenuation = 1.2
+shadow_enabled = true
+
+[node name="TunnelLight2" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 6, -150)
+light_color = Color(1, 0.6902, 0.3765, 1)
+light_energy = 9
+omni_range = 18
+omni_attenuation = 1.2
+shadow_enabled = true
+
+[node name="TunnelLight3" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 6, -126)
+light_color = Color(1, 0.6902, 0.3765, 1)
+light_energy = 9
+omni_range = 18
+omni_attenuation = 1.2
+shadow_enabled = true
+
+[node name="Halos" type="Node3D" parent="."]
+
+[node name="SeamHalo" type="MeshInstance3D" parent="Halos"]
+transform = Transform3D(120, 0, 0, 0, 374, 0, 0, 0, 1, 46, 228, -398)
+cast_shadow = 0
+mesh = SubResource("unit_quad")
+surface_material_override/0 = ExtResource("88_seam_halo_material")
+
+[node name="SeamGlow" type="MeshInstance3D" parent="Halos"]
+transform = Transform3D(34, 0, 0, 0, 530, 0, 0, 0, 1, 46, 306, -396)
+cast_shadow = 0
+mesh = SubResource("unit_quad")
+surface_material_override/0 = ExtResource("88_seam_halo_material")
+
+[node name="TelescreenHalo" type="MeshInstance3D" parent="Halos"]
+transform = Transform3D(197.1485, 0, 0.515, 0, 180, 0, -118.4588, 0, 0.8572, -123.9699, 119, -194.2857)
+cast_shadow = 0
+mesh = SubResource("unit_quad")
+surface_material_override/0 = ExtResource("89_telescreen_halo_material")
+
+[node name="SearchBeam1" type="MeshInstance3D" parent="Halos"]
+transform = Transform3D(-55.631, 157.3348, 0, -22.4764, -389.4172, 0, 0, 0, 1, -136.6674, 234.7086, -420)
+cast_shadow = 0
+mesh = SubResource("unit_quad")
+surface_material_override/0 = ExtResource("90_search_beam_material")
+
+[node name="SearchBeam2" type="MeshInstance3D" parent="Halos"]
+transform = Transform3D(-54.8127, -170.8294, 0, 24.4042, -383.6891, 0, 0, 0, 1, 235.4147, 231.8445, -420)
+cast_shadow = 0
+mesh = SubResource("unit_quad")
+surface_material_override/0 = ExtResource("90_search_beam_material")
+
+[node name="SearchBeam3" type="MeshInstance3D" parent="Halos"]
+transform = Transform3D(-48.5148, -91.9303, 0, 12.0961, -368.7124, 0, 0, 0, 1, -214.0348, 224.3562, -500)
+cast_shadow = 0
+mesh = SubResource("unit_quad")
+surface_material_override/0 = ExtResource("90_search_beam_material")
+
+[node name="Car1" parent="Traffic" instance=ExtResource("91_sport_car")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -24, 0.35, -331.75)
+instance_shader_parameters/paint_color = Color(0.8314, 0.3529, 0.1176, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car2" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -72, 0.35, -335.25)
+instance_shader_parameters/paint_color = Color(0.4667, 0.5098, 0.549, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car3" parent="Traffic" instance=ExtResource("93_small_car")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 138, 0.35, -335.25)
+instance_shader_parameters/paint_color = Color(0.3529, 0.2314, 0.6902, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car4" parent="Traffic" instance=ExtResource("93_small_car")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 196, 0.35, -331.75)
+instance_shader_parameters/paint_color = Color(0.1725, 0.4314, 0.2863, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car5" parent="Traffic" instance=ExtResource("91_sport_car")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 24, 0.35, -328.25)
+instance_shader_parameters/paint_color = Color(0.3529, 0.2314, 0.6902, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car6" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 23.5, 0.35, -324.75)
+instance_shader_parameters/paint_color = Color(0.8784, 0.6353, 0.102, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car7" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 12, 0.35, -328.25)
+instance_shader_parameters/paint_color = Color(0.8314, 0.3529, 0.1176, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car8" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 106, 0.35, -324.75)
+instance_shader_parameters/paint_color = Color(0.0706, 0.698, 0.8196, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car9" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -114, 0.35, -328.25)
+instance_shader_parameters/paint_color = Color(0.9098, 0.9333, 0.949, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car10" parent="Traffic" instance=ExtResource("91_sport_car")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 44.25, 0.35, -270)
+instance_shader_parameters/paint_color = Color(0.702, 0.149, 0.1176, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car11" parent="Traffic" instance=ExtResource("93_small_car")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 40.75, 0.35, -222)
+instance_shader_parameters/paint_color = Color(0.3529, 0.2314, 0.6902, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car12" parent="Traffic" instance=ExtResource("93_small_car")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 0.155, -349)
+instance_shader_parameters/paint_color = Color(0.3529, 0.2314, 0.6902, 1)
+instance_shader_parameters/engine_power = 0.0
+
+[node name="Body" type="StaticBody3D" parent="Traffic/Car12"]
+
+[node name="Shape" type="CollisionShape3D" parent="Traffic/Car12/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.83, 0)
+shape = SubResource("car_box_12")
+
+[node name="Car13" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 0.155, -349)
+instance_shader_parameters/paint_color = Color(0.9098, 0.9333, 0.949, 1)
+instance_shader_parameters/engine_power = 0.0
+
+[node name="Body" type="StaticBody3D" parent="Traffic/Car13"]
+
+[node name="Shape" type="CollisionShape3D" parent="Traffic/Car13/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.61, 0)
+shape = SubResource("car_box_13")
+
+[node name="Car14" parent="Traffic" instance=ExtResource("93_small_car")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 126, 0.155, -349)
+instance_shader_parameters/paint_color = Color(0.0706, 0.698, 0.8196, 1)
+instance_shader_parameters/engine_power = 0.0
+
+[node name="Body" type="StaticBody3D" parent="Traffic/Car14"]
+
+[node name="Shape" type="CollisionShape3D" parent="Traffic/Car14/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.83, 0)
+shape = SubResource("car_box_14")
+
+[node name="Car15" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -180, 58, -311.8918)
+instance_shader_parameters/paint_color = Color(0.3529, 0.2314, 0.6902, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car16" parent="Traffic" instance=ExtResource("93_small_car")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -142, 66, -288.7631)
+instance_shader_parameters/paint_color = Color(0.1059, 0.1255, 0.1529, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car17" parent="Traffic" instance=ExtResource("93_small_car")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -104, 74, -308.6487)
+instance_shader_parameters/paint_color = Color(0.4667, 0.5098, 0.549, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car18" parent="Traffic" instance=ExtResource("91_sport_car")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -66, 58, -291.2722)
+instance_shader_parameters/paint_color = Color(0.1725, 0.4314, 0.2863, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car19" parent="Traffic" instance=ExtResource("93_small_car")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -28, 66, -315.0998)
+instance_shader_parameters/paint_color = Color(0.1725, 0.4314, 0.2863, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car20" parent="Traffic" instance=ExtResource("93_small_car")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 10, 74, -287.6841)
+instance_shader_parameters/paint_color = Color(0.4667, 0.5098, 0.549, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car21" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 48, 58, -308.1908)
+instance_shader_parameters/paint_color = Color(0.9098, 0.9333, 0.949, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car22" parent="Traffic" instance=ExtResource("91_sport_car")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 86, 66, -290.6303)
+instance_shader_parameters/paint_color = Color(0.1059, 0.1255, 0.1529, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car23" parent="Traffic" instance=ExtResource("91_sport_car")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 124, 74, -311.1405)
+instance_shader_parameters/paint_color = Color(0.8314, 0.3529, 0.1176, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car24" parent="Traffic" instance=ExtResource("93_small_car")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 162, 58, -287.1256)
+instance_shader_parameters/paint_color = Color(0.4667, 0.5098, 0.549, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car25" parent="Traffic" instance=ExtResource("93_small_car")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 200, 66, -310.8742)
+instance_shader_parameters/paint_color = Color(0.1059, 0.1255, 0.1529, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car26" parent="Traffic" instance=ExtResource("91_sport_car")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 238, 74, -284.1896)
+instance_shader_parameters/paint_color = Color(0.8784, 0.6353, 0.102, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car27" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 52, -94)
+instance_shader_parameters/paint_color = Color(0.3529, 0.2314, 0.6902, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car28" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -27, 58, -128)
+instance_shader_parameters/paint_color = Color(0.1725, 0.4314, 0.2863, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car29" parent="Traffic" instance=ExtResource("93_small_car")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 46, -162)
+instance_shader_parameters/paint_color = Color(0.8784, 0.6353, 0.102, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car30" parent="Traffic" instance=ExtResource("93_small_car")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -27, 52, -196)
+instance_shader_parameters/paint_color = Color(0.8784, 0.6353, 0.102, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car31" parent="Traffic" instance=ExtResource("91_sport_car")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 58, -230)
+instance_shader_parameters/paint_color = Color(0.3529, 0.2314, 0.6902, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car32" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -27, 46, -264)
+instance_shader_parameters/paint_color = Color(0.3529, 0.2314, 0.6902, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Car33" parent="Traffic" instance=ExtResource("93_small_car")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 52, -298)
+instance_shader_parameters/paint_color = Color(0.4667, 0.5098, 0.549, 1)
+instance_shader_parameters/engine_power = 1.0
+
+[node name="Embers" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, -4, -50)
+amount = 2400
+process_material = SubResource("ember_flight")
+draw_pass_1 = SubResource("ember_mesh")
+lifetime = 14.0
+preprocess = 14.0
+visibility_aabb = AABB(-90, -50, -130, 180, 140, 260)
+
+[node name="PreviewCamera" type="Camera3D" parent="."]
+transform = Transform3D(0.9816, 0.0445, 0.1855, 0, 0.9724, -0.2334, -0.1908, 0.2292, 0.9545, 0, 9.9, 0)
+fov = 61.3
+near = 0.3
+far = 1600.0
+
+[node name="CrossingCamera" type="Camera3D" parent="."]
+transform = Transform3D(0.9981, -0.0229, -0.0566, 0, 0.9272, -0.3746, 0.061, 0.3739, 0.9255, 40, 3.2, -258)
+fov = 75
+near = 0.3
+far = 1600.0
+
+[node name="GateCamera" type="Camera3D" parent="."]
+transform = Transform3D(-0.9063, -0.0295, -0.4216, 0, 0.9976, -0.0698, 0.4226, -0.0632, -0.9041, 20, 5, -352)
+fov = 60
+near = 0.3
+far = 1600.0
+
+[editable path="Roads/TrafficLight"]
+[editable path="Roads/TrafficLight2"]
+[editable path="Roads/TrafficLight3"]
+[editable path="Roads/TrafficLight4"]
+[editable path="Roads/RoadBarrier"]
+[editable path="Roads/RoadBarrier2"]
