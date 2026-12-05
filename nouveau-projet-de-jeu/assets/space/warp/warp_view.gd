@@ -20,16 +20,20 @@ static func render_size(picture_size: Vector2, view_size: Vector2, window_pixels
 	return Vector2i((Vector2(window_pixels) * picture_size / view_size * pixel_scale).round()).max(Vector2i.ONE)
 
 
+## Fits the window, matches what the warp shows now, then follows it.
 func _ready() -> void:
 	resized.connect(_resize)
 	get_window().size_changed.connect(_resize)
 	_resize()
+	_follow_warp()
+	warp.visibility_changed.connect(_follow_warp)
 
 
 ## Out of the tree there is no window to fit: let go of it, and be made ready again on the way back.
 func _exit_tree() -> void:
 	resized.disconnect(_resize)
 	get_window().size_changed.disconnect(_resize)
+	warp.visibility_changed.disconnect(_follow_warp)
 	request_ready()
 
 
@@ -37,3 +41,10 @@ func _exit_tree() -> void:
 func _resize() -> void:
 	$Viewport.size = render_size(size, get_viewport_rect().size, get_window().size, render_scale)
 	warp.advance(0.0)
+
+
+## The warp hides itself once it is gone, and then nothing of the view is drawn: the viewport renders
+## one last, clear frame and then no more, and the picture leaves the window. play() shows both again.
+func _follow_warp() -> void:
+	$Picture.visible = warp.visible
+	$Viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if warp.visible else SubViewport.UPDATE_ONCE

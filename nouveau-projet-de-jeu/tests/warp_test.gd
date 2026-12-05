@@ -10,6 +10,8 @@ const TUNNEL := preload("res://assets/space/warp/warp_tunnel.tscn")
 const TESTS := [
 	"test_before_play_the_view_is_opaque_black",
 	"test_play_runs_the_whole_warp_once_and_says_when_it_is_gone",
+	"test_once_gone_the_view_draws_nothing",
+	"test_a_gone_view_played_out_of_the_tree_shows_its_run_when_back",
 	"test_the_picture_fades_to_fully_transparent",
 	"test_what_is_behind_shows_through_the_fade",
 	"test_playing_again_while_it_plays_changes_nothing",
@@ -37,6 +39,8 @@ func _initialize() -> void:
 	begin()
 	await run(test_before_play_the_view_is_opaque_black)
 	await run(test_play_runs_the_whole_warp_once_and_says_when_it_is_gone)
+	await run(test_once_gone_the_view_draws_nothing)
+	await run(test_a_gone_view_played_out_of_the_tree_shows_its_run_when_back)
 	await run(test_the_picture_fades_to_fully_transparent)
 	await run(test_what_is_behind_shows_through_the_fade)
 	await run(test_playing_again_while_it_plays_changes_nothing)
@@ -74,6 +78,41 @@ func test_play_runs_the_whole_warp_once_and_says_when_it_is_gone() -> void:
 	check(ends_near(heard, END_STEP) and is_clear(image) and not view.warp.visible,
 			"test_play_runs_the_whole_warp_once_and_says_when_it_is_gone",
 			"finished on steps %s, picture clear %s, warp visible %s" % [heard, is_clear(image), view.warp.visible])
+	view.free()
+
+
+## Once gone, the view draws nothing: its picture leaves the window, and its viewport keeps the
+## clear frame it drew last and renders no more, so an opaque rect put into it then never shows.
+func test_once_gone_the_view_draws_nothing() -> void:
+	var view: WarpView = await new_view()
+	view.warp.play()
+	finishing_steps(view.warp, RUN_STEPS)
+	var clear := is_clear(await shot(view))
+	var opaque := ColorRect.new()
+	opaque.set_anchors_preset(Control.PRESET_FULL_RECT)
+	view.get_node("Viewport").add_child(opaque)
+	var still_clear := is_clear(await shot(view))
+	var shown: bool = view.get_node("Picture").visible
+	check(clear and still_clear and not shown, "test_once_gone_the_view_draws_nothing",
+			"picture clear when gone %s, still clear a frame after an opaque rect went into the viewport %s, picture shown %s"
+			% [clear, still_clear, shown])
+	view.free()
+
+
+## A cut scene may keep a gone view out of the tree, play its warp again and put it back: the view
+## shows the new run from its first frame there.
+func test_a_gone_view_played_out_of_the_tree_shows_its_run_when_back() -> void:
+	var view: WarpView = await new_view()
+	view.warp.play()
+	finishing_steps(view.warp, RUN_STEPS)
+	await shot(view)
+	root.remove_child(view)
+	view.warp.play()
+	root.add_child(view)
+	var alpha := alphas(await shot(view))
+	var shown: bool = view.get_node("Picture").visible
+	check(alpha == OPAQUE and shown, "test_a_gone_view_played_out_of_the_tree_shows_its_run_when_back",
+			"back in the tree, first picture alpha %s, picture shown %s" % [alpha, shown])
 	view.free()
 
 
