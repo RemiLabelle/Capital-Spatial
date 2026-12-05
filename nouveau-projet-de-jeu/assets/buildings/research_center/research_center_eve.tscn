@@ -1,0 +1,5 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/buildings/research_center/research_center_eve.glb" id="1_model"]
+
+[node name="ResearchCenterEve" instance=ExtResource("1_model")]
