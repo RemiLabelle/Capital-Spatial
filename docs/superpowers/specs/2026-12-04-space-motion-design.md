@@ -31,7 +31,8 @@ and does not compete with the moving belt.
    Rocks move in their own rhythms, and the belt was laid out with as little as 0.3 m between rocks. So where
    neighbours are close, a rock leans or bobs less, and no two rocks can ever meet. Each rock's share of its
    motion (its room) is the alpha of its MultiMesh colour. 2,207 of 2,493 rocks keep all of it; 258 spinning
-   rocks bob less (10 do not bob) and 28 front rocks lean less (down to 40 %).
+   rocks bob less (10 do not bob) and 28 front rocks lean less (down to 40 %). After a change to the bob, the
+   lean or the rocks' places, `tools/fit_rock_rooms.gd` gives every rock its room again.
 4. The stars painted in the panorama twinkle; some barely change, others a lot.
 5. About one cell in ten of a 10-degree grid holds an added star with cross rays that pulses every 4 to 8.5 s,
    drawn like the bright stars of the picture.

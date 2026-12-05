@@ -4,7 +4,7 @@ shader_type spatial;
 // Without use_colors, the Compatibility renderer shows random bright colours.
 // Rocks that spin also float up and down. Rocks that do not spin (the front row, which has colliders) lean slowly instead.
 // The alpha of each rock's colour is its room: the share of the bob or lean it may use without meeting a close
-// neighbour (1 = all). tests/rock_room.gd checks it.
+// neighbour (1 = all). tools/fit_rock_rooms.gd sets it: run it again after changing bob_metres or lean_degrees.
 // Every motion makes a whole number of turns per hour: Godot restarts TIME every hour, and this hides the jump.
 
 uniform vec3 tint : source_color = vec3(0.815, 0.745, 0.675); // colour of the rock

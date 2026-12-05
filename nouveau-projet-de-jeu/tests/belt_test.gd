@@ -34,7 +34,7 @@ func _initialize() -> void:
 
 ## Neighbouring rocks lean and bob in their own rhythms, so each one needs room for its whole motion
 ## where its neighbours are close: its room (the alpha of its colour) cuts its bob or lean down.
-## Checked on a belt standing still, with tests/rock_room.gd.
+## Checked on a belt standing still, with tests/rock_room.gd. tools/fit_rock_rooms.gd sets the rooms.
 func test_every_rock_has_room_for_its_motion() -> void:
 	var still_belt: Node3D = BELT.instantiate()
 	still_belt.set_script(null) # it stays where it is, and its colliders stay in the physics space
@@ -43,8 +43,10 @@ func test_every_rock_has_room_for_its_motion() -> void:
 	await physics_frame
 	var room := RockRoom.new(still_belt)
 	var clashes := room.clashes()
-	check(clashes.is_empty(), "test_every_rock_has_room_for_its_motion",
-			"%d pairs of rocks can meet%s" % [clashes.size(), "" if clashes.is_empty() else ", such as " + ", ".join(clashes.slice(0, 3))])
+	var detail := "%d pairs of rocks can meet" % clashes.size()
+	if not clashes.is_empty():
+		detail += ", such as %s. After a change to bob_metres, lean_degrees or the rocks, run tools/fit_rock_rooms.gd" % ", ".join(clashes.slice(0, 3))
+	check(clashes.is_empty(), "test_every_rock_has_room_for_its_motion", detail)
 	test_most_rocks_keep_their_whole_motion(room)
 	still_belt.free()
 
@@ -56,8 +58,10 @@ func test_most_rocks_keep_their_whole_motion(room: RockRoom) -> void:
 	for rock in room.rocks:
 		whole += int(rock.room >= 1.0)
 		least = minf(least, rock.room)
-	check(whole >= 0.85 * room.rocks.size(), "test_most_rocks_keep_their_whole_motion",
-			"%d of %d rocks keep all their motion; the most crowded keeps %d %%" % [whole, room.rocks.size(), roundi(100.0 * least)])
+	var detail := "%d of %d rocks keep all their motion; the most crowded keeps %d %%" % [whole, room.rocks.size(), roundi(100.0 * least)]
+	if whole < 0.85 * room.rocks.size():
+		detail += ". The belt is too crowded for this bob_metres or lean_degrees"
+	check(whole >= 0.85 * room.rocks.size(), "test_most_rocks_keep_their_whole_motion", detail)
 
 
 func test_belt_travels_one_lap_in_27_minutes(start: Array, end: Array, seconds: float) -> void:
