@@ -6,6 +6,7 @@ extends SceneTree
 const TESTS := [
 	"test_the_phases_follow_each_other",
 	"test_the_last_moment_of_each_step_is_still_in_it",
+	"test_each_step_ends_where_its_row_says",
 	"test_the_stars_speed_up_then_slow_back_down",
 	"test_the_tube_forms_and_unravels",
 	"test_the_picture_stays_until_the_fade_then_is_gone",
@@ -28,6 +29,7 @@ func _initialize() -> void:
 	create_timer(300.0).timeout.connect(func(): print("FAIL  watchdog"); quit(1))
 	test_the_phases_follow_each_other()
 	test_the_last_moment_of_each_step_is_still_in_it()
+	test_each_step_ends_where_its_row_says()
 	test_the_stars_speed_up_then_slow_back_down()
 	test_the_tube_forms_and_unravels()
 	test_the_picture_stays_until_the_fade_then_is_gone()
@@ -51,12 +53,15 @@ func test_the_phases_follow_each_other() -> void:
 	for example in [[WarpTimeline.new(), DEFAULT_BOUNDARIES], [custom_timeline(), CUSTOM_BOUNDARIES]]:
 		var timeline: WarpTimeline = example[0]
 		var bounds: Array = example[1]
+		var starts := phase_starts(timeline)
 		for i in 5:
 			var before: int = WarpTimeline.Phase.IDLE if i == 0 else later[i - 1]
 			if timeline.phase_at(bounds[i] - 1e-6) != before or timeline.phase_at(bounds[i] + 1e-6) != later[i]:
 				misses.append("boundary %s" % bounds[i])
-		if timeline.phase_at(timeline.total()) != WarpTimeline.Phase.GONE or timeline.phase_at(1e9) != WarpTimeline.Phase.GONE:
-			misses.append("gone at the end")
+			if timeline.phase_at(starts[i]) != later[i]:
+				misses.append("%s at its very start, %s s" % [WarpTimeline.Phase.keys()[later[i]], starts[i]])
+		if timeline.phase_at(1e9) != WarpTimeline.Phase.GONE:
+			misses.append("gone long after the end")
 	check_misses(misses, "test_the_phases_follow_each_other")
 
 
@@ -69,8 +74,7 @@ func test_the_last_moment_of_each_step_is_still_in_it() -> void:
 	var misses := []
 	for steps in [[23, 55, 28, 141], [72, 19, 196, 105], [75, 16, 50, 175]]:
 		var w := timeline_of(steps)
-		var ends := [w.form_seconds, w.form_seconds + w.travel_seconds,
-				w.form_seconds + w.travel_seconds + w.unravel_seconds, w.total()]
+		var ends := phase_starts(w).slice(1)
 		for step in phases.size():
 			var last := just_before(ends[step])
 			var phase := w.phase_at(last)
@@ -79,6 +83,20 @@ func test_the_last_moment_of_each_step_is_still_in_it() -> void:
 				misses.append("%s x 0.05 s: %s at %.16f s, finished %s"
 						% [steps, WarpTimeline.Phase.keys()[phase], last, finished])
 	check_misses(misses, "test_the_last_moment_of_each_step_is_still_in_it")
+
+
+## Each row of the timeline goes from its from to its to over its step. A FLAT row never moves, so
+## it must start where it ends: a FLAT row with another to would never get there.
+func test_each_step_ends_where_its_row_says() -> void:
+	var w := WarpTimeline.new()
+	var ends := phase_starts(w).slice(1)
+	var misses := []
+	for channel in WarpTimeline.Channel.values():
+		for step in ends.size():
+			var row: Array = WarpTimeline.CHANNELS[channel][step]
+			expect(misses, w.level(channel, just_before(ends[step])), row[1],
+					"%s at the end of step %d" % [WarpTimeline.Channel.keys()[channel], step])
+	check_misses(misses, "test_each_step_ends_where_its_row_says")
 
 
 func test_the_stars_speed_up_then_slow_back_down() -> void:
@@ -206,6 +224,12 @@ func timeline_of(steps: Array) -> WarpTimeline:
 	w.unravel_seconds = steps[2] * 0.05
 	w.fade_seconds = steps[3] * 0.05
 	return w
+
+
+## When each phase from FORM to GONE starts, summed in the order the timeline sums them.
+func phase_starts(w: WarpTimeline) -> Array:
+	return [0.0, w.form_seconds, w.form_seconds + w.travel_seconds,
+			w.form_seconds + w.travel_seconds + w.unravel_seconds, w.total()]
 
 
 ## The largest float below x, for x > 0.
