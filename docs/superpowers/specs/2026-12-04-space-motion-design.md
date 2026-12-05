@@ -26,13 +26,15 @@ and does not compete with the moving belt.
 1. The whole belt travels around the centre of the map: one lap in about 27 minutes (2.2 laps per hour).
    The colliders of the front rocks travel with it and push what they touch.
 2. The big front rocks (the ones that do not spin) lean slowly by up to 4 degrees, one lean in 21 to 40 s.
-   Their colliders do not lean: up to about 0.6 m off at the tips of the biggest rocks.
+   Their colliders do not lean: up to about 1.2 m off at the tips of the biggest rocks.
 3. The other rocks bob up and down by up to 0.8 m (one bob in 14 to 33 s) and tumble 3 times faster than before.
 4. The stars painted in the panorama twinkle; some barely change, others a lot.
 5. About one cell in ten of a 10-degree grid holds an added star with cross rays that pulses every 4 to 8.5 s,
    drawn like the bright stars of the picture.
-6. Short, thin, white shooting stars. The sky is split into 6 sectors around the player; each one gets one
-   per 16 s, so wherever the player looks one falls about every 25 s, from above or below the belt.
+6. Short, thin, white shooting stars, from above or below the belt. The sky is split into 6 sectors around
+   the player; each one gets one per 16 s. Measured: from the scene camera a whole one falls about every 24 s;
+   counting the ones that only cross the edge of the view, one passes every 7.5 to 11 s. The rate is set in
+   `space_environment.tres`.
 
 ## Non-goals
 
@@ -54,5 +56,6 @@ No comet, no breathing light clouds, no dust glitter (they were in proposition C
 
 - The belt is turned by a small script on `AsteroidBelt`; `SolidRocks` becomes an `AnimatableBody3D`
   so that the physics engine moves what it touches.
-- Tests: a headless test that the colliders stay on their drawn rocks while the belt turns, at the right speed;
-  a rendered test that nothing jumps at the hourly clock restart.
+- Tests (each with a small window: the headless renderer keeps no rock data): the colliders stay on their
+  drawn rocks while the belt turns, at the right speed, and push what they touch; nothing jumps at the hourly
+  clock restart; the sky moves, calmly, with shooting stars wherever the player looks.
