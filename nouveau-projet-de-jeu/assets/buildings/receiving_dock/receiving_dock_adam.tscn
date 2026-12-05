@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/buildings/receiving_dock/receiving_dock_adam.glb" id="1_model"]
+
+[node name="ReceivingDockAdam" instance=ExtResource("1_model")]
+
+[node name="LandingSpot" parent="ReceivingDockAdam"]
+editor_description = "Where the cargo capsule lands, in the cyan ring on the pad; -Z points down. It comes down straight from above through a 2.6 x 2.6 m column that nothing of the dock enters, its hatch toward the crane's hook."

@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/buildings/delivery_dock/delivery_dock_adam.glb" id="1_model"]
+
+[node name="DeliveryDockAdam" instance=ExtResource("1_model")]
+
+[node name="CapsuleSocket" parent="DeliveryDockAdam"]
+editor_description = "Where the cargo capsule stands, on the pad over the flame trench; -Z points down. The capsule takes off from here straight up, and nothing of the dock stands in a 2.6 x 2.6 m column above it but the tip of the swing arm, 7 cm from the capsule's hatch."
