@@ -27,6 +27,7 @@ const ASSETS := [
 	{"name": "port_boat", "lot": Vector2(2.2, 5.2), "height": 2.5, "lowest": -0.6, "triangles": 1500, "markers": SEATS, "planets": [""]},
 	{"name": "hangar_shuttle", "lot": Vector2(2.4, 4.6), "height": 2.6, "lowest": 0.0, "triangles": 1500, "markers": SEATS, "planets": [""]},
 	{"name": "cargo_capsule", "lot": Vector2(2.6, 2.6), "height": 6.0, "lowest": 0.0, "triangles": 1500, "markers": ["Exhaust"], "planets": [""]},
+	{"name": "ground", "folder": "surface", "lot": Vector2(220, 220), "height": 4.34, "lowest": -40.0, "triangles": 20000, "markers": [], "planets": ["eve", "adam"], "collision": "mesh"},
 ]
 const VEHICLES := ["port_boat", "hangar_shuttle", "cargo_capsule"]
 # An asset entry may also say "folder" (default: vehicles or buildings) and "collision" ("boxes", "mesh" or "none";
@@ -247,6 +248,8 @@ func test_solid(label: String, body: MeshInstance3D, asset: Dictionary) -> void:
 	if collision == "mesh":
 		var shapes := solid.find_children("*", "CollisionShape3D", true, false)
 		expect(label, shapes.size() == 1 and shapes[0].shape is ConcavePolygonShape3D, "its Solid is not a concave mesh")
+	if asset.name == "ground":
+		expect(label, solid.is_in_group("ground"), "its Solid is not in the ground group")
 	var chest := minf(1.2, asset.height * 0.5)
 	var hit := ray_hit(Vector3(0, chest, lot.y / 2 + 3), Vector3(0, chest, -lot.y / 2))
 	expect(label, hit.get("collider") == solid, "a ray at chest height from the front does not hit it")

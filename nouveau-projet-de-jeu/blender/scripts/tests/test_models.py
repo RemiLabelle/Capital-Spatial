@@ -5,10 +5,22 @@ import unittest
 
 import models
 from settlement_kit.checks import check_model
-from settlement_kit.model import Folder, Planet
+from settlement_kit.model import Planet
 
-SHARED = {"house", "storage", "extractor", "refinery", "delivery_dock", "receiving_dock", "research_center"}
-ONLY = {"port": Planet.EVE, "hangar": Planet.ADAM}
+EVE, ADAM = Planet.EVE, Planet.ADAM
+BOTH = {EVE, ADAM}
+# The planets each asset has a variant of, None for one that belongs to no planet. It lists the assets still to
+# come too: the test only checks the modules that exist.
+PLANETS = {
+    "house": BOTH, "storage": BOTH, "extractor": BOTH, "refinery": BOTH, "delivery_dock": BOTH,
+    "receiving_dock": BOTH, "research_center": BOTH, "port": {EVE}, "hangar": {ADAM},
+    "port_boat": {None}, "hangar_shuttle": {None}, "cargo_capsule": {None},
+    "ground": BOTH, "runway": BOTH, "rock": BOTH,
+    "palm": {EVE}, "bush": {EVE}, "coral": {EVE},
+    "spire": {ADAM}, "dry_shrub": {ADAM}, "salt_flat": {ADAM}, "supply_drop": {ADAM}, "volcano": {ADAM},
+    "neon_sign": {None}, "iron_deposit": {None}, "oil_deposit": {None}, "graphite_deposit": {None},
+    "cobalt_deposit": {None}, "phosphate_deposit": {None}, "lithium_deposit": {None},
+}
 
 
 def asset_modules():
@@ -30,16 +42,12 @@ class ModelsTest(unittest.TestCase):
 
     def test_each_asset_has_the_variants_of_its_planets(self):
         for module in asset_modules():
-            planets = [m.planet for m in module.variants()]
             name = module.ASSET.name
             with self.subTest(asset=name):
-                if name in SHARED:
-                    self.assertEqual(sorted(p.value for p in planets), ["adam", "eve"])
-                elif name in ONLY:
-                    self.assertEqual(planets, [ONLY[name]])
-                else:
-                    self.assertIs(module.ASSET.folder, Folder.VEHICLES)
-                    self.assertEqual(planets, [None])
+                self.assertIn(name, PLANETS)
+                planets = [m.planet for m in module.variants()]
+                self.assertEqual(len(planets), len(set(planets)))
+                self.assertEqual(set(planets), PLANETS[name])
 
 
 if __name__ == "__main__":
