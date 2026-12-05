@@ -133,8 +133,9 @@ Sizes in metres. A colonist is about 1.8 m tall; a door is at least 1.1 × 2.1 m
 - **House (Capsules).** A long bottom pod (about 4.6 m, Ø 2.6) on short legs and a shorter top pod (about
   3.6 m, Ø 2.2) resting on it, both lying along X. Round portholes of glass, a glowing cyan band around each pod,
   an airlock door frame on the front of the bottom pod, an antenna with a cyan beacon on the top pod.
-  Ève: the stack on piles, about 1.2 m up, with a wooden ramp down to `Door`. Adam: the bottom pod low on a
-  plinth, an awning over the top pod, visors over the portholes, radiator fins.
+  Ève: the stack on piles, about 1.2 m up, with a wooden ramp down to `Door`. Adam: two boxes in place of the
+  pods (as long as them, as deep and high as their flats), so it does not look like Ève's; the bottom box straight
+  on a plinth, visors over the portholes, radiator fins. No awning: the antenna went through it.
 - **Storage (Silos).** Three upright silos of different heights (about 4, 5 and 6 m, Ø 1.6 to 1.9) on a slab,
   cone tops, a catwalk joining them about 3 m up with rails, a ladder, cyan level gauges.
   Ève: the slab on piles with stairs. Adam: low plinth, white sun hoods on the cones, ochre skirts.
