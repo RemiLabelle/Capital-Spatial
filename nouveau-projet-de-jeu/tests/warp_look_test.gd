@@ -423,12 +423,16 @@ func is_white(c: Color) -> bool:
 
 
 func in_band(c: Color, band: int) -> bool:
-	var hue := c.h * 360.0
-	return is_lit(c) and hue >= BANDS[band].x and hue <= BANDS[band].y
+	return is_lit(c) and is_within(c.h * 360.0, BANDS[band])
+
+
+## True when value is from bounds.x to bounds.y.
+func is_within(value: float, bounds: Vector2) -> bool:
+	return value >= bounds.x and value <= bounds.y
 
 
 func is_ring_blue(c: Color) -> bool:
-	return c.b8 >= 20 and c.b8 > c.r8 and c.b8 > c.g8
+	return c.b8 >= 20 and c.b8 > maxi(c.r8, c.g8)
 
 
 func differ(a: Color, b: Color) -> bool:

@@ -46,16 +46,16 @@ func test_the_phases_follow_each_other() -> void:
 	var later := [WarpTimeline.Phase.FORM, WarpTimeline.Phase.TRAVEL, WarpTimeline.Phase.UNRAVEL,
 			WarpTimeline.Phase.FADE, WarpTimeline.Phase.GONE]
 	var misses := []
-	for set in [[WarpTimeline.new(), DEFAULT_BOUNDARIES], [custom_timeline(), CUSTOM_BOUNDARIES]]:
-		var timeline: WarpTimeline = set[0]
-		var bounds: Array = set[1]
+	for example in [[WarpTimeline.new(), DEFAULT_BOUNDARIES], [custom_timeline(), CUSTOM_BOUNDARIES]]:
+		var timeline: WarpTimeline = example[0]
+		var bounds: Array = example[1]
 		for i in 5:
 			var before: int = WarpTimeline.Phase.IDLE if i == 0 else later[i - 1]
 			if timeline.phase_at(bounds[i] - 1e-6) != before or timeline.phase_at(bounds[i] + 1e-6) != later[i]:
 				misses.append("boundary %s" % bounds[i])
 		if timeline.phase_at(timeline.total()) != WarpTimeline.Phase.GONE or timeline.phase_at(1e9) != WarpTimeline.Phase.GONE:
 			misses.append("gone at the end")
-	check(misses.is_empty(), "test_the_phases_follow_each_other", "misses: %s" % [misses])
+	check_misses(misses, "test_the_phases_follow_each_other")
 
 
 func test_the_stars_speed_up_then_slow_back_down() -> void:
@@ -71,7 +71,7 @@ func test_the_stars_speed_up_then_slow_back_down() -> void:
 		misses.append("speed does not rise over form")
 	if not strictly(w, 5.6, 7.8, -1.0):
 		misses.append("speed does not fall over unravel")
-	check(misses.is_empty(), "test_the_stars_speed_up_then_slow_back_down", "misses: %s" % [misses])
+	check_misses(misses, "test_the_stars_speed_up_then_slow_back_down")
 
 
 func test_the_tube_forms_and_unravels() -> void:
@@ -79,7 +79,7 @@ func test_the_tube_forms_and_unravels() -> void:
 	var misses := []
 	for pair in [[-1.0, 0.0], [0.0, 0.0], [1.2, 0.5], [2.4, 1.0], [4.0, 1.0], [5.6, 1.0], [6.7, 0.5], [7.8, 0.0], [100.0, 0.0]]:
 		expect(misses, w.level(WarpTimeline.Channel.TUNNEL, pair[0]), pair[1], "tunnel at %s" % pair[0])
-	check(misses.is_empty(), "test_the_tube_forms_and_unravels", "misses: %s" % [misses])
+	check_misses(misses, "test_the_tube_forms_and_unravels")
 
 
 func test_the_picture_stays_until_the_fade_then_is_gone() -> void:
@@ -90,15 +90,15 @@ func test_the_picture_stays_until_the_fade_then_is_gone() -> void:
 	for t in [w.total(), 100.0]:
 		if w.level(WarpTimeline.Channel.OPACITY, t) != 0.0:
 			misses.append("opacity at %s is not exactly 0" % t)
-	check(misses.is_empty(), "test_the_picture_stays_until_the_fade_then_is_gone", "misses: %s" % [misses])
+	check_misses(misses, "test_the_picture_stays_until_the_fade_then_is_gone")
 
 
 func test_nothing_jumps() -> void:
 	var worst := 0.0
-	for set in [[WarpTimeline.new(), DEFAULT_BOUNDARIES], [custom_timeline(), CUSTOM_BOUNDARIES]]:
-		var timeline: WarpTimeline = set[0]
+	for example in [[WarpTimeline.new(), DEFAULT_BOUNDARIES], [custom_timeline(), CUSTOM_BOUNDARIES]]:
+		var timeline: WarpTimeline = example[0]
 		for channel in [WarpTimeline.Channel.SPEED, WarpTimeline.Channel.TUNNEL, WarpTimeline.Channel.OPACITY]:
-			for b in set[1]:
+			for b in example[1]:
 				worst = maxf(worst, absf(timeline.level(channel, b - 1e-6) - timeline.level(channel, b + 1e-6)))
 	check(worst < 1e-3, "test_nothing_jumps", "largest jump %f" % worst)
 
@@ -119,7 +119,7 @@ func test_the_stars_travel_as_fast_as_the_speed_says() -> void:
 		misses.append("rates differ by %f (travel) and %f (spin)" % [worst_travel, worst_spin])
 	expect(misses, w.area(WarpTimeline.Channel.SPEED, 9.2), 80.8675, "area of speed")
 	expect(misses, w.spin_angle(9.2), 4.95, "spin angle at the end")
-	check(misses.is_empty(), "test_the_stars_travel_as_fast_as_the_speed_says", "misses: %s" % [misses])
+	check_misses(misses, "test_the_stars_travel_as_fast_as_the_speed_says")
 
 
 func test_before_play_every_value_is_finite() -> void:
@@ -129,7 +129,7 @@ func test_before_play_every_value_is_finite() -> void:
 	if w.sway(-INF, WIDE) != Vector2.ZERO:
 		misses.append("sway before play is %s" % w.sway(-INF, WIDE))
 	expect(misses, w.spin_angle(-INF), 0.0, "spin angle before play")
-	check(misses.is_empty(), "test_before_play_every_value_is_finite", "misses: %s" % [misses])
+	check_misses(misses, "test_before_play_every_value_is_finite")
 
 
 func test_durations_cannot_be_shorter_than_a_twentieth_of_a_second() -> void:
@@ -142,7 +142,7 @@ func test_durations_cannot_be_shorter_than_a_twentieth_of_a_second() -> void:
 	w.unravel_seconds = 0.0
 	w.fade_seconds = 0.0
 	expect(misses, w.total(), 0.2, "total of four minimums")
-	check(misses.is_empty(), "test_durations_cannot_be_shorter_than_a_twentieth_of_a_second", "misses: %s" % [misses])
+	check_misses(misses, "test_durations_cannot_be_shorter_than_a_twentieth_of_a_second")
 
 
 func test_finished_is_found_once_between_two_moments() -> void:
@@ -152,7 +152,7 @@ func test_finished_is_found_once_between_two_moments() -> void:
 	for c in cases:
 		if w.finished_between(c[0], c[1]) != c[2]:
 			misses.append("%s to %s should be %s" % [c[0], c[1], c[2]])
-	check(misses.is_empty(), "test_finished_is_found_once_between_two_moments", "misses: %s" % [misses])
+	check_misses(misses, "test_finished_is_found_once_between_two_moments")
 
 
 func test_the_far_end_sways_only_with_the_tube() -> void:
@@ -163,7 +163,7 @@ func test_the_far_end_sways_only_with_the_tube() -> void:
 	for t in [-1.0, 100.0]:
 		if w.sway(t, WIDE) != Vector2.ZERO:
 			misses.append("sway at %s is %s" % [t, w.sway(t, WIDE)])
-	check(misses.is_empty(), "test_the_far_end_sways_only_with_the_tube", "misses: %s" % [misses])
+	check_misses(misses, "test_the_far_end_sways_only_with_the_tube")
 
 
 func custom_timeline() -> WarpTimeline:
@@ -175,15 +175,12 @@ func custom_timeline() -> WarpTimeline:
 	return w
 
 
-## True when the speed keeps rising (sign 1) or falling (sign -1) in steps of 0.01 s from start to end.
-func strictly(w: WarpTimeline, start: float, end: float, sign: float) -> bool:
-	var steps := roundi((end - start) / 0.01)
-	for i in steps:
-		var a := w.level(WarpTimeline.Channel.SPEED, start + i * 0.01)
-		var b := w.level(WarpTimeline.Channel.SPEED, start + (i + 1) * 0.01)
-		if (b - a) * sign <= 0.0:
-			return false
-	return true
+## True when the speed keeps rising (direction 1) or falling (direction -1) in steps of 0.01 s from
+## start to end.
+func strictly(w: WarpTimeline, start: float, end: float, direction: float) -> bool:
+	var speed := func(i: int) -> float: return w.level(WarpTimeline.Channel.SPEED, start + i * 0.01)
+	var keeps_going := func(i: int) -> bool: return (speed.call(i + 1) - speed.call(i)) * direction > 0.0
+	return range(roundi((end - start) / 0.01)).all(keeps_going)
 
 
 func expect(misses: Array, got: float, want: float, what: String) -> void:
@@ -191,7 +188,14 @@ func expect(misses: Array, got: float, want: float, what: String) -> void:
 		misses.append("%s: %s, wanted %s" % [what, got, want])
 
 
+## Passes when nothing was missed, and then has nothing more to say.
+func check_misses(misses: Array, name: String) -> void:
+	check(misses.is_empty(), name, "; ".join(PackedStringArray(misses)))
+
+
+## The detail is printed only when there is one.
 func check(ok: bool, name: String, detail: String) -> void:
-	print("%s  %s  (%s)" % ["PASS" if ok else "FAIL", name, detail])
+	var said := "" if detail.is_empty() else "  (%s)" % detail
+	print("%s  %s%s" % ["PASS" if ok else "FAIL", name, said])
 	reported.append(name)
 	failed = failed or not ok
