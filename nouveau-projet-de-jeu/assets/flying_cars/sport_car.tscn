@@ -2,5 +2,59 @@
 
 [ext_resource type="ArrayMesh" uid="uid://dln67ejnu77aa" path="res://assets/flying_cars/sport_car.glb" id="1_mesh"]
 
-[node name="SportCar" type="MeshInstance3D"]
+[sub_resource type="Animation" id="Animation_0hegs"]
+length = 0.75
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:instance_shader_parameters/suspension")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.016666668, 0.033333335, 0.05, 0.06666667, 0.083333336, 0.1, 0.11666667, 0.13333334, 0.15, 0.16666667, 0.18333334, 0.2, 0.21666667, 0.23333333, 0.25, 0.26666668, 0.28333333, 0.3, 0.31666666, 0.33333334, 0.35, 0.36666667, 0.38333333, 0.4, 0.41666666, 0.43333334, 0.45, 0.46666667, 0.48333332, 0.5, 0.51666665, 0.53333336, 0.55, 0.56666666, 0.5833333, 0.6, 0.6166667, 0.6333333, 0.65, 0.6666667, 0.68333334, 0.7, 0.71666664, 0.73333335, 0.75),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.003008885, 0.002124043, 0.0017138437), Vector3(0.006646397, 0.0046918485, 0.0013055347), Vector3(0.010320198, 0.005191401, 0.002357252), Vector3(0.014989195, 0.0029940354, 0.0018305181), Vector3(0.017312568, 0.00070877594, 0.00094597327), Vector3(0.017233688, -0.0012169624, 0.00012473017), Vector3(0.015223542, -0.0026348338, -0.00055263314), Vector3(0.011880646, -0.0034823874, -0.0010372881), Vector3(0.007838916, -0.0037735985, -0.0013115638), Vector3(0.0036892607, -0.0035825903, -0.001384949), Vector3(-7.88814e-05, -0.0030236912, -0.001287797), Vector3(-0.0031133066, -0.00223079, -0.0010638837), Vector3(-0.005212427, -0.0013384505, -0.0007628813), Vector3(-0.006319067, -0.00046658408, -0.00043361445), Vector3(-0.0064991433, 0.0002902753, -0.000118708485), Vector3(-0.0059105437, 0.00086876686, 0.00014903226), Vector3(-0.004767603, 0.0012378629, 0.0003484404), Vector3(-0.003306037, 0.0013961537, 0.0004701379), Vector3(-0.001752209, 0.0013663102, 0.00051532756), Vector3(-0.00029936087, 0.0011878908, 0.0004936218), Vector3(0.00090784073, 0.0009096257, 0.0004203397), Vector3(0.0017803004, 0.0005821487, 0.0003136787), Vector3(0.0022838672, 0.00025191228, 0.00019210606), Vector3(0.0024326234, -4.325461e-05, 7.222089e-05), Vector3(0.0022780164, -0.00027676037, -3.2761094e-05), Vector3(0.0018958604, -0.0004340926, -0.00011384948), Vector3(0.0013730869, -0.00051213364, -0.0001664818), Vector3(0.0007957881, -0.00051732105, -0.00019018711), Vector3(0.00023965408, -0.00046308246, -0.00018785223), Vector3(-0.00023657414, -0.00036697442, -0.00016474971), Vector3(-0.0005944796, -0.0002479054, -0.00012748352), Vector3(-0.0008131219, -0.00012324346, -8.2654e-05), Vector3(-0.0008724424, -9.157313e-06, -3.6384637e-05), Vector3(-0.00079306675, 7.630527e-05, 2.887317e-06), Vector3(-0.00062288885, 0.00012480665, 2.9835188e-05), Vector3(-0.00041697943, 0.00013786294, 4.305213e-05), Vector3(-0.00022318585, 0.00012391148, 4.434141e-05), Vector3(-7.328026e-05, 9.456949e-05, 3.7456215e-05), Vector3(1.9821415e-05, 6.115004e-05, 2.6722764e-05), Vector3(5.97186e-05, 3.2165495e-05, 1.5892278e-05), Vector3(6.090517e-05, 1.2143902e-05, 7.4286804e-06), Vector3(4.1991472e-05, 1.710078e-06, 2.2906033e-06), Vector3(1.9650546e-05, -1.3910828e-06, 1.4075498e-07), Vector3(4.576497e-06, -7.929155e-07, -1.664862e-07), Vector3(0, 0, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_0gsts"]
+length = 1.2
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:instance_shader_parameters/drive_mode")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1.2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 1.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".:instance_shader_parameters/suspension")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(0, 0, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_8t7tl"]
+_data = {
+&"road_landing": SubResource("Animation_0hegs"),
+&"wheels_pivot": SubResource("Animation_0gsts")
+}
+
+[node name="SportCar" type="MeshInstance3D" unique_id=1178833859]
 mesh = ExtResource("1_mesh")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=482732155]
+editor_description = "Played by FlyingCarModes.to_drive(car) and to_hover(car) (assets/flying_cars/flying_car_modes.gd), not by hand.
+There is no RESET animation, so a preview leaves its pose on the car (road_landing shows from drive_mode 0.8, fully at 1). Before you save this scene, untick drive_mode and suspension under Instance Shader Parameters: a saved pose would start every copy of the car in it."
+libraries/ = SubResource("AnimationLibrary_8t7tl")
+blend_times = [&"road_landing", &"wheels_pivot", 0.3]

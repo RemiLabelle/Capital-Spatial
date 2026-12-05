@@ -1925,7 +1925,7 @@ mesh = SubResource("unit_quad")
 surface_material_override/0 = ExtResource("90_search_beam_material")
 
 [node name="Car1" parent="Traffic" instance=ExtResource("91_sport_car")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -24, 0.35, -331.75)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -24, 0.185, -331.75)
 instance_shader_parameters/paint_color = Color(0.8314, 0.3529, 0.1176, 1)
 instance_shader_parameters/engine_power = 1.0
 
@@ -1945,7 +1945,7 @@ instance_shader_parameters/paint_color = Color(0.1725, 0.4314, 0.2863, 1)
 instance_shader_parameters/engine_power = 1.0
 
 [node name="Car5" parent="Traffic" instance=ExtResource("91_sport_car")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 24, 0.35, -328.25)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 24, 0.185, -328.25)
 instance_shader_parameters/paint_color = Color(0.3529, 0.2314, 0.6902, 1)
 instance_shader_parameters/engine_power = 1.0
 
@@ -1970,7 +1970,7 @@ instance_shader_parameters/paint_color = Color(0.9098, 0.9333, 0.949, 1)
 instance_shader_parameters/engine_power = 1.0
 
 [node name="Car10" parent="Traffic" instance=ExtResource("91_sport_car")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 44.25, 0.35, -270)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 44.25, 0.185, -270)
 instance_shader_parameters/paint_color = Color(0.702, 0.149, 0.1176, 1)
 instance_shader_parameters/engine_power = 1.0
 
@@ -2030,7 +2030,7 @@ instance_shader_parameters/paint_color = Color(0.4667, 0.5098, 0.549, 1)
 instance_shader_parameters/engine_power = 1.0
 
 [node name="Car18" parent="Traffic" instance=ExtResource("91_sport_car")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -66, 58, -291.2722)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -66, 57.835, -291.2722)
 instance_shader_parameters/paint_color = Color(0.1725, 0.4314, 0.2863, 1)
 instance_shader_parameters/engine_power = 1.0
 
@@ -2050,12 +2050,12 @@ instance_shader_parameters/paint_color = Color(0.9098, 0.9333, 0.949, 1)
 instance_shader_parameters/engine_power = 1.0
 
 [node name="Car22" parent="Traffic" instance=ExtResource("91_sport_car")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 86, 66, -290.6303)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 86, 65.835, -290.6303)
 instance_shader_parameters/paint_color = Color(0.1059, 0.1255, 0.1529, 1)
 instance_shader_parameters/engine_power = 1.0
 
 [node name="Car23" parent="Traffic" instance=ExtResource("91_sport_car")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 124, 74, -311.1405)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 124, 73.835, -311.1405)
 instance_shader_parameters/paint_color = Color(0.8314, 0.3529, 0.1176, 1)
 instance_shader_parameters/engine_power = 1.0
 
@@ -2070,7 +2070,7 @@ instance_shader_parameters/paint_color = Color(0.1059, 0.1255, 0.1529, 1)
 instance_shader_parameters/engine_power = 1.0
 
 [node name="Car26" parent="Traffic" instance=ExtResource("91_sport_car")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 238, 74, -284.1896)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 238, 73.835, -284.1896)
 instance_shader_parameters/paint_color = Color(0.8784, 0.6353, 0.102, 1)
 instance_shader_parameters/engine_power = 1.0
 
@@ -2095,7 +2095,7 @@ instance_shader_parameters/paint_color = Color(0.8784, 0.6353, 0.102, 1)
 instance_shader_parameters/engine_power = 1.0
 
 [node name="Car31" parent="Traffic" instance=ExtResource("91_sport_car")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 58, -230)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 57.835, -230)
 instance_shader_parameters/paint_color = Color(0.3529, 0.2314, 0.6902, 1)
 instance_shader_parameters/engine_power = 1.0
 
