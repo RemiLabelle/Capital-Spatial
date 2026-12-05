@@ -12,6 +12,8 @@ const TOP_SPEED := 18.2
 const TOP_SPIN := 0.9
 const MIN_SECONDS := 0.05
 const LAST_STEP := 3
+## The phase of each step, from 0 (form) to LAST_STEP (fade).
+const STEP_PHASES: Array[Phase] = [Phase.FORM, Phase.TRAVEL, Phase.UNRAVEL, Phase.FADE]
 
 ## One row per step (form, travel, unravel, fade): [from, to, ease].
 const SPEED_ROWS := [
@@ -66,7 +68,9 @@ func total() -> float:
 func phase_at(t: float) -> Phase:
 	if t < 0.0:
 		return Phase.IDLE
-	return _running_phase(_locate(t))
+	if t >= total():
+		return Phase.GONE
+	return STEP_PHASES[_locate(t)[0]]
 
 
 func level(channel: Channel, t: float) -> float:
@@ -128,11 +132,6 @@ func _starts() -> Array:
 
 func _lengths() -> Array:
 	return [form_seconds, travel_seconds, unravel_seconds, fade_seconds]
-
-
-## Only the end of the run reaches progress 1.0, because _locate stops short of it inside the run.
-func _running_phase(where: Array) -> Phase:
-	return Phase.GONE if where[1] >= 1.0 else (where[0] + 1) as Phase
 
 
 func _ease(kind: Ease, p: float) -> float:

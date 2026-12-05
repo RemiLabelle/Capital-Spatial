@@ -5,6 +5,7 @@ extends SceneTree
 
 const TESTS := [
 	"test_the_phases_follow_each_other",
+	"test_the_last_moment_of_each_step_is_still_in_it",
 	"test_the_stars_speed_up_then_slow_back_down",
 	"test_the_tube_forms_and_unravels",
 	"test_the_picture_stays_until_the_fade_then_is_gone",
@@ -26,6 +27,7 @@ var reported := []
 func _initialize() -> void:
 	create_timer(300.0).timeout.connect(func(): print("FAIL  watchdog"); quit(1))
 	test_the_phases_follow_each_other()
+	test_the_last_moment_of_each_step_is_still_in_it()
 	test_the_stars_speed_up_then_slow_back_down()
 	test_the_tube_forms_and_unravels()
 	test_the_picture_stays_until_the_fade_then_is_gone()
@@ -56,6 +58,27 @@ func test_the_phases_follow_each_other() -> void:
 		if timeline.phase_at(timeline.total()) != WarpTimeline.Phase.GONE or timeline.phase_at(1e9) != WarpTimeline.Phase.GONE:
 			misses.append("gone at the end")
 	check_misses(misses, "test_the_phases_follow_each_other")
+
+
+## Sums of durations round. With 23 x 0.05 s of form and 55 x 0.05 s of travel, the travel ends at
+## 3.9000000000000004 s, so the moment 3.9 s is still in the travel: the run is neither gone nor
+## finished there. One timeline for the last moment of the travel, of the unravel and of the fade.
+func test_the_last_moment_of_each_step_is_still_in_it() -> void:
+	var phases := [WarpTimeline.Phase.FORM, WarpTimeline.Phase.TRAVEL, WarpTimeline.Phase.UNRAVEL,
+			WarpTimeline.Phase.FADE]
+	var misses := []
+	for steps in [[23, 55, 28, 141], [72, 19, 196, 105], [75, 16, 50, 175]]:
+		var w := timeline_of(steps)
+		var ends := [w.form_seconds, w.form_seconds + w.travel_seconds,
+				w.form_seconds + w.travel_seconds + w.unravel_seconds, w.total()]
+		for step in phases.size():
+			var last := just_before(ends[step])
+			var phase := w.phase_at(last)
+			var finished := w.finished_between(0.0, last)
+			if phase != phases[step] or finished:
+				misses.append("%s x 0.05 s: %s at %.16f s, finished %s"
+						% [steps, WarpTimeline.Phase.keys()[phase], last, finished])
+	check_misses(misses, "test_the_last_moment_of_each_step_is_still_in_it")
 
 
 func test_the_stars_speed_up_then_slow_back_down() -> void:
@@ -173,6 +196,25 @@ func custom_timeline() -> WarpTimeline:
 	w.unravel_seconds = 3.0
 	w.fade_seconds = 4.0
 	return w
+
+
+## A timeline whose form, travel, unravel and fade last the given numbers of 0.05 s.
+func timeline_of(steps: Array) -> WarpTimeline:
+	var w := WarpTimeline.new()
+	w.form_seconds = steps[0] * 0.05
+	w.travel_seconds = steps[1] * 0.05
+	w.unravel_seconds = steps[2] * 0.05
+	w.fade_seconds = steps[3] * 0.05
+	return w
+
+
+## The largest float below x, for x > 0.
+func just_before(x: float) -> float:
+	var bytes := PackedByteArray()
+	bytes.resize(8)
+	bytes.encode_double(0, x)
+	bytes.encode_s64(0, bytes.decode_s64(0) - 1)
+	return bytes.decode_double(0)
 
 
 ## True when the speed keeps rising (direction 1) or falling (direction -1) in steps of 0.01 s from
