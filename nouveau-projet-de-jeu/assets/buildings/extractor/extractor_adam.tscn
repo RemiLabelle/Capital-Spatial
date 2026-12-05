@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/buildings/extractor/extractor_adam.glb" id="1_model"]
+
+[node name="ExtractorAdam" instance=ExtResource("1_model")]
+
+[node name="WorkSpot1" parent="ExtractorAdam"]
+editor_description = "Colonist post 1 of 2, in the left opening of the tripod. A colonist stands here holding the extraction drill and drills the vein: -Z points at the drill's point, 0.45 m ahead, which lands 1.03 m from the centre beside the drill column, with nothing above it. On the ground, in the canopy's shade."
+
+[node name="WorkSpot2" parent="ExtractorAdam"]
+editor_description = "Colonist post 2 of 2, in the right opening of the tripod. A colonist stands here holding the extraction drill and drills the vein: -Z points at the drill's point, 0.45 m ahead, which lands 1.03 m from the centre beside the drill column, with nothing above it. On the ground, in the canopy's shade."
