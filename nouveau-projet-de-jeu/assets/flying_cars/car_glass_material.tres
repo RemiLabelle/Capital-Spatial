@@ -1,7 +1,10 @@
-[gd_resource type="StandardMaterial3D" format=3 uid="uid://ct6i4hxdf23be"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ct6i4hxdf23be"]
+
+[ext_resource type="Shader" uid="uid://d3k4xrl2u5bqk" path="res://assets/flying_cars/car_glass.gdshader" id="1_shader"]
 
 [resource]
-transparency = 1
-albedo_color = Color(0.039, 0.067, 0.094, 0.62)
-metallic_specular = 0.8
-roughness = 0.06
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/color = Color(0.039, 0.067, 0.094, 0.62)
+shader_parameter/roughness = 0.06
+shader_parameter/specular = 0.8

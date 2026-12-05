@@ -31,6 +31,7 @@ void vertex() {
 		vec3 centre = vec3(UV, UV2.x);
 		// Godot restarts TIME every hour. A whole number of turns per hour hides that jump.
 		float angle = fract(TIME / 3600.0 * round(turns_per_hour)) * TAU;
+		angle *= CUSTOM0.z < 0.0 ? -1.0 : 1.0; // the wheels of the left side turn the other way: on the road all four roll forward
 		float c = cos(angle);
 		float s = sin(angle);
 		mat3 turn = mat3(vec3(c, 0.0, -s), vec3(0.0, 1.0, 0.0), vec3(s, 0.0, c));
@@ -42,6 +43,7 @@ void vertex() {
 		VERTEX = turn * (VERTEX - centre) + centre;
 		NORMAL = turn * NORMAL;
 	}
+	drive_pose(VERTEX, NORMAL, CUSTOM0);
 }
 
 void fragment() {

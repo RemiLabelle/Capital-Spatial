@@ -1,5 +1,9 @@
-[gd_resource type="StandardMaterial3D" format=3 uid="uid://twrana77ua22"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://twrana77ua22"]
+
+[ext_resource type="Shader" uid="uid://ceswijh3whgvp" path="res://assets/flying_cars/car_fixed.gdshader" id="1_shader"]
 
 [resource]
-albedo_color = Color(0.043, 0.051, 0.063, 1)
-roughness = 0.8
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/color = Color(0.043, 0.051, 0.063, 1)
+shader_parameter/roughness = 0.8
