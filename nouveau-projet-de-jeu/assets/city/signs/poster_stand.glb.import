@@ -1,0 +1,68 @@
+[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+uid="uid://xw2i3s7017fi"
+path="res://.godot/imported/poster_stand.glb-6acc2c7778ed5abac515e9ed399c8fa6.scn"
+
+[deps]
+
+source_file="res://assets/city/signs/poster_stand.glb"
+dest_files=["res://.godot/imported/poster_stand.glb-6acc2c7778ed5abac515e9ed399c8fa6.scn"]
+
+[params]
+
+nodes/root_type=""
+nodes/root_name="PosterStand"
+nodes/root_script=null
+mesh_library/use_node_names_as_mesh_names=false
+array_mesh/deduplicate_surfaces=true
+nodes/apply_root_scale=true
+nodes/root_scale=1.0
+nodes/import_as_skeleton_bones=false
+nodes/use_name_suffixes=true
+nodes/use_node_type_suffixes=true
+meshes/ensure_tangents=false
+meshes/generate_lods=false
+meshes/create_shadow_meshes=false
+meshes/light_baking=0
+meshes/lightmap_texel_size=0.2
+meshes/force_disable_compression=true
+skins/use_named_skins=true
+animation/import=false
+animation/fps=30
+animation/trimming=false
+animation/remove_immutable_tracks=true
+animation/import_rest_as_RESET=false
+import_script/path=""
+materials/extract=0
+materials/extract_format=0
+materials/extract_path=""
+_subresources={
+"materials": {
+"CityGlow": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/city/materials/city_glow_material.tres",
+"use_external/path": "uid://cvhpr6euon6mp"
+},
+"CityPaint": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/city/materials/city_paint_material.tres",
+"use_external/path": "uid://bc27baqtgfutc"
+},
+"Screen_ad_halene": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/city/materials/screen_ad_halene_material.tres",
+"use_external/path": "uid://db7lsgjstkmbr"
+},
+"Screen_director_tall_red": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/city/materials/screen_director_tall_red_material.tres",
+"use_external/path": "uid://4vger6t32da3"
+}
+}
+}
+gltf/naming_version=2
+gltf/embedded_image_handling=1
+gltf/texture_map_mode=1
