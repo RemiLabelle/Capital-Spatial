@@ -167,13 +167,16 @@ func test_stars_come_back_at_new_spots() -> void:
 
 
 ## Idle, so only the distance moves. A loop that is not a whole number of layouts re-lays the stars
-## when the distance wraps.
+## when the distance wraps. Each compared frame must show its stars: black frames never change.
 func test_nothing_jumps_when_the_distance_wraps() -> void:
 	var wraps_at := WarpTunnel.LOOP / WarpTimeline.IDLE_SPEED
 	var at_wrap := await step_change(wraps_at)
 	var elsewhere := await step_change(10.0)
-	check(at_wrap <= 2 * elsewhere + 20, "test_nothing_jumps_when_the_distance_wraps",
-			"%d pixels change in the step across the wrap at %.3f s, %d in a step at 10 s" % [at_wrap, wraps_at, elsewhere])
+	var lit: Array = at_wrap.lit + elsewhere.lit
+	var shown := lit.all(func(count: int) -> bool: return count >= 0.003 * at_wrap.pixels)
+	check(shown and at_wrap.changed <= 2 * elsewhere.changed + 20, "test_nothing_jumps_when_the_distance_wraps",
+			"%d pixels change in the step across the wrap at %.3f s, %d in a step at 10 s; lit %s of %d"
+			% [at_wrap.changed, wraps_at, elsewhere.changed, lit, at_wrap.pixels])
 
 
 ## The rings come back to the same places when the distance wraps.
@@ -184,18 +187,23 @@ func test_the_rings_fit_the_loop() -> void:
 			% [WarpTunnel.LOOP, rest, WarpTunnel.RINGS, WarpTunnel.RING_GAP])
 
 
-## Nothing but advance() moves the picture: not TIME, not the frame count.
+## Nothing but advance() moves the picture: not TIME, not the frame count. The moment must show its
+## streaks: black frames never change.
 func test_a_frozen_moment_stays_still() -> void:
 	var view: WarpView = await new_view()
 	run_to(view.warp, 4.0)
-	var first := (await shot(view)).get_data()
+	var image := await shot(view)
+	var lit := lit_pixels(image)
+	var first := image.get_data()
 	var same := 0
 	for frame in 60:
 		same += int((await shot(view)).get_data() == first)
-	check(same == 60, "test_a_frozen_moment_stays_still", "%d of the next 60 frames are the same as the first" % same)
+	check(lit >= 0.15 * pixels(image) and same == 60, "test_a_frozen_moment_stays_still",
+			"lit %s; %d of the next 60 frames are the same as the first" % [share(lit, image), same])
 	view.free()
 
 
+## The moment must show its streaks: black frames are always alike.
 func test_the_picture_does_not_depend_on_the_frame_rate() -> void:
 	var a: WarpView = await new_view()
 	var b: WarpView = await new_view()
@@ -207,10 +215,12 @@ func test_the_picture_does_not_depend_on_the_frame_rate() -> void:
 	c.warp.play()
 	c.warp.advance(4.0)
 	var at_60 := await shot(a)
+	var lit := lit_pixels(at_60)
 	var to_b := largest_difference(at_60, await shot(b))
 	var to_c := largest_difference(at_60, await shot(c))
-	check(to_b <= 2 and to_c <= 2, "test_the_picture_does_not_depend_on_the_frame_rate",
-			"at 4.0 s, 24 fps differs from 60 fps by up to %d / 255, one step by up to %d / 255" % [to_b, to_c])
+	check(lit >= 0.15 * pixels(at_60) and to_b <= 2 and to_c <= 2, "test_the_picture_does_not_depend_on_the_frame_rate",
+			"at 4.0 s, lit %s at 60 fps; 24 fps differs by up to %d / 255, one step by up to %d / 255"
+			% [share(lit, at_60), to_b, to_c])
 	a.free()
 	b.free()
 	c.free()
@@ -284,15 +294,20 @@ func far_end(view: WarpView, t: float) -> Vector2:
 	return size / 2.0 + view.warp.timeline.sway(t, size.x / size.y) * size.y
 
 
-## How many pixels change in one 1/60 s step of an idle view, from clock - 1/120 to clock + 1/120.
-func step_change(clock: float) -> int:
+## One 1/60 s step of an idle view, from clock - 1/120 to clock + 1/120: how many pixels change, how
+## many are lit in each of its two frames, and how many pixels a frame has.
+func step_change(clock: float) -> Dictionary:
 	var view: WarpView = await new_view()
 	view.warp.advance(clock - STEP / 2.0)
 	var before := await shot(view)
 	view.warp.advance(STEP)
 	var after := await shot(view)
 	view.free()
-	return differing(before, after, centres(before)).size()
+	return {
+		"changed": differing(before, after, centres(before)).size(),
+		"lit": [lit_pixels(before), lit_pixels(after)],
+		"pixels": pixels(before),
+	}
 
 
 func uniform_names(node: CanvasItem) -> Array:
