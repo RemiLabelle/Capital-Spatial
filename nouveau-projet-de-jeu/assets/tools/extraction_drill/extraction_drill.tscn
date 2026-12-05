@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://dlgq3wymc8e2c"]
+
+[ext_resource type="PackedScene" uid="uid://delcfjqqg5ack" path="res://assets/tools/extraction_drill/extraction_drill.glb" id="1_model"]
+
+[node name="ExtractionDrill" instance=ExtResource("1_model")]
+
+[node name="RayOrigin" parent="ExtractionDrill" index="1"]
+editor_description = "The extraction ray leaves here, in the light ring, and goes along -Z: straight down the point. A RayCast3D added here with a Target Position of (0, 0, -1) finds the vein under the point. Held by a Docker, the drill is hidden outside Drill but such a RayCast3D still casts: use its hit only while is_visible_in_tree()."
