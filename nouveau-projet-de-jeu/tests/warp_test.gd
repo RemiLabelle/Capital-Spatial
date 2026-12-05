@@ -1,0 +1,323 @@
+extends SceneTree
+## Tests of the time warp as it plays, fades and is shown in a window:
+## godot --path . --resolution 480x270 --fixed-fps 60 -s tests/warp_test.gd
+## Every view is disabled, so only advance() moves it and each picture belongs to an exact moment.
+## Quits with 1 if a test fails or never reported.
+
+const VIEW := preload("res://assets/space/warp/warp_view.tscn")
+const TUNNEL := preload("res://assets/space/warp/warp_tunnel.tscn")
+const TESTS := [
+	"test_before_play_the_view_is_opaque_black",
+	"test_play_runs_the_whole_warp_once_and_says_when_it_is_gone",
+	"test_the_picture_fades_to_fully_transparent",
+	"test_what_is_behind_shows_through_the_fade",
+	"test_playing_again_while_it_plays_changes_nothing",
+	"test_playing_after_it_is_gone_plays_it_again",
+	"test_editing_the_durations_mid_run_changes_nothing",
+	"test_a_long_hitch_still_ends_the_warp_once",
+	"test_every_instance_has_its_own_warp",
+	"test_the_backdrop_covers_wide_and_tall_views",
+	"test_the_render_size_follows_the_picture",
+]
+const STEP := 1.0 / 60.0
+const END_STEP := 552 # the default run lasts 9.2 s: 552 steps of 1/60 s
+const RUN_STEPS := 600 # more than a whole run
+const OPAQUE := Vector2i(255, 255)
+
+var failed := false
+var reported := []
+
+
+func _initialize() -> void:
+	create_timer(300.0).timeout.connect(func(): print("FAIL  watchdog"); quit(1))
+	var grey := ColorRect.new()
+	grey.color = Color(0.5, 0.5, 0.5)
+	grey.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(grey)
+	await test_before_play_the_view_is_opaque_black()
+	await test_play_runs_the_whole_warp_once_and_says_when_it_is_gone()
+	await test_the_picture_fades_to_fully_transparent()
+	await test_what_is_behind_shows_through_the_fade()
+	await test_playing_again_while_it_plays_changes_nothing()
+	await test_playing_after_it_is_gone_plays_it_again()
+	await test_editing_the_durations_mid_run_changes_nothing()
+	await test_a_long_hitch_still_ends_the_warp_once()
+	await test_every_instance_has_its_own_warp()
+	await test_the_backdrop_covers_wide_and_tall_views()
+	test_the_render_size_follows_the_picture()
+	for name in TESTS:
+		if not reported.has(name):
+			print("FAIL  %s  (no result: script error)" % name)
+			failed = true
+	quit(1 if failed else 0)
+
+
+func test_before_play_the_view_is_opaque_black() -> void:
+	var view: WarpView = await new_view()
+	var image := await shot(view)
+	var black := black_pixels(image)
+	check(alphas(image) == OPAQUE and black >= 0.9 * pixels(image), "test_before_play_the_view_is_opaque_black",
+			"alpha %s, %d of %d pixels black" % [alphas(image), black, pixels(image)])
+	view.free()
+
+
+func test_play_runs_the_whole_warp_once_and_says_when_it_is_gone() -> void:
+	var view: WarpView = await new_view()
+	view.warp.play()
+	var heard := finishing_steps(view.warp, RUN_STEPS)
+	var image := await shot(view)
+	check(ends_near(heard, END_STEP) and is_clear(image) and not view.warp.visible,
+			"test_play_runs_the_whole_warp_once_and_says_when_it_is_gone",
+			"finished on steps %s, picture clear %s, warp visible %s" % [heard, is_clear(image), view.warp.visible])
+	view.free()
+
+
+func test_the_picture_fades_to_fully_transparent() -> void:
+	var seen := []
+	var ok := true
+	for moment in [[8.15, 214, 216], [8.5, 126, 129], [8.85, 39, 41]]:
+		var view: WarpView = await new_view()
+		run_to(view.warp, moment[0])
+		var alpha := alphas(await shot(view))
+		seen.append(alpha)
+		ok = ok and alpha.x >= moment[1] and alpha.y <= moment[2]
+		view.free()
+	check(ok, "test_the_picture_fades_to_fully_transparent", "alpha from..to %s at 8.15, 8.5 and 8.85 s" % [seen])
+
+
+func test_what_is_behind_shows_through_the_fade() -> void:
+	var view: WarpView = await new_view()
+	var before := median_red(await window_shot())
+	run_to(view.warp, 8.5)
+	var fading := median_red(await window_shot())
+	view.warp.advance(1.0)
+	var gone := median_red(await window_shot())
+	check(before == 0 and absi(fading - 64) <= 2 and absi(gone - 128) <= 1, "test_what_is_behind_shows_through_the_fade",
+			"median red of the window %d before play, %d at 8.5 s, %d when gone" % [before, fading, gone])
+	view.free()
+
+
+func test_playing_again_while_it_plays_changes_nothing() -> void:
+	var a: WarpView = await new_view()
+	var b: WarpView = await new_view()
+	var heard_a := listen(a.warp)
+	var heard_b := listen(b.warp)
+	a.warp.play()
+	b.warp.play()
+	var same := []
+	var done := 0
+	for again in [60, 240, 500]:
+		advance_both(a, b, again - done)
+		b.warp.play()
+		advance_both(a, b, 1)
+		same.append((await shot(a)).get_data() == (await shot(b)).get_data())
+		done = again + 1
+	advance_both(a, b, RUN_STEPS - done)
+	check(same == [true, true, true] and heard_a.size() == 1 and heard_b.size() == 1,
+			"test_playing_again_while_it_plays_changes_nothing",
+			"A and B alike one step after B played again at steps 60, 240, 500: %s; finished %d and %d times"
+			% [same, heard_a.size(), heard_b.size()])
+	a.free()
+	b.free()
+
+
+func test_playing_after_it_is_gone_plays_it_again() -> void:
+	var view: WarpView = await new_view()
+	view.warp.play()
+	finishing_steps(view.warp, RUN_STEPS)
+	view.warp.play()
+	var playing := view.warp.is_playing()
+	view.warp.advance(STEP)
+	var alpha := alphas(await shot(view))
+	var shown := view.warp.visible
+	var heard := finishing_steps(view.warp, RUN_STEPS)
+	# One step of the new run is already taken.
+	check(playing and shown and alpha == OPAQUE and ends_near(heard, END_STEP - 1),
+			"test_playing_after_it_is_gone_plays_it_again",
+			"playing %s, visible %s, alpha %s, finished again on steps %s after the first" % [playing, shown, alpha, heard])
+	view.free()
+
+
+func test_editing_the_durations_mid_run_changes_nothing() -> void:
+	var view: WarpView = await new_view()
+	view.warp.play()
+	view.warp.advance(1.0)
+	view.warp.timeline.travel_seconds = 10.0
+	view.warp.timeline.fade_seconds = 0.05
+	var heard := finishing_steps(view.warp, RUN_STEPS)
+	# The first second is 60 steps.
+	check(ends_near(heard, END_STEP - 60), "test_editing_the_durations_mid_run_changes_nothing",
+			"finished on steps %s after the first second" % [heard])
+	view.free()
+
+
+func test_a_long_hitch_still_ends_the_warp_once() -> void:
+	var view: WarpView = await new_view()
+	var heard := listen(view.warp)
+	view.warp.play()
+	view.warp.advance(30.0)
+	var image := await shot(view)
+	check(heard.size() == 1 and not view.warp.visible and is_clear(image), "test_a_long_hitch_still_ends_the_warp_once",
+			"finished %d times, warp visible %s, picture clear %s" % [heard.size(), view.warp.visible, is_clear(image)])
+	view.free()
+
+
+func test_every_instance_has_its_own_warp() -> void:
+	var a: WarpView = await new_view()
+	var b: WarpView = await new_view()
+	run_to(a.warp, 8.5)
+	b.warp.advance(8.5)
+	var alpha_a := alphas(await shot(a))
+	var alpha_b := alphas(await shot(b))
+	var own_timelines := a.warp.timeline != b.warp.timeline
+	check(own_timelines and alpha_a.x >= 127 and alpha_a.y <= 128 and alpha_b == OPAQUE,
+			"test_every_instance_has_its_own_warp",
+			"own timelines %s; at 8.5 s alpha from..to %s for A (played), %s for B (not played)"
+			% [own_timelines, alpha_a, alpha_b])
+	a.free()
+	b.free()
+
+
+func test_the_backdrop_covers_wide_and_tall_views() -> void:
+	var viewport := SubViewport.new()
+	viewport.transparent_bg = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var tunnel: WarpTunnel = TUNNEL.instantiate()
+	tunnel.process_mode = Node.PROCESS_MODE_DISABLED
+	viewport.add_child(tunnel)
+	root.add_child(viewport)
+	var seen := []
+	for view_size in [Vector2i(2560, 1080), Vector2i(1080, 1920)]:
+		viewport.size = view_size
+		tunnel.advance(0.0)
+		seen.append(alphas(await shot_of(viewport)))
+	check(seen == [OPAQUE, OPAQUE], "test_the_backdrop_covers_wide_and_tall_views",
+			"alpha from..to %s at 2560x1080 and 1080x1920" % [seen])
+	viewport.free()
+
+
+func test_the_render_size_follows_the_picture() -> void:
+	var full := Vector2(1152, 648)
+	var hd := Vector2i(1920, 1080)
+	var got := [
+		WarpView.render_size(full, full, hd, 1.0),
+		WarpView.render_size(full, full, hd, 0.5),
+		WarpView.render_size(Vector2(576, 648), full, hd, 1.0),
+		WarpView.render_size(full, full, Vector2i.ZERO, 1.0),
+	]
+	var want := [Vector2i(1920, 1080), Vector2i(960, 540), Vector2i(960, 1080), Vector2i(1, 1)]
+	check(got == want, "test_the_render_size_follows_the_picture", "sizes %s, wanted %s" % [got, want])
+
+
+## A new view on the whole window that only advance() moves.
+func new_view() -> WarpView:
+	var view: WarpView = VIEW.instantiate()
+	view.process_mode = Node.PROCESS_MODE_DISABLED
+	root.add_child(view)
+	await process_frame
+	return view
+
+
+func shot(view: WarpView) -> Image:
+	return await shot_of(view.get_node("Viewport"))
+
+
+func window_shot() -> Image:
+	return await shot_of(root)
+
+
+## The picture of the frame drawn after the last advance().
+func shot_of(viewport: Viewport) -> Image:
+	await RenderingServer.frame_post_draw
+	var image := viewport.get_texture().get_image()
+	image.convert(Image.FORMAT_RGBA8)
+	return image
+
+
+## Counts steps rather than adding up seconds, which would overshoot by one step.
+func run_to(warp: WarpTunnel, t: float) -> void:
+	warp.play()
+	for i in roundi(t * 60.0):
+		warp.advance(STEP)
+
+
+func advance_both(a: WarpView, b: WarpView, steps: int) -> void:
+	for i in steps:
+		a.warp.advance(STEP)
+		b.warp.advance(STEP)
+
+
+## An array that grows by one each time the warp says it is finished.
+func listen(warp: WarpTunnel) -> Array:
+	var heard := []
+	warp.finished.connect(func(): heard.append(true))
+	return heard
+
+
+## Advances the warp by steps of 1/60 s and returns the steps, counted from 1, on which it said it was finished.
+func finishing_steps(warp: WarpTunnel, steps: int) -> Array:
+	var now := [0]
+	var heard := []
+	var note := func(): heard.append(now[0])
+	warp.finished.connect(note)
+	for step in range(1, steps + 1):
+		now[0] = step
+		warp.advance(STEP)
+	warp.finished.disconnect(note)
+	return heard
+
+
+func ends_near(heard: Array, step: int) -> bool:
+	return heard.size() == 1 and absi(heard[0] - step) <= 1
+
+
+func pixels(image: Image) -> int:
+	return image.get_width() * image.get_height()
+
+
+## How many pixels have each value, 0 to 255, of one channel: 0 red, 1 green, 2 blue, 3 alpha.
+func histogram(image: Image, channel: int) -> Array:
+	var counts := []
+	counts.resize(256)
+	counts.fill(0)
+	var data := image.get_data()
+	for i in range(channel, data.size(), 4):
+		counts[data[i]] += 1
+	return counts
+
+
+## The lowest and the highest alpha in the image.
+func alphas(image: Image) -> Vector2i:
+	var counts := histogram(image, 3)
+	var used := func(count: int) -> bool: return count > 0
+	return Vector2i(counts.find_custom(used), counts.rfind_custom(used))
+
+
+func black_pixels(image: Image) -> int:
+	var data := image.get_data()
+	var black := 0
+	for i in range(0, data.size(), 4):
+		black += int((data[i] | data[i + 1] | data[i + 2]) == 0)
+	return black
+
+
+## True when every pixel is (0, 0, 0, 0).
+func is_clear(image: Image) -> bool:
+	return image.get_data().count(0) == image.get_data().size()
+
+
+## The red that half of the pixels are at or below.
+func median_red(image: Image) -> int:
+	var counts := histogram(image, 0)
+	var red := 0
+	var at_or_below: int = counts[0]
+	while at_or_below * 2 < pixels(image):
+		red += 1
+		at_or_below += counts[red]
+	return red
+
+
+func check(ok: bool, name: String, detail: String) -> void:
+	print("%s  %s  (%s)" % ["PASS" if ok else "FAIL", name, detail])
+	reported.append(name)
+	failed = failed or not ok
