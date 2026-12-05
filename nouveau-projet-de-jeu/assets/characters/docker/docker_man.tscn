@@ -1,9 +1,12 @@
 [gd_scene format=3 uid="uid://dliuyywysjvo0"]
 
 [ext_resource type="PackedScene" uid="uid://bixhxd7ax5bry" path="res://assets/characters/docker/docker_man.glb" id="1_model"]
+[ext_resource type="PackedScene" uid="uid://dlgq3wymc8e2c" path="res://assets/tools/extraction_drill/extraction_drill.tscn" id="2_drill"]
 
 [node name="DockerMan" unique_id=1710826692 instance=ExtResource("1_model")]
 
 [node name="AnimationPlayer" parent="." index="1"]
 autoplay = &"Idle"
 playback_default_blend_time = 0.25
+
+[node name="ExtractionDrill" parent="Skeleton/Skeleton3D/RightHand/DrillSocket" instance=ExtResource("2_drill")]

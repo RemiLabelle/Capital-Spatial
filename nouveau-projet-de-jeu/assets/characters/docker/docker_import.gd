@@ -19,6 +19,11 @@ const STARTING_COLORS := {
 }
 
 
+## Seconds of blend from any clip to Drill and back.
+const DRILL_BLEND := 0.1
+const SOCKET := preload("res://assets/characters/docker/drill_socket.gd")
+
+
 func _post_import(scene: Node) -> Object:
 	var skeleton: Skeleton3D = scene.find_children("*", "Skeleton3D")[0]
 	# Only the body is directly under the skeleton. A tool held in a hand is one level deeper.
@@ -42,4 +47,27 @@ func _post_import(scene: Node) -> Object:
 	var colors: Dictionary = STARTING_COLORS[String(body.name)]
 	for setting: String in colors:
 		body.set_instance_shader_parameter(setting, colors[setting])
+
+	# The drill in the right hand shows during Drill only. Every clip keys how much it holds the drill (drill_socket.gd)
+	# at every moment: a continuous track, because a key that only fires when the clip runs over it is missed when
+	# play() starts the clip. From and to Drill the blend is shorter than the 0.25 s of the scene, so the drill is not
+	# away for long while the mitts go to their grips or leave them.
+	var socket := body.find_child("DrillSocket") as Node3D
+	if socket == null:
+		push_error("No DrillSocket in the right hand of %s: export it again from its .blend" % body.name)
+		return body
+	socket.set_script(SOCKET)
+	socket.visible = false
+	var player: AnimationPlayer = body.find_children("*", "AnimationPlayer")[0]
+	var path := NodePath(String(body.get_path_to(socket)) + ":drill_weight")
+	for clip: StringName in player.get_animation_list():
+		var anim := player.get_animation(clip)
+		var track := anim.add_track(Animation.TYPE_VALUE)
+		anim.track_set_path(track, path)
+		anim.value_track_set_update_mode(track, Animation.UPDATE_CONTINUOUS)
+		anim.track_insert_key(track, 0.0, 1.0 if clip == &"Drill" else 0.0)
+		if clip != &"Drill":
+			player.set_blend_time(clip, &"Drill", DRILL_BLEND)
+			player.set_blend_time(&"Drill", clip, DRILL_BLEND)
+
 	return body
