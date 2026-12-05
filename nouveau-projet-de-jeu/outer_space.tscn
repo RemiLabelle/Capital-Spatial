@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://byt0rpesdy6o7"]
 
 [ext_resource type="Environment" uid="uid://cj41sqkbvm8jl" path="res://assets/space/sky/space_environment.tres" id="1_environment"]
-[ext_resource type="PackedScene" path="res://assets/space/belt/asteroid_belt.tscn" id="2_belt"]
-[ext_resource type="PackedScene" path="res://assets/space/eve/eve.tscn" id="3_eve"]
+[ext_resource type="PackedScene" uid="uid://y46we8u2lmwk" path="res://assets/space/belt/asteroid_belt.tscn" id="2_belt"]
+[ext_resource type="PackedScene" uid="uid://bt7nym6sriry4" path="res://assets/space/eve/eve.tscn" id="3_eve"]
 [ext_resource type="PackedScene" uid="uid://df6towx5qhysx" path="res://assets/space/adam/adam.tscn" id="4_adam"]
 
 [node name="OuterSpace" type="Node3D" unique_id=1316829865]
@@ -15,11 +15,12 @@ transform = Transform3D(-0.707107, -0.354583, 0.611777, 0, 0.865183, 0.501456, -
 light_color = Color(1, 0.968627, 0.929412, 1)
 
 [node name="AsteroidBelt" parent="." unique_id=1791450283 instance=ExtResource("2_belt")]
+laps_per_hour = 0.7
 
-[node name="Eve" parent="." instance=ExtResource("3_eve")]
+[node name="Eve" parent="." unique_id=1009188968 instance=ExtResource("3_eve")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, 120)
 
-[node name="Adam" parent="." instance=ExtResource("4_adam")]
+[node name="Adam" parent="." unique_id=1663673773 instance=ExtResource("4_adam")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, -120)
 
 [node name="PreviewCamera" type="Camera3D" parent="." unique_id=1903376549]
