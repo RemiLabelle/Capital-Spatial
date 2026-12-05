@@ -46,7 +46,7 @@ class GodotCheckTest(unittest.TestCase):
         self.assertFalse(Lock(self.path, wait=0.05, poll=0.01).acquire())
         self.assertGreaterEqual(time.monotonic() - start, 0.05)
 
-    def run_main(self, code, held=False):
+    def run_main(self, code, held=False, argv=("house",)):
         calls = []
 
         def run(command, **options):
@@ -57,9 +57,20 @@ class GodotCheckTest(unittest.TestCase):
             Lock(self.path).acquire()
         said = io.StringIO()
         with contextlib.redirect_stdout(said):
-            result = main(["house"], run=run, lock=Lock(self.path, wait=0.0), godot="godot.exe", project=Path("game"))
+            result = main(list(argv), run=run, lock=Lock(self.path, wait=0.0), godot="godot.exe", project=Path("game"))
         self.said = said.getvalue()
         return result, calls
+
+    def test_godot_check_runs_another_test_when_asked(self):
+        result, calls = self.run_main(0, argv=("--test", "tests/surface_scenes_test.gd", "eve"))
+        self.assertEqual(result, 0)
+        self.assertEqual([c[0] for c in calls], [
+            ["godot.exe", "--headless", "--path", "game", "--import"],
+            ["godot.exe", "--headless", "--path", "game", "-s", "tests/surface_scenes_test.gd", "--", "eve"]])
+
+    def test_without_a_test_named_it_runs_the_model_test_on_every_model(self):
+        _, calls = self.run_main(0, argv=())
+        self.assertEqual(calls[1][0][-2:], ["tests/building_models_test.gd", "--"])
 
     def test_the_check_hides_the_import_and_returns_the_test_result(self):
         result, calls = self.run_main(3)
