@@ -23,6 +23,7 @@ const TESTS := [
 	"test_the_warp_moves_on_its_own_each_frame",
 	"test_a_render_scale_stored_before_entering_the_tree_is_applied",
 	"test_changing_the_render_scale_of_a_ready_view_resizes_its_picture",
+	"test_a_view_taken_out_of_the_tree_fits_again_when_it_is_back",
 	"test_resizing_the_view_resizes_its_picture",
 	"test_the_render_size_follows_the_picture",
 ]
@@ -56,6 +57,7 @@ func _initialize() -> void:
 	await test_the_warp_moves_on_its_own_each_frame()
 	await test_a_render_scale_stored_before_entering_the_tree_is_applied()
 	await test_changing_the_render_scale_of_a_ready_view_resizes_its_picture()
+	await test_a_view_taken_out_of_the_tree_fits_again_when_it_is_back()
 	await test_resizing_the_view_resizes_its_picture()
 	test_the_render_size_follows_the_picture()
 	for name in TESTS:
@@ -248,6 +250,23 @@ func test_changing_the_render_scale_of_a_ready_view_resizes_its_picture() -> voi
 	check(viewport_size == Vector2i(960, 540) and alpha == OPAQUE,
 			"test_changing_the_render_scale_of_a_ready_view_resizes_its_picture",
 			"viewport %s, next picture alpha %s" % [viewport_size, alpha])
+	view.free()
+
+
+## A cut scene may take its view out of the tree and keep it for later. Out of the tree there is no
+## window to fit, so a new render scale and a resized window (its signal, sent by hand) must wait
+## for the view to come back; then the picture fits the new scale and covers it.
+func test_a_view_taken_out_of_the_tree_fits_again_when_it_is_back() -> void:
+	var view: WarpView = await new_view()
+	root.remove_child(view)
+	view.render_scale = 2.0
+	root.size_changed.emit()
+	root.add_child(view)
+	var viewport_size: Vector2i = view.get_node("Viewport").size
+	var alpha := alphas(await shot(view))
+	check(viewport_size == Vector2i(960, 540) and alpha == OPAQUE,
+			"test_a_view_taken_out_of_the_tree_fits_again_when_it_is_back",
+			"back at render scale 2.0: viewport %s, picture alpha %s" % [viewport_size, alpha])
 	view.free()
 
 

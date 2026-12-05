@@ -6,7 +6,8 @@ extends Control
 @export_range(0.1, 4.0, 0.05) var render_scale := 1.0:
 	set(value):
 		render_scale = value
-		# A scene that stores render_scale sets it before the node is in the tree.
+		# A scene that stores render_scale sets it before the view is in the tree, and a view out of
+		# the tree is not ready either (see _exit_tree): _ready() applies it.
 		if is_node_ready():
 			_resize()
 
@@ -23,6 +24,13 @@ func _ready() -> void:
 	resized.connect(_resize)
 	get_window().size_changed.connect(_resize)
 	_resize()
+
+
+## Out of the tree there is no window to fit: let go of it, and be made ready again on the way back.
+func _exit_tree() -> void:
+	resized.disconnect(_resize)
+	get_window().size_changed.disconnect(_resize)
+	request_ready()
 
 
 ## Advances the warp by nothing so that the picture fits the new size before any frame is processed.
