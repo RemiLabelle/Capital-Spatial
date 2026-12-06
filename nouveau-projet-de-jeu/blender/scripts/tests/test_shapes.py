@@ -5,8 +5,7 @@ from settlement_kit.checks import is_closed, signed_volume
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import (
     Part, arch_shell, beam, block, box, capsule_x, chamfered_box, cylinder, determinant, dome, extrude, extrude_x,
-    extrude_y, lathe, outline_area, snap,
-    sphere,
+    extrude_y, frustum, jittered_ball, lathe, outline_area, slab, snap, sphere, standing, triangulated,
 )
 
 
@@ -190,6 +189,88 @@ class ShapeEdgeTest(unittest.TestCase):
     def test_two_points_on_the_axis_in_a_row_are_refused(self):
         with self.assertRaises(ValueError):
             lathe("needle", [(0, 0), (0, 1), (1, 2), (0, 3)], 6, Slot.WHITE)
+
+
+class MaterialShapeTest(unittest.TestCase):
+    """The shapes the material drops and icons are made of."""
+
+    def assert_solid(self, part: Part):
+        self.assertTrue(is_closed(part), f"{part.name} has a hole")
+        self.assertGreater(signed_volume(part), 0)
+
+    def test_a_frustum_tapers_to_its_top(self):
+        part = frustum("f", (0.3, 0.12), (0.25, 0.08), 0.14, Slot.IRON)
+        self.assert_solid(part)
+        self.assertTrue(close(part.bounds[0], (-0.3, -0.12, 0)) and close(part.bounds[1], (0.3, 0.12, 0.14)))
+        top = {(round(x, 6), round(y, 6)) for x, y, z in part.verts if z == 0.14}
+        self.assertEqual(top, {(-0.25, -0.08), (0.25, -0.08), (0.25, 0.08), (-0.25, 0.08)})
+        bottom = {(round(x, 6), round(y, 6)) for x, y, z in part.verts if z == 0.0}
+        self.assertEqual(bottom, {(-0.3, -0.12), (0.3, -0.12), (0.3, 0.12), (-0.3, 0.12)})
+
+    def test_a_frustum_paints_its_top_with_its_own_slot(self):
+        part = frustum("f", (0.3, 0.12), (0.25, 0.08), 0.14, Slot.IRON, top_slot=Slot.CYAN)
+        tops = [slot for face, slot in zip(part.faces, part.slots) if all(part.verts[i][2] == 0.14 for i in face)]
+        self.assertEqual(tops, [Slot.CYAN])
+        self.assertEqual(part.slots.count(Slot.IRON), 5)
+
+    def test_a_jittered_ball_is_closed_triangles_on_the_ground(self):
+        part = jittered_ball("ore", 0.34, 8, 5, Slot.RUST, seed=3, jitter=0.22)
+        self.assert_solid(part)
+        self.assertTrue(all(len(face) == 3 for face in part.faces))
+        self.assertEqual(part.bounds[0][2], 0.0)
+
+    def test_the_same_seed_makes_the_same_ball(self):
+        self.assertEqual(jittered_ball("a", 0.3, 8, 5, Slot.RUST, seed=3, jitter=0.2),
+                         jittered_ball("a", 0.3, 8, 5, Slot.RUST, seed=3, jitter=0.2))
+
+    def test_another_seed_makes_another_ball(self):
+        self.assertNotEqual(jittered_ball("a", 0.3, 8, 5, Slot.RUST, seed=3, jitter=0.2).verts,
+                            jittered_ball("a", 0.3, 8, 5, Slot.RUST, seed=4, jitter=0.2).verts)
+
+    def test_a_ball_is_squashed_on_each_axis(self):
+        round_ball = jittered_ball("a", 0.3, 8, 5, Slot.RUST, seed=1, jitter=0.0, squash=(1.0, 1.0, 1.0))
+        squashed = jittered_ball("a", 0.3, 8, 5, Slot.RUST, seed=1, jitter=0.0, squash=(1.0, 0.5, 0.25))
+        (rx0, ry0, rz0), (rx1, ry1, rz1) = round_ball.bounds
+        (x0, y0, z0), (x1, y1, z1) = squashed.bounds
+        self.assertAlmostEqual(x1 - x0, rx1 - rx0, delta=1e-9)
+        self.assertAlmostEqual(y1 - y0, (ry1 - ry0) * 0.5, delta=1e-9)
+        self.assertAlmostEqual(z1 - z0, 0.15, delta=1e-9)
+
+    def test_a_ball_paints_about_its_share_of_accents(self):
+        part = jittered_ball("a", 0.3, 8, 5, Slot.RUST, seed=3, jitter=0.2, accent=Slot.IRON, share=0.45)
+        share = part.slots.count(Slot.IRON) / len(part.slots)
+        self.assertTrue(0.3 < share < 0.6, share)
+        plain = jittered_ball("a", 0.3, 8, 5, Slot.RUST, seed=3, jitter=0.2, accent=Slot.IRON)
+        self.assertEqual(set(plain.slots), {Slot.RUST})
+
+    def test_a_slab_is_a_closed_prism_of_five_to_seven_sides(self):
+        for seed in range(20):
+            with self.subTest(seed=seed):
+                part = slab("flake", 0.34, 0.065, seed, Slot.GRAPHITE_SHEEN, Slot.GRAPHITE)
+                self.assert_solid(part)
+                self.assertEqual((part.bounds[0][2], part.bounds[1][2]), (0.0, 0.065))
+                self.assertIn(part.slots.count(Slot.GRAPHITE), (5, 6, 7))
+                self.assertEqual(part.slots.count(Slot.GRAPHITE_SHEEN), 2)
+
+    def test_a_slab_keeps_its_corners_near_its_radius(self):
+        part = slab("flake", 0.4, 0.05, 7, Slot.LITHIUM_PALE, Slot.LITHIUM)
+        for x, y, _ in part.verts:
+            self.assertTrue(0.4 * 0.78 - 1e-9 <= math.hypot(x, y) <= 0.4 * 1.1 + 1e-9)
+
+    def test_triangulated_keeps_the_slots_and_stays_closed(self):
+        part = extrude("b", [(0, 0), (1, 0), (1, 1), (0, 1)], 0, 1, Slot.WHITE, sides=Slot.CYAN)
+        cut = triangulated(part)
+        self.assert_solid(cut)
+        self.assertEqual(len(cut.faces), 12)
+        self.assertTrue(all(len(face) == 3 for face in cut.faces))
+        self.assertEqual((cut.slots.count(Slot.WHITE), cut.slots.count(Slot.CYAN)), (4, 8))
+
+    def test_standing_centres_the_parts_on_the_origin(self):
+        parts = standing([block("a", (1, 2, 0.5), (2, 3, 1.5), Slot.WHITE),
+                          block("b", (2, 2.5, 0.8), (3, 4, 1.0), Slot.WHITE)])
+        lows, highs = zip(*(p.bounds for p in parts))
+        low, high = tuple(map(min, zip(*lows))), tuple(map(max, zip(*highs)))
+        self.assertTrue(close(low, (-1.0, -1.0, 0.0)) and close(high, (1.0, 1.0, 1.0)))
 
 
 if __name__ == "__main__":

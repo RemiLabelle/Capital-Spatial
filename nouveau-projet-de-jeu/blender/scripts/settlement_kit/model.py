@@ -14,10 +14,13 @@ from .shapes import Part, Vec, box, length
 
 
 class Folder(Enum):
+    """Where an asset's Godot scene goes, under assets/. An asset of NONE has no scene: the build writes its .blend
+    and its icon only."""
     BUILDINGS = "buildings"
     VEHICLES = "vehicles"
     SURFACE = "surface"
     PICKUPS = "pickups"
+    NONE = "none"
 
 
 class Planet(Enum):
@@ -53,6 +56,7 @@ class AssetSpec:
     collision: Collision
     setting: Setting = Setting.LAND
     group: str = ""  # the Godot group of the Solid body, when the game looks for it
+    icon: str = ""  # the resource whose HUD icon is a render of this asset, if any
 
 
 @dataclass(frozen=True)

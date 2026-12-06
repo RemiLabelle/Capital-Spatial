@@ -56,6 +56,15 @@ class Slot(IntEnum):
     COBALT = 37
     PHOSPHATE = 38
     LITHIUM = 39
+    RUST = 40
+    OIL_SHEEN = 41
+    GRAPHITE_SHEEN = 42
+    COBALT_LIGHT = 43
+    PHOSPHATE_DARK = 44
+    LITHIUM_PALE = 45
+    PLASTIC = 46
+    COPPER = 47
+    CATHODE = 48
 
 
 def _in_unit_range(*values: float) -> bool:
@@ -117,6 +126,24 @@ PAINTS: dict[Slot, Paint] = {
     Slot.COBALT: Paint((0.16, 0.36, 0.86), 0.35, 0.0, (0.02, 0.06, 0.16)),
     Slot.PHOSPHATE: Paint((0.52, 0.78, 0.42), 0.60, 0.0),
     Slot.LITHIUM: Paint((0.86, 0.52, 0.74), 0.50, 0.0),
+    Slot.RUST: Paint((0.58, 0.38, 0.27), 0.80, 0.10),
+    Slot.OIL_SHEEN: Paint((0.20, 0.22, 0.30), 0.10, 0.0),
+    Slot.GRAPHITE_SHEEN: Paint((0.33, 0.35, 0.39), 0.45, 0.25),
+    Slot.COBALT_LIGHT: Paint((0.42, 0.62, 0.98), 0.30, 0.0, (0.04, 0.10, 0.22)),
+    Slot.PHOSPHATE_DARK: Paint((0.34, 0.58, 0.30), 0.70, 0.0),
+    Slot.LITHIUM_PALE: Paint((0.96, 0.80, 0.90), 0.60, 0.0),
+    Slot.PLASTIC: Paint((0.98, 0.78, 0.18), 0.35, 0.0),
+    Slot.COPPER: Paint((0.82, 0.48, 0.28), 0.35, 0.30),
+    Slot.CATHODE: Paint((0.52, 0.38, 0.85), 0.40, 0.10),
+}
+
+# The ten materials of GDD table 8, in its order, by their code names.
+RESOURCES = ("iron", "oil", "plastic", "graphite", "cobalt", "phosphate", "lithium", "anode", "cathode", "battery")
+# Each resource's one colour, the one the HUD shows it in (GDD 7.1). The battery's is the light of its slot.
+RESOURCE_COLOURS: dict[str, Slot] = {
+    "iron": Slot.IRON, "oil": Slot.OIL, "plastic": Slot.PLASTIC, "graphite": Slot.GRAPHITE, "cobalt": Slot.COBALT,
+    "phosphate": Slot.PHOSPHATE, "lithium": Slot.LITHIUM, "anode": Slot.COPPER, "cathode": Slot.CATHODE,
+    "battery": Slot.CYAN_GLOW,
 }
 
 WIDTH = 64

@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
+from .icon import ICON_FOLDER
 from .model import Model
 
 
@@ -29,17 +30,30 @@ def _first_import(model: Model) -> str:
             f"[deps]\n\nsource_file=\"{model.godot_path}.glb\"\n\n[params]\n\n")
 
 
-def import_settings(model: Model, existing: Optional[str] = None) -> str:
-    """The .import file with our settings set where Godot keeps them, and the missing ones added at the end.
+def _with_params(text: str, wanted: dict[str, str]) -> str:
+    """The .import text with our settings set where Godot keeps them, and the missing ones added at the end.
 
     What Godot wrote there (its uid above all) is kept, so building twice, or after Godot's import, changes nothing.
     """
-    wanted = our_params(model)
     lines = []
-    for line in (existing or _first_import(model)).splitlines():
+    for line in text.splitlines():
         key = line.split("=", 1)[0]
         lines.append(f"{key}={wanted.pop(key)}" if key in wanted else line)
     return "\n".join(lines).rstrip("\n") + "\n" + "".join(f"{key}={value}\n" for key, value in wanted.items())
+
+
+def import_settings(model: Model, existing: Optional[str] = None) -> str:
+    return _with_params(existing or _first_import(model), our_params(model))
+
+
+def _first_icon_import(resource: str) -> str:
+    return ("[remap]\n\nimporter=\"texture\"\ntype=\"CompressedTexture2D\"\n\n"
+            f"[deps]\n\nsource_file=\"res://{ICON_FOLDER}/{resource}.png\"\n\n[params]\n\n")
+
+
+def icon_import_settings(resource: str, existing: Optional[str] = None) -> str:
+    """A resource icon's .import: mipmaps on, so the HUD can shrink the icon cleanly."""
+    return _with_params(existing or _first_icon_import(resource), {"mipmaps/generate": "true"})
 
 
 def _quoted(text: str) -> str:

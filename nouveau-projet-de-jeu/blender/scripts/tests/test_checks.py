@@ -29,6 +29,22 @@ class CheckTest(unittest.TestCase):
     def test_a_sound_shed_has_no_problem(self):
         self.assertEqual(check_model(shed()), [])
 
+    def test_checks_refuse_an_unknown_resource(self):
+        spec = AssetSpec("ore_drop", Folder.PICKUPS, (1.0, 1.0), 1.0, 0.0, 100, (), Collision.NONE, icon="iorn")
+        ore = block("ore", (-0.4, -0.4, 0), (0.4, 0.4, 0.5), Slot.RUST)
+        self.assertEqual(check_model(Model(spec, None, (ore,))),
+                         ["OreDrop draws the icon of an unknown resource: iorn"])
+
+    def test_checks_refuse_an_asset_that_writes_nothing(self):
+        spec = AssetSpec("oil_icon", Folder.NONE, (1.0, 1.0), 1.0, 0.0, 100, (), Collision.NONE)
+        drum = block("drum", (-0.4, -0.4, 0), (0.4, 0.4, 0.8), Slot.OIL)
+        self.assertEqual(check_model(Model(spec, None, (drum,))), ["OilIcon writes nothing: no scene and no icon"])
+
+    def test_an_icon_only_asset_of_a_known_resource_is_sound(self):
+        spec = AssetSpec("oil_icon", Folder.NONE, (1.0, 1.0), 1.0, 0.0, 100, (), Collision.NONE, icon="oil")
+        drum = block("drum", (-0.4, -0.4, 0), (0.4, 0.4, 0.8), Slot.OIL)
+        self.assertEqual(check_model(Model(spec, None, (drum,))), [])
+
     def test_a_part_in_the_air_floats(self):
         self.assert_problem(shed(box("kite", (0.5, 0.5, 0.5), Slot.CYAN).moved(0, 0, 2.8)), "kite", "floats")
 
