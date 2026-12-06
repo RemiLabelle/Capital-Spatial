@@ -358,3 +358,94 @@ Settled by the author after the builder check, for the user to check while readi
 - How the build is invoked (a flag of `build.py` or a sibling script), as long as one command rebuilds a
   planet's models and land scene.
 - Making the kit's flicker check fast enough for the ground's many flat faces, if it is too slow.
+
+## As built
+
+Built on branch `planet-surfaces` by the plan `docs/superpowers/plans/2026-12-05-planet-surfaces.md`.
+
+### The ground
+
+- Sampled every 2.5 m: Ève over ±100 m (13 758 triangles), Adam over ±110 m (16 542). Both share a 220 × 220 m
+  lot.
+- Pads stay level over their lot plus 5 m (`PAD_MARGIN`). No vertex within that margin plus one grid step is
+  nudged, so the flatness proof holds on the mesh.
+- Every scatter choice reads the triangulated mesh, not the ideal height. This was fix task 9b, after 13
+  corals came out drowned.
+
+### Ève
+
+Instances: 137, with the ground. They are 1 runway, 8 deposits, 45 palms, 50 bushes, 18 corals, 12 rocks and
+2 signs.
+
+- **Moved within figure 1's 2 m:**
+  - the start house, to (0.5, 10.8);
+  - the oil deposits, to (0.6, −10.6) and (6.6, −5.7);
+  - the graphite deposits, to (36.4, −46.4) and (42.4, −39.3);
+  - Cobalt1, to (36.5, 39.2).
+- **The reef** runs 9–11 m off the waterline, inside "about 8 to 14". That keeps water at least 6 m deep on the
+  mesh between the islands.
+- **The hill** tops out at y = 4.0.
+- **The small islands** are round-padded: about 27 × 34 m (graphite) and 27 × 31 m (cobalt).
+  - They have to hold two 14 m deposit lots, so they could not stay 24 m pentagons.
+  - Their shores are steep, so the walker climbs out over a ledge.
+  - Their port sites sit on their west sides, facing the main island within about 60°.
+  - Each port lot now fits on the mesh too (final review).
+- **Corals:** 18. The reef top is only about 2.7 m wide, so corals skip the drop test.
+- **The sea** turns deep blue with the depth of water behind it, which hides the ground's ±100 m edge. That costs
+  a depth copy per frame, measured only on an RTX 3060. Its short waves fade where they would alias.
+
+### Adam
+
+Instances: 64. They are 1 runway, 8 deposits, the supply drop, the salt flat, the volcano, 10 spires, 24 rocks,
+14 shrubs and 3 signs.
+
+- **Moved within figure 1's 2 m:**
+  - the runway, to (−3, 14);
+  - the plateau, to (0, 14);
+  - the salar, to (42, −10.5);
+  - the canyon's east end, to (−19, 51).
+- **The reg's** corners are rounded by 14 m.
+- **No crevasse on the north edge** for x −10..30: the volcano's pad and flank close it.
+- **The canyon** floor is 10 m wide, 14 m at its deposits, at −6.5.
+- **Painting:**
+  - the plateau's top is sand, because dark rock read as a wall from Arrival;
+  - the salar's floor is sand under the salt-flat model, so no salt shows past the crust.
+- **Past the play area,** a flat plain of four strips runs the dunes to the horizon.
+
+### The scenes
+
+- Sun energies are 0.4 (Ève) and 0.36 (Adam): a directional light lands at about π × its energy here.
+- Fog is linear, by distance.
+- Signs face the runway.
+- The preview walker climbs out of water over a wall it pushes into. The GDD's C# player will need the same at
+  the small islands.
+
+### The kit
+
+The kit gained:
+- collision kinds (`NONE`, `BOXES`, `MESH`);
+- `Folder.SURFACE`;
+- `AssetSpec.group`;
+- a 64-square palette (40 slots);
+- the heightfield;
+- the deposit helper;
+- `Rule.footprint` and `Rule.facing`;
+- `Setting.GROUND`, so surface previews have no stage.
+
+### Quality
+
+- **Tests:** 307 unit tests, plus the Godot model test (all models), the surface scenes test and the walker test.
+- **Crapper:** worst score 9.0 (the settlement kit's `lathe`); worst surface function 7.0.
+- **Dryer:** no pair at 0.8 or above.
+- **Mutator:** 664 of 763 mutants killed. The 89 survivors are argued equivalent, and 3 are left as unpinned look.
+
+### Known leftovers
+
+- The walker climbs any wall in water, coral and rocks included.
+- On the small islands, each port's front half leaves a flat ledge over the deep.
+- The lava's glow is static.
+- The runway's slab is a 0.15 m step.
+- `godot_check.py` waits on Godot with no timeout.
+- Seen from 50–80 m up on Adam, the fog's end draws an arc, and the canyon walls read as a triangle checkerboard.
+- No unit test checks that the committed land scenes match their layouts: rebuild with `--land` after any layout
+  change.
