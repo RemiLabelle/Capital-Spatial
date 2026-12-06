@@ -14,6 +14,7 @@ uniform float opacity : hint_range(0.0, 1.0) = 0.55; // seen from above; it rise
 uniform sampler2D behind_depth : hint_depth_texture, filter_nearest; // how far what is drawn behind the sea is
 uniform float wave_slope : hint_range(0.0, 0.5) = 0.08; // how steep the longest wave is
 uniform float waves_per_hour : hint_range(0.0, 3600.0, 1.0) = 900.0; // crests of the longest wave passing a point in an hour. Whole numbers only
+uniform float sharp_pixels : hint_range(2.0, 32.0) = 8.0; // a wave drawn over fewer pixels than this, crest to crest, fades flat
 
 varying vec2 place; // where on the sea, in metres
 
@@ -22,11 +23,13 @@ void vertex() {
 }
 
 // The slope one wave gives the surface at p. It runs along `way`, `wavelength` metres from crest to crest, and
-// `per_hour` of its crests pass a point in an hour.
-vec2 wave(vec2 p, vec2 way, float wavelength, float per_hour, float steepness) {
+// `per_hour` of its crests pass a point in an hour. Far away, or at a grazing angle, one pixel spans `pixel` metres
+// of sea: a wave drawn over too few pixels would alias into moiré, so it fades flat there, the short waves first.
+vec2 wave(vec2 p, vec2 way, float wavelength, float per_hour, float steepness, float pixel) {
 	// Godot restarts TIME every hour. A whole number of crests per hour hides that jump.
 	float phase = fract(TIME / 3600.0 * round(per_hour)) * TAU;
-	return steepness * way * cos(dot(p, way) * TAU / wavelength - phase);
+	float sharp = smoothstep(2.0, sharp_pixels, wavelength / pixel);
+	return sharp * steepness * way * cos(dot(p, way) * TAU / wavelength - phase);
 }
 
 // How many metres of water the eye looks through here: from the surface to what is drawn behind it. Past the end of
@@ -43,9 +46,10 @@ float water_through(vec2 screen_uv, vec3 surface, mat4 inv_projection) {
 }
 
 void fragment() {
-	vec2 slope = wave(place, normalize(vec2(1.0, 0.35)), 9.0, waves_per_hour, wave_slope)
-		+ wave(place, normalize(vec2(-0.45, 1.0)), 5.5, waves_per_hour * 1.25, wave_slope * 0.6)
-		+ wave(place, normalize(vec2(0.8, -0.7)), 3.2, waves_per_hour * 1.6, wave_slope * 0.35);
+	float pixel = length(fwidth(place)); // metres of sea one pixel spans here
+	vec2 slope = wave(place, normalize(vec2(1.0, 0.35)), 9.0, waves_per_hour, wave_slope, pixel)
+		+ wave(place, normalize(vec2(-0.45, 1.0)), 5.5, waves_per_hour * 1.25, wave_slope * 0.6, pixel)
+		+ wave(place, normalize(vec2(0.8, -0.7)), 3.2, waves_per_hour * 1.6, wave_slope * 0.35, pixel);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(-slope.x, 1.0, -slope.y)), 0.0)).xyz);
 	float grazing = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 	float deep = 1.0 - exp(-water_through(SCREEN_UV, VERTEX, INV_PROJECTION_MATRIX) / clear_metres);
