@@ -34,6 +34,12 @@ const TESTS := [
 	"test_roll_rate",
 	"test_shake_quiet_on_his_face",
 	"test_feet_hidden",
+	"test_pitch_follows_the_path",
+	"test_pitch_is_smooth",
+	"test_white_before_the_puffs",
+	"test_into_and_out_of_the_deck",
+	"test_sea_past_the_fog",
+	"test_swoop_puff_motion",
 ]
 const LENGTH := 15.2
 const FRAME := 1.0 / 30.0
@@ -73,13 +79,16 @@ const SEA_RADIUS := 9000.0
 # a second after its switch at 10.62 s, and a cubic value track on the 1/30 s grid, whose slopes come from its
 # neighbours, cannot follow it: its best with 10 keys is about 1.3 m (searched over key frames, minimax values).
 const WORLD_TOLERANCE := 1.0
-# The swoop baseline for Tasks 11 and 12: the largest on-screen move of any puff centre of the cloud deck between two
-# 1/30 s samples from 9.6 to 10.45 s, measured on the converted C keys (this file's keys) through a 1280x720
-# SubViewport camera with the CutsceneCamera's fov, near, far and keep_aspect, over the puffs that are in front of the
-# camera and inside the picture at both samples (27 samples; the worst at 10.2 s). The deck was Count 800, Radius 2400,
-# BaseHeight 300, Thickness 70, ClearCentre (-223, 1097), ClearRadius 320, LaneHalfWidth 200, LaneEnd 3098, DiveCloud
-# (-190, 240, 1252.5), DeckSeed 7: 4466 puffs with the low clouds and the dive cloud.
-const PREVIEW_SWOOP_PUFF_PX := 122.26
+# The swoop baseline: the largest on-screen move of any puff centre of the cloud deck between two 1/30 s samples from
+# 9.6 to 10.45 s, measured on the converted C keys of Task 10 (commit 2b3c20c's eve_entry.tscn: the camera and world keys
+# before Tasks 11 and 12 rekeyed them, which this file no longer holds) through a 1280x720 SubViewport camera with the
+# CutsceneCamera's keyed fov at each sample, its near, far and keep_aspect, over the puffs that are in front of the
+# camera and inside the picture at both samples (27 samples; the worst at 10.4667 s). The deck is the one of Task 12:
+# Count 800, Radius 2400, BaseHeight 254, Thickness 70, ClearCentre (-223, 1097), ClearRadius 320, LaneHalfWidth 200,
+# LaneEnd 3098, DiveCloud (-190, 235, 1340), DeckSeed 7: 4466 puffs with the low clouds and the dive cloud. (Task 10
+# measured 122.26 over the earlier deck, BaseHeight 300 and DiveCloud (-190, 240, 1252.5), with the camera's fov at 0 s,
+# 16 degrees, copied once instead of the keyed one: 70.46 px with the keyed fov over that deck.)
+const PREVIEW_SWOOP_PUFF_PX := 69.55
 # C's ShakeSpeed keys: linear between them, 8 a second after the last.
 const C_SHAKE_TIMES := [0.0, 3.3, 5.5, 9.6, 10.62, 11.8]
 const C_SHAKE_SPEED := [4.0, 4.0, 10.0, 12.0, 12.0, 8.0]
@@ -126,6 +135,21 @@ const TURNAROUND := -60.0
 const ROLL_STEP := 0.5
 const QUIET_SHAKE := 0.1
 const FRAME_SIZE := Vector2i(1280, 720)
+# The flight tests. The nose follows the flown path within this many degrees wherever the flash is not yet white, and
+# turns by less than PITCH_STEP degrees per 1/60 s sample everywhere.
+const PITCH_TOLERANCE := 2.0
+const PITCH_STEP := 1.0
+# The punch into the deck, in seconds (the altitude blends over it), and the moment the ship is out of the deck.
+const PUNCH_FROM := 10.45
+const PUNCH_TO := 10.9
+const OUT_OF_DECK := 11.0
+# The sea's edge stays this far beyond the fog's end, in metres, so the fog hides it.
+const SEA_MARGIN := 1000.0
+const DIVE_AT := 10.45
+const CLEARING_AT := 11.1
+# The swoop that PREVIEW_SWOOP_PUFF_PX was measured over, in seconds.
+const SWOOP_FROM := 9.6
+const SWOOP_TO := 10.45
 
 
 func _initialize() -> void:
@@ -152,6 +176,12 @@ func _initialize() -> void:
 	await run(test_roll_rate)
 	await run(test_shake_quiet_on_his_face)
 	await run(test_feet_hidden)
+	await run(test_pitch_follows_the_path)
+	await run(test_pitch_is_smooth)
+	await run(test_white_before_the_puffs)
+	await run(test_into_and_out_of_the_deck)
+	await run(test_sea_past_the_fog)
+	await run(test_swoop_puff_motion)
 	finish(TESTS)
 
 
@@ -708,6 +738,190 @@ func test_feet_hidden() -> void:
 	scene.free()
 
 
+## The nose follows the flown path: at every 1/60 s sample where the flash is not yet white, Pitch is within 2 degrees of
+## the pitch of the path the keyed Altitude and Distance fly (their change over the 1/30 s around the sample).
+func test_pitch_follows_the_path() -> void:
+	var scene := instance()
+	var animation := opening_of(scene)
+	var off := []
+	var worst := 0.0
+	var samples := 0
+	for step in range(0, roundi(LENGTH / SAMPLE) + 1):
+		var time := step * SAMPLE
+		if flash_at(animation, time) >= WHITE:
+			continue
+		var before := world_at(animation, maxf(time - SAMPLE, 0.0))
+		var after := world_at(animation, minf(time + SAMPLE, LENGTH))
+		var path := path_pitch(after.altitude - before.altitude, after.distance - before.distance)
+		var miss := absf(world_at(animation, time).pitch - path)
+		samples += 1
+		worst = maxf(worst, miss)
+		if miss > PITCH_TOLERANCE:
+			off.append("%.3f s (%.1f)" % [time, miss])
+	check(samples > 0 and off.is_empty(), "test_pitch_follows_the_path",
+		"%d samples where the flash is under %s, the worst %.2f degrees off the path (limit %s); over at %d: first %s, last %s"
+		% [samples, WHITE, worst, PITCH_TOLERANCE, off.size(), off.slice(0, 1), off.slice(-1)])
+	scene.free()
+
+
+## The nose never turns more than a degree between two 1/60 s samples, under the white as well.
+func test_pitch_is_smooth() -> void:
+	var scene := instance()
+	var animation := opening_of(scene)
+	var worst := 0.0
+	var worst_at := 0.0
+	var previous: float = world_at(animation, 0.0).pitch
+	for step in range(1, roundi(LENGTH / SAMPLE) + 1):
+		var pitch: float = world_at(animation, step * SAMPLE).pitch
+		if absf(pitch - previous) > worst:
+			worst = absf(pitch - previous)
+			worst_at = step * SAMPLE
+		previous = pitch
+	check(worst < PITCH_STEP, "test_pitch_is_smooth",
+		"the most is %.3f degrees per 1/60 s at %.3f s (under %s)" % [worst, worst_at, PITCH_STEP])
+	scene.free()
+
+
+## The lens never comes within a puff's near fade of it before the flash is white: the puff material fades a puff out
+## over its last `near_fade_to` metres, and that stipple must not show. A puff's reach is that distance plus its radius.
+func test_white_before_the_puffs() -> void:
+	var scene := instance()
+	var animation := opening_of(scene)
+	var fade: float = scene.get_node(WORLD + "/Ground/Clouds").PuffMaterial.get_shader_parameter("near_fade_to")
+	var puffs := puff_arrays(scene, "all")
+	var centres: PackedVector3Array = puffs[0]
+	var radii: PackedFloat32Array = puffs[1]
+	var seen := []
+	var closest := INF
+	for step in range(0, roundi(LENGTH / SAMPLE) + 1):
+		var time := step * SAMPLE
+		if flash_at(animation, time) >= WHITE:
+			continue
+		var lens := to_ground(scene, animation, time, camera_at(animation, "Eye", time))
+		for index in centres.size():
+			var margin := lens.distance_to(centres[index]) - (fade + radii[index])
+			closest = minf(closest, margin)
+			if margin < 0.0:
+				seen.append("%.3f s" % time)
+				break
+	check(seen.is_empty(), "test_white_before_the_puffs",
+		"%d puffs, near fade %s m; the lens is in a puff's reach before the white at %d samples (first %s, last %s); "
+		% [centres.size(), fade, seen.size(), seen.slice(0, 1), seen.slice(-1)]
+		+ "the least clearance %.1f m" % closest)
+	scene.free()
+
+
+## The ship goes in at the deck's top and comes out under it: inside the deck's height band at every sample of the punch
+## (10.45 to 10.9 s), below its lowest puff from 11.0 s on; the dive cloud lies under the ship's path at 10.45 s; and the
+## camera at 11.1 s is inside the clearing. The deck is its own clouds, not the low clouds or the dive cloud.
+func test_into_and_out_of_the_deck() -> void:
+	var scene := instance()
+	var animation := opening_of(scene)
+	var clouds := scene.get_node(WORLD + "/Ground/Clouds")
+	var clearing: Vector2 = clouds.ClearCentre
+	var clear_radius: float = clouds.ClearRadius
+	var deck := puff_arrays(scene, "deck")
+	var lowest: float = Array(deck[2]).min() if deck[2].size() > 0 else INF
+	var highest: float = Array(deck[3]).max() if deck[3].size() > 0 else -INF
+	var outside := []
+	for step in range(roundi(PUNCH_FROM / SAMPLE), roundi(PUNCH_TO / SAMPLE) + 1):
+		var altitude: float = world_at(animation, step * SAMPLE).altitude
+		if altitude < lowest or altitude > highest:
+			outside.append("%.3f s (%.1f m)" % [step * SAMPLE, altitude])
+	var above := []
+	for step in range(roundi(OUT_OF_DECK / SAMPLE), roundi(LENGTH / SAMPLE) + 1):
+		var altitude: float = world_at(animation, step * SAMPLE).altitude
+		if altitude >= lowest:
+			above.append("%.3f s (%.1f m)" % [step * SAMPLE, altitude])
+	var ship := ship_in_ground(scene, animation, DIVE_AT)
+	var dive := puff_arrays(scene, "dive")
+	var below := 0
+	for index in dive[0].size():
+		var centre: Vector3 = dive[0][index]
+		if ship.y > centre.y and Vector2(ship.x - centre.x, ship.z - centre.z).length() <= dive[1][index]:
+			below += 1
+	var camera := to_ground(scene, animation, CLEARING_AT, camera_at(animation, "Eye", CLEARING_AT))
+	var in_clearing := Vector2(camera.x, camera.z).distance_to(clearing) <= clear_radius
+	var from_clearing := Vector2(camera.x, camera.z).distance_to(clearing)
+	var detail := "deck band %.1f to %.1f m; outside it in the punch at %d samples (first %s); not below it from 11 s at %d "
+	detail += "(first %s); the ship at 10.45 s is over %d of the dive cloud's %d puffs, inside their reach from above; "
+	detail += "the camera at 11.1 s is %.0f m from the clearing's middle (radius %s)"
+	check(deck[0].size() > 0 and outside.is_empty() and above.is_empty() and below > 0 and in_clearing,
+		"test_into_and_out_of_the_deck", detail % [lowest, highest, outside.size(), outside.slice(0, 1), above.size(),
+		above.slice(0, 1), below, dive[0].size(), from_clearing, clear_radius])
+	scene.free()
+
+
+## The sea's edge is farther from the camera than the fog's end plus a kilometre, at every sample: the fog hides it.
+func test_sea_past_the_fog() -> void:
+	var scene := instance()
+	var animation := opening_of(scene)
+	var ocean := scene.get_node(WORLD + "/Ground/Ocean") as MeshInstance3D
+	var half: Vector2 = (ocean.mesh as PlaneMesh).size / 2.0
+	var fog_end: float = (scene.get_node("Camera") as Camera3D).environment.fog_depth_end
+	var nearest := INF
+	var nearest_at := 0.0
+	for step in range(0, roundi(LENGTH / SAMPLE) + 1):
+		var time := step * SAMPLE
+		var lens := to_ground(scene, animation, time, camera_at(animation, "Eye", time))
+		var across := minf(half.x - absf(lens.x - ocean.position.x), half.y - absf(lens.z - ocean.position.z))
+		var edge := Vector2(maxf(across, 0.0), lens.y - ocean.position.y).length()
+		if edge < nearest:
+			nearest = edge
+			nearest_at = time
+	check(nearest > fog_end + SEA_MARGIN, "test_sea_past_the_fog",
+		"the edge is at least %.0f m away at %.3f s (fog ends at %s, plus %s)" % [nearest, nearest_at, fog_end, SEA_MARGIN])
+	scene.free()
+
+
+## The cloud deck does not crawl across the picture in the swoop: the largest move of any puff centre between two 1/60 s
+## samples from 9.6 to 10.45 s, in a 1280x720 picture, is at most half what PREVIEW_SWOOP_PUFF_PX (per 1/30 s) was.
+func test_swoop_puff_motion() -> void:
+	var scene := posed_scene()
+	var camera := scene.get_node("Camera") as Camera3D
+	var world := scene.get_node(WORLD)
+	var puffs := puff_arrays(scene, "all")
+	var centres: PackedVector3Array = puffs[0]
+	var view := SubViewport.new()
+	view.size = FRAME_SIZE
+	root.add_child(view)
+	var shot := Camera3D.new()
+	view.add_child(shot)
+	shot.near = camera.near
+	shot.far = camera.far
+	shot.keep_aspect = camera.keep_aspect
+	var previous := {}
+	var worst := 0.0
+	var worst_at := 0.0
+	var samples := 0
+	for step in range(roundi(SWOOP_FROM / SAMPLE), roundi(SWOOP_TO / SAMPLE) + 1):
+		var time := step * SAMPLE
+		pose(scene, time)
+		shot.fov = camera.fov
+		shot.global_transform = camera.call("Shot")
+		var turn: Basis = world.WorldBasis()
+		var ground: Vector3 = world.GroundPosition()
+		var now := {}
+		for index in centres.size():
+			var point: Vector3 = turn * (ground + centres[index])
+			if shot.is_position_behind(point):
+				continue
+			var screen := shot.unproject_position(point)
+			if screen.x < 0.0 or screen.y < 0.0 or screen.x > FRAME_SIZE.x or screen.y > FRAME_SIZE.y:
+				continue
+			now[index] = screen
+			if previous.has(index) and screen.distance_to(previous[index]) > worst:
+				worst = screen.distance_to(previous[index])
+				worst_at = time
+		previous = now
+		samples += 1
+	check(samples > 0 and worst <= PREVIEW_SWOOP_PUFF_PX / 2.0, "test_swoop_puff_motion",
+		"the most is %.2f px per 1/60 s at %.3f s over %d samples (at most %.2f, half of %s)"
+		% [worst, worst_at, samples, PREVIEW_SWOOP_PUFF_PX / 2.0, PREVIEW_SWOOP_PUFF_PX])
+	view.free()
+	scene.free()
+
+
 ## The scene in the tree with the Timeline on `opening` and standing still, so that pose() sets it at a time.
 func posed_scene() -> Node:
 	var scene := instance()
@@ -749,6 +963,75 @@ func hull_between(meshes: Array, from: Vector3, to: Vector3) -> bool:
 
 func instance() -> Node:
 	return load(SCENE).instantiate()
+
+
+## The nose's pitch, in degrees, of a path that climbs `climb` metres while it goes `forward` (FlightWorld.PathPitch).
+func path_pitch(climb: float, forward: float) -> float:
+	return rad_to_deg(atan2(-climb, forward))
+
+
+## What the world's keyed tracks hold at a time: {altitude, distance, pitch}, from the curves alone.
+func world_at(animation: Animation, time: float) -> Dictionary:
+	return {
+		"altitude": float(curve_at(animation, curve_track(animation, WORLD + ":Altitude"), time)),
+		"distance": float(curve_at(animation, curve_track(animation, WORLD + ":Distance"), time)),
+		"pitch": float(curve_at(animation, curve_track(animation, WORLD + ":Pitch"), time)),
+	}
+
+
+## The flash's alpha at a time.
+func flash_at(animation: Animation, time: float) -> float:
+	return (curve_at(animation, curve_track(animation, "Overlay:Flash"), time) as Color).a
+
+
+## A point of the scene's space, in the Ground's space (where the clouds and the sea are), with the world as keyed at a
+## time: the inverse of what FlightWorld does (Ground sits at GroundPosition, the world turned by Pitch about the ship).
+func to_ground(scene: Node, animation: Animation, time: float, point: Vector3) -> Vector3:
+	var state := world_at(animation, time)
+	var offset: Vector2 = scene.get_node(WORLD).IslandOffset
+	var turn := Basis(Vector3.RIGHT, deg_to_rad(state.pitch))
+	return turn.inverse() * point - Vector3(offset.x, -state.altitude, offset.y + state.distance)
+
+
+## The ship's place in Ground space at a time.
+func ship_in_ground(scene: Node, animation: Animation, time: float) -> Vector3:
+	return to_ground(scene, animation, time, Vector3.ZERO)
+
+
+## The puffs of the clouds as [centres, radii, bottoms, tops] in Ground space: the largest radius of each puff and the
+## height of its lowest and its highest point. `which` is "all" of them, the "deck" alone (without the low clouds and the
+## dive cloud) or the "dive" cloud alone.
+func puff_arrays(scene: Node, which: String) -> Array:
+	var clouds := scene.get_node(WORLD + "/Ground/Clouds")
+	var count: int = clouds.Count
+	var low: PackedVector3Array = clouds.LowClouds
+	var dive_size: float = clouds.DiveSize
+	if which == "dive":
+		clouds.Count = 0
+		clouds.LowClouds = PackedVector3Array()
+	elif which == "deck":
+		clouds.LowClouds = PackedVector3Array()
+		clouds.DiveSize = 0.0
+	var probe = load("res://tests/CutsceneProbe.cs").new()
+	var placed: Array = probe.PuffTransforms(clouds)
+	clouds.Count = count
+	clouds.LowClouds = low
+	clouds.DiveSize = dive_size
+	var centres := PackedVector3Array()
+	var radii := PackedFloat32Array()
+	var bottoms := PackedFloat32Array()
+	var tops := PackedFloat32Array()
+	for puff: Transform3D in placed:
+		var rows := puff.basis.transposed()
+		var half_height: float = rows.y.length()
+		var radius := maxf(maxf(rows.x.length(), half_height), rows.z.length())
+		if which == "deck" and radius < 1e-3:
+			continue
+		centres.append(puff.origin)
+		radii.append(radius)
+		bottoms.append(puff.origin.y - half_height)
+		tops.append(puff.origin.y + half_height)
+	return [centres, radii, bottoms, tops]
 
 
 func opening_of(scene: Node) -> Animation:
