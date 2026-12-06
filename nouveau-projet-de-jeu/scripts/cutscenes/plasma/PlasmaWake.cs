@@ -15,7 +15,6 @@ namespace CapitalSpatial.Cutscenes.Plasma;
 public partial class PlasmaWake : PlasmaPart
 {
     static readonly StringName TrailUniform = "trail";
-    static readonly StringName AxisYUniform = "axis_y";
     // Up to this Trail there is no wake: the tube hides.
     const float NoTrail = 0.001f;
 
@@ -84,8 +83,6 @@ public partial class PlasmaWake : PlasmaPart
         if (!shown) return;
         SetShared(_material);
         _material.SetShaderParameter(TrailUniform, _trail);
-        // Its middle's height where it leaves the ship: the shader measures the camera's distance to the ship from it.
-        _material.SetShaderParameter(AxisYUniform, ((PlasmaTubeMesh)_tube.Mesh).AxisYFrom);
     }
 
     // The tube drawn with a copy of the template, so the scene's material stays as saved; hidden until applied. None

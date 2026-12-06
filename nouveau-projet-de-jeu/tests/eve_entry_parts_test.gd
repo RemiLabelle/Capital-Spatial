@@ -230,7 +230,7 @@ const NEW_MID := Color(1, 0.4, 0.1)
 
 # The wake, the flare and the sparks, by the names the scene gives them: each part's script, its shader, and the
 # uniforms it sets beyond PlasmaPart.SetShared's, which its script names only through cached StringNames.
-const WAKE_UNIFORMS := ["trail", "axis_y"]
+const WAKE_UNIFORMS := ["trail"]
 const FLARE_UNIFORMS := ["size", "hidden_closer_than", "whole_farther_than"]
 const SPARKS_UNIFORMS := ["amount", "lifetime", "speed_min", "speed_max", "spread", "seed", "spark_color",
 	"shock_tip_z", "shock_end_z", "shock_width", "shock_height_ratio", "shock_axis_y"]
