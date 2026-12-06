@@ -91,8 +91,9 @@ public abstract partial class ClimateEffect : Node3D
     }
 
     /// <summary>
-    /// Wires a run at <see cref="Play"/>: configures the effect's own nodes, and returns the parts of the world it
-    /// changes, which the run updates each frame and puts back at Gone, the last one first.
+    /// Wires a run at <see cref="Play"/>: configures the effect's own nodes, noting each key a Configure sets through
+    /// <see cref="EffectRun.RecordConfigured"/>, and returns the parts of the world it changes, which the run updates
+    /// each frame and puts back at Gone, the last one first.
     /// </summary>
     protected virtual IEffectPart[] Begin(EffectRun run) => [];
 
@@ -116,12 +117,17 @@ public abstract partial class ClimateEffect : Node3D
     }
 
     /// <summary>
-    /// For tests: each key sent through <see cref="SendToAll"/> this run, as [key, the materials it reached].
+    /// For tests: each key sent through <see cref="SendToAll"/> this run, as [key, the materials it reached]; then
+    /// each key the run set on one node (<see cref="EffectRun.RecordConfigured"/>,
+    /// <see cref="EffectRun.SetInstanceUniform"/>), as [key, the node, "material" or "instance"].
     /// </summary>
     public Godot.Collections.Array SentUniforms()
     {
         var sent = new Godot.Collections.Array();
         foreach (var (key, reached) in _reached) sent.Add(new Godot.Collections.Array { key, reached });
+        if (_run is null) return sent;
+        foreach (var (key, target, where) in _run.SetOnNodes)
+            sent.Add(new Godot.Collections.Array { key, target, where });
         return sent;
     }
 

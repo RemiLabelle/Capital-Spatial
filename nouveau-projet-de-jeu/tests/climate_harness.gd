@@ -1,13 +1,11 @@
-extends SceneTree
+extends "res://tests/test_harness.gd"
 ## The harness that the climate effects' tests extend: the surfaces and effects they make, the eye they look
-## through, the run they step, the pictures they take and the lines they print.
+## through, the run they step and the pictures they take. How a test passes, fails and prints its line comes
+## from test_harness.gd, a SceneTree.
 ## A test file's _initialize() calls begin(), awaits run() for each test, then calls finish(TESTS).
 ## Game time stands still (Engine.time_scale 0), so Ève's sea holds still and an effect moves only through
-## Advance(). A test also fails when the engine logged an error or a warning while it ran, its frees included,
-## and anything logged after the last test fails the file.
-## Quits with 1 if a test fails or never reported.
+## Advance().
 
-const LoggedErrors := preload("res://tests/logged_errors.gd")
 const STEP := 1.0 / 60.0
 const SURFACE := "res://%s_surface.tscn"
 const EFFECT := "res://assets/climate/%s/%s.tscn"
@@ -18,55 +16,12 @@ const LOOK_HEIGHT := 6.5 # m above the effect's root
 const EYE_FOV := 65.9 # degrees, vertical
 const RAY_REACH := 500.0 # m above and below the eye that a ray looks for the ground
 
-var failed := false
-var reported := []
-var logged := LoggedErrors.new()
-
 
 ## Stops game time, arms the watchdog (on real time, which still runs) and counts what the engine logs from now on.
 func begin() -> void:
 	Engine.time_scale = 0.0
 	create_timer(600.0, true, false, true).timeout.connect(func(): print("FAIL  watchdog"); quit(1))
 	OS.add_logger(logged)
-
-
-## Runs one test, then waits a frame so that anything it queued is freed too. What the engine logged
-## after the test's check, while it freed its nodes, fails that same test on a line of its own.
-func run(test: Callable) -> void:
-	await test.call()
-	await process_frame
-	fail_if_logged(func(late: String) -> String: return "FAIL  %s  (after its check%s)" % [test.get_method(), late])
-
-
-## After the last test: every name in tests that never reported fails, and so does anything logged
-## since the last test.
-func finish(tests: Array) -> void:
-	fail_unreported(tests)
-	fail_if_logged(func(late: String) -> String: return "FAIL  after the last test  (%s)" % late.trim_prefix("; "))
-	quit(1 if failed else 0)
-
-
-func fail_unreported(tests: Array) -> void:
-	for name in tests.filter(func(test: String) -> bool: return not reported.has(test)):
-		print("FAIL  %s  (no result: script error)" % name)
-		failed = true
-
-
-## When the engine logged something since the last take(), prints line's words for it and fails.
-func fail_if_logged(line: Callable) -> void:
-	var late := logged.take()
-	if not late.is_empty():
-		print(line.call(late))
-		failed = true
-
-
-## The engine prints what it logged above the test's line; the line only counts it.
-func check(ok: bool, name: String, detail: String) -> void:
-	var errors := logged.take()
-	var passed := ok and errors.is_empty()
-	print("%s  %s  (%s%s)" % ["PASS" if passed else "FAIL", name, detail, errors])
-	reported.append(name)
-	failed = failed or not passed
 
 
 ## The planet's surface ("adam" or "eve") in the tree, without its Walker, seen through a new Camera3D "Eye" at its
@@ -139,7 +94,14 @@ func run_to(effect: Node3D, t: float) -> void:
 
 ## Takes a playing effect on to run time t in steps of 1/60 s, then lands on t with one shorter step.
 ## A check meant at Gone also calls Advance(1e-6): the landing step may stop a rounding short of t.
+## It logs an error and stops at once, which fails the calling test, when it could never reach t: from an effect that
+## never played (run time minus infinity) or toward an endless t. Stepping for ever in one frame would starve the
+## watchdog, and the file would hang without a line.
 func go_on(effect: Node3D, t: float) -> void:
+	if not (is_finite(effect.RunTime) and is_finite(t)):
+		push_error("go_on cannot step from run time %s to %s: only a played effect reaches a finite t"
+				% [effect.RunTime, t])
+		return
 	while effect.RunTime + STEP < t:
 		effect.Advance(STEP)
 	effect.Advance(t - effect.RunTime)

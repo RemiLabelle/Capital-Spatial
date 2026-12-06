@@ -1,6 +1,6 @@
 extends "res://tests/climate_harness.gd"
 ## Tests of a climate effect's run: its phases, what it says of them and when it shows, on the sandstorm at Adam's
-## ClimateSpawn3:
+## ClimateSpawn3; what it says it sent, on a probe effect (tests/ClimateProbe.cs); and the harness's go_on guard:
 ## dotnet build "Nouveau projet de jeu.sln"   (Godot runs the built assembly)
 ## godot --path . --resolution 480x270 --fixed-fps 60 -s tests/climate_run_test.gd
 ## and again with --rendering-driver opengl3_angle. Effects are disabled, so only Advance() moves them; only
@@ -18,8 +18,23 @@ const TESTS := [
 	"test_the_game_path_runs_on_its_own",
 	"test_the_root_hides_outside_the_run",
 	"test_the_durations_revert_to_the_storms_own",
+	"test_sent_uniforms_name_each_key_and_its_target",
+	"test_going_on_without_an_end_fails_at_once",
 ]
 const DURATIONS := ["WarningSeconds", "ActiveSeconds", "DissipationSeconds"]
+const PROBE := "res://tests/ClimateProbe.cs"
+## The shader of the probe's Mesh: a key SendToAll sends, one a Configure sets and an instance uniform.
+const PROBE_SHADER := """shader_type spatial;
+uniform float probe_sent;
+uniform float probe_configured;
+instance uniform float probe_instance;
+void fragment() { ALBEDO = vec3(probe_sent + probe_configured + probe_instance); }
+"""
+## The shader of the probe's Other mesh, which declares none of the probe's keys.
+const OTHER_SHADER := """shader_type spatial;
+uniform float probe_other;
+void fragment() { ALBEDO = vec3(probe_other); }
+"""
 const SPAWN := "ClimateSpawn3"
 const PHASES := ["Idle", "Warning", "Active", "Dissipating", "Gone"] # ClimatePhase, which reaches GDScript as an int
 ## What one sandstorm says from Play() to Gone: each phase with its length in s, then Finished.
@@ -39,6 +54,8 @@ func _initialize() -> void:
 	await run(test_the_game_path_runs_on_its_own)
 	await run(test_the_root_hides_outside_the_run)
 	await run(test_the_durations_revert_to_the_storms_own)
+	await run(test_sent_uniforms_name_each_key_and_its_target)
+	await run(test_going_on_without_an_end_fails_at_once)
 	finish(TESTS)
 
 
@@ -175,6 +192,61 @@ func test_the_durations_revert_to_the_storms_own() -> void:
 	check(made == [10.0, 20.0, 3.0] and reverts == [10.0, 20.0, 3.0], "test_the_durations_revert_to_the_storms_own",
 			"%s: %s when made, %s when reverted" % [DURATIONS, made, reverts])
 	storm.free()
+
+
+## SentUniforms() lists each key a run sent through SendToAll with the number of materials it reached, then each key
+## set on one node with that node and where it was set: "material" for a Configure's, "instance" for an instance
+## uniform. Each key also holds the value sent.
+func test_sent_uniforms_name_each_key_and_its_target() -> void:
+	var probe: Node3D = load(PROBE).new()
+	var mesh := shaded_mesh("Mesh", PROBE_SHADER)
+	probe.add_child(mesh)
+	probe.add_child(shaded_mesh("Other", OTHER_SHADER))
+	root.add_child(probe)
+	run_to(probe, 0.5)
+	var sent: Array = probe.SentUniforms()
+	var wanted := [[&"probe_sent", 1], [&"probe_configured", mesh, "material"], [&"probe_instance", mesh, "instance"]]
+	var held := [mesh.material_override.get_shader_parameter(&"probe_sent"),
+			mesh.material_override.get_shader_parameter(&"probe_configured"),
+			mesh.get_instance_shader_parameter(&"probe_instance")]
+	check(sent.size() == wanted.size() and wanted.all(func(entry: Array) -> bool: return sent.has(entry))
+			and held == [probe.RunTime, 0.5, 0.25], "test_sent_uniforms_name_each_key_and_its_target",
+			"sent %s; probe_sent, probe_configured and probe_instance hold %s at run time %s"
+			% [sent, held, probe.RunTime])
+	probe.free()
+
+
+## The harness's go_on stops at once when it could never reach t: on an effect that never played, whose run time is
+## minus infinity, and toward an endless t. Each time it logs an error, which fails the test that called it, rather
+## than step for ever in one frame, where the watchdog cannot fire. The two ERRORs printed above this test's line are
+## the ones it expects.
+func test_going_on_without_an_end_fails_at_once() -> void:
+	var surface := await new_surface("adam")
+	var storm := new_effect(surface, "sandstorm", SPAWN)
+	go_on(storm, 1.0)
+	var unplayed := logged.take()
+	storm.Play()
+	go_on(storm, INF)
+	var endless := logged.take()
+	check(not unplayed.is_empty() and not endless.is_empty() and storm.RunTime == 0.0,
+			"test_going_on_without_an_end_fails_at_once",
+			"never played: %s; toward an endless t: %s; run time after: %s"
+			% [unplayed.trim_prefix("; ") if unplayed else "nothing logged",
+			endless.trim_prefix("; ") if endless else "nothing logged", storm.RunTime])
+	surface.free()
+
+
+## A box named name, drawn by a ShaderMaterial of this code.
+func shaded_mesh(name: String, code: String) -> MeshInstance3D:
+	var shader := Shader.new()
+	shader.code = code
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	var mesh := MeshInstance3D.new()
+	mesh.name = name
+	mesh.mesh = BoxMesh.new()
+	mesh.material_override = material
+	return mesh
 
 
 ## What the effect says from now on, in order: [phase name, its length in s] for each PhaseChanged, then
