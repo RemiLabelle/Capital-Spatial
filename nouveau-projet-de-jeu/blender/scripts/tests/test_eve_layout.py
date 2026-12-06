@@ -107,6 +107,15 @@ class EveLayoutTest(LayoutPromises, unittest.TestCase):
         inward = (ISLAND_CENTRE[0] - runway.at[0], ISLAND_CENTRE[1] - runway.at[1])
         self.assertGreater(front[0] * inward[0] + front[1] * inward[1], 0.0)
 
+    def test_a_sign_stands_within_6_m_of_the_runway_s_lot_on_every_side(self):
+        """The runway's 14 x 8 m lot spans x -27 to -13 and z -4 to 4; a sign may stand up to 6 m off any side."""
+        sign = next(rule for rule in eve.RULES if rule.prefix == "Sign")
+        for inside, outside in (((-20.0, -10.0), (-20.0, -10.25)), ((-20.0, 10.0), (-20.0, 10.25)),
+                                ((-33.0, 0.0), (-33.25, 0.0)), ((-7.0, 0.0), (-6.75, 0.0))):
+            with self.subTest(inside=inside):
+                self.assertTrue(sign.where(inside))
+                self.assertFalse(sign.where(outside))
+
     def test_the_start_house_spot_is_a_5_by_5_pad(self):
         house = named(LAYOUT, "StartHouse")
         self.assertEqual(house.parent, "")
@@ -254,6 +263,15 @@ class EveLayoutTest(LayoutPromises, unittest.TestCase):
         with self.assertRaisesRegex(ValueError, r"no beach within 6.0 m of \(0.0, -90.0\)"):
             eve._on_beach((0.0, -90.0))
 
+    def test_a_spawn_finds_a_beach_as_far_as_6_m_away(self):
+        """1.1 m further out than figure 1's (-20, 38), whose spawn the beach takes 5 m away, the beach is 6 m off."""
+        spawn = (-20.0, 39.1)
+        beach = eve._on_beach(spawn)
+        self.assertAlmostEqual(math.dist(spawn, beach), 6.0, delta=0.01)
+        for ground in (height(beach), mesh(beach)):
+            self.assertGreaterEqual(ground, 0.0)
+            self.assertLessEqual(ground, 0.7)
+
     def test_a_pass_that_meets_no_deep_water_is_refused(self):
         inland = PortSite(ISLAND_CENTRE, 270.0)
         with self.assertRaisesRegex(ValueError, "meets no deep water before"):
@@ -276,6 +294,21 @@ class EveLayoutTest(LayoutPromises, unittest.TestCase):
                                     or abs(ahead) > PORT_LENGTH / 2 + SCATTER_CLEAR)
                 for gap in PASSES:
                     self.assertGreater(segment_distance(piece.at, gap.start, gap.end), PASS_WIDTH / 2 + SCATTER_CLEAR)
+
+    def test_the_scatter_keeps_3_m_off_a_pass_s_sides_and_ends(self):
+        """Near a pass is within SCATTER_CLEAR of its edges, half PASS_WIDTH from its middle line, round its ends."""
+        reach = PASS_WIDTH / 2 + SCATTER_CLEAR
+        for gap in PASSES:
+            length = math.dist(gap.start, gap.end)
+            ux, uz = (gap.end[0] - gap.start[0]) / length, (gap.end[1] - gap.start[1]) / length
+            middle = ((gap.start[0] + gap.end[0]) / 2, (gap.start[1] + gap.end[1]) / 2)
+            for side, origin, (dx, dz) in (("left", middle, (-uz, ux)), ("right", middle, (uz, -ux)),
+                                           ("past its end", gap.end, (ux, uz)),
+                                           ("behind its start", gap.start, (-ux, -uz))):
+                with self.subTest(gap=gap.start, side=side):
+                    for distance, near in ((reach - 0.25, True), (reach + 0.25, False)):
+                        p = (origin[0] + dx * distance, origin[1] + dz * distance)
+                        self.assertEqual(eve._near_pass(p, SCATTER_CLEAR), near, distance)
 
     def test_each_prop_stands_where_it_belongs(self):
         for piece in scenery(LAYOUT):

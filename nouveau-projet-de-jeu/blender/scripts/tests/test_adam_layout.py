@@ -7,6 +7,7 @@ import unittest
 
 from settlement_kit.model import Planet
 from settlement_kit.palette import Slot
+from surfaces import adam
 from surfaces.adam import LAYOUT
 from surfaces.layout import PAD_MARGIN, PLAY_HALF, RESOURCES, SCATTER_CLEAR, ground_height
 from tests.layout_promises import LayoutPromises, heading, kind, named, over, scenery, segment_distance, steps
@@ -204,6 +205,15 @@ class AdamLayoutTest(LayoutPromises, unittest.TestCase):
         for p in ((59.5, 30.0), (30.0, 59.5), (69.0, 30.0), (30.0, 69.0)):
             with self.subTest(p=p):
                 self.assertTrue(-20.0 < height(p) < -6.0, height(p))
+
+    def test_the_dunes_a_prop_may_stand_on_stop_2_m_before_the_cliff(self):
+        """The near cliff falls over the last metre inside the play area's edge; the dunes a spire or a rock may
+        stand on end 2 m before it, 57 m out, however far from the level ground."""
+        end = PLAY_HALF - 1.0 - 2.0
+        for z in (-20.0, 0.0, 20.0):
+            with self.subTest(z=z):
+                self.assertTrue(adam._on_dunes((-end, z), 4.0))
+                self.assertFalse(adam._on_dunes((-end - 0.25, z), 1.0))
 
     def test_the_volcano_closes_the_north_between_crevasses(self):
         flank = [(x, -62.0) for x in steps(VOLCANO_AT[0] - VOLCANO_LOT[0] / 2, VOLCANO_AT[0] + VOLCANO_LOT[0] / 2, 1.0)]
