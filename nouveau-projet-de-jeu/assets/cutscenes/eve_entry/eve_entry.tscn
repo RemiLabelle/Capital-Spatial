@@ -477,6 +477,18 @@ tracks/37/keys = {
 "update": 0,
 "values": [0.0]
 }
+tracks/38/type = "value"
+tracks/38/imported = false
+tracks/38/enabled = true
+tracks/38/path = NodePath("Stage/Ship/Body/Plasma/BowShock:Cover")
+tracks/38/interp = 1
+tracks/38/loop_wrap = true
+tracks/38/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
 
 
 [sub_resource type="Animation" id="Animation_opening"]
@@ -724,7 +736,7 @@ tracks/17/path = NodePath("Stage/Ship/Body/Plasma/CanopyGlow:Glow")
 tracks/17/interp = 1
 tracks/17/loop_wrap = true
 tracks/17/keys = {
-"times": PackedFloat32Array(0, 2.5, 3, 4.5, 6, 10.6, 10.633333),
+"times": PackedFloat32Array(0, 3.3, 3.8, 4.5, 6, 10.6, 10.633333),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
 "update": 0,
 "values": [0.45, 0.45, 0.8, 0.85, 1.0, 1.0, 0.0]
@@ -1101,6 +1113,30 @@ tracks/46/keys = {
 "times": PackedFloat32Array(5, 7.4)
 }
 tracks/46/use_blend = true
+tracks/47/type = "value"
+tracks/47/imported = false
+tracks/47/enabled = true
+tracks/47/path = NodePath("Stage/Ship/Body/Plasma/BowShock:Cover")
+tracks/47/interp = 1
+tracks/47/loop_wrap = true
+tracks/47/keys = {
+"times": PackedFloat32Array(0, 9.6, 10.1, 10.6, 10.633333),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.0, 1.0, 0.0]
+}
+tracks/48/type = "value"
+tracks/48/imported = false
+tracks/48/enabled = true
+tracks/48/path = NodePath("Stage/Ship/Body/Plasma/BowShock:Rim")
+tracks/48/interp = 1
+tracks/48/loop_wrap = true
+tracks/48/keys = {
+"times": PackedFloat32Array(0, 9.5, 10.1, 10.6, 10.633333),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.0, 1.0, 0.0]
+}
 
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_eve_entry"]

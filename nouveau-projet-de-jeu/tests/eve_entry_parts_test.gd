@@ -889,7 +889,8 @@ func test_sun_side_follows_the_world() -> void:
 	await process_frame
 	var deck: Node = world.get_node("Ground/Clouds")
 	var sun: DirectionalLight3D = world.get_node("Ground/Sun")
-	var drawn := deck.get_children(true)
+	# The deck's plain Node children only hold dependency notes; what it draws is its internal MultiMesh.
+	var drawn := deck.get_children(true).filter(func(child: Node) -> bool: return child is MultiMeshInstance3D)
 	var puffs: MultiMeshInstance3D = drawn[0] if drawn.size() == 1 and drawn[0] is MultiMeshInstance3D else null
 	if puffs == null:
 		check(false, "test_sun_side_follows_the_world", "the deck's children: %s" % [drawn])

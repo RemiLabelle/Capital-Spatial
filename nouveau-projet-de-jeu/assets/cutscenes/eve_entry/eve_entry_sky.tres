@@ -13,6 +13,9 @@ sky_material = SubResource("ProceduralSkyMaterial_eve_entry")
 [resource]
 background_mode = 2
 sky = SubResource("Sky_eve_entry")
+tonemap_mode = 4
+adjustment_enabled = true
+adjustment_saturation = 1.4
 ambient_light_source = 2
 ambient_light_color = Color(0.62, 0.76, 0.9, 1)
 ambient_light_energy = 0.5

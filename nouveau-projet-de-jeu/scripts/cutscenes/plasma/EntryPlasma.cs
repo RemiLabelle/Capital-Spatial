@@ -57,7 +57,9 @@ public partial class EntryPlasma : Node3D
 
     /// <summary>
     /// The plasma's brightness, times the look's: 1 the look's own, more for a flare-up as it hits (C's
-    /// BrightnessBoost), 0 dark.
+    /// BrightnessBoost), 0 dark. It scales the light a part adds, not how much of the scene the bow shock covers
+    /// (BowShock.Cover keeps its coverage whatever the Brightness), so while Cover is above 0 fade the fire through
+    /// Heat, never by keying Brightness toward 0: a dark, fire-shaped silhouette would cover the scene.
     /// </summary>
     [Export(PropertyHint.Range, "0,4")]
     public float Brightness

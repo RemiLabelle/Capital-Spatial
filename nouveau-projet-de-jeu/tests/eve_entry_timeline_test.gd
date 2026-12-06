@@ -40,6 +40,7 @@ const TESTS := [
 	"test_into_and_out_of_the_deck",
 	"test_sea_past_the_fog",
 	"test_swoop_puff_motion",
+	"test_glow_follows_the_fire",
 ]
 const LENGTH := 15.2
 const FRAME := 1.0 / 30.0
@@ -150,6 +151,8 @@ const CLEARING_AT := 11.1
 # The swoop that PREVIEW_SWOOP_PUFF_PX was measured over, in seconds.
 const SWOOP_FROM := 9.6
 const SWOOP_TO := 10.45
+# The canopy's glow follows the fire: it keeps its 0 s value until the plasma's Heat is at least this.
+const FIRST_HEAT := 0.3
 
 
 func _initialize() -> void:
@@ -182,6 +185,7 @@ func _initialize() -> void:
 	await run(test_into_and_out_of_the_deck)
 	await run(test_sea_past_the_fog)
 	await run(test_swoop_puff_motion)
+	await run(test_glow_follows_the_fire)
 	finish(TESTS)
 
 
@@ -919,6 +923,29 @@ func test_swoop_puff_motion() -> void:
 		"the most is %.2f px per 1/60 s at %.3f s over %d samples (at most %.2f, half of %s)"
 		% [worst, worst_at, samples, PREVIEW_SWOOP_PUFF_PX / 2.0, PREVIEW_SWOOP_PUFF_PX])
 	view.free()
+	scene.free()
+
+
+## The glass starts to glow only once the fire has: at every 1/60 s sample where the plasma's Heat is below 0.3,
+## CanopyGlow:Glow still has its 0 s value.
+func test_glow_follows_the_fire() -> void:
+	var scene := instance()
+	var animation := opening_of(scene)
+	var heat := curve_track(animation, PLASMA + ":Heat")
+	var glow := curve_track(animation, PLASMA + "/CanopyGlow:Glow")
+	var at_rest: float = curve_at(animation, glow, 0.0)
+	var early := 0
+	var first := -1.0
+	for step in range(0, roundi(LENGTH / SAMPLE) + 1):
+		var time := step * SAMPLE
+		if float(curve_at(animation, heat, time)) >= FIRST_HEAT:
+			break
+		if absf(float(curve_at(animation, glow, time)) - at_rest) > 1e-4:
+			early += 1
+			if first < 0.0:
+				first = time
+	check(heat >= 0 and glow >= 0 and early == 0, "test_glow_follows_the_fire",
+		"%d samples glow before the heat reaches %s (first at %.3f s)" % [early, FIRST_HEAT, first])
 	scene.free()
 
 
