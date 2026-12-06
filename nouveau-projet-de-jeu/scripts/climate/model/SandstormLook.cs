@@ -14,6 +14,20 @@ public static class SandstormLook
     /// <summary>The ambient light the storm settles at.</summary>
     public const double Ambient = 0.52;
 
+    /// <summary>Soft dust drifting downwind.</summary>
+    public static readonly Emitter Haze = new(
+        26, RateCurve.Strength, 2.3, SpawnShape.Disc, 14, 0,
+        new Span(0.6, 8.6), new Span(3, 6), new Span(0.4, 0.4), new Span(-1.5, 1.5), 0,
+        3.6, 6.8, Rgb.FromHex(0xd9a968), Rgb.FromHex(0xd9a968), 0.2,
+        SpriteShape.Soft, Facing.Billboard, 0.05, 0.05, 3, 2, 0, false);
+
+    /// <summary>Hard grains streaked along their flight.</summary>
+    public static readonly Emitter Grit = new(
+        130, RateCurve.Strength, 0.6, SpawnShape.Disc, 14, 0,
+        new Span(0.2, 5.2), new Span(12, 18), new Span(-1, 1), new Span(-2.5, 2.5), 0,
+        0.3, 0.3, Rgb.FromHex(0xf6e6c0), Rgb.FromHex(0xf6e6c0), 0.7,
+        SpriteShape.Hard, Facing.Streak, 0.045, 0.05, 8, 3, 0, false);
+
     private const int BillowCount = 54;
 
     /// <summary>The preview's 54 billows, drawn from seed 1234 in the preview's own order.</summary>
