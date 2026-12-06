@@ -24,6 +24,7 @@ const TESTS := [
 	"test_taxi_flanks_are_left_and_right_and_not_mirrored",
 	"test_taxi_paint_untouched",
 	"test_pad_is_flat_and_sized",
+	"test_opening_sounds_exist_and_are_sane",
 ]
 # GameState's values, as GDScript passes them.
 const GAMEPLAY := 0
@@ -98,6 +99,7 @@ func _initialize() -> void:
 	await run(test_taxi_flanks_are_left_and_right_and_not_mirrored)
 	await run(test_taxi_paint_untouched)
 	await run(test_pad_is_flat_and_sized)
+	await run(test_opening_sounds_exist_and_are_sane)
 	finish(TESTS)
 
 
@@ -839,3 +841,91 @@ func test_pad_is_flat_and_sized() -> void:
 		"radius %.4f, top %.3f, bottom %.3f, deck off flat by %.4f, rays that find no wall %d of %d, materials %s"
 		% [radius, top, bottom, deck_off, open_rays, WALL_DEPTHS.size() * WALL_RAYS, names.keys()])
 	pad.free()
+
+
+# test_opening_sounds_exist_and_are_sane: each sound's length in seconds (a loop's is the loop's), and for the loops
+# true. The lengths are the design's; LENGTH_SLACK is what the file may be off by.
+const SFX := "res://assets/cutscenes/opening/sfx/%s.wav"
+const SFX_CUE := "res://assets/cutscenes/opening/cues/taxi_settle.tres"
+const AUDIO_CUE := "res://scripts/audio/AudioCue.cs"
+const SOUNDS := {
+	"city_air": [8.0, true], "taxi_hover": [4.0, true], "roof_wind": [8.0, true], "cockpit_hum": [6.0, true],
+	"turbine_spool": [4.0, true], "taxi_settle": [1.2, false], "taxi_away": [4.0, false], "step_a": [0.2, false],
+	"step_b": [0.2, false], "bill": [0.4, false], "hatch": [1.5, false], "lift_off": [5.0, false],
+	"warp": [9.2, false], "arrival": [2.5, false],
+}
+const SOUND_RATE := 44100
+const SOUND_PEAK_DB := -3.0
+const LENGTH_SLACK := 0.06
+# The warp lasts exactly as long as the warp view runs.
+const WARP_SLACK := 0.02
+# A one-shot's first and last samples, as a share of its peak: it starts and ends on silence, so it does not click.
+const EDGE_SHARE := 0.02
+# A step is short.
+const STEP_LONGEST := 0.25
+
+
+func test_opening_sounds_exist_and_are_sane() -> void:
+	var problems: PackedStringArray = []
+	var measured: PackedStringArray = []
+	for sound_name: String in SOUNDS:
+		var path := SFX % sound_name
+		var stream := load(path) as AudioStreamWAV
+		if stream == null:
+			problems.append("%s is missing" % path)
+			continue
+		var expected: Array = SOUNDS[sound_name]
+		var looped: bool = expected[1]
+		var data := stream.data
+		var count := data.size() / 2
+		var peak := 0
+		var biggest_step := 0
+		var last := 0
+		for index in count:
+			var value := data.decode_s16(index * 2)
+			peak = maxi(peak, absi(value))
+			if index > 0:
+				biggest_step = maxi(biggest_step, absi(value - last))
+			last = value
+		var channels := 2 if stream.stereo else 1
+		var frames := count / channels
+		var seconds := float(frames) / SOUND_RATE
+		var peak_db := 20.0 * log(maxf(peak, 1) / 32768.0) / log(10.0)
+		var slack := WARP_SLACK if sound_name == "warp" else LENGTH_SLACK
+		measured.append("%s %.2fs %.1fdB" % [sound_name, seconds, peak_db])
+		if stream.format != AudioStreamWAV.FORMAT_16_BITS or stream.mix_rate != SOUND_RATE:
+			problems.append("%s is not 16-bit 44.1 kHz" % sound_name)
+		if absf(seconds - expected[0]) > slack and not sound_name.begins_with("step_"):
+			problems.append("%s lasts %.3f s, not %.1f" % [sound_name, seconds, expected[0]])
+		if sound_name.begins_with("step_") and (seconds > STEP_LONGEST or seconds < 0.05):
+			problems.append("%s lasts %.3f s, not a short step" % [sound_name, seconds])
+		if peak_db > SOUND_PEAK_DB or peak < 1000:
+			problems.append("%s peaks at %.2f dB, not between silence and %.0f" % [sound_name, peak_db, SOUND_PEAK_DB])
+		if looped:
+			var wrap := 0
+			for channel in channels:
+				wrap = maxi(wrap, absi(data.decode_s16(channel * 2) - data.decode_s16((count - channels + channel) * 2)))
+			if stream.loop_mode != AudioStreamWAV.LOOP_FORWARD or stream.loop_begin != 0 or stream.loop_end != frames - 1:
+				problems.append("%s does not loop forward from 0 to its last sample %d (%d, %d to %d)"
+					% [sound_name, frames - 1, stream.loop_mode, stream.loop_begin, stream.loop_end])
+			measured[measured.size() - 1] += " wrap %d of biggest step %d" % [wrap, biggest_step]
+			# The jump at the wrap is no bigger than the biggest step the sound makes anywhere else.
+			if wrap > biggest_step:
+				problems.append("%s jumps by %d at the wrap, its biggest step elsewhere is %d" % [sound_name, wrap, biggest_step])
+		else:
+			if stream.loop_mode != AudioStreamWAV.LOOP_DISABLED:
+				problems.append("%s loops" % sound_name)
+			var edge := 0
+			for channel in channels:
+				edge = maxi(edge, maxi(absi(data.decode_s16(channel * 2)), absi(data.decode_s16((count - channels + channel) * 2))))
+			if edge > EDGE_SHARE * peak:
+				problems.append("%s starts or ends off silence (%d of peak %d)" % [sound_name, edge, peak])
+	var cue: Resource = load(SFX_CUE)
+	if cue == null or cue.get_script() == null or cue.get_script().resource_path != AUDIO_CUE:
+		problems.append("%s is not an AudioCue" % SFX_CUE)
+	else:
+		var cue_stream: Variant = cue.get("Stream")
+		if cue_stream == null or cue_stream.resource_path != SFX % "taxi_settle":
+			problems.append("the cue's stream is %s, not taxi_settle" % [cue_stream.resource_path if cue_stream else "empty"])
+	check(problems.is_empty(), "test_opening_sounds_exist_and_are_sane",
+		"; ".join(problems) if not problems.is_empty() else ", ".join(measured))
