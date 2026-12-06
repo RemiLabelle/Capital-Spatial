@@ -10,7 +10,8 @@ from collections import Counter, defaultdict
 from itertools import combinations
 from typing import Optional
 
-from .model import AssetSpec, Collision, Model
+from .model import AssetSpec, Collision, Folder, Model
+from .palette import RESOURCES
 from .shapes import Part, Vec, cross, dot, length, scaled_vec, sub
 
 GROUND = 0.002  # a part this close to z = 0 (or below) stands on the ground
@@ -191,7 +192,17 @@ def _solid_problems(model: Model) -> list[str]:
             if not all(_inside_lot(model.asset, corner) for corner in solid.bounds)]
 
 
+def _icon_problems(model: Model) -> list[str]:
+    icon = model.asset.icon
+    if icon and icon not in RESOURCES:
+        return [f"{model.name} draws the icon of an unknown resource: {icon}"]
+    if not icon and model.asset.folder is Folder.NONE:
+        return [f"{model.name} writes nothing: no scene and no icon"]
+    return []
+
+
 def check_model(model: Model) -> list[str]:
     part_problems = [problem for part in model.parts for problem in _part_problems(part)]
     return (part_problems + _floating_problems(model) + _flicker_problems(model) + _lot_problems(model)
-            + _height_problems(model) + _budget_problems(model) + _marker_problems(model) + _solid_problems(model))
+            + _height_problems(model) + _budget_problems(model) + _marker_problems(model) + _solid_problems(model)
+            + _icon_problems(model))

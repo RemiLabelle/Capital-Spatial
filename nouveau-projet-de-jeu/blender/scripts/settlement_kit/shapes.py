@@ -6,6 +6,7 @@ their two corners; lathed shapes (cylinders, domes, spheres) stand on their axis
 from __future__ import annotations
 
 import math
+import random
 from dataclasses import dataclass, replace
 from typing import Optional, Sequence
 
@@ -278,3 +279,60 @@ def beam(name: str, start: Vec, end: Vec, width: float, slot: Slot, depth: Optio
     verts = [at(start, a, b) for a, b in corners] + [at(end, a, b) for a, b in corners]
     faces = [(3, 2, 1, 0), (4, 5, 6, 7)] + [(k, (k + 1) % 4, 4 + (k + 1) % 4, 4 + k) for k in range(4)]
     return make_part(name, verts, faces, [slot] * 6)
+
+
+# The material drops and icons: rocks, flakes, ingots and pieces stood together.
+
+def triangulated(part: Part) -> Part:
+    """Every face of more than three corners fanned into triangles, each keeping its face's slot, so a face whose
+    corners were moved apart stays flat."""
+    faces = [(face[0], face[i], face[i + 1]) for face in part.faces for i in range(1, len(face) - 1)]
+    slots = [slot for face, slot in zip(part.faces, part.slots) for _ in range(len(face) - 2)]
+    return replace(part, faces=tuple(faces), slots=tuple(slots))
+
+
+def frustum(name: str, bottom: Point2, top: Point2, height: float, slot: Slot, top_slot: Optional[Slot] = None) -> Part:
+    """A box tapering up from z 0 to `height`: `bottom` and `top` are its half-sizes in x and y there."""
+    (bx, by), (tx, ty) = bottom, top
+    verts = [(-bx, -by, 0.0), (bx, -by, 0.0), (bx, by, 0.0), (-bx, by, 0.0),
+             (-tx, -ty, height), (tx, -ty, height), (tx, ty, height), (-tx, ty, height)]
+    faces = [(3, 2, 1, 0), (4, 5, 6, 7)] + [(k, (k + 1) % 4, 4 + (k + 1) % 4, 4 + k) for k in range(4)]
+    return make_part(name, verts, faces, [slot, top_slot or slot] + [slot] * 4)
+
+
+def _lifted(part: Part) -> Part:
+    return part.moved(z=-part.bounds[0][2])
+
+
+def jittered_ball(name: str, radius: float, sides: int, rings: int, slot: Slot, *, seed: int, jitter: float,
+                  squash: Vec = (1.0, 1.0, 0.7), accent: Optional[Slot] = None, share: float = 0.0) -> Part:
+    """A rock: a ball whose every corner is pushed in or out by up to `jitter` of the radius, then squashed, cut into
+    triangles and set on the ground. About `share` of its faces take the `accent` slot. One seed, one rock."""
+    chance = random.Random(seed)
+    ball = sphere(name, radius, sides, rings, slot)
+    verts = []
+    for vert in ball.verts:
+        k = 1.0 + chance.uniform(-jitter, jitter)
+        verts.append(tuple(c * k * s for c, s in zip(vert, squash)))
+    rock = triangulated(replace(ball, verts=tuple(verts)))
+    slots = tuple(accent if accent is not None and chance.random() < share else slot for _ in rock.faces)
+    return _lifted(replace(rock, slots=slots))
+
+
+def slab(name: str, radius: float, thickness: float, seed: int, top: Slot, sides: Slot) -> Part:
+    """A flat irregular stone of five to seven corners, from z 0 to `thickness`. One seed, one stone."""
+    chance = random.Random(seed)
+    count = chance.choice((5, 6, 7))
+    outline = []
+    for k in range(count):
+        angle = 2 * math.pi * k / count + chance.uniform(-0.25, 0.25)
+        reach = radius * chance.uniform(0.78, 1.1)
+        outline.append((reach * math.cos(angle), reach * math.sin(angle)))
+    return extrude(name, outline, 0.0, thickness, top, sides=sides)
+
+
+def standing(parts: Sequence[Part]) -> list[Part]:
+    """The parts moved together so that they stand on the ground, centred on the origin."""
+    lows, highs = zip(*(part.bounds for part in parts))
+    (x0, y0, z0), (x1, y1, _) = tuple(map(min, zip(*lows))), tuple(map(max, zip(*highs)))
+    return [part.moved(-(x0 + x1) / 2, -(y0 + y1) / 2, -z0) for part in parts]
