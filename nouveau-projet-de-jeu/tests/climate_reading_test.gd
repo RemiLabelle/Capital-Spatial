@@ -16,6 +16,7 @@ const TESTS := [
 	"test_no_surface_reads_nothing_quietly",
 	"test_props_never_enter_the_map",
 	"test_the_patch_matches_the_ground_under_a_turned_root",
+	"test_a_second_run_on_a_surface_reuses_its_faces",
 ]
 const KIND := "sandstorm"
 const WAVE := "tidal_wave"
@@ -28,6 +29,7 @@ const SEA_TOLERANCE := 1e-4 # m
 const ZONE_CELLS := 36 # along x and along z, of 1 m, centred on the root
 const HALF_ZONE := 17.5 # m: the zone's outermost cell centres stand this far from its root along x and z
 const POINTS := 20
+const AFTER := 600.0 # s: past Gone
 const SEED := 20261206
 const HEIGHT_TOLERANCE := 0.05 # m
 const RELIEF := 0.5 # m: the dune's points span at least this much height, so that a flat reading cannot pass
@@ -53,6 +55,7 @@ func _initialize() -> void:
 	await run(test_no_surface_reads_nothing_quietly)
 	await run(test_props_never_enter_the_map)
 	await run(test_the_patch_matches_the_ground_under_a_turned_root)
+	await run(test_a_second_run_on_a_surface_reuses_its_faces)
 	finish(TESTS)
 
 
@@ -235,6 +238,54 @@ func test_the_patch_matches_the_ground_under_a_turned_root() -> void:
 			"%d × %d Rh texels" % [image.get_width(), image.get_height()] if shaped else "not 120 × 80 Rh texels",
 			on_ground, worst, not_bottomless, past, level, level_off])
 	surface.free()
+
+
+## Two runs of a wave on one surface read identical zone and patch heights, and the second builds no face set: the
+## faces of each ground shape are kept from the first run (ReadingFaceBuilds counts the sets built). Guard: the first
+## run did build some, and the zone is not flat. The surface's shapes are copied first, since the kept faces belong to
+## the shape, which every instance of Ève shares: the copies have none yet.
+func test_a_second_run_on_a_surface_reuses_its_faces() -> void:
+	var surface := await new_surface("eve")
+	for body in get_nodes_in_group("ground"):
+		if surface.is_ancestor_of(body):
+			for holder in body.get_children():
+				if holder is CollisionShape3D and holder.shape is ConcavePolygonShape3D:
+					holder.shape = holder.shape.duplicate()
+	var wave := new_effect(surface, WAVE, "ClimateSpawn4")
+	var builds_before: int = wave.ReadingFaceBuilds()
+	wave.Play()
+	var first := patch_image(wave)
+	var zone_first := zone_heights(wave)
+	var builds_first: int = wave.ReadingFaceBuilds() - builds_before
+	wave.Advance(AFTER)
+	wave.Play()
+	var second := patch_image(wave)
+	var builds_second: int = wave.ReadingFaceBuilds() - builds_before - builds_first
+	var relief := 0.0
+	for height in zone_first:
+		relief = maxf(relief, absf(height - zone_first[0]))
+	var same_patch := first != null and second != null and first.get_data() == second.get_data()
+	check(same_patch and zone_first == zone_heights(wave) and builds_first > 0 and builds_second == 0 and relief > 0.0,
+			"test_a_second_run_on_a_surface_reuses_its_faces",
+			"the first run built %d face sets and the second %d; patches %s; zone relief %.3f m" % [
+			builds_first, builds_second, "equal" if same_patch else "differ", relief])
+	surface.free()
+
+
+## The wave's patch heights, as the image its water was sent; null when it was sent none.
+func patch_image(wave: Node3D) -> Image:
+	var patch := wave.get_node_or_null("WaterPatch") as GeometryInstance3D
+	var material: ShaderMaterial = patch.material_override as ShaderMaterial if patch else null
+	var heights: Texture2D = material.get_shader_parameter(&"patch_heights") if material else null
+	return heights.get_image() if heights else null
+
+
+## The zone's heights at POINTS cells along the event frame's x axis.
+func zone_heights(effect: Node3D) -> PackedFloat32Array:
+	var heights := PackedFloat32Array()
+	for i in POINTS:
+		heights.append(effect.ReadingHeightAt(Vector2(-HALF_ZONE + i, 0.0)))
+	return heights
 
 
 ## The ground body's height under the event-frame point, through any prop, above the effect's root.

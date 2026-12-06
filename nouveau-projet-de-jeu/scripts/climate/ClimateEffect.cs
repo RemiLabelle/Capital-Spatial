@@ -222,6 +222,9 @@ public abstract partial class ClimateEffect : Node3D
     /// </summary>
     public float ReadingHeightAt(Vector2 eventXZ) => (float)Reading().Zone.Sample(eventXZ.X, eventXZ.Y);
 
+    /// <summary>For tests: how many ground shapes' face sets every reading so far has built.</summary>
+    public int ReadingFaceBuilds() => PlaceReading.FaceBuilds;
+
     /// <summary>For tests: the reading's <see cref="PlaceReading.Seaward"/>.</summary>
     public Vector2 ReadingSeaward() => Reading().Seaward;
 

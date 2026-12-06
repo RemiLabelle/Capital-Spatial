@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using CapitalSpatial.Climate.Model;
 using Godot;
@@ -113,29 +114,57 @@ public sealed class PlaceReading
             PalmsNear(root, surface));
     }
 
+    /// <summary>For tests: how many ground shapes' face sets have been built, by every reading so far.</summary>
+    internal static int FaceBuilds { get; private set; }
+
+    // A ground shape's faces in world space, built on first use and kept while its holder stands where it stood.
+    static readonly ConditionalWeakTable<ConcavePolygonShape3D, WorldFaces> FaceCache = new();
+
+    sealed class WorldFaces(Transform3D holder, Vector3[] corners)
+    {
+        public Transform3D Holder { get; } = holder;
+        public Vector3[] Corners { get; } = corners;
+    }
+
+    static Vector3[] WorldCorners(ConcavePolygonShape3D shape, CollisionShape3D holder)
+    {
+        var at = holder.GlobalTransform;
+        if (FaceCache.TryGetValue(shape, out var kept))
+        {
+            if (kept.Holder == at) return kept.Corners;
+            FaceCache.Remove(shape);
+        }
+        var corners = shape.GetFaces();
+        for (int i = 0; i < corners.Length; i++) corners[i] = at * corners[i];
+        FaceBuilds++;
+        FaceCache.Add(shape, new WorldFaces(at, corners));
+        return corners;
+    }
+
     // The ground's faces in the event frame, x, y, z for three corners per triangle: those of every concave collision
-    // shape of the bodies in the group "ground" under the surface.
+    // shape of the bodies in the group "ground" under the surface. Each shape's faces are built in world space once
+    // (WorldCorners); a run only turns them into its event frame.
     static float[] GroundFaces(Node3D root, Node3D? surface)
     {
         if (surface is null) return [];
         var toEvent = root.GlobalTransform.AffineInverse();
-        var shapes = new List<(Vector3[] Corners, Transform3D ToEvent)>();
+        var shapes = new List<Vector3[]>();
         foreach (var body in root.GetTree().GetNodesInGroup(GroundGroup))
         {
             if (!surface.IsAncestorOf(body)) continue;
             foreach (var child in body.GetChildren())
                 if (child is CollisionShape3D { Shape: ConcavePolygonShape3D shape } holder)
-                    shapes.Add((shape.GetFaces(), toEvent * holder.GlobalTransform));
+                    shapes.Add(WorldCorners(shape, holder));
         }
         int count = 0;
-        foreach (var (corners, _) in shapes) count += corners.Length;
+        foreach (var corners in shapes) count += corners.Length;
         var faces = new float[count * 3];
         int k = 0;
-        foreach (var (corners, transform) in shapes)
+        foreach (var corners in shapes)
         {
             foreach (var corner in corners)
             {
-                var p = transform * corner;
+                var p = toEvent * corner;
                 faces[k++] = p.X;
                 faces[k++] = p.Y;
                 faces[k++] = p.Z;
