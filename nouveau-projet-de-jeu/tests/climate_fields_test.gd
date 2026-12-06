@@ -1,7 +1,7 @@
 extends "res://tests/climate_harness.gd"
 ## Tests of the kit every climate effect draws with: the slots' rule (climate_slots.gdshaderinc), the billows' light
-## (billow.gdshaderinc), the fields (BillowField, SpriteField), the uniforms an effect sends them, and every shader
-## under res://assets/climate/ drawn with the zeros the editor sends:
+## (billow.gdshaderinc), the fields (BillowField, SpriteField), the warning disc's mesh (WarningDisc), the uniforms an
+## effect sends them, and every shader under res://assets/climate/ drawn with the zeros the editor sends:
 ## dotnet build "Nouveau projet de jeu.sln"   (Godot runs the built assembly)
 ## godot --path . --resolution 480x270 --fixed-fps 60 -s tests/climate_fields_test.gd
 ## and again with --rendering-driver opengl3_angle. Pictures are drawn in SubViewports of their own worlds, with no
@@ -16,6 +16,7 @@ const TESTS := [
 	"test_billows_face_the_sun",
 	"test_no_climate_shader_reads_time_or_depth",
 	"test_a_billow_field_lays_the_previews_icosahedron",
+	"test_a_warning_disc_lays_the_previews_disc",
 	"test_a_sprite_field_sends_its_emitter",
 	"test_shared_uniforms_reach_the_fields",
 	"test_a_read_patch_is_sent",
@@ -64,6 +65,12 @@ const SPRITE_VALID := {
 const DISC_SHADER := "warning_disc.gdshader"
 const WARNING_DISC := "res://scripts/climate/WarningDisc.cs"
 const UNCLEARED := Color(1.0, 1.0, 0.0, 1.0)
+## The preview's disc (L304-308): 44 segments of 4 bands between its rings, two triangles each, its rim the band from
+## RIM_FROM m, drawn at priority 2.
+const DISC_CORNERS := 1056 # 44 segments × 4 bands × 6 corners
+const RIM_CORNERS := 264 # 44 segments × 6 corners
+const RIM_FROM := 14.45 # m
+const DISC_PRIORITY := 2
 ## The sandstorm's wall, valid with uncleared curves and a table of 54 billows 3 m across, on a ring of 15 m, 5 m up,
 ## each of them out from its delay and half way between the two sands.
 const WALL_SHADER := "sand_wall.gdshader"
@@ -138,6 +145,7 @@ func _initialize() -> void:
 	await run(test_billows_face_the_sun)
 	await run(test_no_climate_shader_reads_time_or_depth)
 	await run(test_a_billow_field_lays_the_previews_icosahedron)
+	await run(test_a_warning_disc_lays_the_previews_disc)
 	await run(test_a_sprite_field_sends_its_emitter)
 	await run(test_shared_uniforms_reach_the_fields)
 	await run(test_a_read_patch_is_sent)
@@ -316,6 +324,47 @@ func test_a_billow_field_lays_the_previews_icosahedron() -> void:
 		seen.append("%d corners; faces off the preview's: %s" % [corners.size(), wrong])
 	check(ok, "test_a_billow_field_lays_the_previews_icosahedron", "; ".join(seen))
 	field.free()
+
+
+## A WarningDisc, once ready, lays the preview's disc: a mesh not indexed, of DISC_CORNERS corners, three a triangle.
+## Each triangle of the rim, whose corners all lie RIM_FROM m or more from the centre, has alpha exactly 1 on its three
+## corners; every other triangle has alpha exactly 0 on its three, the fill's outer corners at RIM_FROM among them. It
+## draws with warning_disc.gdshader at priority DISC_PRIORITY and casts no shadow.
+func test_a_warning_disc_lays_the_previews_disc() -> void:
+	var disc: MeshInstance3D = load(WARNING_DISC).new()
+	root.add_child(disc) # its _Ready builds the mesh and the material
+	var arrays := disc.mesh.surface_get_arrays(0) if disc.mesh else []
+	var ok := arrays.size() == Mesh.ARRAY_MAX and arrays[Mesh.ARRAY_INDEX] == null \
+			and arrays[Mesh.ARRAY_COLOR] != null
+	var seen := []
+	if ok:
+		var corners: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		var rim := 0 # the rim's corners at alpha 1
+		var off := 0 # corners whose alpha is not their triangle's
+		for first in range(0, corners.size(), 3):
+			var nearest := INF
+			for k in 3:
+				nearest = minf(nearest, Vector2(corners[first + k].x, corners[first + k].z).length())
+			var alpha := 1.0 if nearest >= RIM_FROM - 0.01 else 0.0 # a centimetre for the corners' rounding
+			for k in 3:
+				if colours[first + k].a != alpha:
+					off += 1
+				elif alpha == 1.0:
+					rim += 1
+		ok = corners.size() == DISC_CORNERS and rim == RIM_CORNERS and off == 0
+		seen.append("%d corners, %d of the rim's at alpha 1, %d off their triangle's alpha" % [corners.size(), rim,
+				off])
+	else:
+		seen.append("no mesh, an indexed one or one without colours")
+	var material := disc.material_override as ShaderMaterial
+	var drawn_by: String = material.shader.resource_path.get_file() if material and material.shader else "nothing"
+	var priority := material.render_priority if material else -1
+	ok = ok and drawn_by == DISC_SHADER and priority == DISC_PRIORITY \
+			and disc.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	seen.append("drawn by %s at priority %d, shadow casting %d" % [drawn_by, priority, disc.cast_shadow])
+	check(ok, "test_a_warning_disc_lays_the_previews_disc", "; ".join(seen))
+	disc.free()
 
 
 ## Configure gives a sprite field one instance a slot of its emitter, laid as asked, and a material of its own in its

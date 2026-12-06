@@ -2,8 +2,9 @@ extends "res://tests/climate_harness.gd"
 ## Tests of how the climate effects look. Each measures one part's own contribution: the moment shot with the part
 ## shown and again with it hidden, every other child of the effect hidden in both, or shot against the frame before
 ## Play(). Here the sandstorm at Adam's ClimateSpawn1: its warning disc, seen from ABOVE m over the zone's centre,
-## looking ABOVE_PITCH degrees down at it, and the disc's height function, drawn by a probe
-## (tests/climate_disc_probe.gdshader) against the run's reading; its wall of sand, seen from straight above; its sky,
+## looking ABOVE_PITCH degrees down at it, the disc's height function, drawn by a probe
+## (tests/climate_disc_probe.gdshader) against the run's reading, and its alpha, drawn by another
+## (tests/climate_disc_alpha_probe.gdshader) against the preview's; its wall of sand, seen from straight above; its sky,
 ## from the eye; its haze and grit, from ABOVE; and its colours, from the eye:
 ## dotnet build "Nouveau projet de jeu.sln"   (Godot runs the built assembly)
 ## godot --path . --resolution 480x270 --fixed-fps 60 -s tests/climate_look_test.gd
@@ -21,6 +22,7 @@ const TESTS := [
 	"test_the_disc_settles_when_active",
 	"test_the_disc_fades_out",
 	"test_the_disc_follows_the_ground_and_sea",
+	"test_the_disc_alpha_follows_the_run",
 	"test_two_discs_lie_on_their_own_ground",
 	"test_the_wall_closes_round_the_zone",
 	"test_the_wall_starts_far_upwind",
@@ -58,6 +60,14 @@ const GOLDEN_ANGLE := 2.399963229728653 # rad: π·(3 − √5)
 const LIFT := 0.13 # m: the disc lies this far above the ground or the sea
 const PROBE_PLACES := [["adam", "ClimateSpawn1"], ["eve", "ClimateSpawn4"]]
 const RELIEF := 0.5 # m: Adam's points span at least this much height, so that a flat place cannot pass
+## The disc's alpha, checked by a probe at four moments of the run, on the fill and on the rim (alpha_moments): a column
+## a check. Guard: with every wanted alpha off by ALPHA_OFF, no check is met.
+const ALPHA_PROBE := "res://tests/climate_disc_alpha_probe.gdshader"
+const ALPHA_CHECKS := 8 # climate_disc_alpha_probe.gdshader's CHECKS
+const ALPHA_VIEW := Vector2i(ALPHA_CHECKS, 2)
+const FADING_IN := 0.2 # s: half way through the disc's fade in, where smoothstep(0, 0.4, t) is 0.5
+const CLEARING_AT := WARNING + ACTIVE + 1.5 # s: half way through the dissipation, where Clearing is 0.5
+const ALPHA_OFF := 0.05
 
 ## The sand window.
 const SAND_STEP := 20 # 255ths: a sand pixel moved more than this on a channel
@@ -109,6 +119,7 @@ func _initialize() -> void:
 	await run(test_the_disc_settles_when_active)
 	await run(test_the_disc_fades_out)
 	await run(test_the_disc_follows_the_ground_and_sea)
+	await run(test_the_disc_alpha_follows_the_run)
 	await run(test_two_discs_lie_on_their_own_ground)
 	await run(test_the_wall_closes_round_the_zone)
 	await run(test_the_wall_starts_far_upwind)
@@ -122,15 +133,10 @@ func _initialize() -> void:
 ## of the zone's centre), at least SECTOR_SHARE of the pixels move toward red: the disc lies all round the centre.
 ## Guard: each sector holds at least SECTOR_PIXELS pixels.
 func test_the_disc_warns_in_red() -> void:
-	var surface := await new_surface("adam")
-	var storm := new_effect(surface, KIND, SPAWN)
-	look_down_at(storm)
-	storm.Play()
-	var shots := await part_shots(storm, [DISC], WARNING_AT)
-	if shots.is_empty():
-		check(false, "test_the_disc_warns_in_red", "the sandstorm has no %s" % DISC)
-		surface.free()
+	var storm := await played_storm()
+	if not holds(storm, [DISC], "test_the_disc_warns_in_red"):
 		return
+	var shots := await part_shots(storm, [DISC], WARNING_AT)
 	var tally := sector_tally(footprint(storm, shots[0].get_size()), approaches(shots[0], shots[1]))
 	var held: Array = tally[0]
 	var moved: Array = tally[1]
@@ -140,49 +146,41 @@ func test_the_disc_warns_in_red() -> void:
 	check(seen and red, "test_the_disc_warns_in_red",
 			"at %.0f s the footprint's sectors hold %s pixels, of which %s move toward red" % [WARNING_AT, held,
 			", ".join(shares.map(func(share: float) -> String: return "%.0f %%" % (share * 100.0)))])
-	surface.free()
+	storm.get_parent().free()
 
 
 ## From 0.3 s before the storm the disc settles to a faint fill and rim: at WARNING + 2 s its mean approach to red is
-## lower than at WARNING_AT, and above SEEN.
+## lower than at WARNING_AT, and above SEEN. A smoke check only: from 10 s the storm's mood thickens Adam's fog about
+## sevenfold, which alone lowers the approach as much, so this picture cannot tell a disc that never settles.
+## test_the_disc_alpha_follows_the_run pins the settling.
 func test_the_disc_settles_when_active() -> void:
-	var surface := await new_surface("adam")
-	var storm := new_effect(surface, KIND, SPAWN)
-	look_down_at(storm)
-	storm.Play()
+	var storm := await played_storm()
+	if not holds(storm, [DISC], "test_the_disc_settles_when_active"):
+		return
 	var warning_shots := await part_shots(storm, [DISC], WARNING_AT)
 	var active_shots := await part_shots(storm, [DISC], WARNING + 2.0)
-	if warning_shots.is_empty():
-		check(false, "test_the_disc_settles_when_active", "the sandstorm has no %s" % DISC)
-		surface.free()
-		return
 	var warning := mean_approach(warning_shots[0], warning_shots[1])
 	var active := mean_approach(active_shots[0], active_shots[1])
 	check(active > SEEN and active < warning, "test_the_disc_settles_when_active",
 			"the mean approach to red is %.6f at %.0f s, %.6f at %.0f s" % [warning, WARNING_AT, active, WARNING + 2.0])
-	surface.free()
+	storm.get_parent().free()
 
 
 ## The disc fades out over dissipation and is gone before the run ends: at TOTAL − 0.05 s the frame with it is the
 ## frame without it. Guard: at WARNING + ACTIVE + 0.5 s, dissipating, its mean approach to red is above SEEN.
 func test_the_disc_fades_out() -> void:
-	var surface := await new_surface("adam")
-	var storm := new_effect(surface, KIND, SPAWN)
-	look_down_at(storm)
-	storm.Play()
+	var storm := await played_storm()
+	if not holds(storm, [DISC], "test_the_disc_fades_out"):
+		return
 	var fading_at := WARNING + ACTIVE + 0.5
 	var fading_shots := await part_shots(storm, [DISC], fading_at)
 	var ending_shots := await part_shots(storm, [DISC], TOTAL - 0.05)
-	if fading_shots.is_empty():
-		check(false, "test_the_disc_fades_out", "the sandstorm has no %s" % DISC)
-		surface.free()
-		return
 	var fading := mean_approach(fading_shots[0], fading_shots[1])
 	var gone := same_frame(ending_shots[0], ending_shots[1])
 	check(fading > SEEN and gone, "test_the_disc_fades_out",
 			"the mean approach to red is %.6f at %.1f s; at %.2f s the frame with the disc is %s the frame without" % [
 			fading, fading_at, TOTAL - 0.05, "the same as" if gone else "not"])
-	surface.free()
+	storm.get_parent().free()
 
 
 ## At POINTS points of the zone the disc's height function, drawn by the probe with the run's ground and sea, is the
@@ -193,21 +191,17 @@ func test_the_disc_follows_the_ground_and_sea() -> void:
 	var ok := true
 	var seen := []
 	for place: Array in PROBE_PLACES:
-		var surface := await new_surface(place[0])
-		var storm := new_effect(surface, KIND, place[1])
 		var probe := material_of_file(DISC_PROBE, {&"points": zone_points()})
-		var holder := MeshInstance3D.new() # under the effect, so that Play() sends the probe the run's ground and sea
-		holder.material_override = probe
-		storm.add_child(holder)
-		storm.Play()
+		var storm := await played_storm(probe, place[0], place[1])
+		var surface := storm.get_parent() as Node3D
 		var sea := sea_level(surface, storm)
 		var grounds := Array(zone_points()).map(func(point: Vector2) -> float: return storm.ReadingHeightAt(point))
 		var resting := grounds.map(func(ground: float) -> float: return maxf(ground, sea))
 		var view := new_view(PROBE_VIEW, [Camera3D.new(), probe_quad(probe)])
 		probe.set_shader_parameter(&"wanted", PackedFloat32Array(resting.map(func(h: float) -> float: return h + LIFT)))
-		var lifted := white_columns(await shot_of(view))
+		var lifted := white_columns(await shot_of(view)).size()
 		probe.set_shader_parameter(&"wanted", PackedFloat32Array(resting))
-		var unlifted := white_columns(await shot_of(view))
+		var unlifted := white_columns(await shot_of(view)).size()
 		var under_sea := grounds.filter(func(ground: float) -> bool: return ground < sea).size()
 		var relief: float = grounds.max() - grounds.min()
 		var placed := (under_sea > 0 and under_sea < POINTS) if is_finite(sea) else relief >= RELIEF
@@ -217,6 +211,38 @@ func test_the_disc_follows_the_ground_and_sea() -> void:
 		view.free()
 		surface.free()
 	check(ok, "test_the_disc_follows_the_ground_and_sea", "; ".join(seen))
+
+
+## The disc's alpha (warning_disc.gdshaderinc's disc_alpha), drawn by a probe with the run's curves and phases, is the
+## preview's within the probe's 0.002 on the fill and on the rim at each of alpha_moments(), times its fade terms:
+## (1 − Clearing(t)) and smoothstep(0, 0.4, t). Mid-warning the fill pulses and the rim is bright; at WARNING + 2 s
+## both have settled; at FADING_IN they are half faded in; at CLEARING_AT, half cleared. Guard: with every wanted alpha
+## off by ALPHA_OFF, no check is met.
+func test_the_disc_alpha_follows_the_run() -> void:
+	var probe := material_of_file(ALPHA_PROBE, {})
+	var storm := await played_storm(probe)
+	var moments := PackedVector2Array()
+	var wanted := PackedFloat32Array()
+	var seen := []
+	for moment: Array in alpha_moments():
+		var t: float = moment[0]
+		var fade := (1.0 - clearing(t)) * smoothstep(0.0, 0.4, t)
+		for rim in 2:
+			moments.append(Vector2(t, rim))
+			wanted.append(moment[1 + rim] * fade)
+		seen.append("%.1f s: fill %.4f, rim %.4f" % [t, wanted[-2], wanted[-1]])
+	probe.set_shader_parameter(&"moments", moments)
+	probe.set_shader_parameter(&"wanted", wanted)
+	var view := new_view(ALPHA_VIEW, [Camera3D.new(), probe_quad(probe)])
+	var met := white_columns(await shot_of(view))
+	var off := PackedFloat32Array(Array(wanted).map(func(alpha: float) -> float: return alpha + ALPHA_OFF))
+	probe.set_shader_parameter(&"wanted", off)
+	var met_off := white_columns(await shot_of(view))
+	check(met.size() == ALPHA_CHECKS and met_off.is_empty(), "test_the_disc_alpha_follows_the_run",
+			"checks met %s of %d (fill then rim at each moment), %d with the wanted alphas off by %.2f; wanted %s" % [
+			met, ALPHA_CHECKS, met_off.size(), ALPHA_OFF, "; ".join(seen)])
+	view.free()
+	storm.get_parent().free()
 
 
 ## Two storms played on one surface draw their discs with materials of their own, each holding its own run's ground:
@@ -336,16 +362,11 @@ func test_the_sky_turns_ochre() -> void:
 ## at SKY_AT they change at least HAZE_SHARE of the zone's footprint by more than a least significant bit. Every other
 ## child of the storm is hidden.
 func test_the_haze_and_grit_wait_for_the_storm() -> void:
-	var surface := await new_surface("adam")
-	var storm := new_effect(surface, KIND, SPAWN)
-	look_down_at(storm)
-	storm.Play()
+	var storm := await played_storm()
+	if not holds(storm, [HAZE, GRIT], "test_the_haze_and_grit_wait_for_the_storm"):
+		return
 	var quiet := await part_shots(storm, [HAZE, GRIT], QUIET_AT)
 	var storming := await part_shots(storm, [HAZE, GRIT], SKY_AT)
-	if quiet.is_empty():
-		check(false, "test_the_haze_and_grit_wait_for_the_storm", "the sandstorm has no %s or no %s" % [HAZE, GRIT])
-		surface.free()
-		return
 	var waited := same_frame(quiet[0], quiet[1])
 	var zone := footprint(storm, storming[0].get_size())
 	var held := 0
@@ -361,7 +382,7 @@ func test_the_haze_and_grit_wait_for_the_storm() -> void:
 	check(waited and share >= HAZE_SHARE, "test_the_haze_and_grit_wait_for_the_storm",
 			("at %.0f s the frame with them is %s the frame without; at %.0f s they change %.1f %% of the zone's %d"
 			+ " pixels") % [QUIET_AT, "the same as" if waited else "not", SKY_AT, share * 100.0, held])
-	surface.free()
+	storm.get_parent().free()
 
 
 ## With its disc hidden, no pixel the storm changes at RED_TIMES has a hue within RED_HUE degrees of ALERT's with a
@@ -397,6 +418,30 @@ func test_only_the_disc_is_red() -> void:
 	surface.free()
 
 
+## The sandstorm at the spawn of the planet's surface, played, the surface's Eye looking down at it (look_down_at); its
+## surface is its parent. A probe's material, when given, is held by a node under the storm, so that Play() sends the
+## probe the run's uniforms as it sends the disc.
+func played_storm(probe: ShaderMaterial = null, planet := "adam", spawn := SPAWN) -> Node3D:
+	var surface := await new_surface(planet)
+	var storm := new_effect(surface, KIND, spawn)
+	if probe:
+		var holder := MeshInstance3D.new()
+		holder.material_override = probe
+		storm.add_child(holder)
+	look_down_at(storm)
+	storm.Play()
+	return storm
+
+
+## Whether the storm holds every part named. When it does not, the test fails and the storm's surface is freed.
+func holds(storm: Node3D, parts: Array, test: String) -> bool:
+	if parts.all(func(part: String) -> bool: return storm.has_node(part)):
+		return true
+	check(false, test, "the sandstorm has no %s" % " or no ".join(parts))
+	storm.get_parent().free()
+	return false
+
+
 ## Puts the surface's Eye ABOVE m over the effect's root, on its +Z side, looking ABOVE_PITCH degrees down at it.
 func look_down_at(effect: Node3D) -> void:
 	var centre := effect.global_position
@@ -410,10 +455,8 @@ func show_only(effect: Node3D, kept: Array) -> void:
 
 
 ## The playing effect taken on to run time t and shot twice, with the parts named hidden then shown, every other child
-## of the effect hidden: [without, with]. Empty when the effect lacks one of them.
+## of the effect hidden: [without, with]. The effect holds the parts (see holds).
 func part_shots(effect: Node3D, parts: Array, t: float) -> Array:
-	if not parts.all(func(part: String) -> bool: return effect.has_node(part)):
-		return []
 	show_only(effect, parts)
 	go_on(effect, t)
 	for part: String in parts:
@@ -556,10 +599,21 @@ func probe_quad(material: ShaderMaterial) -> MeshInstance3D:
 	return quad
 
 
-## How many columns of the image are white all the way down: their pixels' red above one half.
-func white_columns(image: Image) -> int:
-	var count := 0
-	for x in image.get_width():
-		if range(image.get_height()).all(func(y: int) -> bool: return image.get_pixel(x, y).r > 0.5):
-			count += 1
-	return count
+## The columns of the image that are white all the way down, their pixels' red above one half, in order.
+func white_columns(image: Image) -> Array:
+	return range(image.get_width()).filter(func(x: int) -> bool:
+		return range(image.get_height()).all(func(y: int) -> bool: return image.get_pixel(x, y).r > 0.5))
+
+
+## The moments at which the probe checks the disc's alpha, each [t, fill, rim], the fill and the rim as the preview's
+## lines 600-601 give them before the fade terms. Mid-warning the fill pulses, 0.25 + 0.08·sin(5t), and the rim is 0.9;
+## from WARNING + 1.2 s they have settled to 0.07 and 0.38.
+func alpha_moments() -> Array:
+	var pulse := func(t: float) -> float: return 0.25 + 0.08 * sin(5.0 * t)
+	return [[WARNING_AT, pulse.call(WARNING_AT), 0.9], [WARNING + 2.0, 0.07, 0.38],
+			[FADING_IN, pulse.call(FADING_IN), 0.9], [CLEARING_AT, 0.07, 0.38]]
+
+
+## The run's Clearing at t, as EventTimeline has it: 0 until the dissipation starts, then rising evenly to 1 at TOTAL.
+func clearing(t: float) -> float:
+	return clampf((t - WARNING - ACTIVE) / (TOTAL - WARNING - ACTIVE), 0.0, 1.0)
