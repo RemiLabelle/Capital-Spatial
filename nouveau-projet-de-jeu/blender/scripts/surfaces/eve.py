@@ -343,8 +343,8 @@ CORAL_SPAN = 0.4  # the reef's top under a coral rises or falls at most this, so
 # Each count leaves room: asked for 400, the rules before it at their counts, signs place 5, rocks 38, palms 52,
 # corals, on the reef's narrow top, 22 and bushes 133.
 RULES = (
-    standing(Rule("neon_sign", "Sign", 2, 10.0, _by_the_runway, solid=True, scale=(1.0, 1.0), footprint=2.0),
-             _mesh, span=SOLID_SPAN),
+    standing(Rule("neon_sign", "Sign", 2, 10.0, _by_the_runway, solid=True, scale=(1.0, 1.0), footprint=2.0,
+                  facing=lambda p: bearing(p, RUNWAY_AT)), _mesh, span=SOLID_SPAN),
     standing(Rule("rock_eve", "Rock", 12, 6.0, _rocky, solid=True, scale=(0.7, 1.3), footprint=1.5),
              _mesh, span=SOLID_SPAN),
     standing(Rule("palm_eve", "Palm", 45, 5.0, lambda p: _coast(p, 6.0), solid=True, lean=10.0),

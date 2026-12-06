@@ -76,13 +76,13 @@ metadata/resource = "lithium"
 [node name="Scenery" type="Node3D" parent="."]
 
 [node name="Sign1" parent="Scenery" instance=ExtResource("10_neon_sign")]
-transform = Transform3D(0.2696, 0.0000, -0.9630, 0.0000, 1.0000, 0.0000, 0.9630, 0.0000, 0.2696, -12.2062, -1.5000, -1.4402)
+transform = Transform3D(0.8589, 0.0000, 0.5121, 0.0000, 1.0000, 0.0000, -0.5121, 0.0000, 0.8589, -12.2062, -1.5000, -1.4402)
 
 [node name="Sign2" parent="Scenery" instance=ExtResource("10_neon_sign")]
-transform = Transform3D(-0.6122, 0.0000, -0.7907, 0.0000, 1.0000, 0.0000, 0.7907, 0.0000, -0.6122, 19.4490, -1.5000, 25.9647)
+transform = Transform3D(-0.4703, 0.0000, -0.8825, 0.0000, 1.0000, 0.0000, 0.8825, 0.0000, -0.4703, 19.4490, -1.5000, 25.9647)
 
 [node name="Sign3" parent="Scenery" instance=ExtResource("10_neon_sign")]
-transform = Transform3D(-0.6958, 0.0000, 0.7183, 0.0000, 1.0000, 0.0000, -0.7183, 0.0000, -0.6958, -16.7238, -1.5000, 25.5241)
+transform = Transform3D(-0.6431, 0.0000, 0.7658, 0.0000, 1.0000, 0.0000, -0.7658, 0.0000, -0.6431, -16.7238, -1.5000, 25.5241)
 
 [node name="Spire1" parent="Scenery" instance=ExtResource("11_spire_adam")]
 transform = Transform3D(-0.4363, -0.0203, -0.8856, 0.0000, 0.9872, -0.0226, 0.8858, -0.0100, -0.4362, -40.7502, -0.7334, 9.0922)

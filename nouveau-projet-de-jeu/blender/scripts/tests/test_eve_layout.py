@@ -329,6 +329,15 @@ class EveLayoutTest(unittest.TestCase):
                 for gap in PASSES:
                     self.assertGreater(segment_distance(piece.at, gap.start, gap.end), PASS_WIDTH / 2 + SCATTER_CLEAR)
 
+    def test_the_signs_face_the_runway(self):
+        """A sign's front, its +Z, turns to the runway's centre."""
+        runway = named("Runway").at
+        signs = [piece for piece in scenery() if piece.asset == "neon_sign"]
+        self.assertEqual(len(signs), 2)
+        for sign in signs:
+            with self.subTest(sign=sign.name):
+                self.assertAlmostEqual(turn_between(sign.yaw, bearing(sign.at, runway)), 0.0, places=6)
+
     def test_each_prop_stands_where_it_belongs(self):
         for piece in scenery():
             with self.subTest(piece=piece.name):

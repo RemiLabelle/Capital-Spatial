@@ -29,6 +29,7 @@ class Rule:
     scale: tuple[float, float] = (0.85, 1.15)
     lean: float = 0.0  # largest lean, degrees
     footprint: float = 1.0  # the radius of the ground a piece stands on
+    facing: Optional[Callable[[Point], float]] = None  # the yaw a piece at p turns its front to; None: any yaw
 
 
 def disc(p: Point, radius: float) -> list[Point]:
@@ -72,8 +73,10 @@ def scatter(rules: Sequence[Rule], keep_off: Callable[[Point], bool], open_inter
             p = (rng.uniform(-PLAY_HALF, PLAY_HALF), rng.uniform(-PLAY_HALF, PLAY_HALF))
             if fits(rule, p):
                 k += 1
-                placed.append(Piece(f"{rule.prefix}{k}", rule.asset, p, "Scenery", yaw=rng.uniform(0.0, 360.0),
-                                    scale=rng.uniform(*rule.scale), lean=rng.uniform(0.0, rule.lean)))
+                yaw = rng.uniform(0.0, 360.0)  # drawn even when the rule faces its pieces, so no other piece moves
+                placed.append(Piece(f"{rule.prefix}{k}", rule.asset, p, "Scenery",
+                                    yaw=rule.facing(p) if rule.facing else yaw, scale=rng.uniform(*rule.scale),
+                                    lean=rng.uniform(0.0, rule.lean)))
         if k < rule.count:
             raise ValueError(f"{rule.prefix}: placed {k} of {rule.count}")
     return tuple(placed)

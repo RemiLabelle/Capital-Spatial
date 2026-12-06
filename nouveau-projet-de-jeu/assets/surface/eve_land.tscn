@@ -83,10 +83,10 @@ metadata/resource = "cobalt"
 [node name="Scenery" type="Node3D" parent="."]
 
 [node name="Sign1" parent="Scenery" instance=ExtResource("8_neon_sign")]
-transform = Transform3D(0.9984, 0.0000, 0.0570, 0.0000, 1.0000, 0.0000, -0.0570, 0.0000, 0.9984, -16.0579, 1.5000, 9.4223)
+transform = Transform3D(-0.9225, 0.0000, -0.3860, 0.0000, 1.0000, 0.0000, 0.3860, 0.0000, -0.9225, -16.0579, 1.5000, 9.4223)
 
 [node name="Sign2" parent="Scenery" instance=ExtResource("8_neon_sign")]
-transform = Transform3D(0.8099, 0.0000, 0.5865, 0.0000, 1.0000, 0.0000, -0.5865, 0.0000, 0.8099, -8.5626, 1.5000, -4.1312)
+transform = Transform3D(0.3397, 0.0000, -0.9405, 0.0000, 1.0000, 0.0000, 0.9405, 0.0000, 0.3397, -8.5626, 1.5000, -4.1312)
 
 [node name="Rock1" parent="Scenery" instance=ExtResource("9_rock_eve")]
 transform = Transform3D(0.6174, 0.0000, 0.4129, 0.0000, 0.7427, 0.0000, -0.4129, 0.0000, 0.6174, 2.2728, 1.3677, -17.9984)

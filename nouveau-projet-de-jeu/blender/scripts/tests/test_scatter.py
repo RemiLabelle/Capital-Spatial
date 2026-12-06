@@ -76,6 +76,17 @@ class ScatterTest(unittest.TestCase):
         self.assertEqual(len({p.lean for p in palms}), 30)
         self.assertTrue(all(p.resource is None for p in pieces))
 
+    def test_a_rule_that_faces_its_pieces_turns_each_its_way_and_moves_no_other_piece(self):
+        free = scattered()
+        faced = scatter((dataclasses.replace(PALMS, facing=lambda p: 90.0 + p[0]), BUSHES), near_the_centre,
+                        the_south_band, 7)
+        self.assertEqual([p.yaw for p in faced[:30]], [90.0 + p.at[0] for p in free[:30]])
+
+        def unturned(pieces):
+            return [dataclasses.replace(p, yaw=0.0) for p in pieces]
+        self.assertEqual(unturned(faced), unturned(free))
+        self.assertEqual(faced[30:], free[30:])
+
     def test_scatter_is_the_same_every_run(self):
         self.assertEqual(scattered(7), scattered(7))
 

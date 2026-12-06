@@ -388,6 +388,18 @@ class AdamLayoutTest(unittest.TestCase):
             with self.subTest(piece=piece.name):
                 self.assertFalse(any(pad.holds(piece.at, SCATTER_CLEAR) for pad in LAYOUT.pads))
 
+    def test_the_signs_face_the_runway(self):
+        """A sign's front, its +Z, turns to the runway's centre."""
+        runway = named("Runway").at
+        signs = [piece for piece in scenery() if piece.asset == "neon_sign"]
+        self.assertEqual(len(signs), 3)
+        for sign in signs:
+            to_runway = (runway[0] - sign.at[0], runway[1] - sign.at[1])
+            front = heading(sign.yaw)
+            with self.subTest(sign=sign.name):
+                self.assertAlmostEqual((front[0] * to_runway[0] + front[1] * to_runway[1]) / math.hypot(*to_runway),
+                                       1.0, places=9)
+
     def test_each_prop_stands_where_it_belongs(self):
         for piece in scenery():
             with self.subTest(piece=piece.name):

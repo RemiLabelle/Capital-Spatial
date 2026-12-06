@@ -20,7 +20,7 @@ from settlement_kit.palette import Slot
 from .layout import (PAD_MARGIN, PLAY_HALF, SCATTER_CLEAR, Layout, Pad, Piece, Point, Resource, Spot, deposits,
                      ground_height)
 from .scatter import SAMPLE, SOLID_SPAN, Rule, scatter, standing
-from .shapes import course, ellipse, frame, rectangle, smooth_union, smoothstep
+from .shapes import bearing, course, ellipse, frame, rectangle, smooth_union, smoothstep
 
 GRID = Grid(half=110.0, step=2.5, floor=-40.0, jitter=0.75, seed=6)
 
@@ -340,8 +340,8 @@ def _in_a_trough(p: Point) -> bool:
 # Each count leaves room: asked for 400, the rules before it at their counts, signs place 9, spires 33, rocks 119 and
 # shrubs, in the few troughs between full crests, 16.
 RULES = (
-    standing(Rule("neon_sign", "Sign", 3, 10.0, _by_the_plateau, solid=True, scale=(1.0, 1.0), footprint=2.0),
-             _mesh, span=SOLID_SPAN),
+    standing(Rule("neon_sign", "Sign", 3, 10.0, _by_the_plateau, solid=True, scale=(1.0, 1.0), footprint=2.0,
+                  facing=lambda p: bearing(p, RUNWAY_AT)), _mesh, span=SOLID_SPAN),
     standing(Rule("spire_adam", "Spire", 10, 12.0, lambda p: _on_dunes(p, 4.0), solid=True, scale=(0.8, 1.2),
                   lean=4.0, footprint=2.0), _mesh, span=SOLID_SPAN),
     standing(Rule("rock_adam", "Rock", 24, 6.0, lambda p: _on_dunes(p, 1.0), solid=True, scale=(0.7, 1.3),
