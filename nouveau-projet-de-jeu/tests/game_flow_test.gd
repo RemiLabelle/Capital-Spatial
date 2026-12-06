@@ -1,7 +1,8 @@
 extends "res://tests/cutscene_harness.gd"
 ## Tests of the course's managers as the game's autoloads (scripts/audio, scripts/game): the buses, the music player
 ## and the effect pool, the game state and the camera handover. Then the cutscene controller (scripts/cutscenes) on
-## a stub cutscene built in code: its run, its trigger, the skip and being freed.
+## a stub cutscene built in code: its run, its trigger, the skip and being freed. Last the real Eve entry scene
+## (assets/cutscenes/eve_entry/eve_entry.tscn) in a stub host: inert until played, a whole run, a long frame, a skip.
 ## dotnet build "Nouveau projet de jeu.sln"
 ## godot --headless --path . --fixed-fps 60 -s tests/game_flow_test.gd
 ## The harness it extends fails a test on what the engine logs, and quits with 1 if a test fails or never reported.
@@ -9,6 +10,9 @@ extends "res://tests/cutscene_harness.gd"
 const AUDIO_CUE := "res://scripts/audio/AudioCue.cs"
 const CONTROLLER := "res://scripts/cutscenes/CutsceneController.cs"
 const PROBE := "res://tests/CutsceneProbe.cs"
+const EVE_ENTRY := "res://assets/cutscenes/eve_entry/eve_entry.tscn"
+const EVE_LAND := "res://assets/surface/eve_land.tscn"
+const SPACE_ENVIRONMENT := "res://assets/space/sky/space_environment.tres"
 const TESTS := [
 	"test_autoloads_exist_in_order",
 	"test_buses",
@@ -31,6 +35,11 @@ const TESTS := [
 	"test_skip_outside_a_run_does_nothing",
 	"test_freed_mid_run_returns_to_gameplay",
 	"test_freed_before_playing_changes_nothing",
+	"test_inert_until_played",
+	"test_full_run_hands_back",
+	"test_a_long_frame_ends_once",
+	"test_skip_the_real_scene",
+	"test_second_land_unchanged",
 ]
 # GameState's values, as GDScript passes and reads them.
 const GAMEPLAY := 0
@@ -52,6 +61,16 @@ const BODY_RADIUS := 0.5
 const LAYER_1 := 1
 const LAYER_2 := 2
 const FAR := Vector3(100, 0, 0)
+# The real scene: how long a whole run is played, in seconds (its opening's 15.2 and a frame to end in); where the
+# played-run check of the camera starts, how many frames it reads and how far the camera may be off its keyed shot;
+# the long frame's length; when the skip is pressed and how many frames are watched after it.
+const RUN_SECONDS := 15.3
+const CAMERA_CHECK_FROM := 4.0
+const CAMERA_CHECK_FRAMES := 30
+const TRANSFORM_TOLERANCE := 1e-5
+const LONG_FRAME := 2.0
+const SKIP_AT := 5.0
+const SKIP_WATCH_FRAMES := 30
 # The stub's ending once its opening has played to the end, as ending() reads it.
 const WATCHED_ENDING := {
 	"state": GAMEPLAY,
@@ -64,8 +83,13 @@ const WATCHED_ENDING := {
 }
 
 # The current controller test's stub cutscene and what surrounds it (set_up_stub()): the registered gameplay camera,
-# the probe watching the game state, and one entry per Finished the stub emitted.
+# the probe watching the game state, and one entry per Finished the stub emitted. The real scene's tests (set_up_real())
+# use the same camera, probe and finished, with the host the scene sits in, its sun, the scene and the host as it was.
 var stub: Node3D
+var host: Node3D
+var sun: DirectionalLight3D
+var real: Node3D
+var host_before: Dictionary
 var gameplay_camera: Camera3D
 var probe
 var finished := []
@@ -95,6 +119,11 @@ func _initialize() -> void:
 	await run(test_skip_outside_a_run_does_nothing)
 	await run(test_freed_mid_run_returns_to_gameplay)
 	await run(test_freed_before_playing_changes_nothing)
+	await run(test_inert_until_played)
+	await run(test_full_run_hands_back)
+	await run(test_a_long_frame_ends_once)
+	await run(test_skip_the_real_scene)
+	await run(test_second_land_unchanged)
 	finish(TESTS)
 
 
@@ -413,6 +442,130 @@ func test_freed_before_playing_changes_nothing() -> void:
 	tear_down_stub()
 
 
+## The scene in its host before it is played: the host's environment, camera and light as they were, the stage hidden
+## and not processing, the camera and the overlay not processing, nothing sounding, and no collision object of the
+## scene in physics but the trigger.
+func test_inert_until_played() -> void:
+	await set_up_real()
+	var problems := inert_problems()
+	var unchanged := host_state() == host_before
+	check(problems.is_empty() and unchanged, "test_inert_until_played",
+		"problems %s; host unchanged %s" % [problems, unchanged])
+	tear_down_real()
+
+
+## A whole run at 1/60 s frames: the overlay black on its first frame, the camera on its keyed shot on every frame
+## of a stretch from 4 s, then the ending: Gameplay, the gameplay camera current, the overlay clear, the stage hidden
+## and disabled, one Finished, no sound within 2 frames, the host as it was, and the scene inert again.
+func test_full_run_hands_back() -> void:
+	await set_up_real()
+	var overlay := real.get_node("Overlay")
+	var camera_node := real.get_node("Camera")
+	var timeline := real.get_node("Timeline") as AnimationPlayer
+	probe.Play(real)
+	await process_frame
+	var black := overlay.get_node("Black") as ColorRect
+	var black_first := black.visible and black.color.a == 1.0
+	var gap := 0.0
+	var checked := 0
+	var ended := -1
+	var sounding_after := []
+	for frame in roundi(RUN_SECONDS * FPS):
+		await process_frame
+		if checked < CAMERA_CHECK_FRAMES and probe.TimelinePosition(timeline) >= CAMERA_CHECK_FROM:
+			gap = maxf(gap, transform_gap(camera_node.transform, camera_node.Shot()))
+			checked += 1
+		if probe.Done and ended < 0:
+			ended = frame
+		if ended >= 0 and frame == ended + 2:
+			sounding_after = sounding_players()
+	await frames(2)
+	var stage := real.get_node("Stage") as Node3D
+	var cleared: bool = overlay.Flash.a == 0.0 and overlay.Fade == 0.0 and overlay.Letterbox == 0.0
+	var handed_back: bool = game().State == GAMEPLAY and probe.Done and probe.Error == "" and gameplay_camera.current \
+		and finished.size() == 1 and probe.Transitions == ["Gameplay>Cutscene", "Cutscene>Gameplay"]
+	var stage_off := not stage.visible and stage.process_mode == Node.PROCESS_MODE_DISABLED
+	var problems := inert_problems()
+	var unchanged := host_state() == host_before
+	var detail := ("black on the first frame %s; the camera off its shot by %s over %d frames; ended on frame %d; "
+		+ "handed back %s (state %d, %d Finished, transitions %s, error \"%s\"); overlay clear %s; stage off %s; "
+		+ "sounding 2 frames after the end %s; inert again %s; host unchanged %s")
+	check(black_first and checked == CAMERA_CHECK_FRAMES and gap <= TRANSFORM_TOLERANCE and ended >= 0 and handed_back
+		and cleared and stage_off and sounding_after.is_empty() and problems.is_empty() and unchanged,
+		"test_full_run_hands_back", detail % [black_first, gap, checked, ended, handed_back, game().State,
+		finished.size(), probe.Transitions, probe.Error, cleared, stage_off, sounding_after, problems, unchanged])
+	tear_down_real()
+
+
+## A hitch of 2 s at 2.5 s, across the alarm, the 3.0 s whoosh and the start effect: the effect runs once (one pool
+## player), the alarm and the whoosh sound, and the run still ends once.
+func test_a_long_frame_ends_once() -> void:
+	await set_up_real()
+	var timeline := real.get_node("Timeline") as AnimationPlayer
+	probe.Play(real)
+	await seconds(2.5)
+	stop(effect_players())
+	timeline.advance(LONG_FRAME)
+	# The timeline calls its method keys deferred: the start effect plays when the frame's calls run.
+	await process_frame
+	var started := effect_players().filter(func(player: AudioStreamPlayer3D) -> bool: return player.playing).size()
+	var alarm := (real.get_node("Sound/Alarm") as AudioStreamPlayer).playing
+	var whoosh := (real.get_node("Sound/Whoosh") as AudioStreamPlayer).playing
+	var most := started
+	for frame in roundi(RUN_SECONDS * FPS):
+		await process_frame
+		most = maxi(most, effect_players().filter(func(player: AudioStreamPlayer3D) -> bool:
+			return player.playing).size())
+		if probe.Done:
+			break
+	var detail := ("%d pool players started by the 2 s frame, at most %d at once after; Alarm sounding %s, Whoosh %s; "
+		+ "the run done %s (error \"%s\"), %d Finished")
+	check(started == 1 and most == 1 and alarm and whoosh and probe.Done and probe.Error == "" and finished.size() == 1,
+		"test_a_long_frame_ends_once", detail % [started, most, alarm, whoosh, probe.Done, probe.Error, finished.size()])
+	tear_down_real()
+
+
+## Skipped at 5 s: the ending within 2 frames, then nothing sounds for 30 frames and no pool player starts.
+func test_skip_the_real_scene() -> void:
+	await set_up_real()
+	probe.Play(real)
+	await seconds(SKIP_AT)
+	stop(effect_players())
+	press_skip()
+	await frames(2)
+	var handed_back: bool = game().State == GAMEPLAY and probe.Done and probe.Error == "" and gameplay_camera.current \
+		and finished.size() == 1
+	var sounded := []
+	var pooled := 0
+	for frame in SKIP_WATCH_FRAMES:
+		await process_frame
+		sounded.append_array(sounding_players())
+		pooled += effect_players().filter(func(player: AudioStreamPlayer3D) -> bool: return player.playing).size()
+	var detail := ("2 frames after the skip: handed back %s (state %d, %d Finished, error \"%s\"); sounding over the "
+		+ "next %d frames %s; pool players playing %d")
+	check(handed_back and sounded.is_empty() and pooled == 0, "test_skip_the_real_scene",
+		detail % [handed_back, game().State, finished.size(), probe.Error, SKIP_WATCH_FRAMES, sounded, pooled])
+	tear_down_real()
+
+
+## Another eve_land.tscn beside the scene keeps its sea and its collision objects in physics through a whole run: the
+## scene's own land is a copy, and taking its colliders out must not touch the other's.
+func test_second_land_unchanged() -> void:
+	await set_up_real()
+	var land := load(EVE_LAND).instantiate() as Node3D
+	host.add_child(land)
+	await frames(2)
+	var colliders := land.find_children("*", "CollisionObject3D", true, false)
+	var before := land_state(land, colliders)
+	probe.Play(real)
+	await seconds(RUN_SECONDS)
+	var after := land_state(land, colliders)
+	check(not colliders.is_empty() and before["Sea visible"] and before["in physics"] == colliders.size()
+		and after == before, "test_second_land_unchanged",
+		"%d collision objects; before the run %s, after it %s" % [colliders.size(), before, after])
+	tear_down_real()
+
+
 ## The pool's players, in the order the pool made them.
 func effect_players() -> Array:
 	return root.get_node("AudioManager").get_children().filter(func(node: Node) -> bool:
@@ -599,6 +752,100 @@ func ending() -> Dictionary:
 func keys_silent() -> bool:
 	return effect_players().all(func(player: AudioStreamPlayer3D) -> bool: return not player.playing) \
 		and not (stub.get_node("Sfx") as AudioStreamPlayer).playing
+
+
+## A real-scene test's start: a gameplay camera, current and registered, a host (a world environment with the space
+## sky, a sun) and the real scene in it, its Finished counted in finished, a probe watching the game state, then two
+## frames for the camera and the overlay to settle. host_before is the host before the scene came in.
+func set_up_real() -> void:
+	gameplay_camera = Camera3D.new()
+	root.add_child(gameplay_camera)
+	gameplay_camera.make_current()
+	root.get_node("CameraManager").RegisterGameplayCamera(gameplay_camera)
+	host = Node3D.new()
+	var environment := WorldEnvironment.new()
+	environment.environment = load(SPACE_ENVIRONMENT)
+	host.add_child(environment)
+	sun = DirectionalLight3D.new()
+	host.add_child(sun)
+	root.add_child(host)
+	host_before = host_state()
+	real = load(EVE_ENTRY).instantiate()
+	host.add_child(real)
+	finished = []
+	real.connect("Finished", func() -> void: finished.append(true))
+	probe = load(PROBE).new()
+	probe.Watch()
+	stop(effect_players())
+	await frames(2)
+
+
+func tear_down_real() -> void:
+	probe.Unwatch()
+	host.free()
+	gameplay_camera.free()
+	stop(effect_players())
+
+
+## What the scene must leave of its host alone: the viewport's environment, the host's world environment, the current
+## camera and the sun.
+func host_state() -> Dictionary:
+	return {
+		"environment": root.world_3d.environment,
+		"world environment": host.get_child(0).environment,
+		"camera": root.get_camera_3d(),
+		"sun": [sun.light_energy, sun.visible, sun.shadow_enabled, sun.light_color, sun.rotation],
+	}
+
+
+## What is wrong with the real scene while it is not playing, one line each: the stage shown or processing, the camera
+## or the overlay processing, a sound playing, a collision object in physics (the trigger is the one that must be).
+func inert_problems() -> Array:
+	var problems := []
+	var stage := real.get_node("Stage") as Node3D
+	if stage.visible or stage.can_process():
+		problems.append("Stage visible %s, can process %s" % [stage.visible, stage.can_process()])
+	for part in ["Camera", "Overlay"]:
+		if real.get_node(part).is_processing():
+			problems.append("%s processes" % part)
+	problems.append_array(sounding_players().map(func(player: String) -> String: return player + " sounds"))
+	for body: CollisionObject3D in real.find_children("*", "CollisionObject3D", true, false):
+		if in_physics(body) != (body.name == "Trigger"):
+			problems.append("%s in physics %s" % [real.get_path_to(body), in_physics(body)])
+	return problems
+
+
+func in_physics(body: CollisionObject3D) -> bool:
+	if body is Area3D:
+		return PhysicsServer3D.area_get_space(body.get_rid()).is_valid()
+	return PhysicsServer3D.body_get_space(body.get_rid()).is_valid()
+
+
+## The names of the real scene's Sound players that play.
+func sounding_players() -> Array:
+	return real.get_node("Sound").get_children().filter(func(player: AudioStreamPlayer) -> bool:
+		return player.playing).map(func(player: Node) -> String: return String(player.name))
+
+
+## How far apart two transforms are: the biggest difference of any basis or origin component.
+func transform_gap(a: Transform3D, b: Transform3D) -> float:
+	var gap := biggest(a.origin - b.origin)
+	for axis in 3:
+		gap = maxf(gap, biggest(a.basis[axis] - b.basis[axis]))
+	return gap
+
+
+func biggest(difference: Vector3) -> float:
+	var size := difference.abs()
+	return maxf(size.x, maxf(size.y, size.z))
+
+
+## A land's sea and its collision objects, as the second-land test compares them before and after.
+func land_state(land: Node, colliders: Array) -> Dictionary:
+	return {
+		"Sea visible": (land.get_node("Sea") as Node3D).visible,
+		"in physics": colliders.filter(func(body: CollisionObject3D) -> bool: return in_physics(body)).size(),
+	}
 
 
 func game() -> Node:
