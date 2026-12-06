@@ -9,12 +9,18 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Optional
 
-from .shapes import Part, Vec, length
+from .palette import Slot
+from .shapes import Part, Vec, box, length
 
 
 class Folder(Enum):
+    """Where an asset's Godot scene goes, under assets/. An asset of NONE has no scene: the build writes its .blend
+    and its icon only."""
     BUILDINGS = "buildings"
     VEHICLES = "vehicles"
+    SURFACE = "surface"
+    PICKUPS = "pickups"
+    NONE = "none"
 
 
 class Planet(Enum):
@@ -23,10 +29,19 @@ class Planet(Enum):
 
 
 class Setting(Enum):
-    """Where the previews stand the model: on land, at the shore (land in front, sea behind) or afloat."""
+    """Where the previews stand the model: on land, at the shore (land in front, sea behind), afloat, or on nothing,
+    as the ground itself."""
     LAND = "land"
     SHORE = "shore"
     WATER = "water"
+    GROUND = "ground"
+
+
+class Collision(Enum):
+    """What a model collides with: nothing, the boxes it carries, or its own mesh."""
+    NONE = "none"
+    BOXES = "boxes"
+    MESH = "mesh"
 
 
 @dataclass(frozen=True)
@@ -38,8 +53,10 @@ class AssetSpec:
     lowest: float
     budget: int
     markers: tuple[str, ...]
-    solid: bool
+    collision: Collision
     setting: Setting = Setting.LAND
+    group: str = ""  # the Godot group of the Solid body, when the game looks for it
+    icon: str = ""  # the resource whose HUD icon is a render of this asset, if any
 
 
 @dataclass(frozen=True)
@@ -67,6 +84,11 @@ class Box:
     """One box of a building's collision, centred on `centre`."""
     centre: Vec
     size: Vec
+
+    @classmethod
+    def between(cls, low: Vec, high: Vec) -> Box:
+        """The box whose bounds are these two corners."""
+        return cls(tuple((a + b) / 2 for a, b in zip(low, high)), tuple(b - a for a, b in zip(low, high)))
 
     @property
     def bounds(self) -> tuple[Vec, Vec]:
@@ -97,9 +119,13 @@ class Model:
         return f"res://assets/{self.asset.folder.value}/{self.asset.name}/{self.file}"
 
     @property
-    def solid_groups(self) -> tuple[tuple[Box, ...], ...]:
-        """The solid objects to make: one holding every box of a building, none for a vehicle."""
-        return (self.solids,) if self.solids else ()
+    def solid_groups(self) -> tuple[tuple[Part, ...], ...]:
+        """The parts of each solid object to make: the boxes of a building, the mesh itself, or none."""
+        if self.asset.collision is Collision.MESH:
+            return (self.parts,)
+        if self.asset.collision is Collision.BOXES and self.solids:
+            return (tuple(box("solid", s.size, Slot.WHITE).moved(*s.centre) for s in self.solids),)
+        return ()
 
     @property
     def triangles(self) -> int:

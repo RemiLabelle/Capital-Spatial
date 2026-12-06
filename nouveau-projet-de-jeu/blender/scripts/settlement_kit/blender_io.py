@@ -1,18 +1,23 @@
-"""The only part of the kit that talks to Blender: a Model becomes objects, a .blend, a .glb and pictures.
+"""The only part of the kit that talks to Blender: a Model becomes objects, a .blend, a .glb, pictures and icons.
 
 Each function does one Blender thing; the decisions live in the pure modules beside it (mesh_data, preview,
-godot_files), where the unit tests reach them.
+godot_files, icon, outline), where the unit tests reach them.
 """
 from __future__ import annotations
 
+import math
+import tempfile
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Vector
 
+from .icon import KEY, OUTLINE_COLOUR, OUTLINE_RADIUS, RENDER_SIZE, RIM, WORLD, icon_view
 from .mesh_data import loop_uvs, merged
-from .model import Box, Marker, Model
-from .palette import SIZE, Slot, colour_row, light_row, rough_metal_row
+from .model import Marker, Model
+from .outline import halved, outlined
+from .palette import WIDTH, Slot, colour_row, light_row, rough_metal_row
 from .preview import FIGURE_HEIGHT, GROUND_COLOURS, WATER_COLOUR, View, figure_feet, stage, views
 from .shapes import Part, box, cylinder, sphere
 
@@ -33,7 +38,7 @@ def _node(tree, kind: str):
 
 
 def _palette_image(name: str, row: list[float], colour_space: str):
-    image = bpy.data.images.new(name, width=SIZE, height=1, alpha=False, float_buffer=False)
+    image = bpy.data.images.new(name, width=WIDTH, height=1, alpha=False, float_buffer=False)
     image.colorspace_settings.name = colour_space
     image.pixels.foreach_set(row)
     image.file_format = "PNG"
@@ -88,9 +93,9 @@ def mesh_object(model: Model):
     return _linked(bpy.data.objects.new(model.name, mesh))
 
 
-def solid_object(solids: tuple[Box, ...], parent):
+def solid_object(parts, parent):
     """Godot turns an object named Solid-colonly into a StaticBody3D named Solid."""
-    mesh, _, _ = _mesh("Solid", [box("solid", s.size, Slot.WHITE).moved(*s.centre) for s in solids])
+    mesh, _, _ = _mesh("Solid", parts)
     obj = _linked(bpy.data.objects.new("Solid-colonly", mesh), parent)
     obj.hide_render, obj.display_type = True, "WIRE"
     return obj
@@ -104,8 +109,8 @@ def marker_object(marker: Marker, parent):
 
 
 def _attach_solids(model: Model, body) -> None:
-    for solids in model.solid_groups:
-        solid_object(solids, body)
+    for parts in model.solid_groups:
+        solid_object(parts, body)
 
 
 def _attach_markers(model: Model, body) -> None:
@@ -170,13 +175,17 @@ def _figure(model: Model) -> None:
     _prop("FigureHead", sphere("head", 0.17, 10, 6, Slot.WHITE).moved(x, y, FIGURE_HEIGHT - 0.17), grey)
 
 
-def _light() -> None:
+def _world(colour, strength: float) -> None:
     world = bpy.data.worlds.new("Sky")
     bpy.context.scene.world = world
     _use_nodes(world)
     background = _node(world.node_tree, "BACKGROUND")
-    background.inputs["Color"].default_value = (0.55, 0.70, 0.85, 1.0)
-    background.inputs["Strength"].default_value = 0.8
+    background.inputs["Color"].default_value = (*colour, 1.0)
+    background.inputs["Strength"].default_value = strength
+
+
+def _light() -> None:
+    _world((0.55, 0.70, 0.85), 0.8)
     sun = bpy.data.lights.new("Sun", "SUN")
     sun.energy, sun.angle = 3.5, 0.0524  # about 3 degrees
     _linked(bpy.data.objects.new("Sun", sun)).rotation_euler = (0.8727, 0.0, -0.6109)  # 50 and -35 degrees
@@ -214,3 +223,53 @@ def render_previews(model: Model, folder: Path) -> list[Path]:
         bpy.ops.render.render(write_still=True)
         paths.append(Path(scene.render.filepath))
     return paths
+
+
+# Icons: the model alone on a transparent picture, framed and lit by icon.py, outlined and halved by outline.py.
+
+def _sun(name: str, energy: float, degrees) -> None:
+    sun = bpy.data.lights.new(name, "SUN")
+    sun.energy, sun.angle = energy, 0.05
+    _linked(bpy.data.objects.new(name, sun)).rotation_euler = tuple(math.radians(d) for d in degrees)
+
+
+def _icon_scene(model: Model):
+    scene = bpy.context.scene
+    scene.render.engine = _engine()
+    scene.render.resolution_x = scene.render.resolution_y = RENDER_SIZE
+    scene.view_settings.view_transform = "Standard"
+    scene.render.film_transparent = True
+    scene.render.image_settings.file_format, scene.render.image_settings.color_mode = "PNG", "RGBA"
+    mesh_object(model)
+    _world(*WORLD)
+    _sun("Key", *KEY)
+    _sun("Rim", *RIM)
+    scene.camera = _camera("Icon", icon_view(model))
+    return scene
+
+
+def _pixels(path: str) -> np.ndarray:
+    image = bpy.data.images.load(path)
+    width, height = image.size
+    return np.array(image.pixels[:], dtype=np.float32).reshape(height, width, 4)
+
+
+def _save_png(rgba: np.ndarray, path: Path) -> None:
+    height, width, _ = rgba.shape
+    image = bpy.data.images.new(path.stem, width, height, alpha=True)
+    image.pixels.foreach_set(np.clip(rgba, 0.0, 1.0).ravel())
+    image.filepath_raw, image.file_format = str(path), "PNG"
+    image.save()
+
+
+def render_icon(model: Model, path: Path) -> Path:
+    """The model's HUD icon, saved at `path`."""
+    reset_scene()
+    scene = _icon_scene(model)
+    with tempfile.TemporaryDirectory() as folder:
+        scene.render.filepath = str(Path(folder) / "render.png")
+        bpy.ops.render.render(write_still=True)
+        picture = _pixels(scene.render.filepath)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _save_png(halved(outlined(picture, OUTLINE_RADIUS, OUTLINE_COLOUR)), path)
+    return path

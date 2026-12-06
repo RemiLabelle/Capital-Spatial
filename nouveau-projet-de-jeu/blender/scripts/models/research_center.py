@@ -15,13 +15,13 @@ import math
 from dataclasses import dataclass
 
 from settlement_kit.grounds import plinth as ochre_plinth, wooden_stairs
-from settlement_kit.model import AssetSpec, Box, Folder, Model, Planet
+from settlement_kit.model import AssetSpec, Box, Collision, Folder, Model, Planet
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import (Part, beam, block, cylinder, dome, extrude, extrude_x, lathe, outline_area,
                                    sphere)
 
 ASSET = AssetSpec("research_center", Folder.BUILDINGS, lot=(8.0, 8.0), max_height=8.0, lowest=0.0, budget=3000,
-                  markers=(), solid=True)
+                  markers=(), collision=Collision.BOXES)
 
 BODY_Y = 0.45  # the wing and the drum share this axis, a little toward the back of the lot
 WING_LEFT, WING_RIGHT = -3.6, 0.9  # the wing's right end is buried in the drum

@@ -21,12 +21,12 @@ from dataclasses import dataclass
 
 from models.delivery_dock import (ADAM_PAD, EVE_PAD, PLINTH_BASE, SKIRT, SLAB, box_between, front_stripe, piles, ring,
                                   skirt)
-from settlement_kit.model import AssetSpec, Box, Folder, Marker, Model, Planet
+from settlement_kit.model import AssetSpec, Box, Collision, Folder, Marker, Model, Planet
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import Part, beam, block, cylinder, extrude_x, extrude_y, lathe, sphere
 
 ASSET = AssetSpec("receiving_dock", Folder.BUILDINGS, lot=(8.0, 8.0), max_height=8.0, lowest=0.0, budget=3000,
-                  markers=("LandingSpot",), solid=True)
+                  markers=("LandingSpot",), collision=Collision.BOXES)
 
 SPOT = (-1.4, -0.8)  # on the delivery dock's line, so that the back right beacon stands clear of the crane
 PAD = (-3.8, -3.3, 1.0, 2.6)  # x0, y0, x1, y1: the landing pad

@@ -29,6 +29,9 @@ radius = 38.0
 [sub_resource type="SphereShape3D" id="SphereShape3D_volcano"]
 radius = 5.5
 
+[sub_resource type="SphereShape3D" id="SphereShape3D_entry"]
+radius = 50.0
+
 [node name="Adam" type="Node3D"]
 
 [node name="Model" parent="." instance=ExtResource("1_model")]
@@ -49,3 +52,10 @@ shape = SubResource("SphereShape3D_volcano")
 [node name="VolcanoShape2" type="CollisionShape3D" parent="SolidGround"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.95, 31.62, -14.25)
 shape = SubResource("SphereShape3D_volcano")
+
+[node name="AtmosphereEntry" type="Area3D" parent="."]
+editor_description = "Entering the atmosphere here leads to the planet's surface, the scene in metadata/surface."
+metadata/surface = "res://adam_surface.tscn"
+
+[node name="Shape" type="CollisionShape3D" parent="AtmosphereEntry"]
+shape = SubResource("SphereShape3D_entry")

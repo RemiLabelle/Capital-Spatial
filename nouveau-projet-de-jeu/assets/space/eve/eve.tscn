@@ -26,6 +26,9 @@ height = 95.0
 [sub_resource type="SphereShape3D" id="SphereShape3D_ground"]
 radius = 38.0
 
+[sub_resource type="SphereShape3D" id="SphereShape3D_entry"]
+radius = 50.0
+
 [node name="Eve" type="Node3D"]
 
 [node name="Model" parent="." instance=ExtResource("1_model")]
@@ -38,3 +41,10 @@ mesh = SubResource("SphereMesh_air")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SolidGround"]
 shape = SubResource("SphereShape3D_ground")
+
+[node name="AtmosphereEntry" type="Area3D" parent="."]
+editor_description = "Entering the atmosphere here leads to the planet's surface, the scene in metadata/surface."
+metadata/surface = "res://eve_surface.tscn"
+
+[node name="Shape" type="CollisionShape3D" parent="AtmosphereEntry"]
+shape = SubResource("SphereShape3D_entry")

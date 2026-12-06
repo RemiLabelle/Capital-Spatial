@@ -14,12 +14,12 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from settlement_kit.model import AssetSpec, Box, Folder, Marker, Model, Planet
+from settlement_kit.model import AssetSpec, Box, Collision, Folder, Marker, Model, Planet
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import Part, Point2, beam, block, box, cylinder, extrude_x, lathe, make_part
 
 ASSET = AssetSpec("refinery", Folder.BUILDINGS, lot=(6.0, 6.0), max_height=9.0, lowest=0.0, budget=3000,
-                  markers=("WorkSpot",), solid=True)
+                  markers=("WorkSpot",), collision=Collision.BOXES)
 
 BODY_X, BODY_Y = (-2.05, 2.25), (-0.5, 2.9)  # the furnace block, 4.3 x 3.4 m
 FRONT = BODY_Y[0]

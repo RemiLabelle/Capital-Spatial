@@ -12,12 +12,12 @@ from __future__ import annotations
 
 import math
 
-from settlement_kit.model import AssetSpec, Folder, Marker, Model
+from settlement_kit.model import AssetSpec, Collision, Folder, Marker, Model
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import Part, beam, block, cylinder, extrude_x, make_part
 
 ASSET = AssetSpec("hangar_shuttle", Folder.VEHICLES, lot=(2.4, 4.6), max_height=2.6, lowest=0.0, budget=1500,
-                  markers=("Seat1", "Seat2", "Seat3", "Seat4"), solid=False)
+                  markers=("Seat1", "Seat2", "Seat3", "Seat4"), collision=Collision.NONE)
 
 WHEEL_RADIUS, WHEEL_WIDTH, WHEEL_SIDES = 0.42, 0.26, 12
 WHEEL_X = 0.9  # the wheels' mid-plane: each tyre spans 0.77 to 1.03 m from the axis

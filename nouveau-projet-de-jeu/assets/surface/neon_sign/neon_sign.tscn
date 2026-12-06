@@ -1,0 +1,5 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/surface/neon_sign/neon_sign.glb" id="1_model"]
+
+[node name="NeonSign" instance=ExtResource("1_model")]

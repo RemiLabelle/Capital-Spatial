@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/surface/ground/ground_eve.glb" id="1_model"]
+
+[node name="GroundEve" instance=ExtResource("1_model")]
+
+[node name="Solid" parent="GroundEve" groups=["ground"]]

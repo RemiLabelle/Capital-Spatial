@@ -15,7 +15,8 @@ FIGURE_HEIGHT = 1.8
 GROUND_COLOURS = {Planet.EVE: (0.86, 0.80, 0.62), Planet.ADAM: (0.80, 0.55, 0.35), None: (0.70, 0.70, 0.68)}
 WATER_COLOUR = (0.10, 0.45, 0.55)
 SEA_LEVEL = {Setting.SHORE: -0.51, Setting.WATER: -0.01}  # just under the water line, so the hull shows through
-EYE = {Setting.LAND: EYE_HEIGHT, Setting.SHORE: EYE_HEIGHT, Setting.WATER: EYE_HEIGHT + 0.5}
+EYE = {Setting.LAND: EYE_HEIGHT, Setting.SHORE: EYE_HEIGHT, Setting.WATER: EYE_HEIGHT + 0.5,
+       Setting.GROUND: EYE_HEIGHT}
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,9 @@ def _land(asset: AssetSpec) -> Prop:
 
 
 def stage(asset: AssetSpec) -> list[Prop]:
+    """The setting's land, and its seabed and water at the shore or afloat; a ground is its own stage."""
+    if asset.setting is Setting.GROUND:
+        return []
     if asset.setting not in SEA_LEVEL:
         return [_land(asset)]
     return [_land(asset),

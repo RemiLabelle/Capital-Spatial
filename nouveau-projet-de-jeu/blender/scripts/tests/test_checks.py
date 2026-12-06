@@ -1,12 +1,12 @@
 import unittest
 
 from settlement_kit.checks import GROUND, LOT_MARGIN, TOUCH, check_model, is_closed
-from settlement_kit.model import AssetSpec, Box, Folder, Marker, Model, Planet
+from settlement_kit.model import AssetSpec, Box, Collision, Folder, Marker, Model, Planet
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import Part, block, box
 
 SHED = AssetSpec("shed", Folder.BUILDINGS, lot=(4.0, 4.0), max_height=3.0, lowest=0.0, budget=100,
-                 markers=("Door",), solid=True)
+                 markers=("Door",), collision=Collision.BOXES)
 SOLID = (Box((0, 0, 1), (3.5, 3.5, 2)),)
 DOOR = (Marker("Door", (0, -2.0, 0), (0, 1, 0)),)
 
@@ -16,6 +16,11 @@ def shed(*parts, markers=DOOR, solids=SOLID, spec=SHED, planet=Planet.EVE):
     return Model(spec, planet, (body, *parts), markers, solids)
 
 
+def problems_with(*blocks):
+    """The problems of a shed carrying these blocks, each given as block's (name, low, high, slot)."""
+    return check_model(shed(*(block(*data) for data in blocks)))
+
+
 class CheckTest(unittest.TestCase):
     def assert_problem(self, model, *words):
         problems = check_model(model)
@@ -23,6 +28,22 @@ class CheckTest(unittest.TestCase):
 
     def test_a_sound_shed_has_no_problem(self):
         self.assertEqual(check_model(shed()), [])
+
+    def test_checks_refuse_an_unknown_resource(self):
+        spec = AssetSpec("ore_drop", Folder.PICKUPS, (1.0, 1.0), 1.0, 0.0, 100, (), Collision.NONE, icon="iorn")
+        ore = block("ore", (-0.4, -0.4, 0), (0.4, 0.4, 0.5), Slot.RUST)
+        self.assertEqual(check_model(Model(spec, None, (ore,))),
+                         ["OreDrop draws the icon of an unknown resource: iorn"])
+
+    def test_checks_refuse_an_asset_that_writes_nothing(self):
+        spec = AssetSpec("oil_icon", Folder.NONE, (1.0, 1.0), 1.0, 0.0, 100, (), Collision.NONE)
+        drum = block("drum", (-0.4, -0.4, 0), (0.4, 0.4, 0.8), Slot.OIL)
+        self.assertEqual(check_model(Model(spec, None, (drum,))), ["OilIcon writes nothing: no scene and no icon"])
+
+    def test_an_icon_only_asset_of_a_known_resource_is_sound(self):
+        spec = AssetSpec("oil_icon", Folder.NONE, (1.0, 1.0), 1.0, 0.0, 100, (), Collision.NONE, icon="oil")
+        drum = block("drum", (-0.4, -0.4, 0), (0.4, 0.4, 0.8), Slot.OIL)
+        self.assertEqual(check_model(Model(spec, None, (drum,))), [])
 
     def test_a_part_in_the_air_floats(self):
         self.assert_problem(shed(box("kite", (0.5, 0.5, 0.5), Slot.CYAN).moved(0, 0, 2.8)), "kite", "floats")
@@ -41,14 +62,14 @@ class CheckTest(unittest.TestCase):
         self.assert_problem(shed(flush), "stripe", "flicker")
 
     def test_a_flush_part_of_the_same_colour_does_not_flicker(self):
-        trim = block("trim", (-1.0, -1.75, 1.0), (1.0, -1.65, 1.2), Slot.WHITE)
-        cap = block("cap", (-1.0, -1.0, 2.4), (1.0, 1.0, 2.5), Slot.WHITE)
-        self.assertEqual(check_model(shed(trim, cap)), [])
+        trim = ("trim", (-1.0, -1.75, 1.0), (1.0, -1.65, 1.2), Slot.WHITE)
+        cap = ("cap", (-1.0, -1.0, 2.4), (1.0, 1.0, 2.5), Slot.WHITE)
+        self.assertEqual(problems_with(trim, cap), [])
 
     def test_faces_that_only_share_an_edge_do_not_flicker(self):
-        left = block("left", (-1.75, -1.85, 0.5), (0.0, -1.75, 0.7), Slot.CYAN)
-        right = block("right", (0.0, -1.85, 0.5), (1.75, -1.75, 0.7), Slot.PANEL)
-        self.assertEqual(check_model(shed(left, right)), [])
+        left = ("left", (-1.75, -1.85, 0.5), (0.0, -1.75, 0.7), Slot.CYAN)
+        right = ("right", (0.0, -1.85, 0.5), (1.75, -1.75, 0.7), Slot.PANEL)
+        self.assertEqual(problems_with(left, right), [])
 
     def test_a_shed_too_wide_for_its_lot(self):
         self.assert_problem(shed(block("porch", (1.75, -1, 0), (2.2, 1, 0.3), Slot.WOOD)), "lot")
@@ -88,21 +109,39 @@ class CheckTest(unittest.TestCase):
         self.assert_problem(shed(solids=()), "solid")
         self.assert_problem(shed(solids=(Box((0, 0, 1), (5, 1, 1)),)), "solid", "outside")
 
-    def test_a_vehicle_has_no_solid(self):
-        cart = AssetSpec("cart", Folder.VEHICLES, (4.0, 4.0), 3.0, 0.0, 100, ("Door",), False)
-        self.assert_problem(shed(spec=cart, planet=None), "solid")
+    def test_checks_refuse_a_solid_where_none_is_asked(self):
+        cart = AssetSpec("port_boat", Folder.VEHICLES, (4.0, 4.0), 3.0, 0.0, 100, ("Door",), Collision.NONE)
+        self.assertIn("PortBoat asks for no collision and carries a solid", check_model(shed(spec=cart, planet=None)))
         self.assertEqual(check_model(shed(spec=cart, planet=None, solids=())), [])
+
+    def test_checks_refuse_boxes_on_a_mesh_collision(self):
+        ground = AssetSpec("ground", Folder.SURFACE, (4.0, 4.0), 3.0, 0.0, 100, ("Door",), Collision.MESH)
+        self.assertIn("GroundEve collides with its own mesh and carries boxes too", check_model(shed(spec=ground)))
+        self.assertEqual(check_model(shed(spec=ground, solids=())), [])
 
     def test_names_come_from_the_asset_and_the_planet(self):
         self.assertEqual(shed().name, "ShedEve")
         self.assertEqual(shed(planet=Planet.ADAM).file, "shed_adam")
-        dock = AssetSpec("receiving_dock", Folder.BUILDINGS, (8, 8), 8, 0, 3000, (), True)
+        dock = AssetSpec("receiving_dock", Folder.BUILDINGS, (8, 8), 8, 0, 3000, (), Collision.BOXES)
         self.assertEqual(Model(dock, None, (), (), ()).name, "ReceivingDock")
         self.assertEqual(Model(dock, None, (), (), ()).file, "receiving_dock")
         self.assertEqual(Model(dock, None, (), (), ()).godot_path, "res://assets/buildings/receiving_dock/receiving_dock")
 
-    def test_a_building_gets_one_solid_object_and_a_vehicle_none(self):
-        self.assertEqual(shed().solid_groups, (SOLID,))
+    def test_box_collision_is_its_boxes_as_parts(self):
+        (group,) = shed().solid_groups
+        self.assertEqual([part.bounds for part in group], [box.bounds for box in SOLID])
+
+    def test_a_mesh_collision_is_the_model_itself(self):
+        ground = AssetSpec("ground", Folder.SURFACE, (4.0, 4.0), 3.0, 0.0, 100, (), Collision.MESH)
+        parts = (block("body", (-1, -1, 0), (1, 1, 1), Slot.WHITE),)
+        self.assertEqual(Model(ground, None, parts).solid_groups, (parts,))
+
+    def test_no_collision_has_no_solid(self):
+        cart = AssetSpec("cart", Folder.VEHICLES, (4.0, 4.0), 3.0, 0.0, 100, (), Collision.NONE)
+        self.assertEqual(Model(cart, None, (), (), ()).solid_groups, ())
+        self.assertEqual(Model(cart, None, (), (), SOLID).solid_groups, (), "not even from boxes it carries")
+
+    def test_box_collision_without_boxes_has_no_solid(self):
         self.assertEqual(shed(solids=()).solid_groups, ())
 
     def test_a_marker_turns_to_face_its_direction(self):
@@ -117,9 +156,12 @@ class CheckTest(unittest.TestCase):
     def test_a_box_spans_half_its_size_round_its_centre(self):
         self.assertEqual(Box((1, 2, 3), (2, 4, 6)).bounds, ((0.0, 0.0, 0.0), (2.0, 4.0, 6.0)))
 
+    def test_a_box_between_two_corners_spans_them(self):
+        self.assertEqual(Box.between((-1, 0, 2), (3, 2, 5)), Box((1, 1, 3.5), (4, 2, 3)))
+
 
 HALL = AssetSpec("hall", Folder.BUILDINGS, lot=(4.0, 8.0), max_height=3.0, lowest=0.0, budget=100,
-                 markers=("Beacon",), solid=True)
+                 markers=("Beacon",), collision=Collision.BOXES)
 HALL_SOLID = (Box((0, 0, 1), (3.5, 7.5, 2)),)
 
 
@@ -170,9 +212,9 @@ class CheckEdgeTest(unittest.TestCase):
         self.assertEqual(check_model(hall((-1.4, -2.8, 0), (1.4, 2.8, 2.5))), [])
 
     def test_the_message_names_the_two_flickering_parts_wherever_they_are(self):
-        first = block("first", (-1.0, -1.85, 1.0), (0.5, -1.75, 1.2), Slot.CYAN)
-        second = block("second", (0.0, -1.85, 1.0), (1.0, -1.75, 1.2), Slot.WHITE)
-        self.assertEqual(check_model(shed(first, second)),
+        first = ("first", (-1.0, -1.85, 1.0), (0.5, -1.75, 1.2), Slot.CYAN)
+        second = ("second", (0.0, -1.85, 1.0), (1.0, -1.75, 1.2), Slot.WHITE)
+        self.assertEqual(problems_with(first, second),
                          ["first and second flicker: faces of two colours lie on one plane"])
 
     def test_a_model_exactly_on_the_lot_margin_fits(self):

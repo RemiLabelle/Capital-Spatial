@@ -17,12 +17,12 @@ import math
 from dataclasses import dataclass, replace
 from typing import Callable
 
-from settlement_kit.model import AssetSpec, Box, Folder, Marker, Model, Planet
+from settlement_kit.model import AssetSpec, Box, Collision, Folder, Marker, Model, Planet
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import Part, Point2, Vec, beam, block, extrude_x, extrude_y, make_part, snap
 
 ASSET = AssetSpec("hangar", Folder.BUILDINGS, lot=(8.0, 8.0), max_height=5.0, lowest=0.0, budget=3000,
-                  markers=("ShuttleBay", "Boarding"), solid=True)
+                  markers=("ShuttleBay", "Boarding"), collision=Collision.BOXES)
 
 SEGMENTS = 11  # an odd count puts a flat on top of every arch, for the vents
 SPRING = 1.15  # the height of the arches' centre: under it, the tube stands on knee walls

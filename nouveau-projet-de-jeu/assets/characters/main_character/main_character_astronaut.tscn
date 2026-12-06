@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://ddsblkujh81om"]
+
+[ext_resource type="PackedScene" uid="uid://cwjdpnrsu8neo" path="res://assets/characters/main_character/main_character_astronaut.glb" id="1_glb"]
+
+[node name="MainCharacterAstronaut" instance=ExtResource("1_glb")]
+
+[node name="AnimationPlayer" parent="." index="1"]
+autoplay = &"Idle"
+playback_default_blend_time = 0.25

@@ -2,14 +2,14 @@ import math
 import unittest
 
 from settlement_kit.mesh_data import loop_uvs, merged
-from settlement_kit.model import AssetSpec, Folder, Model, Planet, Setting
+from settlement_kit.model import AssetSpec, Collision, Folder, Model, Planet, Setting
 from settlement_kit.palette import Slot, uv
 from settlement_kit.preview import EYE_HEIGHT, figure_feet, stage, views
 from settlement_kit.shapes import block, box
 
 
 def asset(setting=Setting.LAND, lowest=0.0):
-    return AssetSpec("hut", Folder.BUILDINGS, (4.0, 6.0), 5.0, lowest, 100, (), True, setting)
+    return AssetSpec("hut", Folder.BUILDINGS, (4.0, 6.0), 5.0, lowest, 100, (), Collision.BOXES, setting)
 
 
 HUT = Model(asset(), Planet.EVE, (block("body", (-2, -3, 0), (2, 3, 4), Slot.WHITE),))
@@ -35,6 +35,10 @@ class PreviewTest(unittest.TestCase):
         land, _, water = stage(asset(Setting.WATER, -0.6))
         self.assertAlmostEqual(land.centre[2] + land.size[2] / 2, -0.65)
         self.assertAlmostEqual(water.centre[2], -0.01)
+
+    def test_a_model_that_is_the_ground_stands_on_no_stage(self):
+        """The stage's land would hide all of it under its top, the seabed, the lagoon and the reg."""
+        self.assertEqual(stage(asset(Setting.GROUND, -40.0)), [])
 
     def test_the_figure_stands_at_the_front_left_corner_of_the_lot(self):
         self.assertEqual(figure_feet(asset()), (-2.6, -2.7))
