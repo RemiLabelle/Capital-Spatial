@@ -57,9 +57,9 @@ class OutlineTest(unittest.TestCase):
         np.testing.assert_allclose(out[0, 1], (0, 0, 0, 0), atol=1e-6)
 
     def test_halving_refuses_an_odd_side(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "4 x 3 pixels cannot be halved"):
             halved(picture(3, 4))
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "3 x 4 pixels cannot be halved"):
             halved(picture(4, 3))
 
 

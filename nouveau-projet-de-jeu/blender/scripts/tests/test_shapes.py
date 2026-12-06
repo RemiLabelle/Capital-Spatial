@@ -204,6 +204,8 @@ class MaterialShapeTest(unittest.TestCase):
         self.assertTrue(close(part.bounds[0], (-0.3, -0.12, 0)) and close(part.bounds[1], (0.3, 0.12, 0.14)))
         top = {(round(x, 6), round(y, 6)) for x, y, z in part.verts if z == 0.14}
         self.assertEqual(top, {(-0.25, -0.08), (0.25, -0.08), (0.25, 0.08), (-0.25, 0.08)})
+        bottom = {(round(x, 6), round(y, 6)) for x, y, z in part.verts if z == 0.0}
+        self.assertEqual(bottom, {(-0.3, -0.12), (0.3, -0.12), (0.3, 0.12), (-0.3, 0.12)})
 
     def test_a_frustum_paints_its_top_with_its_own_slot(self):
         part = frustum("f", (0.3, 0.12), (0.25, 0.08), 0.14, Slot.IRON, top_slot=Slot.CYAN)
