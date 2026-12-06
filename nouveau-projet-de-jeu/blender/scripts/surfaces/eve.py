@@ -341,7 +341,8 @@ def _by_the_runway(p: Point) -> bool:
 
 
 def _reef_top(p: Point) -> bool:
-    return _on_reef(p) and -0.6 <= _mesh(p) <= -0.2
+    """The reef down to 0.6 m under the sea. Its mesh rises to REEF_TOP and no higher, so all of it is under the sea."""
+    return _on_reef(p) and _mesh(p) >= -0.6
 
 
 def _rocky(p: Point) -> bool:
