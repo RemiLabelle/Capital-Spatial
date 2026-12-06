@@ -21,6 +21,7 @@ FIGURE_1_DEPOSITS = {
 FIGURE_1_SPAWNS = ((-20.0, -24.0), (-53.0, 0.0), (19.0, 7.0), (-20.0, 38.0), (51.0, -41.0), (51.0, 50.0))
 TERRACE, SMALL_TERRACE = 1.5, 1.2
 PORT_WIDTH, PORT_LENGTH = 6.0, 10.0
+PORT_BLEND = 2.0  # the ground round a port meets its lot within this
 SCATTER = {"Palm": "palm_eve", "Bush": "bush_eve", "Coral": "coral_eve", "Rock": "rock_eve", "Sign": "neon_sign"}
 SOLID = {"palm_eve", "coral_eve", "rock_eve", "neon_sign"}
 # The radius round a solid prop its ground is sampled over: half the sign's 4 m and half the rock's 3 m lot; a palm's
@@ -86,6 +87,12 @@ def port_frame(site, p):
     sx, sz = heading(site.seaward)
     dx, dz = p[0] - site.centre[0], p[1] - site.centre[1]
     return dx * sz - dz * sx, dx * sx + dz * sz
+
+
+def by_a_port(site, p):
+    """Whether p is on a port's lot or within PORT_BLEND of it, where the ground meets the port's."""
+    across, ahead = port_frame(site, p)
+    return abs(across) <= PORT_WIDTH / 2 + PORT_BLEND and abs(ahead) <= PORT_LENGTH / 2 + PORT_BLEND
 
 
 def port_points(site, alongs):
@@ -197,6 +204,19 @@ class EveLayoutTest(unittest.TestCase):
                     main = (round(ISLAND_CENTRE[0] / step), round(ISLAND_CENTRE[1] / step))
                     self.assertFalse(main in shallows, f"the shallows reach the main island ({len(shallows)} cells)")
                     self.assertGreater(len(shallows), 400 / step ** 2, "the island's own shallows were flooded")
+
+    def test_the_small_islands_are_round_round_their_pads(self):
+        """Each small island's terrace holds the disc round each pad's lot and margin, except where a port's ground
+        meets it, so the island reads round, not as its pads' squares."""
+        small_pads = [pad for pad in LAYOUT.pads if pad.level == SMALL_TERRACE]
+        self.assertEqual(len(small_pads), 4)
+        for pad in small_pads:
+            radius = math.hypot(pad.size[0] / 2 + PAD_MARGIN, pad.size[1] / 2 + PAD_MARGIN)
+            round_pad = [p for p in disc(pad.centre, radius, 0.5) if math.dist(p, pad.centre) <= radius
+                         and not any(by_a_port(site, p) for site in LAYOUT.port_sites)]
+            off = [p for p in round_pad if abs(height(p) - SMALL_TERRACE) > 1e-9]
+            with self.subTest(pad=pad.centre):
+                self.assertEqual(off, [], "the terrace is not round round this pad")
 
     def test_the_ocean_floor_falls_from_12_m_to_about_20_m_at_the_ground_s_edge(self):
         for p in ((0.0, -56.0), (-17.0, 56.0), (-56.0, -40.0)):

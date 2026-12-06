@@ -120,7 +120,9 @@ class Island:
     """Land whose terrace is level at `level`, `beach` metres in from its waterline.
 
     The waterline is the core polygon grown by `rounding`, joined to every pad's lot and margin grown by the beach,
-    so each pad lies whole on the terrace, and to the shore under each of its ports' front halves.
+    so each pad lies whole on the terrace, and to the shore under each of its ports' front halves. On an island of
+    round pads, each pad joins it as the disc round its lot and margin: a small island is mostly its pads, and their
+    squares would square it.
     """
     core: tuple[Point, ...]
     rounding: float
@@ -128,6 +130,7 @@ class Island:
     beach: float
     lots: tuple[tuple[Point, Point], ...]  # (centre, size) of each pad
     ports: tuple[PortSite, ...]
+    round_pads: bool = False
 
     @property
     def pads(self) -> tuple[Pad, ...]:
@@ -137,11 +140,15 @@ class Island:
         """Signed distance to the waterline, negative on land."""
         d = polygon(p, self.core) - self.rounding
         for centre, size in self.lots:
-            d = smooth_union(d, rectangle(p, centre, (size[0] / 2 + PAD_MARGIN, size[1] / 2 + PAD_MARGIN))
-                             - self.beach, 4.0)
+            d = smooth_union(d, self._pad(p, centre, size) - self.beach, 4.0)
         for site in self.ports:
             d = smooth_union(d, self._apron(site, p), 4.0)
         return d
+
+    def _pad(self, p: Point, centre: Point, size: Point) -> float:
+        """Signed distance to a pad's lot and margin, or to the disc round them."""
+        half = (size[0] / 2 + PAD_MARGIN, size[1] / 2 + PAD_MARGIN)
+        return math.dist(p, centre) - math.hypot(*half) if self.round_pads else rectangle(p, centre, half)
 
     def _apron(self, site: PortSite, p: Point) -> float:
         """The shore under a port: its waterline across the lot's middle, its terrace past the lot and blend."""
@@ -155,10 +162,10 @@ MAIN = Island(octagon(MAIN_CENTRE, MAIN_HALF, MAIN_CUTS, MAIN_ROUND), MAIN_ROUND
               + tuple((at, DEPOSIT_LOT) for at in FOUND[Resource.IRON] + FOUND[Resource.OIL]), (NE_PORT, SE_PORT))
 GRAPHITE = Island(pentagon(GRAPHITE_AT, SMALL_RADIUS, bearing(GRAPHITE_AT, MAIN_CENTRE)), SMALL_ROUND,
                   SMALL_TERRACE, SMALL_BEACH, tuple((at, DEPOSIT_LOT) for at in FOUND[Resource.GRAPHITE]),
-                  (GRAPHITE_PORT,))
+                  (GRAPHITE_PORT,), round_pads=True)
 COBALT = Island(pentagon(COBALT_AT, SMALL_RADIUS, bearing(COBALT_AT, MAIN_CENTRE)), SMALL_ROUND,
                 SMALL_TERRACE, SMALL_BEACH, tuple((at, DEPOSIT_LOT) for at in FOUND[Resource.COBALT]),
-                (COBALT_PORT,))
+                (COBALT_PORT,), round_pads=True)
 ISLANDS = (MAIN, GRAPHITE, COBALT)
 PADS = tuple(pad for island in ISLANDS for pad in island.pads)
 

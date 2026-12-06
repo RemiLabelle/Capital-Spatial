@@ -43,9 +43,10 @@ const OPEN_GROUND := {
 			Vector2(12, 0),
 		]],
 		[1.2, [ # the small islands' tops
-			Vector2(30, -48), Vector2(30, -42), Vector2(30, 36), Vector2(30, 42), Vector2(36, -42), Vector2(36, -36),
-			Vector2(36, 36), Vector2(36, 42), Vector2(36, 48), Vector2(42, -48), Vector2(42, -42), Vector2(42, -36),
-			Vector2(42, 36), Vector2(42, 42), Vector2(42, 48),
+			Vector2(30, -48), Vector2(30, -42), Vector2(30, 36), Vector2(30, 42), Vector2(36, -54), Vector2(36, -42),
+			Vector2(36, -36), Vector2(36, 30), Vector2(36, 36), Vector2(36, 42), Vector2(36, 48), Vector2(42, -48),
+			Vector2(42, -42), Vector2(42, -36), Vector2(42, -30), Vector2(42, 36), Vector2(42, 42), Vector2(42, 48),
+			Vector2(48, -42), Vector2(48, -36), Vector2(48, 42),
 		]],
 	],
 	"adam": [
