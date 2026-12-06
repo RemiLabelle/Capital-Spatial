@@ -87,12 +87,23 @@
 [ext_resource type="PackedScene" uid="uid://cmrceu03ub1nt" path="res://assets/city/props/cargo_container.glb" id="85_cargo_container"]
 [ext_resource type="PackedScene" uid="uid://1sjfsayop1d6" path="res://assets/city/props/cable_spool.glb" id="86_cable_spool"]
 [ext_resource type="PackedScene" uid="uid://bhltctky8jt7d" path="res://assets/city/props/vent_unit.glb" id="87_vent_unit"]
+[ext_resource type="PackedScene" uid="uid://bwmubph4oxcu7" path="res://assets/city/props/crate_stack.glb" id="88_crate_stack"]
+[ext_resource type="PackedScene" uid="uid://6tb15kr7s6m8" path="res://assets/city/props/ore_rock.glb" id="89_ore_rock"]
 [ext_resource type="Material" uid="uid://cdbf6jvr81sv6" path="res://assets/city/materials/seam_halo_material.tres" id="88_seam_halo_material"]
 [ext_resource type="Material" uid="uid://bdv5e2c1rwfc1" path="res://assets/city/materials/telescreen_halo_material.tres" id="89_telescreen_halo_material"]
 [ext_resource type="Material" uid="uid://bkq4i4cksotx7" path="res://assets/city/materials/search_beam_material.tres" id="90_search_beam_material"]
 [ext_resource type="PackedScene" uid="uid://b8kmba1yksmwb" path="res://assets/flying_cars/sport_car.tscn" id="91_sport_car"]
 [ext_resource type="PackedScene" uid="uid://dmhbblbth5p0p" path="res://assets/flying_cars/high_tech_car.tscn" id="92_high_tech_car"]
 [ext_resource type="PackedScene" uid="uid://bmxu0ynvw22u6" path="res://assets/flying_cars/small_car.tscn" id="93_small_car"]
+[ext_resource type="Script" uid="uid://dobqmj0ql30f4" path="res://scripts/routes/StopLine.cs" id="96_StopLine"]
+[ext_resource type="Script" uid="uid://cfq3pt61bv41u" path="res://scripts/routes/VehicleRoute.cs" id="97_VehicleRoute"]
+[ext_resource type="Script" uid="uid://d2g121us32tca" path="res://scripts/routes/TrafficSignal.cs" id="98_TrafficSignal"]
+[ext_resource type="Script" uid="uid://dsp86q3x0eos1" path="res://scripts/routes/NpcRoute.cs" id="99_NpcRoute"]
+[ext_resource type="PackedScene" uid="uid://byuui5dvim1oh" path="res://assets/characters/npc_scientist/npc_scientist.tscn" id="100_npc_scientist"]
+[ext_resource type="PackedScene" uid="uid://d0dflivqjll0w" path="res://assets/characters/npc_mechanic/npc_mechanic.tscn" id="101_npc_mechanic"]
+[ext_resource type="PackedScene" uid="uid://diuplrs065ltv" path="res://assets/characters/npc_miner/npc_miner.tscn" id="102_npc_miner"]
+[ext_resource type="PackedScene" uid="uid://71l6liuyxqwf" path="res://assets/characters/npc_hauler/npc_hauler.tscn" id="103_npc_hauler"]
+[ext_resource type="PackedScene" uid="uid://dkamrvdat1fcg" path="res://assets/characters/npc_elder/npc_elder.tscn" id="104_npc_elder"]
 
 [sub_resource type="QuadMesh" id="unit_quad"]
 
@@ -1644,29 +1655,158 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -75, 0.15, -319.5)
 
 [node name="Traffic" type="Node3D" parent="."]
 
-[node name="PatrolCraft" parent="Traffic" instance=ExtResource("82_patrol_craft")]
+[node name="PatrolCraft" parent="Traffic" instance=ExtResource("82_patrol_craft") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(1.3595, 0, 0.6339, 0, 1.5, 0, -0.6339, 0, 1.3595, 34, 76, -95)
+script = ExtResource("97_VehicleRoute")
+BankAngle = 12.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+Checkpoints = [NodePath("../../Routes/PatrolOverTheShaft/CP01"), NodePath("../../Routes/PatrolOverTheShaft/CP02"), NodePath("../../Routes/PatrolOverTheShaft/CP03"), NodePath("../../Routes/PatrolOverTheShaft/CP04"), NodePath("../../Routes/PatrolOverTheShaft/CP05"), NodePath("../../Routes/PatrolOverTheShaft/CP06"), NodePath("../../Routes/PatrolOverTheShaft/CP07"), NodePath("../../Routes/PatrolOverTheShaft/CP08"), NodePath("../../Routes/PatrolOverTheShaft/CP09"), NodePath("../../Routes/PatrolOverTheShaft/CP10"), NodePath("../../Routes/PatrolOverTheShaft/CP11"), NodePath("../../Routes/PatrolOverTheShaft/CP12"), NodePath("../../Routes/PatrolOverTheShaft/CP13"), NodePath("../../Routes/PatrolOverTheShaft/CP14"), NodePath("../../Routes/PatrolOverTheShaft/CP15")]
+StartCheckpoint = 1
+Speed = 9.0
+Acceleration = 1.0
+Braking = 2.0
+CornerRadius = 20.0
+CornerGrip = 3.0
+TurnRate = 30.0
+YawOffset = 180.0
+PitchWithSlope = false
+PathColor = Color(1, 0.25, 0.75, 1)
 
-[node name="PatrolCraft2" parent="Traffic" instance=ExtResource("82_patrol_craft")]
+[node name="PatrolCraft2" parent="Traffic" instance=ExtResource("82_patrol_craft") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(-0.75, 0, 1.299, 0, 1.5, 0, -1.299, 0, -0.75, -40, 96, -250)
+script = ExtResource("97_VehicleRoute")
+BankAngle = 10.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+Checkpoints = [NodePath("../../Routes/PatrolOverTheWalkway/CP01"), NodePath("../../Routes/PatrolOverTheWalkway/CP02")]
+EndMode = 1
+StartOffset = 5.0
+Speed = 7.0
+Acceleration = 1.0
+Braking = 2.0
+CornerRadius = 20.0
+CornerGrip = 2.0
+TurnRate = 30.0
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(4, 4)
+PathColor = Color(1, 0.25, 0.75, 1)
 
-[node name="PatrolCraft3" parent="Traffic" instance=ExtResource("82_patrol_craft")]
+[node name="PatrolCraft3" parent="Traffic" instance=ExtResource("82_patrol_craft") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(-0.866, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866, 76, 54, -352)
+script = ExtResource("97_VehicleRoute")
+BankAngle = 8.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+Checkpoints = [NodePath("../../Routes/PatrolOverTheForecourt/CP01"), NodePath("../../Routes/PatrolOverTheForecourt/CP02"), NodePath("../../Routes/PatrolOverTheForecourt/CP03"), NodePath("../../Routes/PatrolOverTheForecourt/CP04"), NodePath("../../Routes/PatrolOverTheForecourt/CP05"), NodePath("../../Routes/PatrolOverTheForecourt/CP06"), NodePath("../../Routes/PatrolOverTheForecourt/CP07"), NodePath("../../Routes/PatrolOverTheForecourt/CP08"), NodePath("../../Routes/PatrolOverTheForecourt/CP09"), NodePath("../../Routes/PatrolOverTheForecourt/CP10"), NodePath("../../Routes/PatrolOverTheForecourt/CP11"), NodePath("../../Routes/PatrolOverTheForecourt/CP12"), NodePath("../../Routes/PatrolOverTheForecourt/CP13"), NodePath("../../Routes/PatrolOverTheForecourt/CP14"), NodePath("../../Routes/PatrolOverTheForecourt/CP15")]
+StartCheckpoint = 1
+Speed = 5.0
+Acceleration = 1.0
+Braking = 2.0
+CornerRadius = 20.0
+TurnRate = 30.0
+YawOffset = 180.0
+PitchWithSlope = false
+PathColor = Color(1, 0.25, 0.75, 1)
 
-[node name="CargoHauler" parent="Traffic" instance=ExtResource("83_cargo_hauler")]
-transform = Transform3D(0.5, 0, 0.866, 0, 1, 0, -0.866, 0, 0.5, 150, 70, -240)
+[node name="CargoHauler" parent="Traffic" instance=ExtResource("83_cargo_hauler") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 200.0005, 86, -265)
+script = ExtResource("97_VehicleRoute")
+BankAngle = 6.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+Checkpoints = [NodePath("../../Routes/HaulerOverTheDepot/CP01"), NodePath("../../Routes/HaulerOverTheDepot/CP02"), NodePath("../../Routes/HaulerOverTheDepot/CP03"), NodePath("../../Routes/HaulerOverTheDepot/CP04"), NodePath("../../Routes/HaulerOverTheDepot/CP05"), NodePath("../../Routes/HaulerOverTheDepot/CP06"), NodePath("../../Routes/HaulerOverTheDepot/CP07"), NodePath("../../Routes/HaulerOverTheDepot/CP08"), NodePath("../../Routes/HaulerOverTheDepot/CP09"), NodePath("../../Routes/HaulerOverTheDepot/CP10"), NodePath("../../Routes/HaulerOverTheDepot/CP11"), NodePath("../../Routes/HaulerOverTheDepot/CP12"), NodePath("../../Routes/HaulerOverTheDepot/CP13"), NodePath("../../Routes/HaulerOverTheDepot/CP14")]
+StartOffset = 14.971
+Speed = 7.0
+Acceleration = 1.0
+Braking = 2.0
+CornerRadius = 20.0
+CornerGrip = 2.0
+TurnRate = 30.0
+YawOffset = 180.0
+PitchWithSlope = false
+PathColor = Color(1, 0.25, 0.75, 1)
 
-[node name="CargoHauler2" parent="Traffic" instance=ExtResource("83_cargo_hauler")]
+[node name="CargoHauler2" parent="Traffic" instance=ExtResource("83_cargo_hauler") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0.1736, 0, -0.9848, 0, 1, 0, 0.9848, 0, 0.1736, -78, 130, -420)
+script = ExtResource("97_VehicleRoute")
+BankAngle = 6.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+Checkpoints = [NodePath("../../Routes/HaulerHigh/CP01"), NodePath("../../Routes/HaulerHigh/CP02")]
+EndMode = 1
+StartOffset = 2.0
+Speed = 5.0
+Acceleration = 1.0
+Braking = 2.0
+CornerRadius = 20.0
+CornerGrip = 2.0
+TurnRate = 20.0
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(6, 6)
+PathColor = Color(1, 0.25, 0.75, 1)
 
-[node name="WatchDrone" parent="Traffic" instance=ExtResource("84_watch_drone")]
+[node name="WatchDrone" parent="Traffic" instance=ExtResource("84_watch_drone") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0.766, 0, 0.6428, 0, 1, 0, -0.6428, 0, 0.766, 3, 12.5, -20)
+script = ExtResource("97_VehicleRoute")
+BankAngle = 10.0
+HoverAmplitude = 0.15
+HoverFrequency = 0.25
+Checkpoints = [NodePath("../../Routes/DroneByThePreview/CP01"), NodePath("../../Routes/DroneByThePreview/CP02")]
+EndMode = 1
+StartOffset = 6.0
+Speed = 2.0
+Acceleration = 1.0
+Braking = 2.0
+CornerRadius = 2.0
+CornerGrip = 2.0
+TurnRate = 90.0
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(3, 3)
+PathColor = Color(1, 0.25, 0.75, 1)
 
-[node name="WatchDrone2" parent="Traffic" instance=ExtResource("84_watch_drone")]
+[node name="WatchDrone2" parent="Traffic" instance=ExtResource("84_watch_drone") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0.766, 0, 0.6428, 0, 1, 0, -0.6428, 0, 0.766, 32, 9, -314)
+script = ExtResource("97_VehicleRoute")
+BankAngle = 10.0
+HoverAmplitude = 0.15
+HoverFrequency = 0.25
+Checkpoints = [NodePath("../../Routes/DroneOverTheCrossing/CP01"), NodePath("../../Routes/DroneOverTheCrossing/CP02")]
+EndMode = 1
+StartOffset = 6.0
+Speed = 2.0
+Acceleration = 1.0
+Braking = 2.0
+CornerRadius = 2.0
+CornerGrip = 2.0
+TurnRate = 90.0
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(3, 3)
+PathColor = Color(1, 0.25, 0.75, 1)
 
-[node name="WatchDrone3" parent="Traffic" instance=ExtResource("84_watch_drone")]
+[node name="WatchDrone3" parent="Traffic" instance=ExtResource("84_watch_drone") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0.766, 0, 0.6428, 0, 1, 0, -0.6428, 0, 0.766, -34, 13, -120)
+script = ExtResource("97_VehicleRoute")
+BankAngle = 10.0
+HoverAmplitude = 0.15
+HoverFrequency = 0.25
+Checkpoints = [NodePath("../../Routes/DroneByTheWalkway/CP01"), NodePath("../../Routes/DroneByTheWalkway/CP02")]
+EndMode = 1
+StartOffset = 6.0
+Speed = 2.0
+Acceleration = 1.0
+Braking = 2.0
+CornerRadius = 2.0
+CornerGrip = 2.0
+TurnRate = 90.0
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(3, 3)
+PathColor = Color(1, 0.25, 0.75, 1)
 
 [node name="CargoContainer" parent="Props" instance=ExtResource("85_cargo_container")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 227.7, 0, -316.5)
@@ -1703,6 +1843,27 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 9.6, -160)
 
 [node name="VentUnit4" parent="Props" instance=ExtResource("87_vent_unit")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 38, 9.6, -176)
+
+[node name="CrateStack" parent="Props" instance=ExtResource("88_crate_stack")]
+transform = Transform3D(-0.866, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866, 221.3352, 0, -313.5598)
+
+[node name="CrateStack2" parent="Props" instance=ExtResource("88_crate_stack")]
+transform = Transform3D(-0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, -0.9397, 209.6447, 0, -313.5764)
+
+[node name="CrateStack3" parent="Props" instance=ExtResource("88_crate_stack")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 197.26, 0, -317.13)
+
+[node name="CrateStack4" parent="Props" instance=ExtResource("88_crate_stack")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 181.16, 0, -316.83)
+
+[node name="CrateStack5" parent="Props" instance=ExtResource("88_crate_stack")]
+transform = Transform3D(-0.866, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866, 4.2952, 8, 4.8063)
+
+[node name="OreRock" parent="Props" instance=ExtResource("89_ore_rock")]
+transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, -24.6156, 8, -40.0076)
+
+[node name="Bench" parent="Props" instance=ExtResource("31_bench")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -9, 0.15, -319.25)
 
 [node name="WaitLight" parent="Roads/TrafficLight/TrafficLight"]
 visible = false
@@ -1924,60 +2085,200 @@ cast_shadow = 0
 mesh = SubResource("unit_quad")
 surface_material_override/0 = ExtResource("90_search_beam_material")
 
-[node name="Car1" parent="Traffic" instance=ExtResource("91_sport_car")]
+[node name="Car1" parent="Traffic" instance=ExtResource("91_sport_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -24, 0.185, -331.75)
 instance_shader_parameters/paint_color = Color(0.8314, 0.3529, 0.1176, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 0.0
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/BoulevardInner/CP01"), NodePath("../../Routes/BoulevardInner/CP02"), NodePath("../../Routes/BoulevardInner/CP03"), NodePath("../../Routes/BoulevardInner/CP04"), NodePath("../../Routes/BoulevardInner/CP05"), NodePath("../../Routes/BoulevardInner/CP06"), NodePath("../../Routes/BoulevardInner/CP07"), NodePath("../../Routes/BoulevardInner/CP08"), NodePath("../../Routes/BoulevardInner/CP09"), NodePath("../../Routes/BoulevardInner/CP10"), NodePath("../../Routes/BoulevardInner/CP11"), NodePath("../../Routes/BoulevardInner/CP12"), NodePath("../../Routes/BoulevardInner/CP13"), NodePath("../../Routes/BoulevardInner/CP14")]
+StartCheckpoint = 3
+StartOffset = 357.95
+Speed = 13.0
+CornerRadius = 8.0
+CornerGrip = 5.0
+HeightOffset = 0.185
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0, 0, 1, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0)
+FollowDistance = 8.0
 
-[node name="Car2" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+[node name="Car2" parent="Traffic" instance=ExtResource("92_high_tech_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -72, 0.35, -335.25)
 instance_shader_parameters/paint_color = Color(0.4667, 0.5098, 0.549, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 0.0
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/BoulevardInner/CP01"), NodePath("../../Routes/BoulevardInner/CP02"), NodePath("../../Routes/BoulevardOuter/CP03"), NodePath("../../Routes/BoulevardInner/CP08"), NodePath("../../Routes/BoulevardInner/CP09"), NodePath("../../Routes/BoulevardOuter/CP06")]
+StartCheckpoint = 1
+StartOffset = 424.511
+Speed = 11.0
+CornerRadius = 8.0
+CornerGrip = 5.0
+HeightOffset = 0.35
+PitchWithSlope = false
+FollowDistance = 8.0
 
-[node name="Car3" parent="Traffic" instance=ExtResource("93_small_car")]
+[node name="Car3" parent="Traffic" instance=ExtResource("93_small_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 138, 0.103, -335.25)
 instance_shader_parameters/paint_color = Color(0.3529, 0.2314, 0.6902, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 0.0
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/BoulevardInner/CP01"), NodePath("../../Routes/BoulevardInner/CP02"), NodePath("../../Routes/BoulevardOuter/CP03"), NodePath("../../Routes/BoulevardInner/CP08"), NodePath("../../Routes/BoulevardInner/CP09"), NodePath("../../Routes/BoulevardOuter/CP06")]
+StartCheckpoint = 1
+StartOffset = 214.511
+Speed = 11.0
+CornerRadius = 8.0
+CornerGrip = 5.0
+HeightOffset = 0.103
+PitchWithSlope = false
+FollowDistance = 8.0
 
-[node name="Car4" parent="Traffic" instance=ExtResource("93_small_car")]
+[node name="Car4" parent="Traffic" instance=ExtResource("93_small_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 196, 0.103, -331.75)
 instance_shader_parameters/paint_color = Color(0.1725, 0.4314, 0.2863, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 0.0
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/BoulevardInner/CP01"), NodePath("../../Routes/BoulevardInner/CP02"), NodePath("../../Routes/BoulevardInner/CP03"), NodePath("../../Routes/BoulevardInner/CP04"), NodePath("../../Routes/BoulevardInner/CP05"), NodePath("../../Routes/BoulevardInner/CP06"), NodePath("../../Routes/BoulevardInner/CP07"), NodePath("../../Routes/BoulevardInner/CP08"), NodePath("../../Routes/BoulevardInner/CP09"), NodePath("../../Routes/BoulevardInner/CP10"), NodePath("../../Routes/BoulevardInner/CP11"), NodePath("../../Routes/BoulevardInner/CP12"), NodePath("../../Routes/BoulevardInner/CP13"), NodePath("../../Routes/BoulevardInner/CP14")]
+StartCheckpoint = 3
+StartOffset = 137.95
+Speed = 12.0
+CornerRadius = 8.0
+CornerGrip = 5.0
+HeightOffset = 0.103
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0, 0, 2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0)
+FollowDistance = 8.0
 
-[node name="Car5" parent="Traffic" instance=ExtResource("91_sport_car")]
+[node name="Car5" parent="Traffic" instance=ExtResource("91_sport_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 24, 0.185, -328.25)
 instance_shader_parameters/paint_color = Color(0.3529, 0.2314, 0.6902, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 0.0
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/BoulevardInner/CP01"), NodePath("../../Routes/BoulevardInner/CP02"), NodePath("../../Routes/BoulevardInner/CP03"), NodePath("../../Routes/BoulevardInner/CP04"), NodePath("../../Routes/BoulevardInner/CP05"), NodePath("../../Routes/BoulevardInner/CP06"), NodePath("../../Routes/BoulevardInner/CP07"), NodePath("../../Routes/BoulevardInner/CP08"), NodePath("../../Routes/BoulevardInner/CP09"), NodePath("../../Routes/BoulevardInner/CP10"), NodePath("../../Routes/BoulevardInner/CP11"), NodePath("../../Routes/BoulevardInner/CP12"), NodePath("../../Routes/BoulevardInner/CP13"), NodePath("../../Routes/BoulevardInner/CP14")]
+StartCheckpoint = 10
+StartOffset = 263.95
+Speed = 13.5
+CornerRadius = 8.0
+CornerGrip = 5.0
+HeightOffset = 0.185
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0, 0, 1.5, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0)
+FollowDistance = 8.0
 
-[node name="Car6" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+[node name="Car6" parent="Traffic" instance=ExtResource("92_high_tech_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 23.5, 0.35, -324.75)
 instance_shader_parameters/paint_color = Color(0.8784, 0.6353, 0.102, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 0.0
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/BoulevardInner/CP01"), NodePath("../../Routes/BoulevardInner/CP02"), NodePath("../../Routes/BoulevardOuter/CP03"), NodePath("../../Routes/BoulevardInner/CP08"), NodePath("../../Routes/BoulevardInner/CP09"), NodePath("../../Routes/BoulevardOuter/CP06")]
+StartCheckpoint = 4
+StartOffset = 284.011
+Speed = 11.0
+CornerRadius = 8.0
+CornerGrip = 5.0
+HeightOffset = 0.35
+PitchWithSlope = false
+FollowDistance = 8.0
 
-[node name="Car7" parent="Traffic" instance=ExtResource("92_high_tech_car")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 12, 0.35, -328.25)
+[node name="Car7" parent="Traffic" instance=ExtResource("92_high_tech_car") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.75, 0.35, -289.5679)
 instance_shader_parameters/paint_color = Color(0.8314, 0.3529, 0.1176, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 0.0
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/AvenueAndLobby/CP01"), NodePath("../../Routes/AvenueAndLobby/CP02"), NodePath("../../Routes/AvenueAndLobby/CP03"), NodePath("../../Routes/AvenueAndLobby/CP04"), NodePath("../../Routes/AvenueAndLobby/CP05"), NodePath("../../Routes/AvenueAndLobby/CP06"), NodePath("../../Routes/AvenueAndLobby/CP07"), NodePath("../../Routes/AvenueAndLobby/CP08"), NodePath("../../Routes/AvenueAndLobby/CP09"), NodePath("../../Routes/AvenueAndLobby/CP10"), NodePath("../../Routes/AvenueAndLobby/CP11"), NodePath("../../Routes/AvenueAndLobby/CP12"), NodePath("../../Routes/AvenueAndLobby/CP13"), NodePath("../../Routes/AvenueAndLobby/CP14"), NodePath("../../Routes/AvenueAndLobby/CP15")]
+StartCheckpoint = 5
+StartOffset = 64.555
+Speed = 10.5
+CornerRadius = 8.0
+CornerGrip = 5.0
+HeightOffset = 0.35
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0)
+FollowDistance = 8.0
 
-[node name="Car8" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+[node name="Car8" parent="Traffic" instance=ExtResource("92_high_tech_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 106, 0.35, -324.75)
 instance_shader_parameters/paint_color = Color(0.0706, 0.698, 0.8196, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 0.0
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/BoulevardInner/CP01"), NodePath("../../Routes/BoulevardInner/CP02"), NodePath("../../Routes/BoulevardOuter/CP03"), NodePath("../../Routes/LobbyErrand/CP04"), NodePath("../../Routes/LobbyErrand/CP05"), NodePath("../../Routes/LobbyErrand/CP06"), NodePath("../../Routes/AvenueAndLobby/CP08"), NodePath("../../Routes/AvenueAndLobby/CP09"), NodePath("../../Routes/AvenueAndLobby/CP10"), NodePath("../../Routes/AvenueAndLobby/CP11"), NodePath("../../Routes/AvenueAndLobby/CP12"), NodePath("../../Routes/AvenueAndLobby/CP13"), NodePath("../../Routes/AvenueAndLobby/CP14"), NodePath("../../Routes/AvenueAndLobby/CP15"), NodePath("../../Routes/AvenueAndLobby/CP01"), NodePath("../../Routes/AvenueAndLobby/CP02"), NodePath("../../Routes/AvenueAndLobby/CP03"), NodePath("../../Routes/AvenueAndLobby/CP04"), NodePath("../../Routes/LobbyErrand/CP19"), NodePath("../../Routes/LobbyErrand/CP20")]
+StartCheckpoint = 19
+StartOffset = 53.243
+Speed = 11.0
+CornerRadius = 8.0
+CornerGrip = 5.0
+HeightOffset = 0.35
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+FollowDistance = 8.0
 
-[node name="Car9" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+[node name="Car9" parent="Traffic" instance=ExtResource("92_high_tech_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -114, 0.35, -328.25)
 instance_shader_parameters/paint_color = Color(0.9098, 0.9333, 0.949, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 0.0
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/BoulevardInner/CP01"), NodePath("../../Routes/BoulevardInner/CP02"), NodePath("../../Routes/BoulevardInner/CP03"), NodePath("../../Routes/BoulevardInner/CP04"), NodePath("../../Routes/BoulevardInner/CP05"), NodePath("../../Routes/BoulevardInner/CP06"), NodePath("../../Routes/BoulevardInner/CP07"), NodePath("../../Routes/BoulevardInner/CP08"), NodePath("../../Routes/BoulevardInner/CP09"), NodePath("../../Routes/BoulevardInner/CP10"), NodePath("../../Routes/BoulevardInner/CP11"), NodePath("../../Routes/BoulevardInner/CP12"), NodePath("../../Routes/BoulevardInner/CP13"), NodePath("../../Routes/BoulevardInner/CP14")]
+StartCheckpoint = 10
+StartOffset = 125.95
+Speed = 12.5
+CornerRadius = 8.0
+CornerGrip = 5.0
+HeightOffset = 0.35
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0, 0, 1, 0, 0, 0, 0, 0, 0, 1.5, 0, 0, 0, 0)
+FollowDistance = 8.0
 
-[node name="Car10" parent="Traffic" instance=ExtResource("91_sport_car")]
+[node name="Car10" parent="Traffic" instance=ExtResource("91_sport_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 44.25, 0.185, -270)
 instance_shader_parameters/paint_color = Color(0.702, 0.149, 0.1176, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 0.0
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/AvenueAndLobby/CP01"), NodePath("../../Routes/AvenueAndLobby/CP02"), NodePath("../../Routes/AvenueAndLobby/CP03"), NodePath("../../Routes/AvenueAndLobby/CP04"), NodePath("../../Routes/AvenueAndLobby/CP05"), NodePath("../../Routes/AvenueAndLobby/CP06"), NodePath("../../Routes/AvenueAndLobby/CP07"), NodePath("../../Routes/AvenueAndLobby/CP08"), NodePath("../../Routes/AvenueAndLobby/CP09"), NodePath("../../Routes/AvenueAndLobby/CP10"), NodePath("../../Routes/AvenueAndLobby/CP11"), NodePath("../../Routes/AvenueAndLobby/CP12"), NodePath("../../Routes/AvenueAndLobby/CP13"), NodePath("../../Routes/AvenueAndLobby/CP14"), NodePath("../../Routes/AvenueAndLobby/CP15")]
+StartCheckpoint = 13
+StartOffset = 115.958
+Speed = 10.5
+CornerRadius = 8.0
+CornerGrip = 5.0
+HeightOffset = 0.185
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0)
+FollowDistance = 8.0
 
-[node name="Car11" parent="Traffic" instance=ExtResource("93_small_car")]
+[node name="Car11" parent="Traffic" instance=ExtResource("93_small_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 40.75, 0.103, -222)
 instance_shader_parameters/paint_color = Color(0.3529, 0.2314, 0.6902, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 0.0
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/BoulevardInner/CP01"), NodePath("../../Routes/BoulevardInner/CP02"), NodePath("../../Routes/BoulevardOuter/CP03"), NodePath("../../Routes/LobbyErrand/CP04"), NodePath("../../Routes/LobbyErrand/CP05"), NodePath("../../Routes/LobbyErrand/CP06"), NodePath("../../Routes/AvenueAndLobby/CP08"), NodePath("../../Routes/AvenueAndLobby/CP09"), NodePath("../../Routes/AvenueAndLobby/CP10"), NodePath("../../Routes/AvenueAndLobby/CP11"), NodePath("../../Routes/AvenueAndLobby/CP12"), NodePath("../../Routes/AvenueAndLobby/CP13"), NodePath("../../Routes/AvenueAndLobby/CP14"), NodePath("../../Routes/AvenueAndLobby/CP15"), NodePath("../../Routes/AvenueAndLobby/CP01"), NodePath("../../Routes/AvenueAndLobby/CP02"), NodePath("../../Routes/AvenueAndLobby/CP03"), NodePath("../../Routes/AvenueAndLobby/CP04"), NodePath("../../Routes/LobbyErrand/CP19"), NodePath("../../Routes/LobbyErrand/CP20")]
+StartCheckpoint = 15
+StartOffset = 14.987
+Speed = 11.5
+CornerRadius = 8.0
+CornerGrip = 5.0
+HeightOffset = 0.103
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+FollowDistance = 8.0
 
 [node name="Car12" parent="Traffic" instance=ExtResource("93_small_car")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 0.155, -349)
@@ -1991,10 +2292,24 @@ instance_shader_parameters/drive_mode = 1.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.975, 0)
 shape = SubResource("car_box_12")
 
-[node name="Car13" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+[node name="Car13" parent="Traffic" instance=ExtResource("92_high_tech_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 0.155, -349)
 instance_shader_parameters/paint_color = Color(0.9098, 0.9333, 0.949, 1)
 instance_shader_parameters/engine_power = 0.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 0.0
+HoverAmplitude = 0.0
+EnginePowerStopped = 0.0
+Checkpoints = [NodePath("../../Routes/ParkedCarErrand/CP01"), NodePath("../../Routes/ParkedCarErrand/CP02"), NodePath("../../Routes/ParkedCarErrand/CP03"), NodePath("../../Routes/ParkedCarErrand/CP04"), NodePath("../../Routes/ParkedCarErrand/CP05"), NodePath("../../Routes/BoulevardInner/CP08"), NodePath("../../Routes/BoulevardInner/CP09"), NodePath("../../Routes/BoulevardOuter/CP06"), NodePath("../../Routes/BoulevardInner/CP01"), NodePath("../../Routes/BoulevardInner/CP02"), NodePath("../../Routes/BoulevardOuter/CP03")]
+StartCheckpoint = 1
+StartDelay = 25.0
+Speed = 12.0
+CornerRadius = 6.0
+CornerGrip = 5.0
+HeightOffset = 0.35
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+FollowDistance = 8.0
 
 [node name="Body" type="StaticBody3D" parent="Traffic/Car13"]
 
@@ -2014,100 +2329,380 @@ instance_shader_parameters/drive_mode = 1.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.975, 0)
 shape = SubResource("car_box_14")
 
-[node name="Car15" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+[node name="Car15" parent="Traffic" instance=ExtResource("92_high_tech_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -180, 58, -311.8918)
 instance_shader_parameters/paint_color = Color(0.3529, 0.2314, 0.6902, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyBoulevardLow/CP01"), NodePath("../../Routes/SkyBoulevardLow/CP02"), NodePath("../../Routes/SkyBoulevardLow/CP03"), NodePath("../../Routes/SkyBoulevardLow/CP04"), NodePath("../../Routes/SkyBoulevardLow/CP05"), NodePath("../../Routes/SkyBoulevardLow/CP06"), NodePath("../../Routes/SkyBoulevardLow/CP07"), NodePath("../../Routes/SkyBoulevardLow/CP08"), NodePath("../../Routes/SkyBoulevardLow/CP09"), NodePath("../../Routes/SkyBoulevardLow/CP10"), NodePath("../../Routes/SkyBoulevardLow/CP11"), NodePath("../../Routes/SkyBoulevardLow/CP12"), NodePath("../../Routes/SkyBoulevardLow/CP13"), NodePath("../../Routes/SkyBoulevardLow/CP14"), NodePath("../../Routes/SkyBoulevardLow/CP15"), NodePath("../../Routes/SkyBoulevardLow/CP16"), NodePath("../../Routes/SkyBoulevardLow/CP17"), NodePath("../../Routes/SkyBoulevardLow/CP18"), NodePath("../../Routes/SkyBoulevardLow/CP19"), NodePath("../../Routes/SkyBoulevardLow/CP20"), NodePath("../../Routes/SkyBoulevardLow/CP21"), NodePath("../../Routes/SkyBoulevardLow/CP22"), NodePath("../../Routes/SkyBoulevardLow/CP23"), NodePath("../../Routes/SkyBoulevardLow/CP24"), NodePath("../../Routes/SkyBoulevardLow/CP25")]
+StartCheckpoint = 16
+StartOffset = 20.0
+Speed = 18.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.35
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car16" parent="Traffic" instance=ExtResource("93_small_car")]
+[node name="Car16" parent="Traffic" instance=ExtResource("93_small_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -142, 65.753, -288.7631)
 instance_shader_parameters/paint_color = Color(0.1059, 0.1255, 0.1529, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyBoulevardMiddle/CP01"), NodePath("../../Routes/SkyBoulevardMiddle/CP02"), NodePath("../../Routes/SkyBoulevardMiddle/CP03"), NodePath("../../Routes/SkyBoulevardMiddle/CP04"), NodePath("../../Routes/SkyBoulevardMiddle/CP05"), NodePath("../../Routes/SkyBoulevardMiddle/CP06"), NodePath("../../Routes/SkyBoulevardMiddle/CP07"), NodePath("../../Routes/SkyBoulevardMiddle/CP08"), NodePath("../../Routes/SkyBoulevardMiddle/CP09"), NodePath("../../Routes/SkyBoulevardMiddle/CP10"), NodePath("../../Routes/SkyBoulevardMiddle/CP11"), NodePath("../../Routes/SkyBoulevardMiddle/CP12"), NodePath("../../Routes/SkyBoulevardMiddle/CP13"), NodePath("../../Routes/SkyBoulevardMiddle/CP14"), NodePath("../../Routes/SkyBoulevardMiddle/CP15"), NodePath("../../Routes/SkyBoulevardMiddle/CP16"), NodePath("../../Routes/SkyBoulevardMiddle/CP17"), NodePath("../../Routes/SkyBoulevardMiddle/CP18"), NodePath("../../Routes/SkyBoulevardMiddle/CP19"), NodePath("../../Routes/SkyBoulevardMiddle/CP20"), NodePath("../../Routes/SkyBoulevardMiddle/CP21"), NodePath("../../Routes/SkyBoulevardMiddle/CP22"), NodePath("../../Routes/SkyBoulevardMiddle/CP23"), NodePath("../../Routes/SkyBoulevardMiddle/CP24"), NodePath("../../Routes/SkyBoulevardMiddle/CP25")]
+StartOffset = 19.996
+Speed = 20.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.103
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car17" parent="Traffic" instance=ExtResource("93_small_car")]
+[node name="Car17" parent="Traffic" instance=ExtResource("93_small_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -104, 73.753, -308.6487)
 instance_shader_parameters/paint_color = Color(0.4667, 0.5098, 0.549, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyBoulevardHigh/CP01"), NodePath("../../Routes/SkyBoulevardHigh/CP02"), NodePath("../../Routes/SkyBoulevardHigh/CP03"), NodePath("../../Routes/SkyBoulevardHigh/CP04"), NodePath("../../Routes/SkyBoulevardHigh/CP05"), NodePath("../../Routes/SkyBoulevardHigh/CP06"), NodePath("../../Routes/SkyBoulevardHigh/CP07"), NodePath("../../Routes/SkyBoulevardHigh/CP08"), NodePath("../../Routes/SkyBoulevardHigh/CP09"), NodePath("../../Routes/SkyBoulevardHigh/CP10"), NodePath("../../Routes/SkyBoulevardHigh/CP11"), NodePath("../../Routes/SkyBoulevardHigh/CP12"), NodePath("../../Routes/SkyBoulevardHigh/CP13"), NodePath("../../Routes/SkyBoulevardHigh/CP14"), NodePath("../../Routes/SkyBoulevardHigh/CP15"), NodePath("../../Routes/SkyBoulevardHigh/CP16"), NodePath("../../Routes/SkyBoulevardHigh/CP17"), NodePath("../../Routes/SkyBoulevardHigh/CP18"), NodePath("../../Routes/SkyBoulevardHigh/CP19"), NodePath("../../Routes/SkyBoulevardHigh/CP20"), NodePath("../../Routes/SkyBoulevardHigh/CP21"), NodePath("../../Routes/SkyBoulevardHigh/CP22"), NodePath("../../Routes/SkyBoulevardHigh/CP23"), NodePath("../../Routes/SkyBoulevardHigh/CP24"), NodePath("../../Routes/SkyBoulevardHigh/CP25")]
+StartCheckpoint = 16
+StartOffset = 20.0
+Speed = 22.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.103
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car18" parent="Traffic" instance=ExtResource("91_sport_car")]
+[node name="Car18" parent="Traffic" instance=ExtResource("91_sport_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -66, 57.835, -291.2722)
 instance_shader_parameters/paint_color = Color(0.1725, 0.4314, 0.2863, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyBoulevardLow/CP01"), NodePath("../../Routes/SkyBoulevardLow/CP02"), NodePath("../../Routes/SkyBoulevardLow/CP03"), NodePath("../../Routes/SkyBoulevardLow/CP04"), NodePath("../../Routes/SkyBoulevardLow/CP05"), NodePath("../../Routes/SkyBoulevardLow/CP06"), NodePath("../../Routes/SkyBoulevardLow/CP07"), NodePath("../../Routes/SkyBoulevardLow/CP08"), NodePath("../../Routes/SkyBoulevardLow/CP09"), NodePath("../../Routes/SkyBoulevardLow/CP10"), NodePath("../../Routes/SkyBoulevardLow/CP11"), NodePath("../../Routes/SkyBoulevardLow/CP12"), NodePath("../../Routes/SkyBoulevardLow/CP13"), NodePath("../../Routes/SkyBoulevardLow/CP14"), NodePath("../../Routes/SkyBoulevardLow/CP15"), NodePath("../../Routes/SkyBoulevardLow/CP16"), NodePath("../../Routes/SkyBoulevardLow/CP17"), NodePath("../../Routes/SkyBoulevardLow/CP18"), NodePath("../../Routes/SkyBoulevardLow/CP19"), NodePath("../../Routes/SkyBoulevardLow/CP20"), NodePath("../../Routes/SkyBoulevardLow/CP21"), NodePath("../../Routes/SkyBoulevardLow/CP22"), NodePath("../../Routes/SkyBoulevardLow/CP23"), NodePath("../../Routes/SkyBoulevardLow/CP24"), NodePath("../../Routes/SkyBoulevardLow/CP25")]
+StartCheckpoint = 2
+StartOffset = 9.69
+Speed = 18.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.185
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car19" parent="Traffic" instance=ExtResource("93_small_car")]
+[node name="Car19" parent="Traffic" instance=ExtResource("93_small_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -28, 65.753, -315.0998)
 instance_shader_parameters/paint_color = Color(0.1725, 0.4314, 0.2863, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyBoulevardMiddle/CP01"), NodePath("../../Routes/SkyBoulevardMiddle/CP02"), NodePath("../../Routes/SkyBoulevardMiddle/CP03"), NodePath("../../Routes/SkyBoulevardMiddle/CP04"), NodePath("../../Routes/SkyBoulevardMiddle/CP05"), NodePath("../../Routes/SkyBoulevardMiddle/CP06"), NodePath("../../Routes/SkyBoulevardMiddle/CP07"), NodePath("../../Routes/SkyBoulevardMiddle/CP08"), NodePath("../../Routes/SkyBoulevardMiddle/CP09"), NodePath("../../Routes/SkyBoulevardMiddle/CP10"), NodePath("../../Routes/SkyBoulevardMiddle/CP11"), NodePath("../../Routes/SkyBoulevardMiddle/CP12"), NodePath("../../Routes/SkyBoulevardMiddle/CP13"), NodePath("../../Routes/SkyBoulevardMiddle/CP14"), NodePath("../../Routes/SkyBoulevardMiddle/CP15"), NodePath("../../Routes/SkyBoulevardMiddle/CP16"), NodePath("../../Routes/SkyBoulevardMiddle/CP17"), NodePath("../../Routes/SkyBoulevardMiddle/CP18"), NodePath("../../Routes/SkyBoulevardMiddle/CP19"), NodePath("../../Routes/SkyBoulevardMiddle/CP20"), NodePath("../../Routes/SkyBoulevardMiddle/CP21"), NodePath("../../Routes/SkyBoulevardMiddle/CP22"), NodePath("../../Routes/SkyBoulevardMiddle/CP23"), NodePath("../../Routes/SkyBoulevardMiddle/CP24"), NodePath("../../Routes/SkyBoulevardMiddle/CP25")]
+StartCheckpoint = 16
+StartOffset = 19.999
+Speed = 20.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.103
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car20" parent="Traffic" instance=ExtResource("93_small_car")]
+[node name="Car20" parent="Traffic" instance=ExtResource("93_small_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 10, 73.753, -287.6841)
 instance_shader_parameters/paint_color = Color(0.4667, 0.5098, 0.549, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyBoulevardHigh/CP01"), NodePath("../../Routes/SkyBoulevardHigh/CP02"), NodePath("../../Routes/SkyBoulevardHigh/CP03"), NodePath("../../Routes/SkyBoulevardHigh/CP04"), NodePath("../../Routes/SkyBoulevardHigh/CP05"), NodePath("../../Routes/SkyBoulevardHigh/CP06"), NodePath("../../Routes/SkyBoulevardHigh/CP07"), NodePath("../../Routes/SkyBoulevardHigh/CP08"), NodePath("../../Routes/SkyBoulevardHigh/CP09"), NodePath("../../Routes/SkyBoulevardHigh/CP10"), NodePath("../../Routes/SkyBoulevardHigh/CP11"), NodePath("../../Routes/SkyBoulevardHigh/CP12"), NodePath("../../Routes/SkyBoulevardHigh/CP13"), NodePath("../../Routes/SkyBoulevardHigh/CP14"), NodePath("../../Routes/SkyBoulevardHigh/CP15"), NodePath("../../Routes/SkyBoulevardHigh/CP16"), NodePath("../../Routes/SkyBoulevardHigh/CP17"), NodePath("../../Routes/SkyBoulevardHigh/CP18"), NodePath("../../Routes/SkyBoulevardHigh/CP19"), NodePath("../../Routes/SkyBoulevardHigh/CP20"), NodePath("../../Routes/SkyBoulevardHigh/CP21"), NodePath("../../Routes/SkyBoulevardHigh/CP22"), NodePath("../../Routes/SkyBoulevardHigh/CP23"), NodePath("../../Routes/SkyBoulevardHigh/CP24"), NodePath("../../Routes/SkyBoulevardHigh/CP25")]
+StartCheckpoint = 2
+StartOffset = 19.969
+Speed = 22.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.103
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car21" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+[node name="Car21" parent="Traffic" instance=ExtResource("92_high_tech_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 48, 58, -308.1908)
 instance_shader_parameters/paint_color = Color(0.9098, 0.9333, 0.949, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyBoulevardLow/CP01"), NodePath("../../Routes/SkyBoulevardLow/CP02"), NodePath("../../Routes/SkyBoulevardLow/CP03"), NodePath("../../Routes/SkyBoulevardLow/CP04"), NodePath("../../Routes/SkyBoulevardLow/CP05"), NodePath("../../Routes/SkyBoulevardLow/CP06"), NodePath("../../Routes/SkyBoulevardLow/CP07"), NodePath("../../Routes/SkyBoulevardLow/CP08"), NodePath("../../Routes/SkyBoulevardLow/CP09"), NodePath("../../Routes/SkyBoulevardLow/CP10"), NodePath("../../Routes/SkyBoulevardLow/CP11"), NodePath("../../Routes/SkyBoulevardLow/CP12"), NodePath("../../Routes/SkyBoulevardLow/CP13"), NodePath("../../Routes/SkyBoulevardLow/CP14"), NodePath("../../Routes/SkyBoulevardLow/CP15"), NodePath("../../Routes/SkyBoulevardLow/CP16"), NodePath("../../Routes/SkyBoulevardLow/CP17"), NodePath("../../Routes/SkyBoulevardLow/CP18"), NodePath("../../Routes/SkyBoulevardLow/CP19"), NodePath("../../Routes/SkyBoulevardLow/CP20"), NodePath("../../Routes/SkyBoulevardLow/CP21"), NodePath("../../Routes/SkyBoulevardLow/CP22"), NodePath("../../Routes/SkyBoulevardLow/CP23"), NodePath("../../Routes/SkyBoulevardLow/CP24"), NodePath("../../Routes/SkyBoulevardLow/CP25")]
+StartCheckpoint = 14
+StartOffset = 20.0
+Speed = 18.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.35
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car22" parent="Traffic" instance=ExtResource("91_sport_car")]
+[node name="Car22" parent="Traffic" instance=ExtResource("91_sport_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 86, 65.835, -290.6303)
 instance_shader_parameters/paint_color = Color(0.1059, 0.1255, 0.1529, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyBoulevardMiddle/CP01"), NodePath("../../Routes/SkyBoulevardMiddle/CP02"), NodePath("../../Routes/SkyBoulevardMiddle/CP03"), NodePath("../../Routes/SkyBoulevardMiddle/CP04"), NodePath("../../Routes/SkyBoulevardMiddle/CP05"), NodePath("../../Routes/SkyBoulevardMiddle/CP06"), NodePath("../../Routes/SkyBoulevardMiddle/CP07"), NodePath("../../Routes/SkyBoulevardMiddle/CP08"), NodePath("../../Routes/SkyBoulevardMiddle/CP09"), NodePath("../../Routes/SkyBoulevardMiddle/CP10"), NodePath("../../Routes/SkyBoulevardMiddle/CP11"), NodePath("../../Routes/SkyBoulevardMiddle/CP12"), NodePath("../../Routes/SkyBoulevardMiddle/CP13"), NodePath("../../Routes/SkyBoulevardMiddle/CP14"), NodePath("../../Routes/SkyBoulevardMiddle/CP15"), NodePath("../../Routes/SkyBoulevardMiddle/CP16"), NodePath("../../Routes/SkyBoulevardMiddle/CP17"), NodePath("../../Routes/SkyBoulevardMiddle/CP18"), NodePath("../../Routes/SkyBoulevardMiddle/CP19"), NodePath("../../Routes/SkyBoulevardMiddle/CP20"), NodePath("../../Routes/SkyBoulevardMiddle/CP21"), NodePath("../../Routes/SkyBoulevardMiddle/CP22"), NodePath("../../Routes/SkyBoulevardMiddle/CP23"), NodePath("../../Routes/SkyBoulevardMiddle/CP24"), NodePath("../../Routes/SkyBoulevardMiddle/CP25")]
+StartCheckpoint = 5
+StartOffset = 20.0
+Speed = 20.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.185
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car23" parent="Traffic" instance=ExtResource("91_sport_car")]
+[node name="Car23" parent="Traffic" instance=ExtResource("91_sport_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 124, 73.835, -311.1405)
 instance_shader_parameters/paint_color = Color(0.8314, 0.3529, 0.1176, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyBoulevardHigh/CP01"), NodePath("../../Routes/SkyBoulevardHigh/CP02"), NodePath("../../Routes/SkyBoulevardHigh/CP03"), NodePath("../../Routes/SkyBoulevardHigh/CP04"), NodePath("../../Routes/SkyBoulevardHigh/CP05"), NodePath("../../Routes/SkyBoulevardHigh/CP06"), NodePath("../../Routes/SkyBoulevardHigh/CP07"), NodePath("../../Routes/SkyBoulevardHigh/CP08"), NodePath("../../Routes/SkyBoulevardHigh/CP09"), NodePath("../../Routes/SkyBoulevardHigh/CP10"), NodePath("../../Routes/SkyBoulevardHigh/CP11"), NodePath("../../Routes/SkyBoulevardHigh/CP12"), NodePath("../../Routes/SkyBoulevardHigh/CP13"), NodePath("../../Routes/SkyBoulevardHigh/CP14"), NodePath("../../Routes/SkyBoulevardHigh/CP15"), NodePath("../../Routes/SkyBoulevardHigh/CP16"), NodePath("../../Routes/SkyBoulevardHigh/CP17"), NodePath("../../Routes/SkyBoulevardHigh/CP18"), NodePath("../../Routes/SkyBoulevardHigh/CP19"), NodePath("../../Routes/SkyBoulevardHigh/CP20"), NodePath("../../Routes/SkyBoulevardHigh/CP21"), NodePath("../../Routes/SkyBoulevardHigh/CP22"), NodePath("../../Routes/SkyBoulevardHigh/CP23"), NodePath("../../Routes/SkyBoulevardHigh/CP24"), NodePath("../../Routes/SkyBoulevardHigh/CP25")]
+StartCheckpoint = 14
+StartOffset = 20.0
+Speed = 22.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.185
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car24" parent="Traffic" instance=ExtResource("93_small_car")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 162, 57.753, -287.1256)
+[node name="Car24" parent="Traffic" instance=ExtResource("93_small_car") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 119.9998, 57.753, -287.126)
 instance_shader_parameters/paint_color = Color(0.4667, 0.5098, 0.549, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyBoulevardLow/CP01"), NodePath("../../Routes/SkyBoulevardLow/CP02"), NodePath("../../Routes/SkyBoulevardLow/CP03"), NodePath("../../Routes/SkyBoulevardLow/CP04"), NodePath("../../Routes/SkyBoulevardLow/CP05"), NodePath("../../Routes/SkyBoulevardLow/CP06"), NodePath("../../Routes/SkyBoulevardLow/CP07"), NodePath("../../Routes/SkyBoulevardLow/CP08"), NodePath("../../Routes/SkyBoulevardLow/CP09"), NodePath("../../Routes/SkyBoulevardLow/CP10"), NodePath("../../Routes/SkyBoulevardLow/CP11"), NodePath("../../Routes/SkyBoulevardLow/CP12"), NodePath("../../Routes/SkyBoulevardLow/CP13"), NodePath("../../Routes/SkyBoulevardLow/CP14"), NodePath("../../Routes/SkyBoulevardLow/CP15"), NodePath("../../Routes/SkyBoulevardLow/CP16"), NodePath("../../Routes/SkyBoulevardLow/CP17"), NodePath("../../Routes/SkyBoulevardLow/CP18"), NodePath("../../Routes/SkyBoulevardLow/CP19"), NodePath("../../Routes/SkyBoulevardLow/CP20"), NodePath("../../Routes/SkyBoulevardLow/CP21"), NodePath("../../Routes/SkyBoulevardLow/CP22"), NodePath("../../Routes/SkyBoulevardLow/CP23"), NodePath("../../Routes/SkyBoulevardLow/CP24"), NodePath("../../Routes/SkyBoulevardLow/CP25")]
+StartCheckpoint = 4
+StartOffset = 19.999
+Speed = 18.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.103
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car25" parent="Traffic" instance=ExtResource("93_small_car")]
+[node name="Car25" parent="Traffic" instance=ExtResource("93_small_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 200, 65.753, -310.8742)
 instance_shader_parameters/paint_color = Color(0.1059, 0.1255, 0.1529, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyBoulevardMiddle/CP01"), NodePath("../../Routes/SkyBoulevardMiddle/CP02"), NodePath("../../Routes/SkyBoulevardMiddle/CP03"), NodePath("../../Routes/SkyBoulevardMiddle/CP04"), NodePath("../../Routes/SkyBoulevardMiddle/CP05"), NodePath("../../Routes/SkyBoulevardMiddle/CP06"), NodePath("../../Routes/SkyBoulevardMiddle/CP07"), NodePath("../../Routes/SkyBoulevardMiddle/CP08"), NodePath("../../Routes/SkyBoulevardMiddle/CP09"), NodePath("../../Routes/SkyBoulevardMiddle/CP10"), NodePath("../../Routes/SkyBoulevardMiddle/CP11"), NodePath("../../Routes/SkyBoulevardMiddle/CP12"), NodePath("../../Routes/SkyBoulevardMiddle/CP13"), NodePath("../../Routes/SkyBoulevardMiddle/CP14"), NodePath("../../Routes/SkyBoulevardMiddle/CP15"), NodePath("../../Routes/SkyBoulevardMiddle/CP16"), NodePath("../../Routes/SkyBoulevardMiddle/CP17"), NodePath("../../Routes/SkyBoulevardMiddle/CP18"), NodePath("../../Routes/SkyBoulevardMiddle/CP19"), NodePath("../../Routes/SkyBoulevardMiddle/CP20"), NodePath("../../Routes/SkyBoulevardMiddle/CP21"), NodePath("../../Routes/SkyBoulevardMiddle/CP22"), NodePath("../../Routes/SkyBoulevardMiddle/CP23"), NodePath("../../Routes/SkyBoulevardMiddle/CP24"), NodePath("../../Routes/SkyBoulevardMiddle/CP25")]
+StartCheckpoint = 14
+StartOffset = 19.971
+Speed = 20.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.103
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car26" parent="Traffic" instance=ExtResource("91_sport_car")]
+[node name="Car26" parent="Traffic" instance=ExtResource("91_sport_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 238, 73.835, -284.1896)
 instance_shader_parameters/paint_color = Color(0.8784, 0.6353, 0.102, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyBoulevardHigh/CP01"), NodePath("../../Routes/SkyBoulevardHigh/CP02"), NodePath("../../Routes/SkyBoulevardHigh/CP03"), NodePath("../../Routes/SkyBoulevardHigh/CP04"), NodePath("../../Routes/SkyBoulevardHigh/CP05"), NodePath("../../Routes/SkyBoulevardHigh/CP06"), NodePath("../../Routes/SkyBoulevardHigh/CP07"), NodePath("../../Routes/SkyBoulevardHigh/CP08"), NodePath("../../Routes/SkyBoulevardHigh/CP09"), NodePath("../../Routes/SkyBoulevardHigh/CP10"), NodePath("../../Routes/SkyBoulevardHigh/CP11"), NodePath("../../Routes/SkyBoulevardHigh/CP12"), NodePath("../../Routes/SkyBoulevardHigh/CP13"), NodePath("../../Routes/SkyBoulevardHigh/CP14"), NodePath("../../Routes/SkyBoulevardHigh/CP15"), NodePath("../../Routes/SkyBoulevardHigh/CP16"), NodePath("../../Routes/SkyBoulevardHigh/CP17"), NodePath("../../Routes/SkyBoulevardHigh/CP18"), NodePath("../../Routes/SkyBoulevardHigh/CP19"), NodePath("../../Routes/SkyBoulevardHigh/CP20"), NodePath("../../Routes/SkyBoulevardHigh/CP21"), NodePath("../../Routes/SkyBoulevardHigh/CP22"), NodePath("../../Routes/SkyBoulevardHigh/CP23"), NodePath("../../Routes/SkyBoulevardHigh/CP24"), NodePath("../../Routes/SkyBoulevardHigh/CP25")]
+StartCheckpoint = 4
+StartOffset = 20.0
+Speed = 22.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.185
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car27" parent="Traffic" instance=ExtResource("92_high_tech_car")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 52, -94)
+[node name="Car27" parent="Traffic" instance=ExtResource("92_high_tech_car") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 52, -111.9995)
 instance_shader_parameters/paint_color = Color(0.3529, 0.2314, 0.6902, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyWalkwayMiddle/CP01"), NodePath("../../Routes/SkyWalkwayMiddle/CP02"), NodePath("../../Routes/SkyWalkwayMiddle/CP03"), NodePath("../../Routes/SkyWalkwayMiddle/CP04"), NodePath("../../Routes/SkyWalkwayMiddle/CP05"), NodePath("../../Routes/SkyWalkwayMiddle/CP06"), NodePath("../../Routes/SkyWalkwayMiddle/CP07"), NodePath("../../Routes/SkyWalkwayMiddle/CP08"), NodePath("../../Routes/SkyWalkwayMiddle/CP09"), NodePath("../../Routes/SkyWalkwayMiddle/CP10"), NodePath("../../Routes/SkyWalkwayMiddle/CP11"), NodePath("../../Routes/SkyWalkwayMiddle/CP12"), NodePath("../../Routes/SkyWalkwayMiddle/CP13"), NodePath("../../Routes/SkyWalkwayMiddle/CP14"), NodePath("../../Routes/SkyWalkwayMiddle/CP15"), NodePath("../../Routes/SkyWalkwayMiddle/CP16"), NodePath("../../Routes/SkyWalkwayMiddle/CP17")]
+StartOffset = 7.791
+Speed = 17.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.35
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car28" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+[node name="Car28" parent="Traffic" instance=ExtResource("92_high_tech_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -27, 58, -128)
 instance_shader_parameters/paint_color = Color(0.1725, 0.4314, 0.2863, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyWalkwayHigh/CP01"), NodePath("../../Routes/SkyWalkwayHigh/CP02"), NodePath("../../Routes/SkyWalkwayHigh/CP03"), NodePath("../../Routes/SkyWalkwayHigh/CP04"), NodePath("../../Routes/SkyWalkwayHigh/CP05"), NodePath("../../Routes/SkyWalkwayHigh/CP06"), NodePath("../../Routes/SkyWalkwayHigh/CP07"), NodePath("../../Routes/SkyWalkwayHigh/CP08"), NodePath("../../Routes/SkyWalkwayHigh/CP09"), NodePath("../../Routes/SkyWalkwayHigh/CP10"), NodePath("../../Routes/SkyWalkwayHigh/CP11"), NodePath("../../Routes/SkyWalkwayHigh/CP12"), NodePath("../../Routes/SkyWalkwayHigh/CP13"), NodePath("../../Routes/SkyWalkwayHigh/CP14"), NodePath("../../Routes/SkyWalkwayHigh/CP15"), NodePath("../../Routes/SkyWalkwayHigh/CP16"), NodePath("../../Routes/SkyWalkwayHigh/CP17")]
+StartCheckpoint = 9
+StartOffset = 133.954
+Speed = 18.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.35
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car29" parent="Traffic" instance=ExtResource("93_small_car")]
+[node name="Car29" parent="Traffic" instance=ExtResource("93_small_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 45.753, -162)
 instance_shader_parameters/paint_color = Color(0.8784, 0.6353, 0.102, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyWalkwayLow/CP01"), NodePath("../../Routes/SkyWalkwayLow/CP02"), NodePath("../../Routes/SkyWalkwayLow/CP03"), NodePath("../../Routes/SkyWalkwayLow/CP04"), NodePath("../../Routes/SkyWalkwayLow/CP05"), NodePath("../../Routes/SkyWalkwayLow/CP06"), NodePath("../../Routes/SkyWalkwayLow/CP07"), NodePath("../../Routes/SkyWalkwayLow/CP08"), NodePath("../../Routes/SkyWalkwayLow/CP09"), NodePath("../../Routes/SkyWalkwayLow/CP10"), NodePath("../../Routes/SkyWalkwayLow/CP11"), NodePath("../../Routes/SkyWalkwayLow/CP12"), NodePath("../../Routes/SkyWalkwayLow/CP13"), NodePath("../../Routes/SkyWalkwayLow/CP14"), NodePath("../../Routes/SkyWalkwayLow/CP15"), NodePath("../../Routes/SkyWalkwayLow/CP16"), NodePath("../../Routes/SkyWalkwayLow/CP17")]
+StartOffset = 57.791
+Speed = 16.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.103
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car30" parent="Traffic" instance=ExtResource("93_small_car")]
+[node name="Car30" parent="Traffic" instance=ExtResource("93_small_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -27, 51.753, -196)
 instance_shader_parameters/paint_color = Color(0.8784, 0.6353, 0.102, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyWalkwayMiddle/CP01"), NodePath("../../Routes/SkyWalkwayMiddle/CP02"), NodePath("../../Routes/SkyWalkwayMiddle/CP03"), NodePath("../../Routes/SkyWalkwayMiddle/CP04"), NodePath("../../Routes/SkyWalkwayMiddle/CP05"), NodePath("../../Routes/SkyWalkwayMiddle/CP06"), NodePath("../../Routes/SkyWalkwayMiddle/CP07"), NodePath("../../Routes/SkyWalkwayMiddle/CP08"), NodePath("../../Routes/SkyWalkwayMiddle/CP09"), NodePath("../../Routes/SkyWalkwayMiddle/CP10"), NodePath("../../Routes/SkyWalkwayMiddle/CP11"), NodePath("../../Routes/SkyWalkwayMiddle/CP12"), NodePath("../../Routes/SkyWalkwayMiddle/CP13"), NodePath("../../Routes/SkyWalkwayMiddle/CP14"), NodePath("../../Routes/SkyWalkwayMiddle/CP15"), NodePath("../../Routes/SkyWalkwayMiddle/CP16"), NodePath("../../Routes/SkyWalkwayMiddle/CP17")]
+StartCheckpoint = 9
+StartOffset = 109.954
+Speed = 17.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.103
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car31" parent="Traffic" instance=ExtResource("91_sport_car")]
+[node name="Car31" parent="Traffic" instance=ExtResource("91_sport_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 57.835, -230)
 instance_shader_parameters/paint_color = Color(0.3529, 0.2314, 0.6902, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyWalkwayHigh/CP01"), NodePath("../../Routes/SkyWalkwayHigh/CP02"), NodePath("../../Routes/SkyWalkwayHigh/CP03"), NodePath("../../Routes/SkyWalkwayHigh/CP04"), NodePath("../../Routes/SkyWalkwayHigh/CP05"), NodePath("../../Routes/SkyWalkwayHigh/CP06"), NodePath("../../Routes/SkyWalkwayHigh/CP07"), NodePath("../../Routes/SkyWalkwayHigh/CP08"), NodePath("../../Routes/SkyWalkwayHigh/CP09"), NodePath("../../Routes/SkyWalkwayHigh/CP10"), NodePath("../../Routes/SkyWalkwayHigh/CP11"), NodePath("../../Routes/SkyWalkwayHigh/CP12"), NodePath("../../Routes/SkyWalkwayHigh/CP13"), NodePath("../../Routes/SkyWalkwayHigh/CP14"), NodePath("../../Routes/SkyWalkwayHigh/CP15"), NodePath("../../Routes/SkyWalkwayHigh/CP16"), NodePath("../../Routes/SkyWalkwayHigh/CP17")]
+StartOffset = 125.791
+Speed = 18.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.185
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car32" parent="Traffic" instance=ExtResource("92_high_tech_car")]
+[node name="Car32" parent="Traffic" instance=ExtResource("92_high_tech_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -27, 46, -264)
 instance_shader_parameters/paint_color = Color(0.3529, 0.2314, 0.6902, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyWalkwayLow/CP01"), NodePath("../../Routes/SkyWalkwayLow/CP02"), NodePath("../../Routes/SkyWalkwayLow/CP03"), NodePath("../../Routes/SkyWalkwayLow/CP04"), NodePath("../../Routes/SkyWalkwayLow/CP05"), NodePath("../../Routes/SkyWalkwayLow/CP06"), NodePath("../../Routes/SkyWalkwayLow/CP07"), NodePath("../../Routes/SkyWalkwayLow/CP08"), NodePath("../../Routes/SkyWalkwayLow/CP09"), NodePath("../../Routes/SkyWalkwayLow/CP10"), NodePath("../../Routes/SkyWalkwayLow/CP11"), NodePath("../../Routes/SkyWalkwayLow/CP12"), NodePath("../../Routes/SkyWalkwayLow/CP13"), NodePath("../../Routes/SkyWalkwayLow/CP14"), NodePath("../../Routes/SkyWalkwayLow/CP15"), NodePath("../../Routes/SkyWalkwayLow/CP16"), NodePath("../../Routes/SkyWalkwayLow/CP17")]
+StartCheckpoint = 9
+StartOffset = 15.954
+Speed = 16.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.35
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
-[node name="Car33" parent="Traffic" instance=ExtResource("93_small_car")]
+[node name="Car33" parent="Traffic" instance=ExtResource("93_small_car") node_paths=PackedStringArray("Checkpoints")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 51.753, -298)
 instance_shader_parameters/paint_color = Color(0.4667, 0.5098, 0.549, 1)
 instance_shader_parameters/engine_power = 1.0
+script = ExtResource("97_VehicleRoute")
+BankAngle = 30.0
+HoverAmplitude = 0.25
+HoverFrequency = 0.25
+EnginePowerStopped = 0.5
+Checkpoints = [NodePath("../../Routes/SkyWalkwayMiddle/CP01"), NodePath("../../Routes/SkyWalkwayMiddle/CP02"), NodePath("../../Routes/SkyWalkwayMiddle/CP03"), NodePath("../../Routes/SkyWalkwayMiddle/CP04"), NodePath("../../Routes/SkyWalkwayMiddle/CP05"), NodePath("../../Routes/SkyWalkwayMiddle/CP06"), NodePath("../../Routes/SkyWalkwayMiddle/CP07"), NodePath("../../Routes/SkyWalkwayMiddle/CP08"), NodePath("../../Routes/SkyWalkwayMiddle/CP09"), NodePath("../../Routes/SkyWalkwayMiddle/CP10"), NodePath("../../Routes/SkyWalkwayMiddle/CP11"), NodePath("../../Routes/SkyWalkwayMiddle/CP12"), NodePath("../../Routes/SkyWalkwayMiddle/CP13"), NodePath("../../Routes/SkyWalkwayMiddle/CP14"), NodePath("../../Routes/SkyWalkwayMiddle/CP15"), NodePath("../../Routes/SkyWalkwayMiddle/CP16"), NodePath("../../Routes/SkyWalkwayMiddle/CP17")]
+StartOffset = 193.791
+Speed = 17.0
+CornerRadius = 12.0
+CornerGrip = 15.0
+HeightOffset = 0.103
+PitchWithSlope = false
+FollowDistance = 15.0
+PathColor = Color(0.25, 0.75, 1, 1)
 
 [node name="Embers" type="GPUParticles3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, -4, -50)
@@ -2135,6 +2730,2293 @@ transform = Transform3D(-0.9063, -0.0295, -0.4216, 0, 0.9976, -0.0698, 0.4226, -
 fov = 60
 near = 0.3
 far = 1600.0
+
+[node name="Routes" type="Node3D" parent="."]
+
+[node name="BoulevardInner" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/BoulevardInner"]
+editor_description = "East tunnel, U-turn north"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 353.5, 0, -324.75)
+gizmo_extents = 1.5
+
+[node name="CP02" type="Marker3D" parent="Routes/BoulevardInner"]
+editor_description = "East tunnel, U-turn west"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 353.5, 0, -335.25)
+gizmo_extents = 1.5
+
+[node name="CP03" type="Marker3D" parent="Routes/BoulevardInner"]
+editor_description = "East tunnel, waiting place: inner lane cars leave the outer lane here"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 344, 0, -335.25)
+gizmo_extents = 1.5
+
+[node name="CP04" type="Marker3D" parent="Routes/BoulevardInner"]
+editor_description = "East tunnel, westbound inner lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 334, 0, -331.75)
+gizmo_extents = 1.5
+
+[node name="CP05" type="Marker3D" parent="Routes/BoulevardInner" node_paths=PackedStringArray("Signal")]
+editor_description = "Stop line, east arm, inner lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 67.3, 0, -331.75)
+gizmo_extents = 1.5
+script = ExtResource("96_StopLine")
+Signal = NodePath("../../../Roads/CrossingSignal")
+Group = 1
+
+[node name="CP06" type="Marker3D" parent="Routes/BoulevardInner"]
+editor_description = "West tunnel, to the outer lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -240, 0, -331.75)
+gizmo_extents = 1.5
+
+[node name="CP07" type="Marker3D" parent="Routes/BoulevardInner"]
+editor_description = "West tunnel, joins the outer lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -250, 0, -335.25)
+gizmo_extents = 1.5
+
+[node name="CP08" type="Marker3D" parent="Routes/BoulevardInner"]
+editor_description = "West tunnel, U-turn south"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -261.5, 0, -335.25)
+gizmo_extents = 1.5
+
+[node name="CP09" type="Marker3D" parent="Routes/BoulevardInner"]
+editor_description = "West tunnel, U-turn east"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -261.5, 0, -324.75)
+gizmo_extents = 1.5
+
+[node name="CP10" type="Marker3D" parent="Routes/BoulevardInner"]
+editor_description = "West tunnel, waiting place: inner lane cars leave the outer lane here"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -250, 0, -324.75)
+gizmo_extents = 1.5
+
+[node name="CP11" type="Marker3D" parent="Routes/BoulevardInner"]
+editor_description = "West tunnel, eastbound inner lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -240, 0, -328.25)
+gizmo_extents = 1.5
+
+[node name="CP12" type="Marker3D" parent="Routes/BoulevardInner" node_paths=PackedStringArray("Signal")]
+editor_description = "Stop line, west arm, inner lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.7, 0, -328.25)
+gizmo_extents = 1.5
+script = ExtResource("96_StopLine")
+Signal = NodePath("../../../Roads/CrossingSignal")
+Group = 1
+
+[node name="CP13" type="Marker3D" parent="Routes/BoulevardInner"]
+editor_description = "East tunnel, to the outer lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 334, 0, -328.25)
+gizmo_extents = 1.5
+
+[node name="CP14" type="Marker3D" parent="Routes/BoulevardInner"]
+editor_description = "East tunnel, joins the outer lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 344, 0, -324.75)
+gizmo_extents = 1.5
+
+[node name="BoulevardOuter" type="Node3D" parent="Routes"]
+
+[node name="CP03" type="Marker3D" parent="Routes/BoulevardOuter" node_paths=PackedStringArray("Signal")]
+editor_description = "Stop line, east arm, outer lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 67.3, 0, -335.25)
+gizmo_extents = 1.5
+script = ExtResource("96_StopLine")
+Signal = NodePath("../../../Roads/CrossingSignal")
+Group = 1
+
+[node name="CP06" type="Marker3D" parent="Routes/BoulevardOuter" node_paths=PackedStringArray("Signal")]
+editor_description = "Stop line, west arm, outer lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.7, 0, -324.75)
+gizmo_extents = 1.5
+script = ExtResource("96_StopLine")
+Signal = NodePath("../../../Roads/CrossingSignal")
+Group = 1
+
+[node name="AvenueAndLobby" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/AvenueAndLobby"]
+editor_description = "To the outer lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.25, 0, -262)
+gizmo_extents = 1.5
+
+[node name="CP02" type="Marker3D" parent="Routes/AvenueAndLobby"]
+editor_description = "On the outer lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.75, 0, -237)
+gizmo_extents = 1.5
+
+[node name="CP03" type="Marker3D" parent="Routes/AvenueAndLobby"]
+editor_description = "Avenue tunnel, turn east"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.75, 0, -118)
+gizmo_extents = 1.5
+
+[node name="CP04" type="Marker3D" parent="Routes/AvenueAndLobby"]
+editor_description = "Avenue tunnel, turn north"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.25, 0, -118)
+gizmo_extents = 1.5
+
+[node name="CP05" type="Marker3D" parent="Routes/AvenueAndLobby"]
+editor_description = "To the inner lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.25, 0, -200)
+gizmo_extents = 1.5
+
+[node name="CP06" type="Marker3D" parent="Routes/AvenueAndLobby"]
+editor_description = "On the inner lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.75, 0, -225)
+gizmo_extents = 1.5
+
+[node name="CP07" type="Marker3D" parent="Routes/AvenueAndLobby" node_paths=PackedStringArray("Signal")]
+editor_description = "Stop line, south arm, inner lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.75, 0, -308.7)
+gizmo_extents = 1.5
+script = ExtResource("96_StopLine")
+Signal = NodePath("../../../Roads/CrossingSignal")
+
+[node name="CP08" type="Marker3D" parent="Routes/AvenueAndLobby"]
+editor_description = "Through the gate"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.75, 0, -390)
+gizmo_extents = 1.5
+
+[node name="CP09" type="Marker3D" parent="Routes/AvenueAndLobby"]
+editor_description = "Into the lobby"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.25, 0, -400)
+gizmo_extents = 1.5
+
+[node name="CP10" type="Marker3D" parent="Routes/AvenueAndLobby"]
+editor_description = "Lobby, turn west"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.25, 0, -411)
+gizmo_extents = 1.5
+
+[node name="CP11" type="Marker3D" parent="Routes/AvenueAndLobby"]
+editor_description = "Lobby, turn south"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.75, 0, -411)
+gizmo_extents = 1.5
+
+[node name="CP12" type="Marker3D" parent="Routes/AvenueAndLobby"]
+editor_description = "Lobby doors"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.75, 0, -404)
+gizmo_extents = 1.5
+
+[node name="CP13" type="Marker3D" parent="Routes/AvenueAndLobby"]
+editor_description = "Out of the lobby"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.75, 0, -398)
+gizmo_extents = 1.5
+
+[node name="CP14" type="Marker3D" parent="Routes/AvenueAndLobby"]
+editor_description = "Back through the gate"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.25, 0, -386)
+gizmo_extents = 1.5
+
+[node name="CP15" type="Marker3D" parent="Routes/AvenueAndLobby" node_paths=PackedStringArray("Signal")]
+editor_description = "Stop line, north arm, inner lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.25, 0, -351.3)
+gizmo_extents = 1.5
+script = ExtResource("96_StopLine")
+Signal = NodePath("../../../Roads/CrossingSignal")
+
+[node name="LobbyErrand" type="Node3D" parent="Routes"]
+
+[node name="CP04" type="Marker3D" parent="Routes/LobbyErrand"]
+editor_description = "Right turn north"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.25, 0, -335.25)
+gizmo_extents = 1.5
+
+[node name="CP05" type="Marker3D" parent="Routes/LobbyErrand"]
+editor_description = "To the inner lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.25, 0, -351)
+gizmo_extents = 1.5
+
+[node name="CP06" type="Marker3D" parent="Routes/LobbyErrand"]
+editor_description = "On the inner lane, to the gate"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.75, 0, -358)
+gizmo_extents = 1.5
+
+[node name="CP19" type="Marker3D" parent="Routes/LobbyErrand" node_paths=PackedStringArray("Signal")]
+editor_description = "Stop line, south arm, outer lane"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.25, 0, -308.7)
+gizmo_extents = 1.5
+script = ExtResource("96_StopLine")
+Signal = NodePath("../../../Roads/CrossingSignal")
+
+[node name="CP20" type="Marker3D" parent="Routes/LobbyErrand"]
+editor_description = "Right turn east"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.25, 0, -324.75)
+gizmo_extents = 1.5
+
+[node name="ParkedCarErrand" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/ParkedCarErrand"]
+editor_description = "Turn to the spot"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 0, -335.25)
+gizmo_extents = 1.5
+
+[node name="CP02" type="Marker3D" parent="Routes/ParkedCarErrand"]
+editor_description = "Parking spot, 0.35 m under Car13 (its HeightOffset): it stands on the plaza"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, -0.195, -349)
+gizmo_extents = 1.5
+
+[node name="CP03" type="Marker3D" parent="Routes/ParkedCarErrand"]
+editor_description = "Pull out"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 0, -355)
+gizmo_extents = 1.5
+
+[node name="CP04" type="Marker3D" parent="Routes/ParkedCarErrand"]
+editor_description = "Behind Car12"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -42.5, 0, -355)
+gizmo_extents = 1.5
+
+[node name="CP05" type="Marker3D" parent="Routes/ParkedCarErrand"]
+editor_description = "Back on the boulevard"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -42.5, 0, -335.25)
+gizmo_extents = 1.5
+
+[node name="SkyBoulevardLow" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Round the telescreen block"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -200, 57.65, -302)
+gizmo_extents = 1.5
+
+[node name="CP02" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Round the telescreen block"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 57.65, -302)
+gizmo_extents = 1.5
+
+[node name="CP03" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "To the lane of Car18"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -76, 57.65, -291.272)
+gizmo_extents = 1.5
+
+[node name="CP04" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Along Car18"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 57.65, -291.272)
+gizmo_extents = 1.5
+
+[node name="CP05" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Along Car24"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 57.65, -287.126)
+gizmo_extents = 1.5
+
+[node name="CP06" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Along Car24"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 140, 57.65, -287.126)
+gizmo_extents = 1.5
+
+[node name="CP07" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 145, 57.65, -285.658)
+gizmo_extents = 1.5
+
+[node name="CP08" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 151, 57.65, -287.266)
+gizmo_extents = 1.5
+
+[node name="CP09" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 155.392, 57.65, -291.658)
+gizmo_extents = 1.5
+
+[node name="CP10" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 157, 57.65, -297.658)
+gizmo_extents = 1.5
+
+[node name="CP11" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 155.392, 57.65, -303.658)
+gizmo_extents = 1.5
+
+[node name="CP12" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 151, 57.65, -308.051)
+gizmo_extents = 1.5
+
+[node name="CP13" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 145, 57.65, -309.658)
+gizmo_extents = 1.5
+
+[node name="CP14" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Westbound"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 140, 57.65, -308.191)
+gizmo_extents = 1.5
+
+[node name="CP15" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Along Car21"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68, 57.65, -308.191)
+gizmo_extents = 1.5
+
+[node name="CP16" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Along Car21"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 57.65, -308.191)
+gizmo_extents = 1.5
+
+[node name="CP17" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Along Car15"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 57.65, -311.892)
+gizmo_extents = 1.5
+
+[node name="CP18" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Along Car15"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -200, 57.65, -311.892)
+gizmo_extents = 1.5
+
+[node name="CP19" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -205, 57.65, -318.946)
+gizmo_extents = 1.5
+
+[node name="CP20" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -211, 57.65, -317.338)
+gizmo_extents = 1.5
+
+[node name="CP21" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -215.392, 57.65, -312.946)
+gizmo_extents = 1.5
+
+[node name="CP22" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -217, 57.65, -306.946)
+gizmo_extents = 1.5
+
+[node name="CP23" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -215.392, 57.65, -300.946)
+gizmo_extents = 1.5
+
+[node name="CP24" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -211, 57.65, -296.554)
+gizmo_extents = 1.5
+
+[node name="CP25" type="Marker3D" parent="Routes/SkyBoulevardLow"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -205, 57.65, -294.946)
+gizmo_extents = 1.5
+
+[node name="SkyBoulevardMiddle" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Along Car16"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -162, 65.65, -288.763)
+gizmo_extents = 1.5
+
+[node name="CP02" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Along Car16"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -122, 65.65, -288.763)
+gizmo_extents = 1.5
+
+[node name="CP03" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Round the telescreen block"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -105, 65.65, -302)
+gizmo_extents = 1.5
+
+[node name="CP04" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Round the telescreen block"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 65.65, -302)
+gizmo_extents = 1.5
+
+[node name="CP05" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "To the lane of Car22"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74, 65.65, -290.63)
+gizmo_extents = 1.5
+
+[node name="CP06" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Along Car22"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66, 65.65, -290.63)
+gizmo_extents = 1.5
+
+[node name="CP07" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Along Car22"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 106, 65.65, -290.63)
+gizmo_extents = 1.5
+
+[node name="CP08" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 225, 65.65, -288.752)
+gizmo_extents = 1.5
+
+[node name="CP09" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 231, 65.65, -290.36)
+gizmo_extents = 1.5
+
+[node name="CP10" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 235.392, 65.65, -294.752)
+gizmo_extents = 1.5
+
+[node name="CP11" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 237, 65.65, -300.752)
+gizmo_extents = 1.5
+
+[node name="CP12" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 235.392, 65.65, -306.752)
+gizmo_extents = 1.5
+
+[node name="CP13" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 231, 65.65, -311.145)
+gizmo_extents = 1.5
+
+[node name="CP14" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 225, 65.65, -312.752)
+gizmo_extents = 1.5
+
+[node name="CP15" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Westbound"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 220, 65.65, -310.874)
+gizmo_extents = 1.5
+
+[node name="CP16" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Along Car25"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, 65.65, -310.874)
+gizmo_extents = 1.5
+
+[node name="CP17" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Along Car19"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 65.65, -315.1)
+gizmo_extents = 1.5
+
+[node name="CP18" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Along Car19"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48, 65.65, -315.1)
+gizmo_extents = 1.5
+
+[node name="CP19" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -177, 65.65, -313.931)
+gizmo_extents = 1.5
+
+[node name="CP20" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -183, 65.65, -312.324)
+gizmo_extents = 1.5
+
+[node name="CP21" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -187.392, 65.65, -307.931)
+gizmo_extents = 1.5
+
+[node name="CP22" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -189, 65.65, -301.931)
+gizmo_extents = 1.5
+
+[node name="CP23" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -187.392, 65.65, -295.931)
+gizmo_extents = 1.5
+
+[node name="CP24" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -183, 65.65, -291.539)
+gizmo_extents = 1.5
+
+[node name="CP25" type="Marker3D" parent="Routes/SkyBoulevardMiddle"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -177, 65.65, -289.931)
+gizmo_extents = 1.5
+
+[node name="SkyBoulevardHigh" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Round the telescreen block"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -124, 73.65, -302)
+gizmo_extents = 1.5
+
+[node name="CP02" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Round the telescreen block"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 73.65, -302)
+gizmo_extents = 1.5
+
+[node name="CP03" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Along Car20"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 73.65, -287.684)
+gizmo_extents = 1.5
+
+[node name="CP04" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Along Car20"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 73.65, -287.684)
+gizmo_extents = 1.5
+
+[node name="CP05" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Along Car26"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 218, 73.65, -284.19)
+gizmo_extents = 1.5
+
+[node name="CP06" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Along Car26"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 258, 73.65, -284.19)
+gizmo_extents = 1.5
+
+[node name="CP07" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 263, 73.65, -285.665)
+gizmo_extents = 1.5
+
+[node name="CP08" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 269, 73.65, -287.273)
+gizmo_extents = 1.5
+
+[node name="CP09" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 273.392, 73.65, -291.665)
+gizmo_extents = 1.5
+
+[node name="CP10" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 275, 73.65, -297.665)
+gizmo_extents = 1.5
+
+[node name="CP11" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 273.392, 73.65, -303.665)
+gizmo_extents = 1.5
+
+[node name="CP12" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 269, 73.65, -308.057)
+gizmo_extents = 1.5
+
+[node name="CP13" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 263, 73.65, -309.665)
+gizmo_extents = 1.5
+
+[node name="CP14" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Westbound"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 258, 73.65, -311.14)
+gizmo_extents = 1.5
+
+[node name="CP15" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Along Car23"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 144, 73.65, -311.14)
+gizmo_extents = 1.5
+
+[node name="CP16" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Along Car23"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 104, 73.65, -311.14)
+gizmo_extents = 1.5
+
+[node name="CP17" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Along Car17"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -84, 73.65, -308.649)
+gizmo_extents = 1.5
+
+[node name="CP18" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Along Car17"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -124, 73.65, -308.649)
+gizmo_extents = 1.5
+
+[node name="CP19" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -129, 73.65, -317.324)
+gizmo_extents = 1.5
+
+[node name="CP20" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -135, 73.65, -315.717)
+gizmo_extents = 1.5
+
+[node name="CP21" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -139.392, 73.65, -311.324)
+gizmo_extents = 1.5
+
+[node name="CP22" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -141, 73.65, -305.324)
+gizmo_extents = 1.5
+
+[node name="CP23" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -139.392, 73.65, -299.324)
+gizmo_extents = 1.5
+
+[node name="CP24" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -135, 73.65, -294.932)
+gizmo_extents = 1.5
+
+[node name="CP25" type="Marker3D" parent="Routes/SkyBoulevardHigh"]
+editor_description = "Turning round, 12 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -129, 73.65, -293.324)
+gizmo_extents = 1.5
+
+[node name="SkyWalkwayLow" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/SkyWalkwayLow"]
+editor_description = "Northbound"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 45.65, -104)
+gizmo_extents = 1.5
+
+[node name="CP02" type="Marker3D" parent="Routes/SkyWalkwayLow"]
+editor_description = "Northbound"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 45.65, -280)
+gizmo_extents = 1.5
+
+[node name="CP03" type="Marker3D" parent="Routes/SkyWalkwayLow"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 45.65, -288)
+gizmo_extents = 1.5
+
+[node name="CP04" type="Marker3D" parent="Routes/SkyWalkwayLow"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.34, 45.65, -293)
+gizmo_extents = 1.5
+
+[node name="CP05" type="Marker3D" parent="Routes/SkyWalkwayLow"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 45.65, -296.66)
+gizmo_extents = 1.5
+
+[node name="CP06" type="Marker3D" parent="Routes/SkyWalkwayLow"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 45.65, -298)
+gizmo_extents = 1.5
+
+[node name="CP07" type="Marker3D" parent="Routes/SkyWalkwayLow"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 45.65, -296.66)
+gizmo_extents = 1.5
+
+[node name="CP08" type="Marker3D" parent="Routes/SkyWalkwayLow"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.66, 45.65, -293)
+gizmo_extents = 1.5
+
+[node name="CP09" type="Marker3D" parent="Routes/SkyWalkwayLow"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 45.65, -288)
+gizmo_extents = 1.5
+
+[node name="CP10" type="Marker3D" parent="Routes/SkyWalkwayLow"]
+editor_description = "Southbound"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 45.65, -280)
+gizmo_extents = 1.5
+
+[node name="CP11" type="Marker3D" parent="Routes/SkyWalkwayLow"]
+editor_description = "Southbound"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 45.65, -100)
+gizmo_extents = 1.5
+
+[node name="CP12" type="Marker3D" parent="Routes/SkyWalkwayLow"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.727, 45.65, -95.25)
+gizmo_extents = 1.5
+
+[node name="CP13" type="Marker3D" parent="Routes/SkyWalkwayLow"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.25, 45.65, -91.773)
+gizmo_extents = 1.5
+
+[node name="CP14" type="Marker3D" parent="Routes/SkyWalkwayLow"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 45.65, -90.5)
+gizmo_extents = 1.5
+
+[node name="CP15" type="Marker3D" parent="Routes/SkyWalkwayLow"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.75, 45.65, -91.773)
+gizmo_extents = 1.5
+
+[node name="CP16" type="Marker3D" parent="Routes/SkyWalkwayLow"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.273, 45.65, -95.25)
+gizmo_extents = 1.5
+
+[node name="CP17" type="Marker3D" parent="Routes/SkyWalkwayLow"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 45.65, -100)
+gizmo_extents = 1.5
+
+[node name="SkyWalkwayMiddle" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/SkyWalkwayMiddle"]
+editor_description = "Northbound"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 51.65, -104)
+gizmo_extents = 1.5
+
+[node name="CP02" type="Marker3D" parent="Routes/SkyWalkwayMiddle"]
+editor_description = "Northbound"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 51.65, -306)
+gizmo_extents = 1.5
+
+[node name="CP03" type="Marker3D" parent="Routes/SkyWalkwayMiddle"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 51.65, -314)
+gizmo_extents = 1.5
+
+[node name="CP04" type="Marker3D" parent="Routes/SkyWalkwayMiddle"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.34, 51.65, -319)
+gizmo_extents = 1.5
+
+[node name="CP05" type="Marker3D" parent="Routes/SkyWalkwayMiddle"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 51.65, -322.66)
+gizmo_extents = 1.5
+
+[node name="CP06" type="Marker3D" parent="Routes/SkyWalkwayMiddle"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 51.65, -324)
+gizmo_extents = 1.5
+
+[node name="CP07" type="Marker3D" parent="Routes/SkyWalkwayMiddle"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 51.65, -322.66)
+gizmo_extents = 1.5
+
+[node name="CP08" type="Marker3D" parent="Routes/SkyWalkwayMiddle"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.66, 51.65, -319)
+gizmo_extents = 1.5
+
+[node name="CP09" type="Marker3D" parent="Routes/SkyWalkwayMiddle"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 51.65, -314)
+gizmo_extents = 1.5
+
+[node name="CP10" type="Marker3D" parent="Routes/SkyWalkwayMiddle"]
+editor_description = "Southbound"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 51.65, -306)
+gizmo_extents = 1.5
+
+[node name="CP11" type="Marker3D" parent="Routes/SkyWalkwayMiddle"]
+editor_description = "Southbound"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 51.65, -100)
+gizmo_extents = 1.5
+
+[node name="CP12" type="Marker3D" parent="Routes/SkyWalkwayMiddle"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.727, 51.65, -95.25)
+gizmo_extents = 1.5
+
+[node name="CP13" type="Marker3D" parent="Routes/SkyWalkwayMiddle"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.25, 51.65, -91.773)
+gizmo_extents = 1.5
+
+[node name="CP14" type="Marker3D" parent="Routes/SkyWalkwayMiddle"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 51.65, -90.5)
+gizmo_extents = 1.5
+
+[node name="CP15" type="Marker3D" parent="Routes/SkyWalkwayMiddle"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.75, 51.65, -91.773)
+gizmo_extents = 1.5
+
+[node name="CP16" type="Marker3D" parent="Routes/SkyWalkwayMiddle"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.273, 51.65, -95.25)
+gizmo_extents = 1.5
+
+[node name="CP17" type="Marker3D" parent="Routes/SkyWalkwayMiddle"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 51.65, -100)
+gizmo_extents = 1.5
+
+[node name="SkyWalkwayHigh" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/SkyWalkwayHigh"]
+editor_description = "Northbound"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 57.65, -104)
+gizmo_extents = 1.5
+
+[node name="CP02" type="Marker3D" parent="Routes/SkyWalkwayHigh"]
+editor_description = "Northbound"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 57.65, -262)
+gizmo_extents = 1.5
+
+[node name="CP03" type="Marker3D" parent="Routes/SkyWalkwayHigh"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 57.65, -270)
+gizmo_extents = 1.5
+
+[node name="CP04" type="Marker3D" parent="Routes/SkyWalkwayHigh"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.34, 57.65, -275)
+gizmo_extents = 1.5
+
+[node name="CP05" type="Marker3D" parent="Routes/SkyWalkwayHigh"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 57.65, -278.66)
+gizmo_extents = 1.5
+
+[node name="CP06" type="Marker3D" parent="Routes/SkyWalkwayHigh"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 57.65, -280)
+gizmo_extents = 1.5
+
+[node name="CP07" type="Marker3D" parent="Routes/SkyWalkwayHigh"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 57.65, -278.66)
+gizmo_extents = 1.5
+
+[node name="CP08" type="Marker3D" parent="Routes/SkyWalkwayHigh"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.66, 57.65, -275)
+gizmo_extents = 1.5
+
+[node name="CP09" type="Marker3D" parent="Routes/SkyWalkwayHigh"]
+editor_description = "Turning round, 10 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 57.65, -270)
+gizmo_extents = 1.5
+
+[node name="CP10" type="Marker3D" parent="Routes/SkyWalkwayHigh"]
+editor_description = "Southbound"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 57.65, -262)
+gizmo_extents = 1.5
+
+[node name="CP11" type="Marker3D" parent="Routes/SkyWalkwayHigh"]
+editor_description = "Southbound"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 57.65, -100)
+gizmo_extents = 1.5
+
+[node name="CP12" type="Marker3D" parent="Routes/SkyWalkwayHigh"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.727, 57.65, -95.25)
+gizmo_extents = 1.5
+
+[node name="CP13" type="Marker3D" parent="Routes/SkyWalkwayHigh"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.25, 57.65, -91.773)
+gizmo_extents = 1.5
+
+[node name="CP14" type="Marker3D" parent="Routes/SkyWalkwayHigh"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 57.65, -90.5)
+gizmo_extents = 1.5
+
+[node name="CP15" type="Marker3D" parent="Routes/SkyWalkwayHigh"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.75, 57.65, -91.773)
+gizmo_extents = 1.5
+
+[node name="CP16" type="Marker3D" parent="Routes/SkyWalkwayHigh"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.273, 57.65, -95.25)
+gizmo_extents = 1.5
+
+[node name="CP17" type="Marker3D" parent="Routes/SkyWalkwayHigh"]
+editor_description = "Turning round, 9.5 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 57.65, -100)
+gizmo_extents = 1.5
+
+[node name="PatrolOverTheShaft" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/PatrolOverTheShaft"]
+editor_description = "Straight"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.643, 76, -149.378)
+gizmo_extents = 1.5
+
+[node name="CP02" type="Marker3D" parent="Routes/PatrolOverTheShaft"]
+editor_description = "Straight"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 76, -95)
+gizmo_extents = 1.5
+
+[node name="CP03" type="Marker3D" parent="Routes/PatrolOverTheShaft"]
+editor_description = "Straight"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.226, 76, -85.937)
+gizmo_extents = 1.5
+
+[node name="CP04" type="Marker3D" parent="Routes/PatrolOverTheShaft"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.881, 76, -78.006)
+gizmo_extents = 1.5
+
+[node name="CP05" type="Marker3D" parent="Routes/PatrolOverTheShaft"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.609, 76, -74.465)
+gizmo_extents = 1.5
+
+[node name="CP06" type="Marker3D" parent="Routes/PatrolOverTheShaft"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.805, 76, -76.263)
+gizmo_extents = 1.5
+
+[node name="CP07" type="Marker3D" parent="Routes/PatrolOverTheShaft"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.735, 76, -82.918)
+gizmo_extents = 1.5
+
+[node name="CP08" type="Marker3D" parent="Routes/PatrolOverTheShaft"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76.276, 76, -92.646)
+gizmo_extents = 1.5
+
+[node name="CP09" type="Marker3D" parent="Routes/PatrolOverTheShaft"]
+editor_description = "Straight"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.478, 76, -102.842)
+gizmo_extents = 1.5
+
+[node name="CP10" type="Marker3D" parent="Routes/PatrolOverTheShaft"]
+editor_description = "Straight"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.895, 76, -166.283)
+gizmo_extents = 1.5
+
+[node name="CP11" type="Marker3D" parent="Routes/PatrolOverTheShaft"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.241, 76, -174.214)
+gizmo_extents = 1.5
+
+[node name="CP12" type="Marker3D" parent="Routes/PatrolOverTheShaft"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.512, 76, -177.755)
+gizmo_extents = 1.5
+
+[node name="CP13" type="Marker3D" parent="Routes/PatrolOverTheShaft"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.317, 76, -175.957)
+gizmo_extents = 1.5
+
+[node name="CP14" type="Marker3D" parent="Routes/PatrolOverTheShaft"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.386, 76, -169.302)
+gizmo_extents = 1.5
+
+[node name="CP15" type="Marker3D" parent="Routes/PatrolOverTheShaft"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.845, 76, -159.574)
+gizmo_extents = 1.5
+
+[node name="PatrolOverTheWalkway" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/PatrolOverTheWalkway"]
+editor_description = "Back end"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44.33, 96, -247.5)
+gizmo_extents = 1.5
+
+[node name="CP02" type="Marker3D" parent="Routes/PatrolOverTheWalkway"]
+editor_description = "Far end"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.359, 96, -270)
+gizmo_extents = 1.5
+
+[node name="PatrolOverTheForecourt" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/PatrolOverTheForecourt"]
+editor_description = "Straight"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81, 54, -343.34)
+gizmo_extents = 1.5
+
+[node name="CP02" type="Marker3D" parent="Routes/PatrolOverTheForecourt"]
+editor_description = "Straight"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76, 54, -352)
+gizmo_extents = 1.5
+
+[node name="CP03" type="Marker3D" parent="Routes/PatrolOverTheForecourt"]
+editor_description = "Straight"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 54, -355.464)
+gizmo_extents = 1.5
+
+[node name="CP04" type="Marker3D" parent="Routes/PatrolOverTheForecourt"]
+editor_description = "Turning round, 8 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.072, 54, -358.392)
+gizmo_extents = 1.5
+
+[node name="CP05" type="Marker3D" parent="Routes/PatrolOverTheForecourt"]
+editor_description = "Turning round, 8 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 67.072, 54, -359.464)
+gizmo_extents = 1.5
+
+[node name="CP06" type="Marker3D" parent="Routes/PatrolOverTheForecourt"]
+editor_description = "Turning round, 8 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63.072, 54, -358.392)
+gizmo_extents = 1.5
+
+[node name="CP07" type="Marker3D" parent="Routes/PatrolOverTheForecourt"]
+editor_description = "Turning round, 8 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.144, 54, -355.464)
+gizmo_extents = 1.5
+
+[node name="CP08" type="Marker3D" parent="Routes/PatrolOverTheForecourt"]
+editor_description = "Turning round, 8 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.072, 54, -351.464)
+gizmo_extents = 1.5
+
+[node name="CP09" type="Marker3D" parent="Routes/PatrolOverTheForecourt"]
+editor_description = "Straight"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.144, 54, -347.464)
+gizmo_extents = 1.5
+
+[node name="CP10" type="Marker3D" parent="Routes/PatrolOverTheForecourt"]
+editor_description = "Straight"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 67.144, 54, -335.34)
+gizmo_extents = 1.5
+
+[node name="CP11" type="Marker3D" parent="Routes/PatrolOverTheForecourt"]
+editor_description = "Turning round, 8 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70.072, 54, -332.412)
+gizmo_extents = 1.5
+
+[node name="CP12" type="Marker3D" parent="Routes/PatrolOverTheForecourt"]
+editor_description = "Turning round, 8 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.072, 54, -331.34)
+gizmo_extents = 1.5
+
+[node name="CP13" type="Marker3D" parent="Routes/PatrolOverTheForecourt"]
+editor_description = "Turning round, 8 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.072, 54, -332.412)
+gizmo_extents = 1.5
+
+[node name="CP14" type="Marker3D" parent="Routes/PatrolOverTheForecourt"]
+editor_description = "Turning round, 8 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81, 54, -335.34)
+gizmo_extents = 1.5
+
+[node name="CP15" type="Marker3D" parent="Routes/PatrolOverTheForecourt"]
+editor_description = "Turning round, 8 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 82.072, 54, -339.34)
+gizmo_extents = 1.5
+
+[node name="HaulerOverTheDepot" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/HaulerOverTheDepot"]
+editor_description = "Straight"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 86, -265)
+gizmo_extents = 1.5
+
+[node name="CP02" type="Marker3D" parent="Routes/HaulerOverTheDepot"]
+editor_description = "Straight"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 235, 86, -265)
+gizmo_extents = 1.5
+
+[node name="CP03" type="Marker3D" parent="Routes/HaulerOverTheDepot"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 86, -267.679)
+gizmo_extents = 1.5
+
+[node name="CP04" type="Marker3D" parent="Routes/HaulerOverTheDepot"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 252.321, 86, -275)
+gizmo_extents = 1.5
+
+[node name="CP05" type="Marker3D" parent="Routes/HaulerOverTheDepot"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 255, 86, -285)
+gizmo_extents = 1.5
+
+[node name="CP06" type="Marker3D" parent="Routes/HaulerOverTheDepot"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 252.321, 86, -295)
+gizmo_extents = 1.5
+
+[node name="CP07" type="Marker3D" parent="Routes/HaulerOverTheDepot"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 245, 86, -302.321)
+gizmo_extents = 1.5
+
+[node name="CP08" type="Marker3D" parent="Routes/HaulerOverTheDepot"]
+editor_description = "Straight"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 235, 86, -305)
+gizmo_extents = 1.5
+
+[node name="CP09" type="Marker3D" parent="Routes/HaulerOverTheDepot"]
+editor_description = "Straight"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 185, 86, -305)
+gizmo_extents = 1.5
+
+[node name="CP10" type="Marker3D" parent="Routes/HaulerOverTheDepot"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 175, 86, -302.321)
+gizmo_extents = 1.5
+
+[node name="CP11" type="Marker3D" parent="Routes/HaulerOverTheDepot"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 167.679, 86, -295)
+gizmo_extents = 1.5
+
+[node name="CP12" type="Marker3D" parent="Routes/HaulerOverTheDepot"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 165, 86, -285)
+gizmo_extents = 1.5
+
+[node name="CP13" type="Marker3D" parent="Routes/HaulerOverTheDepot"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 167.679, 86, -275)
+gizmo_extents = 1.5
+
+[node name="CP14" type="Marker3D" parent="Routes/HaulerOverTheDepot"]
+editor_description = "Turning round, 20 m radius"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 175, 86, -267.679)
+gizmo_extents = 1.5
+
+[node name="HaulerHigh" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/HaulerHigh"]
+editor_description = "Back end"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -76.03, 130, -420.347)
+gizmo_extents = 1.5
+
+[node name="CP02" type="Marker3D" parent="Routes/HaulerHigh"]
+editor_description = "Far end"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -107.544, 130, -414.791)
+gizmo_extents = 1.5
+
+[node name="DroneByThePreview" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/DroneByThePreview"]
+editor_description = "Back end"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.857, 12.5, -24.596)
+gizmo_extents = 1.5
+
+[node name="CP02" type="Marker3D" parent="Routes/DroneByThePreview"]
+editor_description = "Far end"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.857, 12.5, -15.404)
+gizmo_extents = 1.5
+
+[node name="DroneOverTheCrossing" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/DroneOverTheCrossing"]
+editor_description = "Back end"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.143, 9, -318.596)
+gizmo_extents = 1.5
+
+[node name="CP02" type="Marker3D" parent="Routes/DroneOverTheCrossing"]
+editor_description = "Far end"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.857, 9, -309.404)
+gizmo_extents = 1.5
+
+[node name="DroneByTheWalkway" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/DroneByTheWalkway"]
+editor_description = "Back end"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.857, 13, -124.596)
+gizmo_extents = 1.5
+
+[node name="CP02" type="Marker3D" parent="Routes/DroneByTheWalkway"]
+editor_description = "Far end"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.143, 13, -115.404)
+gizmo_extents = 1.5
+
+[node name="CrossingSignal" type="Node" parent="Roads" node_paths=PackedStringArray("NorthSouthLights", "EastWestLights")]
+script = ExtResource("98_TrafficSignal")
+AllRedTime = 4.5
+NorthSouthLights = [NodePath("../TrafficLight"), NodePath("../TrafficLight3")]
+EastWestLights = [NodePath("../TrafficLight2"), NodePath("../TrafficLight4")]
+
+[node name="People" type="Node3D" parent="."]
+
+[node name="TeleWatcher" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/TeleWatcher"]
+transform = Transform3D(0.7868, 0, -0.6172, 0, 1, 0, 0.6172, 0, 0.7868, -69.75, 8, -254.45)
+gizmo_extents = 0.5
+
+[node name="TeleWatcher" parent="People" instance=ExtResource("100_npc_scientist") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.7868, 0, 0.6172, 0, 1, 0, -0.6172, 0, -0.7868, -69.75, 8, -254.45)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("LookUp")
+WalkAnimationSpeed = 1.716
+Checkpoints = [NodePath("../../Routes/TeleWatcher/CP01")]
+Speed = 1.3
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="TeleTablet" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/TeleTablet"]
+transform = Transform3D(-0.9563, 0, -0.2924, 0, 1, 0, 0.2924, 0, -0.9563, -89.99, 8, -214.24)
+gizmo_extents = 0.5
+
+[node name="TeleTablet" parent="People" instance=ExtResource("100_npc_scientist") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0.9563, 0, 0.2924, 0, 1, 0, -0.2924, 0, 0.9563, -89.99, 8, -214.24)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Work")
+WalkAnimationSpeed = 1.716
+Checkpoints = [NodePath("../../Routes/TeleTablet/CP01")]
+Speed = 1.3
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="TeleOperator" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/TeleOperator"]
+transform = Transform3D(0.8568, 0, 0.5157, 0, 1, 0, -0.5157, 0, 0.8568, -78, 8, -267.4)
+gizmo_extents = 0.5
+
+[node name="TeleOperator" parent="People" instance=ExtResource("100_npc_scientist") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.8568, 0, -0.5157, 0, 1, 0, 0.5157, 0, -0.8568, -78, 8, -267.4)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Talk")
+WalkAnimationSpeed = 1.716
+Checkpoints = [NodePath("../../Routes/TeleOperator/CP01")]
+Speed = 1.3
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+metadata/talks_with = "TeleFitter"
+
+[node name="TeleFitter" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/TeleFitter"]
+transform = Transform3D(-0.8568, 0, -0.5157, 0, 1, 0, 0.5157, 0, -0.8568, -78.62, 8, -268.43)
+gizmo_extents = 0.5
+
+[node name="TeleFitter" parent="People" instance=ExtResource("101_npc_mechanic") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0.8568, 0, 0.5157, 0, 1, 0, -0.5157, 0, 0.8568, -78.62, 8, -268.43)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Listen")
+WalkAnimationSpeed = 1.743
+Checkpoints = [NodePath("../../Routes/TeleFitter/CP01")]
+Speed = 1.35
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+metadata/talks_with = "TeleOperator"
+
+[node name="MordeaEater" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/MordeaEater"]
+transform = Transform3D(-0.9659, 0, -0.2588, 0, 1, 0, 0.2588, 0, -0.9659, 31.4606, 6.4, -72.3131)
+gizmo_extents = 0.5
+
+[node name="MordeaEater" parent="People" instance=ExtResource("102_npc_miner") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0.9659, 0, 0.2588, 0, 1, 0, -0.2588, 0, 0.9659, 31.4606, 6.4, -72.3131)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("")
+WalkAnimationSpeed = 1.838
+Checkpoints = [NodePath("../../Routes/MordeaEater/CP01")]
+Speed = 1.3
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="MordeaTalker" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/MordeaTalker"]
+transform = Transform3D(0.8949, 0, -0.4462, 0, 1, 0, 0.4462, 0, 0.8949, 33.8911, 6.4, -65.3943)
+gizmo_extents = 0.5
+
+[node name="MordeaTalker" parent="People" instance=ExtResource("102_npc_miner") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.8949, 0, 0.4462, 0, 1, 0, -0.4462, 0, -0.8949, 33.8911, 6.4, -65.3943)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Talk")
+WalkAnimationSpeed = 1.838
+Checkpoints = [NodePath("../../Routes/MordeaTalker/CP01")]
+Speed = 1.3
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+metadata/talks_with = "MordeaListener"
+
+[node name="MordeaListener" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/MordeaListener"]
+transform = Transform3D(-0.8949, 0, 0.4462, 0, 1, 0, -0.4462, 0, -0.8949, 34.5751, 6.4, -66.7661)
+gizmo_extents = 0.5
+
+[node name="MordeaListener" parent="People" instance=ExtResource("103_npc_hauler") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0.8949, 0, -0.4462, 0, 1, 0, 0.4462, 0, 0.8949, 34.5751, 6.4, -66.7661)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Listen")
+WalkAnimationSpeed = 1.93
+Checkpoints = [NodePath("../../Routes/MordeaListener/CP01")]
+Speed = 1.35
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+metadata/talks_with = "MordeaTalker"
+
+[node name="MordeaDrinker" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/MordeaDrinker"]
+transform = Transform3D(0.8746, 0, 0.4848, 0, 1, 0, -0.4848, 0, 0.8746, 36.123, 6.4, -60.7732)
+gizmo_extents = 0.5
+
+[node name="MordeaDrinker" parent="People" instance=ExtResource("103_npc_hauler") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.8746, 0, -0.4848, 0, 1, 0, 0.4848, 0, -0.8746, 36.123, 6.4, -60.7732)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("")
+WalkAnimationSpeed = 1.93
+AnimationPhase = 0.5
+Checkpoints = [NodePath("../../Routes/MordeaDrinker/CP01")]
+Speed = 1.35
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="MordeaLookout" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/MordeaLookout"]
+transform = Transform3D(-0.309, 0, 0.9511, 0, 1, 0, -0.9511, 0, -0.309, 36.24, 6.4, -58.58)
+gizmo_extents = 0.5
+
+[node name="MordeaLookout" parent="People" instance=ExtResource("102_npc_miner") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0.309, 0, -0.9511, 0, 1, 0, 0.9511, 0, 0.309, 36.24, 6.4, -58.58)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("LookUp")
+WalkAnimationSpeed = 1.838
+Checkpoints = [NodePath("../../Routes/MordeaLookout/CP01")]
+Speed = 1.3
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="NuibrefQueue1" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/NuibrefQueue1"]
+transform = Transform3D(0.1045, 0, -0.9945, 0, 1, 0, 0.9945, 0, 0.1045, 98.24, 0, -237.42)
+gizmo_extents = 0.5
+
+[node name="NuibrefQueue1" parent="People" instance=ExtResource("104_npc_elder") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.1045, 0, 0.9945, 0, 1, 0, -0.9945, 0, -0.1045, 98.24, 0, -237.42)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("")
+WalkAnimationSpeed = 1.761
+Checkpoints = [NodePath("../../Routes/NuibrefQueue1/CP01")]
+Speed = 1.0
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="NuibrefQueue2" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/NuibrefQueue2"]
+transform = Transform3D(0.1045, 0, -0.9945, 0, 1, 0, 0.9945, 0, 0.1045, 97.36, 0, -237.23)
+gizmo_extents = 0.5
+
+[node name="NuibrefQueue2" parent="People" instance=ExtResource("104_npc_elder") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.1045, 0, 0.9945, 0, 1, 0, -0.9945, 0, -0.1045, 97.36, 0, -237.23)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("")
+WalkAnimationSpeed = 1.761
+AnimationPhase = 0.5
+Checkpoints = [NodePath("../../Routes/NuibrefQueue2/CP01")]
+Speed = 1.0
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="NuibrefQueue3" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/NuibrefQueue3"]
+transform = Transform3D(0.1045, 0, -0.9945, 0, 1, 0, 0.9945, 0, 0.1045, 96.44, 0, -237.34)
+gizmo_extents = 0.5
+
+[node name="NuibrefQueue3" parent="People" instance=ExtResource("103_npc_hauler") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.1045, 0, 0.9945, 0, 1, 0, -0.9945, 0, -0.1045, 96.44, 0, -237.34)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("")
+WalkAnimationSpeed = 1.93
+AnimationPhase = 0.25
+Checkpoints = [NodePath("../../Routes/NuibrefQueue3/CP01")]
+Speed = 1.35
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="NuibrefMachine1" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/NuibrefMachine1"]
+transform = Transform3D(0.1045, 0, -0.9945, 0, 1, 0, 0.9945, 0, 0.1045, 98.64, 0, -233.64)
+gizmo_extents = 0.5
+
+[node name="NuibrefMachine1" parent="People" instance=ExtResource("104_npc_elder") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.1045, 0, 0.9945, 0, 1, 0, -0.9945, 0, -0.1045, 98.64, 0, -233.64)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("")
+WalkAnimationSpeed = 1.761
+AnimationPhase = 0.75
+Checkpoints = [NodePath("../../Routes/NuibrefMachine1/CP01")]
+Speed = 1.0
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="NuibrefMachine2" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/NuibrefMachine2"]
+transform = Transform3D(0.1045, 0, -0.9945, 0, 1, 0, 0.9945, 0, 0.1045, 98.94, 0, -229.86)
+gizmo_extents = 0.5
+
+[node name="NuibrefMachine2" parent="People" instance=ExtResource("103_npc_hauler") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.1045, 0, 0.9945, 0, 1, 0, -0.9945, 0, -0.1045, 98.94, 0, -229.86)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("")
+WalkAnimationSpeed = 1.93
+AnimationPhase = 0.125
+Checkpoints = [NodePath("../../Routes/NuibrefMachine2/CP01")]
+Speed = 1.35
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="NuibrefReader" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/NuibrefReader"]
+transform = Transform3D(-0.5878, 0, 0.809, 0, 1, 0, -0.809, 0, -0.5878, 96.08, 0, -244.64)
+gizmo_extents = 0.5
+
+[node name="NuibrefReader" parent="People" instance=ExtResource("104_npc_elder") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0.5878, 0, -0.809, 0, 1, 0, 0.809, 0, 0.5878, 96.08, 0, -244.64)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Work")
+WalkAnimationSpeed = 1.761
+Checkpoints = [NodePath("../../Routes/NuibrefReader/CP01")]
+Speed = 1.0
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="NuibrefGazer" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/NuibrefGazer"]
+transform = Transform3D(-0.866, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866, 113.92, 0, -262.4)
+gizmo_extents = 0.5
+
+[node name="NuibrefGazer" parent="People" instance=ExtResource("104_npc_elder") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, 113.92, 0, -262.4)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("LookUp")
+WalkAnimationSpeed = 1.761
+Checkpoints = [NodePath("../../Routes/NuibrefGazer/CP01")]
+Speed = 1.0
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="OrbaneStacker1" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/OrbaneStacker1"]
+transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, 220.4, 0, -314.4)
+gizmo_extents = 0.5
+
+[node name="OrbaneStacker1" parent="People" instance=ExtResource("103_npc_hauler") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.866, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866, 220.4, 0, -314.4)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Work")
+WalkAnimationSpeed = 1.93
+Checkpoints = [NodePath("../../Routes/OrbaneStacker1/CP01")]
+Speed = 1.35
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="OrbaneStacker2" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/OrbaneStacker2"]
+transform = Transform3D(0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, 0.9397, 208.4, 0, -313.4)
+gizmo_extents = 0.5
+
+[node name="OrbaneStacker2" parent="People" instance=ExtResource("103_npc_hauler") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, -0.9397, 208.4, 0, -313.4)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Work")
+WalkAnimationSpeed = 1.93
+AnimationPhase = 0.5
+Checkpoints = [NodePath("../../Routes/OrbaneStacker2/CP01")]
+Speed = 1.35
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="OrbaneStacker3" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/OrbaneStacker3"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 197, 0, -315.9)
+gizmo_extents = 0.5
+
+[node name="OrbaneStacker3" parent="People" instance=ExtResource("103_npc_hauler") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 197, 0, -315.9)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Work")
+WalkAnimationSpeed = 1.93
+AnimationPhase = 0.25
+Checkpoints = [NodePath("../../Routes/OrbaneStacker3/CP01")]
+Speed = 1.35
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="OrbaneStacker4" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/OrbaneStacker4"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 180.9, 0, -315.6)
+gizmo_extents = 0.5
+
+[node name="OrbaneStacker4" parent="People" instance=ExtResource("103_npc_hauler") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 180.9, 0, -315.6)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Work")
+WalkAnimationSpeed = 1.93
+AnimationPhase = 0.75
+Checkpoints = [NodePath("../../Routes/OrbaneStacker4/CP01")]
+Speed = 1.35
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="OrbaneLooker" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/OrbaneLooker"]
+transform = Transform3D(-0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, -0.9397, 211.3, 0, -311.3)
+gizmo_extents = 0.5
+
+[node name="OrbaneLooker" parent="People" instance=ExtResource("103_npc_hauler") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, 0.9397, 211.3, 0, -311.3)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("")
+WalkAnimationSpeed = 1.93
+Checkpoints = [NodePath("../../Routes/OrbaneLooker/CP01")]
+Speed = 1.35
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="OrbaneWalker" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/OrbaneWalker"]
+transform = Transform3D(-0.2588, 0, 0.9659, 0, 1, 0, -0.9659, 0, -0.2588, 168.3, 0, -289)
+gizmo_extents = 0.5
+
+[node name="CP02" type="Marker3D" parent="Routes/OrbaneWalker"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 168.3, 0, -305)
+gizmo_extents = 0.5
+
+[node name="OrbaneWalker" parent="People" instance=ExtResource("103_npc_hauler") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0.2588, 0, -0.9659, 0, 1, 0, 0.9659, 0, 0.2588, 168.3, 0, -289)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("LookUp", "")
+WalkAnimationSpeed = 1.93
+Checkpoints = [NodePath("../../Routes/OrbaneWalker/CP01"), NodePath("../../Routes/OrbaneWalker/CP02")]
+EndMode = 1
+StartDelay = 6.0
+Speed = 1.35
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(6, 5)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="Car12Fitter" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/Car12Fitter"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -39.12, 0.15, -349)
+gizmo_extents = 0.5
+
+[node name="Car12Fitter" parent="People" instance=ExtResource("101_npc_mechanic") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -39.12, 0.15, -349)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Work")
+WalkAnimationSpeed = 1.743
+Checkpoints = [NodePath("../../Routes/Car12Fitter/CP01")]
+Speed = 1.35
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="Car14Fitter" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/Car14Fitter"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 127.12, 0.15, -349)
+gizmo_extents = 0.5
+
+[node name="Car14Fitter" parent="People" instance=ExtResource("101_npc_mechanic") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 127.12, 0.15, -349)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Work")
+WalkAnimationSpeed = 1.743
+Checkpoints = [NodePath("../../Routes/Car14Fitter/CP01")]
+Speed = 1.35
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="SpoolFitter" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/SpoolFitter"]
+transform = Transform3D(0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, 0.9397, -97.59, 0, -348.55)
+gizmo_extents = 0.5
+
+[node name="CP02" type="Marker3D" parent="Routes/SpoolFitter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74.5, 0, -348.9)
+gizmo_extents = 0.5
+
+[node name="SpoolFitter" parent="People" instance=ExtResource("101_npc_mechanic") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, -0.9397, -97.59, 0, -348.55)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Work", "Work")
+WalkAnimationSpeed = 1.743
+Checkpoints = [NodePath("../../Routes/SpoolFitter/CP01"), NodePath("../../Routes/SpoolFitter/CP02")]
+EndMode = 1
+StartDelay = 14.0
+Speed = 1.35
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(14, 14)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="ForecourtTalker" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/ForecourtTalker"]
+transform = Transform3D(0.5735, 0, -0.8192, 0, 1, 0, 0.8192, 0, 0.5735, 30.5, 0.15, -382.5)
+gizmo_extents = 0.5
+
+[node name="ForecourtTalker" parent="People" instance=ExtResource("100_npc_scientist") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.5735, 0, 0.8192, 0, 1, 0, -0.8192, 0, -0.5735, 30.5, 0.15, -382.5)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Talk")
+WalkAnimationSpeed = 1.716
+Checkpoints = [NodePath("../../Routes/ForecourtTalker/CP01")]
+Speed = 1.3
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+metadata/talks_with = "ForecourtListener"
+
+[node name="ForecourtListener" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/ForecourtListener"]
+transform = Transform3D(-0.5735, 0, 0.8192, 0, 1, 0, -0.8192, 0, -0.5735, 31.5, 0.15, -383.2)
+gizmo_extents = 0.5
+
+[node name="ForecourtListener" parent="People" instance=ExtResource("100_npc_scientist") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0.5735, 0, -0.8192, 0, 1, 0, 0.8192, 0, 0.5735, 31.5, 0.15, -383.2)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Listen")
+WalkAnimationSpeed = 1.716
+Checkpoints = [NodePath("../../Routes/ForecourtListener/CP01")]
+Speed = 1.3
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+metadata/talks_with = "ForecourtTalker"
+
+[node name="LobbyWalker" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/LobbyWalker"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 37.85, 0.15, -397.2)
+gizmo_extents = 0.5
+
+[node name="CP02" type="Marker3D" parent="Routes/LobbyWalker"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.9, 0.15, -403.7)
+gizmo_extents = 0.5
+
+[node name="CP03" type="Marker3D" parent="Routes/LobbyWalker"]
+transform = Transform3D(-0.1736, 0, 0.9848, 0, 1, 0, -0.9848, 0, -0.1736, 35.9, 0.15, -412)
+gizmo_extents = 0.5
+
+[node name="LobbyWalker" parent="People" instance=ExtResource("100_npc_scientist") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 37.85, 0.15, -397.2)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Work", "", "Work")
+WalkAnimationSpeed = 1.716
+Checkpoints = [NodePath("../../Routes/LobbyWalker/CP01"), NodePath("../../Routes/LobbyWalker/CP02"), NodePath("../../Routes/LobbyWalker/CP03")]
+EndMode = 1
+StartDelay = 8.0
+Speed = 1.3
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(8, 0, 8)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="GateWalkerWest" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/GateWalkerWest"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 36.6, 0.15, -393)
+gizmo_extents = 0.5
+
+[node name="CP02" type="Marker3D" parent="Routes/GateWalkerWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.4, 0.15, -386)
+gizmo_extents = 0.5
+
+[node name="CP03" type="Marker3D" parent="Routes/GateWalkerWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0.15, -365.5)
+gizmo_extents = 0.5
+
+[node name="CP04" type="Marker3D" parent="Routes/GateWalkerWest"]
+transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, 12.5, 0.15, -365.5)
+gizmo_extents = 0.5
+
+[node name="GateWalkerWest" parent="People" instance=ExtResource("100_npc_scientist") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 36.6, 0.15, -393)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Work", "", "", "LookUp")
+WalkAnimationSpeed = 1.716
+AnimationPhase = 0.5
+Checkpoints = [NodePath("../../Routes/GateWalkerWest/CP01"), NodePath("../../Routes/GateWalkerWest/CP02"), NodePath("../../Routes/GateWalkerWest/CP03"), NodePath("../../Routes/GateWalkerWest/CP04")]
+EndMode = 1
+StartDelay = 6.0
+Speed = 1.3
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(6, 0, 0, 8)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="GateWalkerEast" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/GateWalkerEast"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 55.4, 0.15, -393)
+gizmo_extents = 0.5
+
+[node name="CP02" type="Marker3D" parent="Routes/GateWalkerEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55.6, 0.15, -386)
+gizmo_extents = 0.5
+
+[node name="CP03" type="Marker3D" parent="Routes/GateWalkerEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62, 0.15, -376)
+gizmo_extents = 0.5
+
+[node name="CP04" type="Marker3D" parent="Routes/GateWalkerEast"]
+transform = Transform3D(0.6757, 0, 0.7372, 0, 1, 0, -0.7372, 0, 0.6757, 70, 0.15, -380)
+gizmo_extents = 0.5
+
+[node name="GateWalkerEast" parent="People" instance=ExtResource("100_npc_scientist") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 55.4, 0.15, -393)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Work", "", "", "LookUp")
+WalkAnimationSpeed = 1.716
+AnimationPhase = 0.25
+Checkpoints = [NodePath("../../Routes/GateWalkerEast/CP01"), NodePath("../../Routes/GateWalkerEast/CP02"), NodePath("../../Routes/GateWalkerEast/CP03"), NodePath("../../Routes/GateWalkerEast/CP04")]
+EndMode = 1
+StartDelay = 8.5
+Speed = 1.3
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(6, 0, 0, 8)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="SidewalkElder" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/SidewalkElder"]
+transform = Transform3D(0.9563, 0, 0.2924, 0, 1, 0, -0.2924, 0, 0.9563, 78.6, 0.15, -320.1)
+gizmo_extents = 0.5
+
+[node name="CP02" type="Marker3D" parent="Routes/SidewalkElder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80.9, 0.15, -320.8)
+gizmo_extents = 0.5
+
+[node name="CP03" type="Marker3D" parent="Routes/SidewalkElder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83.1, 0.15, -320.8)
+gizmo_extents = 0.5
+
+[node name="CP04" type="Marker3D" parent="Routes/SidewalkElder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 89, 0.15, -320.1)
+gizmo_extents = 0.5
+
+[node name="CP05" type="Marker3D" parent="Routes/SidewalkElder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 104.9, 0.15, -320.8)
+gizmo_extents = 0.5
+
+[node name="CP06" type="Marker3D" parent="Routes/SidewalkElder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 107.1, 0.15, -320.8)
+gizmo_extents = 0.5
+
+[node name="CP07" type="Marker3D" parent="Routes/SidewalkElder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 113, 0.15, -320.1)
+gizmo_extents = 0.5
+
+[node name="SidewalkElder" parent="People" instance=ExtResource("104_npc_elder") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.9563, 0, -0.2924, 0, 1, 0, 0.2924, 0, -0.9563, 78.6, 0.15, -320.1)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Work", "", "", "", "", "", "LookUp")
+WalkAnimationSpeed = 1.761
+Checkpoints = [NodePath("../../Routes/SidewalkElder/CP01"), NodePath("../../Routes/SidewalkElder/CP02"), NodePath("../../Routes/SidewalkElder/CP03"), NodePath("../../Routes/SidewalkElder/CP04"), NodePath("../../Routes/SidewalkElder/CP05"), NodePath("../../Routes/SidewalkElder/CP06"), NodePath("../../Routes/SidewalkElder/CP07")]
+EndMode = 1
+StartDelay = 8.0
+Speed = 1.0
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(8, 0, 0, 3, 0, 0, 6)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="BoulevardElder" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/BoulevardElder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.29, 0.15, -319.675)
+gizmo_extents = 0.5
+
+[node name="CP02" type="Marker3D" parent="Routes/BoulevardElder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.15, -319.95)
+gizmo_extents = 0.5
+
+[node name="CP03" type="Marker3D" parent="Routes/BoulevardElder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0.15, -320.4)
+gizmo_extents = 0.5
+
+[node name="BoulevardElder" parent="People" instance=ExtResource("104_npc_elder") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -8.29, 0.15, -319.675)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Sit", "", "LookUp")
+WalkAnimationSpeed = 1.761
+Checkpoints = [NodePath("../../Routes/BoulevardElder/CP01"), NodePath("../../Routes/BoulevardElder/CP02"), NodePath("../../Routes/BoulevardElder/CP03")]
+EndMode = 1
+StartDelay = 25.0
+Speed = 1.0
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+HeightOffset = 0.015
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(25, 0, 6)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="BenchSitter1" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/BenchSitter1"]
+transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, -18.6607, 8, -24.1444)
+gizmo_extents = 0.5
+
+[node name="BenchSitter1" parent="People" instance=ExtResource("104_npc_elder") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, -18.6607, 8, -24.1444)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Sit")
+WalkAnimationSpeed = 1.761
+Checkpoints = [NodePath("../../Routes/BenchSitter1/CP01")]
+Speed = 1.0
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+HeightOffset = 0.015
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="BenchSitter2" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/BenchSitter2"]
+transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, -20.3057, 8, -26.9936)
+gizmo_extents = 0.5
+
+[node name="BenchSitter2" parent="People" instance=ExtResource("104_npc_elder") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, -20.3057, 8, -26.9936)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Sit")
+WalkAnimationSpeed = 1.761
+AnimationPhase = 0.5
+Checkpoints = [NodePath("../../Routes/BenchSitter2/CP01")]
+Speed = 1.0
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+HeightOffset = 0.015
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="QuaiWalker" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/QuaiWalker"]
+transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, -17.9507, 8, -22.9147)
+gizmo_extents = 0.5
+
+[node name="CP02" type="Marker3D" parent="Routes/QuaiWalker"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.7953, 8, -24.8634)
+gizmo_extents = 0.5
+
+[node name="CP03" type="Marker3D" parent="Routes/QuaiWalker"]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -19.306, 8, -31.6122)
+gizmo_extents = 0.5
+
+[node name="CP04" type="Marker3D" parent="Routes/QuaiWalker"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.324, 8, -32.1792)
+gizmo_extents = 0.5
+
+[node name="CP05" type="Marker3D" parent="Routes/QuaiWalker"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.8175, 8, -21.502)
+gizmo_extents = 0.5
+
+[node name="QuaiWalker" parent="People" instance=ExtResource("104_npc_elder") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, -17.9507, 8, -22.9147)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Sit", "", "LookUp", "", "")
+WalkAnimationSpeed = 1.761
+AnimationPhase = 0.25
+Checkpoints = [NodePath("../../Routes/QuaiWalker/CP01"), NodePath("../../Routes/QuaiWalker/CP02"), NodePath("../../Routes/QuaiWalker/CP03"), NodePath("../../Routes/QuaiWalker/CP04"), NodePath("../../Routes/QuaiWalker/CP05")]
+StartDelay = 20.0
+Speed = 1.0
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+HeightOffset = 0.015
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(20, 0, 8, 0, 0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="QuaiHauler" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/QuaiHauler"]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 3.1, 8, 5.1962)
+gizmo_extents = 0.5
+
+[node name="CP02" type="Marker3D" parent="Routes/QuaiHauler"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.234, 8, 5.6962)
+gizmo_extents = 0.5
+
+[node name="CP03" type="Marker3D" parent="Routes/QuaiHauler"]
+transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, 4.5402, 8, 8.2906)
+gizmo_extents = 0.5
+
+[node name="QuaiHauler" parent="People" instance=ExtResource("103_npc_hauler") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.866, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866, 3.1, 8, 5.1962)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Work", "", "")
+WalkAnimationSpeed = 1.93
+Checkpoints = [NodePath("../../Routes/QuaiHauler/CP01"), NodePath("../../Routes/QuaiHauler/CP02"), NodePath("../../Routes/QuaiHauler/CP03")]
+EndMode = 1
+StartDelay = 14.0
+Speed = 1.35
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(14, 0, 4)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="RockBreaker" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/RockBreaker"]
+transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, -23.52, 8, -40.49)
+gizmo_extents = 0.5
+
+[node name="RockBreaker" parent="People" instance=ExtResource("102_npc_miner") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, -23.52, 8, -40.49)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("Work")
+WalkAnimationSpeed = 1.838
+Checkpoints = [NodePath("../../Routes/RockBreaker/CP01")]
+Speed = 1.3
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(0)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+
+[node name="VulkharTalker" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/VulkharTalker"]
+transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, -23.7474, 8, -43.5049)
+gizmo_extents = 0.5
+
+[node name="CP02" type="Marker3D" parent="Routes/VulkharTalker"]
+transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, -28.9474, 8, -52.5115)
+gizmo_extents = 0.5
+
+[node name="VulkharTalker" parent="People" instance=ExtResource("102_npc_miner") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, -23.7474, 8, -43.5049)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("", "Talk")
+WalkAnimationSpeed = 1.838
+Checkpoints = [NodePath("../../Routes/VulkharTalker/CP01"), NodePath("../../Routes/VulkharTalker/CP02")]
+EndMode = 1
+StartDelay = 5.0
+Speed = 1.3
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(5, 10)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+metadata/talks_with = "VulkharListener"
+
+[node name="VulkharListener" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/VulkharListener"]
+transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, -24.7433, 8, -42.9299)
+gizmo_extents = 0.5
+
+[node name="CP02" type="Marker3D" parent="Routes/VulkharListener"]
+transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, -29.9433, 8, -51.9365)
+gizmo_extents = 0.5
+
+[node name="VulkharListener" parent="People" instance=ExtResource("102_npc_miner") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, -24.7433, 8, -42.9299)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("LookUp", "Listen")
+WalkAnimationSpeed = 1.838
+Checkpoints = [NodePath("../../Routes/VulkharListener/CP01"), NodePath("../../Routes/VulkharListener/CP02")]
+EndMode = 1
+StartDelay = 6.5
+Speed = 1.3
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(6, 9)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
+metadata/talks_with = "VulkharTalker"
+
+[node name="ChimneyWatcher" type="Node3D" parent="Routes"]
+
+[node name="CP01" type="Marker3D" parent="Routes/ChimneyWatcher"]
+transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, -25.8258, 8, -42.3049)
+gizmo_extents = 0.5
+
+[node name="CP02" type="Marker3D" parent="Routes/ChimneyWatcher"]
+transform = Transform3D(-0.342, 0, 0.9397, 0, 1, 0, -0.9397, 0, -0.342, -32.0258, 8, -53.0436)
+gizmo_extents = 0.5
+
+[node name="ChimneyWatcher" parent="People" instance=ExtResource("102_npc_miner") node_paths=PackedStringArray("Checkpoints")]
+transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, -25.8258, 8, -42.3049)
+script = ExtResource("99_NpcRoute")
+Actions = PackedStringArray("", "LookUp")
+WalkAnimationSpeed = 1.838
+AnimationPhase = 0.5
+Checkpoints = [NodePath("../../Routes/ChimneyWatcher/CP01"), NodePath("../../Routes/ChimneyWatcher/CP02")]
+EndMode = 1
+StartDelay = 5.0
+Speed = 1.3
+Acceleration = 1.5
+Braking = 2.0
+CornerRadius = 0.5
+YawOffset = 180.0
+PitchWithSlope = false
+WaitTimes = PackedFloat32Array(4, 10)
+FaceMarkerWhenStopped = true
+FollowDistance = 1.5
+LaneWidth = 1.2
+metadata/_edit_pinned_properties_ = Array[StringName]([&"YawOffset", &"PitchWithSlope", &"Speed", &"CornerRadius", &"Acceleration", &"Braking", &"FollowDistance", &"LaneWidth"])
 
 [editable path="Roads/TrafficLight"]
 [editable path="Roads/TrafficLight2"]
