@@ -7,11 +7,11 @@
 [node name="AdamSurface" type="Node3D"]
 
 [node name="Environment" type="WorldEnvironment" parent="."]
-editor_description = "A heat-bleached white sky and ochre haze. The fog is by distance only, so the scene works wherever it stands, and the sky below the horizon is the colour of the hazy dunes, so the end of the ground melts into it."
+editor_description = "A heat-bleached white sky and ochre haze. The fog is by distance only, so the scene works wherever it stands, and the sky below the horizon is the colour of the hazy dunes, so the end of the ground melts into it. The haze colour is written three times in adam_sky.tres (sky horizon, ground horizon, fog): change all three; tests/surface_scenes_test.gd checks they agree."
 environment = ExtResource("1_sky")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-editor_description = "A strong sun, high in the north-east behind the player who arrives looking south, with little light from the sky: hard shadows."
+editor_description = "A strong sun, high in the north-east behind the player who arrives looking south, with little light from the sky: hard shadows. Its energy looks low: in this renderer a directional light lands at about pi times its energy, so 0.36 lights the ground near its palette colour."
 transform = Transform3D(-0.5, -0.7849, 0.366, 0, 0.4226, 0.9063, -0.866, 0.4532, -0.2113, 0, 50, 0)
 light_color = Color(1, 0.95, 0.85, 1)
 light_energy = 0.36

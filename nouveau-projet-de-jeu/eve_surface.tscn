@@ -7,11 +7,11 @@
 [node name="EveSurface" type="Node3D"]
 
 [node name="Environment" type="WorldEnvironment" parent="."]
-editor_description = "A tropical blue sky and sea haze. The fog is by distance only, so the scene works wherever it stands, and the sky below the horizon is the haze, so the far end of the sea melts into it."
+editor_description = "A tropical blue sky and sea haze. The fog is by distance only, so the scene works wherever it stands, and the sky below the horizon is the haze, so the far end of the sea melts into it. The haze colour is written three times in eve_sky.tres (sky horizon, ground horizon, fog): change all three; tests/surface_scenes_test.gd checks they agree."
 environment = ExtResource("1_sky")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-editor_description = "High in the north-east, behind the player who arrives looking south."
+editor_description = "High in the north-east, behind the player who arrives looking south. Its energy looks low: in this renderer a directional light lands at about pi times its energy, so 0.4 lights the ground near its palette colour."
 transform = Transform3D(-0.7071, -0.5792, 0.4056, 0, 0.5736, 0.8192, -0.7071, 0.5792, -0.4056, 0, 50, 0)
 light_color = Color(1, 0.96, 0.88, 1)
 light_energy = 0.4

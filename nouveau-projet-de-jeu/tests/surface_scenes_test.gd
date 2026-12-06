@@ -185,6 +185,14 @@ func test_environment(label: String, planet: String, scene: Node3D) -> void:
 		return
 	expect(label, environment.background_mode == Environment.BG_SKY and environment.sky != null
 		and environment.sky.sky_material is ProceduralSkyMaterial, "has no procedural sky")
+	# The haze is one colour, written three times in the .tres, which cannot share a value: the sky's horizon, the
+	# ground's horizon under it and the fog. Then the far land fades into the sky with no seam.
+	var sky := environment.sky.sky_material as ProceduralSkyMaterial if environment.sky else null
+	if sky:
+		var haze := environment.fog_light_color
+		expect(label, sky.sky_horizon_color.is_equal_approx(haze) and sky.ground_horizon_color.is_equal_approx(haze),
+			"its haze is not one colour: sky horizon %s, ground horizon %s, fog %s"
+			% [sky.sky_horizon_color, sky.ground_horizon_color, haze])
 	# By distance only: a fog by height would depend on where the scene stands.
 	expect(label, environment.fog_enabled, "has no fog")
 	expect(label, is_zero_approx(environment.fog_height_density), "has fog by height")
