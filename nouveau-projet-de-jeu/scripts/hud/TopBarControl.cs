@@ -38,7 +38,7 @@ public partial class TopBarControl : PanelContainer
         string layout = view.Planet + string.Concat(view.Items.Select(i => i.Kind.ToString()));
         if (layout != _layout) Build(view, layout);
         foreach (var item in view.Items) SetNumber(item);
-        SetFlashing(_capacity, view.Capacity.ToString());
+        _capacity.Text = view.Capacity.ToString(); // « Changed number » is for stocks and colonists only
         SetFlashing(_present, view.Present.ToString());
         _places.Text = $"/{view.Places}";
         _row.AddThemeConstantOverride("separation", Gap);

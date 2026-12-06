@@ -93,3 +93,16 @@ public readonly record struct Frame(float Scale, float Width, float Height)
         return new(scale, width / scale, height / scale);
     }
 }
+
+/// <summary>
+/// While a tablet shows the mouse is free (design handoff 2, « Input and focus »); when it goes, the mouse goes back to
+/// the mode it had. Generic over the engine's mouse-mode enum so the rule stays free of Godot.
+/// </summary>
+public static class TabletMouse
+{
+    /// <returns>The mode to set now, if any, and the mode to remember for later.</returns>
+    public static (T? Set, T? Remembered) Step<T>(bool tablet, T? remembered, T current, T free) where T : struct =>
+        tablet
+            ? remembered is null ? (free, current) : (null, remembered)
+            : (remembered, null);
+}

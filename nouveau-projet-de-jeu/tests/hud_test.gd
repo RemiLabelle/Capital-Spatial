@@ -31,6 +31,11 @@ const TESTS := [
 	"test_a_storm_seen_from_space_reads_on_the_planets_tag",
 	"test_a_key_bound_by_its_keycode_is_named",
 	"test_each_stand_in_scenario_reaches_its_board",
+	"test_landing_shows_the_objective_and_the_tool_tag",
+	"test_the_hud_fits_the_window_and_the_dim_covers_it",
+	"test_capacity_colonists_and_objective_follow_their_signals",
+	"test_a_tool_change_alone_updates_the_tag_and_crosshair",
+	"test_a_hud_out_of_the_tree_stops_listening_and_resumes",
 ]
 
 # Enum values of scripts/hud/model, as the signals carry them.
@@ -61,6 +66,7 @@ const BATTERY := 3
 const ACTIVE := 1
 const DISSIPATING := 2
 const EXTRACTION := 0
+const NONE := 0
 ## A text each stand-in scenario must show: one per screen board of the canvas, in order.
 const BOARDS := ["Capital Spatial", "▸ Quais construits", "Entrer dans l'atmosphère",
 	"Configurer le quai de livraison", "impact dans 10 s · près du salar", "MODE CONSTRUCTION",
@@ -100,10 +106,16 @@ func test_a_new_game_over_a_save_asks_first() -> void:
 	var chosen := []
 	h.hud.connect("MenuChosen", func(choice): chosen.append(choice))
 	h.feed.emit_signal("SaveStatusChanged", READABLE)
+	var can_continue := not button(h.hud, "Continuer").disabled
 	button(h.hud, "Nouvelle partie").emit_signal("pressed")
 	var asked := seen(h.hud).has("Écraser la sauvegarde ?") and chosen.is_empty()
+	land(h, EVE)
+	h.feed.emit_signal("GameStateChanged", MENU)
+	var forgotten := not seen(h.hud).has("Écraser la sauvegarde ?")
+	button(h.hud, "Nouvelle partie").emit_signal("pressed")
 	button(h.hud, "Confirmer").emit_signal("pressed")
-	check(asked and chosen == [NEW_GAME], "test_a_new_game_over_a_save_asks_first", "chosen %s" % [chosen])
+	check(can_continue and asked and forgotten and chosen == [NEW_GAME], "test_a_new_game_over_a_save_asks_first",
+		"continue %s, asked %s, forgotten %s, chosen %s" % [can_continue, asked, forgotten, chosen])
 	drop(h)
 
 
@@ -123,8 +135,9 @@ func test_building_shows_the_hotbar_and_why_a_place_is_refused() -> void:
 	land(h, EVE)
 	h.feed.emit_signal("ToolChanged", BUILD)
 	h.feed.emit_signal("PlacementChanged", OFF_DEPOSIT)
+	h.feed.emit_signal("BuildSlotChanged", 5, 90)
 	var shown := seen(h.hud)
-	check(shown.has("MODE CONSTRUCTION") and shown.has("Centre de recherche") and shown.has("Port")
+	check(shows(shown, "tourner (90°)") and shown.has("MODE CONSTRUCTION") and shown.has("Centre de recherche") and shown.has("Port")
 		and shown.has("Placement impossible : hors gisement") and not shown.has("OUTIL"),
 		"test_building_shows_the_hotbar_and_why_a_place_is_refused", " | ".join(shown))
 	drop(h)
@@ -183,14 +196,26 @@ func test_a_panel_applies_a_pick_at_once_and_cancel_closes_it() -> void:
 	var mouse_free := Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
 	press("ui_accept") # focus starts on the first option: Fer
 	await process_frame
+	h.feed.emit_signal("ResourceChanged", EVE, CO, 50)
 	var picked := seen(h.hud)
+	var after := PauseListener.new()
+	root.add_child(after)
+	root.move_child(after, 0) # unhandled input reaches it after the HUD
 	press("cancel_action")
 	await process_frame
+	var cancelled := not seen(h.hud).has("Quai de livraison")
+	h.feed.emit_signal("DockOpened", EVE, -1, false)
+	press("pause_game")
+	await process_frame
+	var consumed := after.heard == 0
+	press("pause_game")
 	check(opened.has("Quai de livraison") and opened.has("36 en stock") and mouse_free
 		and opened.has("Aucun quai de réception sur Adam : envoi suspendu") and sent == [FE]
-		and picked.has("20 par envoi") and closed == [true] and not seen(h.hud).has("Quai de livraison"),
+		and picked.has("20 par envoi") and picked.has("50 en stock") and closed == [true, true] and cancelled
+		and not seen(h.hud).has("Quai de livraison") and consumed and after.heard == 1,
 		"test_a_panel_applies_a_pick_at_once_and_cancel_closes_it",
-		"sent %s, closed %s; %s" % [sent, closed, " | ".join(picked)])
+		"sent %s, closed %s, heard %d; %s" % [sent, closed, after.heard, " | ".join(picked)])
+	after.free()
 	drop(h)
 
 
@@ -256,7 +281,11 @@ func test_space_tags_name_the_planets_and_a_stopped_ship() -> void:
 	await process_frame
 	await process_frame
 	var shown := seen(h.hud)
-	check(shown.has("ÈVE") and shown.has("ADAM") and shows(shown, "m · à l'arrêt")
+	h.feed.emit_signal("AtmosphereExited", ADAM)
+	await process_frame
+	await process_frame
+	var left := seen(h.hud).filter(func(text): return text.contains("m · à l'arrêt")).size() == 2
+	check(shown.has("ÈVE") and shown.has("ADAM") and shows(shown, "m · à l'arrêt") and left
 		and shown.has("Entrer dans l'atmosphère") and shown.has("▸ Colonie fondée sur Ève"),
 		"test_space_tags_name_the_planets_and_a_stopped_ship", " | ".join(shown))
 	world.free()
@@ -461,7 +490,94 @@ func test_each_stand_in_scenario_reaches_its_board() -> void:
 	preview.free()
 
 
+func test_landing_shows_the_objective_and_the_tool_tag() -> void:
+	var h := await make_hud()
+	land(h, EVE)
+	var shown := seen(h.hud)
+	check(shown.has("OBJECTIF") and shown.has("Colonie fondée sur Ève") and not shown.has("✓")
+		and shown.has("OUTIL") and shown.has("Aucun"),
+		"test_landing_shows_the_objective_and_the_tool_tag", " | ".join(shown))
+	drop(h)
+
+
+func test_the_hud_fits_the_window_and_the_dim_covers_it() -> void:
+	var h := await make_hud()
+	land(h, EVE)
+	h.feed.emit_signal("ToolChanged", BUILD)
+	await process_frame
+	var window := root.get_visible_rect()
+	var bar: Rect2 = h.hud.find_child("TopBar", true, false).get_global_rect()
+	var hotbar: Rect2 = h.hud.find_child("Hotbar", true, false).get_global_rect()
+	var scale := minf(window.size.x / 1280.0, window.size.y / 720.0)
+	var fits := absf(bar.size.x - window.size.x) < 1.0 and absf(hotbar.get_center().x - window.get_center().x) < 1.0 \
+		and absf(hotbar.end.y - (window.end.y - 16.0 * scale)) < 1.0
+	h.feed.emit_signal("ToolChanged", NONE)
+	h.feed.emit_signal("DockOpened", EVE, -1, true)
+	var dim: ColorRect = h.hud.find_child("Dim", true, false)
+	await process_frame
+	var fading := dim.is_visible_in_tree() and dim.modulate.a < 1.0
+	await create_timer(0.3).timeout
+	var covers := dim.get_global_rect().is_equal_approx(Rect2(Vector2.ZERO, h.hud.find_child("Frame", true, false).size * scale)) \
+		and dim.modulate.a == 1.0 and dim.color.is_equal_approx(Color(4 / 255.0, 9 / 255.0, 13 / 255.0, 0.6))
+	press("cancel_action")
+	var gone := not dim.is_visible_in_tree()
+	h.feed.emit_signal("ColonyLost", EVE)
+	h.feed.emit_signal("GameStateChanged", DEFEAT)
+	var warm := dim.is_visible_in_tree() and dim.color.is_equal_approx(Color(40 / 255.0, 6 / 255.0, 6 / 255.0, 0.62))
+	check(fits and fading and covers and gone and warm, "test_the_hud_fits_the_window_and_the_dim_covers_it",
+		"fits %s (bar %s, hotbar %s, window %s), fading %s, covers %s (%s), gone %s, warm %s"
+		% [fits, bar, hotbar, window, fading, covers, dim.get_global_rect(), gone, warm])
+	drop(h)
+
+
+func test_capacity_colonists_and_objective_follow_their_signals() -> void:
+	var h := await make_hud()
+	land(h, EVE)
+	h.feed.emit_signal("CapacityChanged", EVE, 300)
+	h.feed.emit_signal("PopulationChanged", EVE, 12, 16)
+	h.feed.emit_signal("ObjectiveChanged", true, true, 2, 0)
+	var shown := seen(h.hud)
+	check(shown.has("300") and shown.has("12") and shown.has("/16") and shown.has("2/4") and shown.has("✓"),
+		"test_capacity_colonists_and_objective_follow_their_signals", " | ".join(shown))
+	drop(h)
+
+
+func test_a_tool_change_alone_updates_the_tag_and_crosshair() -> void:
+	var h := await make_hud()
+	land(h, EVE)
+	var crosshair: Node = h.hud.find_child("Crosshair", true, false)
+	h.feed.emit_signal("ToolChanged", RAY)
+	var ray: bool = seen(h.hud).has("Rayon de destruction") and crosshair.Amber
+	h.feed.emit_signal("ToolChanged", NONE)
+	var none: bool = seen(h.hud).has("Aucun") and not crosshair.Amber
+	check(ray and none, "test_a_tool_change_alone_updates_the_tag_and_crosshair", "ray %s, none %s" % [ray, none])
+	drop(h)
+
+
+func test_a_hud_out_of_the_tree_stops_listening_and_resumes() -> void:
+	var h := await make_hud()
+	land(h, EVE)
+	h.feed.emit_signal("ResourceChanged", EVE, FE, 5)
+	root.remove_child(h.hud)
+	h.feed.emit_signal("ResourceChanged", EVE, FE, 7)
+	root.add_child(h.hud)
+	var missed := seen(h.hud).has("5") and not seen(h.hud).has("7")
+	h.feed.emit_signal("ResourceChanged", EVE, FE, 9)
+	check(missed and seen(h.hud).has("9"), "test_a_hud_out_of_the_tree_stops_listening_and_resumes",
+		" | ".join(seen(h.hud)))
+	drop(h)
+
+
 # Helpers
+
+## Counts the pause_game presses that reach it: the ones nothing before it handled.
+class PauseListener extends Node:
+	var heard := 0
+
+	func _unhandled_input(input: InputEvent) -> void:
+		if input.is_action_pressed("pause_game"):
+			heard += 1
+
 
 ## A HUD listening to a bare feed, as the game's main scene will hold them.
 func make_hud() -> Dictionary:

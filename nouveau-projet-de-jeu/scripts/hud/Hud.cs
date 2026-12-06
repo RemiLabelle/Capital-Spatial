@@ -25,7 +25,7 @@ public partial class Hud : CanvasLayer
     enum PanelKind { Dock, Refinery, Research }
 
     /// <summary>The open config panel: which, where, its stored choice (-1: none) and its flag (receiver ready, busy).</summary>
-    sealed record OpenPanel(PanelKind Kind, Planet Planet, int Choice, bool Flag);
+    sealed record OpenPanel(PanelKind Kind, Planet Planet, int Choice, bool Flag = false);
 
     // What the HUD has heard
     Screen _screen = Screen.Start;
@@ -76,31 +76,41 @@ public partial class Hud : CanvasLayer
         ProcessMode = ProcessModeEnum.Always; // tablets answer while the game is paused
         Layer = 10;
         BuildTree();
-        Fit();
-        GetViewport().SizeChanged += Fit;
-        if (Feed == null) GD.PushError("HUD: no HudFeed given; it shows its starting state only");
-        else Listen(true);
+        Attach();
         _tablet.OptionPicked += OnOptionPicked;
         _tablet.MenuPressed += OnMenuPressed;
         _objectiveCard.Show(_objective);
         _space.ShowObjective(_objective);
         _space.Populations = _population;
         _space.Alerts = _alerts;
-        RefreshStocks();
         RefreshTool();
         RefreshLayers();
     }
 
+    /// <summary>Back in the tree after leaving it: _Ready does not run twice, so listening starts again here.</summary>
+    public override void _EnterTree()
+    {
+        if (IsNodeReady()) Attach();
+    }
+
+    /// <summary>Out of the tree the HUD stops listening (GDD 5.7: unsubscribe in _ExitTree).</summary>
     public override void _ExitTree()
     {
         GetViewport().SizeChanged -= Fit;
         if (Feed != null) Listen(false);
     }
 
+    void Attach()
+    {
+        GetViewport().SizeChanged += Fit;
+        Fit();
+        if (Feed == null) GD.PushError("HUD: no HudFeed given; it shows its starting state only");
+        else Listen(true);
+    }
+
     void BuildTree()
     {
         AddChild(_frame);
-        _frame.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
         _frame.AddChild(_space);
         _frame.AddChild(_colony);
         foreach (var part in new Control[] { _banner, _topBar, _objectiveCard, _toolTag, _toast, _prompt, _build, _ringLayer, _crosshair })
@@ -290,7 +300,7 @@ public partial class Hud : CanvasLayer
     void OnRefineryOpened(Planet planet, int recipe, bool busy) =>
         OpenPanelOf(new OpenPanel(PanelKind.Refinery, planet, recipe, busy));
 
-    void OnResearchOpened(int research) => OpenPanelOf(new OpenPanel(PanelKind.Research, _here, research, false));
+    void OnResearchOpened(int research) => OpenPanelOf(new OpenPanel(PanelKind.Research, _here, research));
 
     void OpenPanelOf(OpenPanel panel)
     {
@@ -388,22 +398,8 @@ public partial class Hud : CanvasLayer
     /// <summary>While a tablet shows the mouse is free; it goes back to what it was when the tablet closes.</summary>
     void ReleaseMouse(bool tablet)
     {
-        if (tablet) FreeMouse();
-        else RestoreMouse();
-    }
-
-    void FreeMouse()
-    {
-        if (_mouseBefore != null) return;
-        _mouseBefore = Input.MouseMode;
-        Input.MouseMode = Input.MouseModeEnum.Visible;
-    }
-
-    void RestoreMouse()
-    {
-        if (_mouseBefore == null) return;
-        Input.MouseMode = _mouseBefore.Value;
-        _mouseBefore = null;
+        (var set, _mouseBefore) = TabletMouse.Step(tablet, _mouseBefore, Input.MouseMode, Input.MouseModeEnum.Visible);
+        if (set is { } mode) Input.MouseMode = mode;
     }
 
     void RefreshTablet()
