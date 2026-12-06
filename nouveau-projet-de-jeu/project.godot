@@ -24,6 +24,89 @@ window/stretch/aspect="expand"
 
 project/assembly_name="Nouveau projet de jeu"
 
+[input]
+
+move_forward={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":87), Object(InputEventKey,"device":-1,"physical_keycode":4194320)]
+}
+move_backward={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":83), Object(InputEventKey,"device":-1,"physical_keycode":4194322)]
+}
+move_left={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":65), Object(InputEventKey,"device":-1,"physical_keycode":4194319)]
+}
+move_right={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":68), Object(InputEventKey,"device":-1,"physical_keycode":4194321)]
+}
+toggle_build_mode={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":4194306)]
+}
+build_slot_1={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":49)]
+}
+build_slot_2={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":50)]
+}
+build_slot_3={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":51)]
+}
+build_slot_4={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":52)]
+}
+build_slot_5={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":53)]
+}
+build_slot_6={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":54)]
+}
+build_slot_7={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":55)]
+}
+build_slot_8={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":56)]
+}
+rotate_building={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":82)]
+}
+use_tool={
+"deadzone": 0.2,
+"events": [Object(InputEventMouseButton,"device":-1,"button_index":1)]
+}
+toggle_destruction_ray={
+"deadzone": 0.2,
+"events": [Object(InputEventMouseButton,"device":-1,"button_index":4), Object(InputEventMouseButton,"device":-1,"button_index":5)]
+}
+cancel_action={
+"deadzone": 0.2,
+"events": [Object(InputEventMouseButton,"device":-1,"button_index":2)]
+}
+interact={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":69)]
+}
+pause_game={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":4194305)]
+}
+skip_cinematic={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":4194309)]
+}
+
 [physics]
 
 3d/physics_engine="Jolt Physics"
