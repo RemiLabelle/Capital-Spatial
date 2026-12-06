@@ -45,6 +45,7 @@ const ASSETS := [
 	{"name": "salt_flat", "folder": "surface", "lot": Vector2(32, 20), "height": 0.03, "lowest": 0.0, "triangles": 3000, "markers": [], "planets": ["adam"], "collision": "none"},
 	{"name": "supply_drop", "folder": "surface", "lot": Vector2(3, 3), "height": 2.5, "lowest": 0.0, "triangles": 800, "markers": [], "planets": ["adam"], "collision": "boxes"},
 	{"name": "volcano", "folder": "surface", "lot": Vector2(30, 30), "height": 21.0, "lowest": 0.0, "triangles": 4000, "markers": [], "planets": ["adam"], "collision": "mesh"},
+	{"name": "iron_drop", "folder": "pickups", "lot": Vector2(1.0, 0.8), "height": 0.6, "lowest": 0.0, "triangles": 400, "markers": [], "planets": [""], "collision": "none"},
 ]
 const VEHICLES := ["port_boat", "hangar_shuttle", "cargo_capsule"]
 # An asset entry may also say "folder" (default: vehicles or buildings), "collision" ("boxes", "mesh" or "none";

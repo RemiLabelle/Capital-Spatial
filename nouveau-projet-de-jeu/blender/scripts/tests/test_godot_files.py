@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from settlement_kit.godot_files import asset_dir, current_header, import_settings, wrapper_scene
+from settlement_kit.godot_files import asset_dir, current_header, icon_import_settings, import_settings, wrapper_scene
 from settlement_kit.model import AssetSpec, Collision, Folder, Marker, Model, Planet
 
 DOCK = AssetSpec("receiving_dock", Folder.BUILDINGS, (8, 8), 8, 0, 3000, ("LandingSpot",), Collision.BOXES)
@@ -28,6 +28,47 @@ meshes/generate_lods=true
 meshes/light_baking=1
 gltf/embedded_image_handling=1
 """
+
+
+GODOT_WROTE_ICON = """[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://abc"
+path="res://.godot/imported/iron.png-5f1e.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://assets/ui/resource_icons/iron.png"
+dest_files=["res://.godot/imported/iron.png-5f1e.ctex"]
+
+[params]
+
+compress/mode=0
+mipmaps/generate=false
+mipmaps/limit=-1
+"""
+
+
+class IconImportTest(unittest.TestCase):
+    def test_a_first_icon_import_asks_for_mipmaps(self):
+        text = icon_import_settings("iron")
+        self.assertIn('importer="texture"\n', text)
+        self.assertIn('type="CompressedTexture2D"\n', text)
+        self.assertIn('source_file="res://assets/ui/resource_icons/iron.png"\n', text)
+        self.assertTrue(text.endswith("mipmaps/generate=true\n"), text)
+        self.assertLess(text.index("[params]"), text.index("mipmaps/generate=true"))
+
+    def test_a_rebuild_keeps_what_godot_wrote_in_an_icon_import(self):
+        text = icon_import_settings("iron", GODOT_WROTE_ICON)
+        self.assertEqual(text, GODOT_WROTE_ICON.replace("mipmaps/generate=false", "mipmaps/generate=true"))
+
+    def test_setting_an_icon_import_twice_changes_nothing(self):
+        once = icon_import_settings("iron", GODOT_WROTE_ICON)
+        self.assertEqual(icon_import_settings("iron", once), once)
 
 
 class GodotFilesTest(unittest.TestCase):

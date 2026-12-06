@@ -23,6 +23,7 @@ WORLD = ((0.55, 0.56, 0.60), 0.7)  # the ambient light: its colour, its strength
 KEY = (2.2, (45.0, 0.0, -40.0))  # a sun: its energy, its rotation in degrees
 RIM = (0.9, (60.0, 0.0, 150.0))
 DISTANCE = 20.0  # from the camera to the point it looks at; an orthographic picture does not depend on it
+ICON_FOLDER = "assets/ui/resource_icons"  # under the Godot project, one <resource>.png each
 
 
 def _unit(v: Vec) -> Vec:
@@ -55,4 +56,4 @@ def picture_point(view: View, point: Vec, size: int) -> tuple[float, float]:
 
 
 def icon_path(project: Path, resource: str) -> Path:
-    return project / "assets" / "ui" / "resource_icons" / f"{resource}.png"
+    return project / ICON_FOLDER / f"{resource}.png"
