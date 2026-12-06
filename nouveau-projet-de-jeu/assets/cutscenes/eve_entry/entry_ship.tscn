@@ -1,0 +1,175 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/cutscenes/ShipBuffet.cs" id="1_buffet"]
+[ext_resource type="PackedScene" path="res://assets/space/titan/titan.glb" id="2_titan"]
+[ext_resource type="PackedScene" path="res://assets/space/titan/titan_pilot.tscn" id="3_pilot"]
+[ext_resource type="Script" path="res://scripts/cutscenes/plasma/EntryPlasma.cs" id="4_plasma"]
+[ext_resource type="Resource" path="res://assets/cutscenes/eve_entry/plasma/plasma_neon.tres" id="5_look"]
+[ext_resource type="Script" path="res://scripts/cutscenes/plasma/BowShock.cs" id="6_bow"]
+[ext_resource type="Script" path="res://scripts/cutscenes/plasma/PlasmaTubeMesh.cs" id="7_tube"]
+[ext_resource type="Shader" path="res://assets/cutscenes/eve_entry/plasma/bow_shock.gdshader" id="8_bow_shader"]
+[ext_resource type="Script" path="res://scripts/cutscenes/plasma/PlasmaWake.cs" id="9_wake"]
+[ext_resource type="Shader" path="res://assets/cutscenes/eve_entry/plasma/plasma_wake.gdshader" id="10_wake_shader"]
+[ext_resource type="Script" path="res://scripts/cutscenes/plasma/HeadFlare.cs" id="11_flare"]
+[ext_resource type="Shader" path="res://assets/cutscenes/eve_entry/plasma/head_flare.gdshader" id="12_flare_shader"]
+[ext_resource type="Script" path="res://scripts/cutscenes/plasma/PlasmaSparks.cs" id="13_sparks"]
+[ext_resource type="Shader" path="res://assets/cutscenes/eve_entry/plasma/plasma_sparks.gdshader" id="14_sparks_shader"]
+[ext_resource type="Script" path="res://scripts/cutscenes/plasma/HullGlow.cs" id="15_hull"]
+[ext_resource type="Shader" path="res://assets/cutscenes/eve_entry/plasma/hull_glow.gdshader" id="16_hull_shader"]
+[ext_resource type="Script" path="res://scripts/cutscenes/plasma/CanopyGlow.cs" id="17_canopy"]
+[ext_resource type="Shader" path="res://assets/cutscenes/eve_entry/plasma/canopy_glow.gdshader" id="18_canopy_shader"]
+[ext_resource type="Script" path="res://scripts/cutscenes/plasma/AlertLamp.cs" id="19_alert"]
+
+[sub_resource type="PrimitiveMesh" id="PrimitiveMesh_outer"]
+script = ExtResource("7_tube")
+
+[sub_resource type="PrimitiveMesh" id="PrimitiveMesh_inner"]
+script = ExtResource("7_tube")
+TipZ = -5.45
+Length = 7.0
+EndWidth = 3.8863
+AxisYFrom = 1.45
+AxisYTo = 2.35
+
+[sub_resource type="PrimitiveMesh" id="PrimitiveMesh_wake"]
+script = ExtResource("7_tube")
+TipZ = 0.5
+Length = 460.0
+StartWidth = 3.6
+EndWidth = 14.0
+HeightRatioFrom = 0.72
+HeightRatioTo = 0.9
+AxisYFrom = 2.6
+AxisYTo = 2.6
+Sides = 64
+Rings = 64
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_outer"]
+render_priority = 1
+shader = ExtResource("8_bow_shader")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_inner"]
+render_priority = 1
+shader = ExtResource("8_bow_shader")
+shader_parameter/face_glow = 0.55
+shader_parameter/tip_glow = 1.2
+shader_parameter/streak_contrast = 1.6
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wake"]
+shader = ExtResource("10_wake_shader")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_flare"]
+render_priority = 3
+shader = ExtResource("12_flare_shader")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sparks"]
+render_priority = 2
+shader = ExtResource("14_sparks_shader")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hull"]
+shader = ExtResource("16_hull_shader")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_canopy"]
+shader = ExtResource("18_canopy_shader")
+
+[node name="Ship" type="Node3D"]
+editor_description = "The Titan in flight with the astronaut in the left seat and the re-entry plasma, for the Eve entry cutscene. Keep Body, Titan and Plasma at the origin, unrotated: the plasma's parts work in the ship's space (nose toward -Z). Key Body:Buffet and the parts under Body/Plasma, and the pilot's Brace on Body/Pilot/Astronaut/MainCharacter/Skeleton3D/SeatedPose. Body/Titan has no physics, and its Cockpit is on render layer 20 (the cabin) with the pilot, so only the cabin lights light the cabin."
+
+[node name="Body" type="Node3D" parent="."]
+script = ExtResource("1_buffet")
+
+[node name="Titan" parent="Body" instance=ExtResource("2_titan")]
+
+[node name="Cockpit" parent="Body/Titan" index="0"]
+layers = 524288
+
+[node name="Pilot" parent="Body" instance=ExtResource("3_pilot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 1.695, -2)
+
+[node name="Plasma" type="Node3D" parent="Body" node_paths=PackedStringArray("ContactLight")]
+script = ExtResource("4_plasma")
+Look = ExtResource("5_look")
+ContactLight = NodePath("ContactLight")
+
+[node name="ContactLight" type="OmniLight3D" parent="Body/Plasma"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.5, -8)
+light_color = Color(0.16, 0.82, 1, 1)
+light_energy = 0.0
+light_specular = 0.0
+light_cull_mask = 4294443007
+omni_range = 90.0
+omni_attenuation = 0.8
+
+[node name="BowShock" type="Node3D" parent="Body/Plasma"]
+script = ExtResource("6_bow")
+Outer = SubResource("PrimitiveMesh_outer")
+Inner = SubResource("PrimitiveMesh_inner")
+OuterMaterial = SubResource("ShaderMaterial_outer")
+InnerMaterial = SubResource("ShaderMaterial_inner")
+
+[node name="Wake" type="Node3D" parent="Body/Plasma"]
+script = ExtResource("9_wake")
+Mesh = SubResource("PrimitiveMesh_wake")
+Material = SubResource("ShaderMaterial_wake")
+
+[node name="Flare" type="Node3D" parent="Body/Plasma"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -5.7)
+script = ExtResource("11_flare")
+Material = SubResource("ShaderMaterial_flare")
+
+[node name="Sparks" type="Node3D" parent="Body/Plasma"]
+script = ExtResource("13_sparks")
+Material = SubResource("ShaderMaterial_sparks")
+
+[node name="HullGlow" type="Node3D" parent="Body/Plasma" node_paths=PackedStringArray("Titan", "HullLight")]
+script = ExtResource("15_hull")
+Titan = NodePath("../../Titan")
+HullLight = NodePath("HullLight")
+Material = SubResource("ShaderMaterial_hull")
+
+[node name="HullLight" type="OmniLight3D" parent="Body/Plasma/HullGlow"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -7.2)
+light_color = Color(1, 0.7, 0.35, 1)
+light_energy = 0.0
+light_specular = 0.2
+light_cull_mask = 1
+omni_range = 18.0
+omni_attenuation = 1.2
+
+[node name="CanopyGlow" type="Node3D" parent="Body/Plasma" node_paths=PackedStringArray("Titan", "KeyLight", "FillLight")]
+script = ExtResource("17_canopy")
+Titan = NodePath("../../Titan")
+KeyLight = NodePath("KeyLight")
+FillLight = NodePath("FillLight")
+Material = SubResource("ShaderMaterial_canopy")
+
+[node name="KeyLight" type="OmniLight3D" parent="Body/Plasma/CanopyGlow"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3, 2.85, -2.8)
+light_color = Color(1, 0.55, 0.2, 1)
+light_energy = 0.0
+light_specular = 0.3
+light_cull_mask = 524288
+omni_range = 6.0
+omni_attenuation = 0.7
+
+[node name="FillLight" type="OmniLight3D" parent="Body/Plasma/CanopyGlow"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 3.3, -3.4)
+light_color = Color(1, 0.72, 0.42, 1)
+light_energy = 0.0
+light_specular = 0.1
+light_cull_mask = 524288
+omni_range = 8.0
+omni_attenuation = 0.6
+
+[node name="AlertLamp" type="Node3D" parent="Body/Plasma" node_paths=PackedStringArray("Lamp")]
+script = ExtResource("19_alert")
+Lamp = NodePath("Lamp")
+
+[node name="Lamp" type="OmniLight3D" parent="Body/Plasma/AlertLamp"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.25, 2.95, -1.35)
+light_color = Color(1, 0.12, 0.08, 1)
+light_energy = 0.0
+light_cull_mask = 524288
+omni_range = 3.0
+
+[editable path="Body/Titan"]
