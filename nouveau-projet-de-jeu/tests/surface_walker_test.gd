@@ -233,7 +233,12 @@ func test_no_flicker() -> void:
 	var swam := was
 	for end: Vector3 in [BAND_DEEP, BAND_SHALLOW, BAND_DEEP, BAND_SHALLOW]:
 		var to := flat(land.global_transform * end)
-		while not flat(walker.global_position).is_equal_approx(to):
+		# The way at DRIFT, and a second more: physics may push it aside, and the loop must end.
+		var ticks := ceili((flat(walker.global_position).distance_to(to) / DRIFT + 1.0)
+			* Engine.physics_ticks_per_second)
+		for tick in ticks:
+			if flat(walker.global_position).is_equal_approx(to):
+				break
 			var at := walker.global_position
 			var step := flat(at).move_toward(to, DRIFT / Engine.physics_ticks_per_second)
 			walker.global_position = Vector3(step.x, at.y, step.y)
@@ -241,6 +246,9 @@ func test_no_flicker() -> void:
 			changes += int(walker.is_swimming() != was)
 			was = walker.is_swimming()
 			swam = swam or was
+		if not flat(walker.global_position).is_equal_approx(to):
+			expect(label, false, "is at %s after %d frames, not at %s" % [walker.global_position, ticks, to])
+			break
 	expect(label, swam, "never swims, moved out to %.2f m of water" % -BAND_DEEP.y)
 	expect(label, changes <= 1, "changes between swimming and wading %d times" % changes)
 	await despawn(scene)
