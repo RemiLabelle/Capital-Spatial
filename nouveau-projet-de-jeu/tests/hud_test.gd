@@ -196,8 +196,9 @@ func test_a_panel_applies_a_pick_at_once_and_cancel_closes_it() -> void:
 	var mouse_free := Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
 	press("ui_accept") # focus starts on the first option: Fer
 	await process_frame
-	h.feed.emit_signal("ResourceChanged", EVE, CO, 50)
 	var picked := seen(h.hud)
+	h.feed.emit_signal("ResourceChanged", EVE, CO, 50)
+	var restocked := seen(h.hud)
 	var after := PauseListener.new()
 	root.add_child(after)
 	root.move_child(after, 0) # unhandled input reaches it after the HUD
@@ -211,7 +212,7 @@ func test_a_panel_applies_a_pick_at_once_and_cancel_closes_it() -> void:
 	press("pause_game")
 	check(opened.has("Quai de livraison") and opened.has("36 en stock") and mouse_free
 		and opened.has("Aucun quai de réception sur Adam : envoi suspendu") and sent == [FE]
-		and picked.has("20 par envoi") and picked.has("50 en stock") and closed == [true, true] and cancelled
+		and picked.has("20 par envoi") and restocked.has("50 en stock") and closed == [true, true] and cancelled
 		and not seen(h.hud).has("Quai de livraison") and consumed and after.heard == 1,
 		"test_a_panel_applies_a_pick_at_once_and_cancel_closes_it",
 		"sent %s, closed %s, heard %d; %s" % [sent, closed, after.heard, " | ".join(picked)])
@@ -512,11 +513,14 @@ func test_the_hud_fits_the_window_and_the_dim_covers_it() -> void:
 	var fits := absf(bar.size.x - window.size.x) < 1.0 and absf(hotbar.get_center().x - window.get_center().x) < 1.0 \
 		and absf(hotbar.end.y - (window.end.y - 16.0 * scale)) < 1.0
 	h.feed.emit_signal("ToolChanged", NONE)
+	await create_timer(0.3).timeout # any earlier fade is over
 	h.feed.emit_signal("DockOpened", EVE, -1, true)
 	var dim: ColorRect = h.hud.find_child("Dim", true, false)
 	await process_frame
 	var fading := dim.is_visible_in_tree() and dim.modulate.a < 1.0
 	await create_timer(0.3).timeout
+	h.feed.emit_signal("ToolChanged", NONE) # the layers refresh while the panel stays: no second fade
+	await process_frame
 	var covers := dim.get_global_rect().is_equal_approx(Rect2(Vector2.ZERO, h.hud.find_child("Frame", true, false).size * scale)) \
 		and dim.modulate.a == 1.0 and dim.color.is_equal_approx(Color(4 / 255.0, 9 / 255.0, 13 / 255.0, 0.6))
 	press("cancel_action")
@@ -534,11 +538,14 @@ func test_capacity_colonists_and_objective_follow_their_signals() -> void:
 	var h := await make_hud()
 	land(h, EVE)
 	h.feed.emit_signal("CapacityChanged", EVE, 300)
+	var capacity := seen(h.hud).has("300")
 	h.feed.emit_signal("PopulationChanged", EVE, 12, 16)
+	var colonists := seen(h.hud).has("12") and seen(h.hud).has("/16")
 	h.feed.emit_signal("ObjectiveChanged", true, true, 2, 0)
 	var shown := seen(h.hud)
-	check(shown.has("300") and shown.has("12") and shown.has("/16") and shown.has("2/4") and shown.has("✓"),
-		"test_capacity_colonists_and_objective_follow_their_signals", " | ".join(shown))
+	check(capacity and colonists and shown.has("2/4") and shown.has("✓"),
+		"test_capacity_colonists_and_objective_follow_their_signals",
+		"capacity %s, colonists %s; %s" % [capacity, colonists, " | ".join(shown)])
 	drop(h)
 
 

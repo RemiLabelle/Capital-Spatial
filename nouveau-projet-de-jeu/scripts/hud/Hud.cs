@@ -22,10 +22,9 @@ public partial class Hud : CanvasLayer
 
     [Export] public HudFeed Feed { get; set; }
 
-    enum PanelKind { Dock, Refinery, Research }
-
-    /// <summary>The open config panel: which, where, its stored choice (-1: none) and its flag (receiver ready, busy).</summary>
-    sealed record OpenPanel(PanelKind Kind, Planet Planet, int Choice, bool Flag = false);
+    /// <summary>The open config panel: how to word it from the stocks and its stored choice (-1: none), and how to
+    /// send a pick back.</summary>
+    sealed record OpenPanel(Func<Stocks, int, PanelView> View, Action<int> Send, int Choice);
 
     // What the HUD has heard
     Screen _screen = Screen.Start;
@@ -33,7 +32,7 @@ public partial class Hud : CanvasLayer
     Stocks _stocks = Stocks.Empty;
     readonly Dictionary<Planet, Population> _population = new();
     readonly Dictionary<Planet, ClimateAlert> _alerts = new();
-    Objective _objective = new(false, false, 0, 0);
+    Objective _objective = Objective.Start;
     Aim _aim = new NothingAimed();
     Placement _placement = Placement.Hidden;
     int _slot = 1, _rotation;
@@ -60,7 +59,7 @@ public partial class Hud : CanvasLayer
     readonly Control _ringLayer = Holder("Ray");
     readonly TargetRingControl _ring = new();
     readonly CrosshairControl _crosshair = new();
-    readonly ColorRect _dim = new() { Name = "Dim", MouseFilter = Control.MouseFilterEnum.Stop };
+    readonly ColorRect _dim = new() { Name = "Dim", MouseFilter = Control.MouseFilterEnum.Stop, Visible = false };
     readonly TabletControl _tablet = new();
     readonly CinematicBarsControl _bars = new();
 
@@ -294,13 +293,17 @@ public partial class Hud : CanvasLayer
 
     // Panels and menus
 
-    void OnDockOpened(Planet planet, int resource, bool receiverReady) =>
-        OpenPanelOf(new OpenPanel(PanelKind.Dock, planet, resource, receiverReady));
+    void OnDockOpened(Planet planet, int resource, bool receiverReady) => OpenPanelOf(new OpenPanel(
+        (stocks, choice) => Panels.Dock(planet, stocks, Choices.Optional<ResourceKind>(choice), receiverReady),
+        choice => EmitSignal(SignalName.DockResourceChosen, choice), resource));
 
-    void OnRefineryOpened(Planet planet, int recipe, bool busy) =>
-        OpenPanelOf(new OpenPanel(PanelKind.Refinery, planet, recipe, busy));
+    void OnRefineryOpened(Planet planet, int recipe, bool busy) => OpenPanelOf(new OpenPanel(
+        (stocks, choice) => Panels.Refinery(planet, stocks, Choices.Optional<Recipe>(choice), busy),
+        choice => EmitSignal(SignalName.RecipeChosen, choice), recipe));
 
-    void OnResearchOpened(int research) => OpenPanelOf(new OpenPanel(PanelKind.Research, _here, research));
+    void OnResearchOpened(int research) => OpenPanelOf(new OpenPanel(
+        (_, choice) => Panels.Research(Choices.Optional<Research>(choice)),
+        choice => EmitSignal(SignalName.ResearchChosen, choice), research));
 
     void OpenPanelOf(OpenPanel panel)
     {
@@ -309,24 +312,12 @@ public partial class Hud : CanvasLayer
         RefreshLayers();
     }
 
-    PanelView ViewOf(OpenPanel panel) => panel.Kind switch
-    {
-        PanelKind.Dock => Panels.Dock(panel.Planet, _stocks, Choices.Optional<ResourceKind>(panel.Choice), panel.Flag),
-        PanelKind.Refinery => Panels.Refinery(panel.Planet, _stocks, Choices.Optional<Recipe>(panel.Choice), panel.Flag),
-        _ => Panels.Research(Choices.Optional<Research>(panel.Choice)),
-    };
-
     /// <summary>One click picks an option and applies it at once: no confirm button.</summary>
     void OnOptionPicked(int choice)
     {
         if (_panel == null) return;
         _panel = _panel with { Choice = choice };
-        switch (_panel.Kind)
-        {
-            case PanelKind.Dock: EmitSignal(SignalName.DockResourceChosen, choice); break;
-            case PanelKind.Refinery: EmitSignal(SignalName.RecipeChosen, choice); break;
-            default: EmitSignal(SignalName.ResearchChosen, choice); break;
-        }
+        _panel.Send(choice);
         RefreshTablet();
     }
 
@@ -410,7 +401,7 @@ public partial class Hud : CanvasLayer
             case TabletKind.Pause: _tablet.ShowMenu(Menus.Pause()); break;
             case TabletKind.Victory: _tablet.ShowMenu(Menus.Victory(_report)); break;
             case TabletKind.Defeat: _tablet.ShowMenu(Menus.Defeat(_lost)); break;
-            case TabletKind.Panel when _panel != null: _tablet.ShowPanel(ViewOf(_panel)); break;
+            case TabletKind.Panel when _panel != null: _tablet.ShowPanel(_panel.View(_stocks, _panel.Choice)); break;
             default: _tablet.Close(); break;
         }
     }

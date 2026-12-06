@@ -9,6 +9,9 @@ public class ObjectiveTests
                      "Later Première batterie Neon 0/1", Show(new Objective(false, false, 0, 0)));
 
     [Fact]
+    public void TheGameStartsWithNothingDone() => Assert.Equal(new Objective(false, false, 0, 0), Objective.Start);
+
+    [Fact]
     public void DoneStepsComeBeforeTheCurrentOne() =>
         Assert.Equal("Done Colonie fondée sur Ève | Done Colonie fondée sur Adam | Current Quais construits 2/4 | " +
                      "Later Première batterie Neon 0/1", Show(new Objective(true, true, 2, 0)));

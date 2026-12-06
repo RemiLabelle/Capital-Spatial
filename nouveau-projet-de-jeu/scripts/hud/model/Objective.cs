@@ -19,6 +19,9 @@ public sealed record Objective(bool EveFounded, bool AdamFounded, int Docks, int
     public const int DocksNeeded = 4;
     public const int BatteriesNeeded = 1;
 
+    /// <summary>A new game: nothing done, Ève's colony to found.</summary>
+    public static readonly Objective Start = new(false, false, 0, 0);
+
     public IReadOnlyList<ObjectiveStep> Steps
     {
         get
