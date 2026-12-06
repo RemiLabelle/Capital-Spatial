@@ -44,8 +44,11 @@ HILL_AT = (-40.0, -14.0)
 HILL_RADIUS = 9.0
 HILL_TOP = 4.0
 
-# The small islands: rounded pentagons with a level sand top. Figure 1 puts them at (38, -42) and (38, 40); each
-# stands 2 m further from the main island, as its deposits do, to leave room for the reef and the deep water.
+# The small islands: the spec's rounded pentagon, about 24 m across, with a level sand top, grown by the round pad of
+# each of its two deposits. Those pads (4 m lots, their 5 m margins and the beach, 9 m apart) make each island about
+# 27 m across at its narrowest and 31 to 34 m at its widest, its port aside; as squares they made it 26 by 31 to 34 m.
+# Figure 1 puts them at (38, -42) and (38, 40); each stands 2 m further from the main island, as its deposits do, to
+# leave room for the reef and the deep water.
 GRAPHITE_AT, COBALT_AT = (39.5, -43.3), (39.5, 41.2)
 SMALL_RADIUS = 11.0
 SMALL_ROUND = 2.0
