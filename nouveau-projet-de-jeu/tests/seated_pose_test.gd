@@ -19,6 +19,7 @@ const TESTS := [
 	"test_no_finger_snap",
 	"test_clear_of_the_seat",
 	"test_clip_change_is_a_cut",
+	"test_seated_after_a_script_reload",
 ]
 const SKELETON := "Astronaut/MainCharacter/Skeleton3D"
 const PLAYER := "Astronaut/AnimationPlayer"
@@ -63,6 +64,12 @@ const CUSHION_Y := 1.567
 const MOST_SINK := 0.015
 # A plane through three of a shape's points is one of its faces when no point is further than this above it, in metres.
 const HULL_EPSILON := 1e-5
+# test_seated_after_a_script_reload: the moment and brace sampled before and after the reload, and the helper that
+# reloads his SeatedPose as the editor does.
+const RELOAD_CLIP := "TalkHappy"
+const RELOAD_AT := 1.0
+const RELOAD_BRACE := 0.5
+const RELOAD_PROBE := "res://tests/ScriptReloadProbe.cs"
 
 
 func _initialize() -> void:
@@ -223,6 +230,34 @@ func test_clip_change_is_a_cut() -> void:
 	pilot.free()
 	check(autoplay == &"" and blend == 0.0, "test_clip_change_is_a_cut",
 		"autoplay \"%s\", playback_default_blend_time %s" % [autoplay, blend])
+
+
+## When the editor reloads the C# assembly (a rebuild with the scene open), his SeatedPose, already bound, comes back
+## as a new C# object holding only the members Godot can marshal. RELOAD_PROBE does the same to a new node of its
+## script put in its place. It poses him as before: every bone as it was, his hips on the seat, and nothing logged.
+func test_seated_after_a_script_reload() -> void:
+	var pilot: Node3D = await seat_pilot()
+	var skeleton: Skeleton3D = pilot.get_node(SKELETON)
+	var seat: Vector3 = pilot.get_node("Marks/Seat").global_position
+	var before := sample(pilot, RELOAD_CLIP, RELOAD_AT, RELOAD_BRACE) # it binds on this first run
+	var bound: Node = pilot.get_node(MODIFIER)
+	var reloaded: Node = load(SEATED_POSE).new()
+	reloaded.name = bound.name
+	skeleton.remove_child(bound)
+	skeleton.add_child(reloaded)
+	load(RELOAD_PROBE).new().CarryOver(bound, reloaded)
+	bound.free()
+	var after := sample(pilot, RELOAD_CLIP, RELOAD_AT, RELOAD_BRACE)
+	var posed := before.size() == skeleton.get_bone_count() and after.size() == before.size()
+	var changed := []
+	for bone in before.size() if posed else 0:
+		if not before[bone].is_equal_approx(after[bone]):
+			changed.append(skeleton.get_bone_name(bone))
+	var off_seat := miss(after, skeleton, skeleton.find_bone("Hips"), seat)
+	pilot.free()
+	check(posed and changed.is_empty() and off_seat <= HIPS_EPSILON, "test_seated_after_a_script_reload",
+		("posed before and after: %s; bones not as before: %s; hips %.5f m from the seat (most %.3f); " +
+			"%s at %.1f s, Brace %.1f") % [posed, changed, off_seat, HIPS_EPSILON, RELOAD_CLIP, RELOAD_AT, RELOAD_BRACE])
 
 
 ## The pilot at his seat in the Titan's frame, a frame later: global transforms are read only after one.

@@ -12,8 +12,9 @@ namespace CapitalSpatial.Cutscenes;
 /// preview, which closed them about the bone's X and so bent this rig's fingers sideways. The marks are Marker3D nodes,
 /// so they can be moved or keyed too. The built-in influence blends from the clip's standing pose (0) to seated (1).
 /// It reads each bone's pose in the skeleton's space from a cache it fills once a frame and keeps in step with what it
-/// writes. It needs all seven marks and every bone it moves, and checks them when it first meets his skeleton (the
-/// marks again if one goes after that): with one missing it logs one error and leaves him to his clip from then on.
+/// writes. It needs all seven marks and every bone it moves. It checks them when it first meets his skeleton and again
+/// after the editor reloads the C# assembly (the marks also if one goes after that): with one missing it logs one error
+/// and leaves him to his clip until it checks again.
 /// </summary>
 [Tool]
 [GlobalClass]
@@ -55,18 +56,67 @@ public partial class SeatedPose : SkeletonModifier3D
         public float Side; // +1 his left, -1 his right: his left is the skeleton's +X
     }
 
-    Skeleton3D _skeleton; // the skeleton bound to; null until it first runs
-    bool _bound; // whether that skeleton has every bone it moves and all seven marks were set
-    int _hips;
-    Limb _leftLeg, _rightLeg, _leftArm, _rightArm;
-    int[] _grip = []; // the bone of each joint in Grip
-    // The cache: each bone's pose in the skeleton's space this frame. _order lists the bones depth first, so a bone and
-    // its descendants fill _order from _orderAt[bone] on, _family[bone] of them.
-    Transform3D[] _global = [];
-    int[] _order = [];
-    int[] _orderAt = [];
-    int[] _family = [];
-    int[] _parent = [];
+    // Everything it binds to his skeleton, with the pose cache, in one plain C# object. Godot cannot marshal it, and
+    // that is on purpose: when the editor reloads the C# assembly (a rebuild with the scene open), the node comes back
+    // as a new C# object holding only the members Godot can marshal. This then comes back null, whole, and it binds
+    // again. Kept in fields of their own, the skeleton and the indices would come back without the cache and the limbs.
+    sealed class Binding
+    {
+        public Skeleton3D Skeleton;
+        public bool Complete; // whether the skeleton has every bone it moves and all seven marks were set
+        public int Hips;
+        public Limb LeftLeg, RightLeg, LeftArm, RightArm;
+        public int[] GripBones; // the bone of each joint in Grip
+        // The cache: each bone's pose in the skeleton's space this frame. Order lists the bones depth first, so a bone
+        // and its descendants fill Order from OrderAt[bone] on, Family[bone] of them.
+        public Transform3D[] Global;
+        public int[] Order, OrderAt, Family, Parent;
+
+        public Transform3D ParentGlobal(int bone) => Parent[bone] < 0 ? Transform3D.Identity : Global[Parent[bone]];
+
+        // Fills the cache from the skeleton's poses, which are the clip's when the frame's modification starts.
+        public void CacheAll() => Recache(0, Order.Length);
+
+        // Brings the cache's poses of `bone` and its descendants in step with the skeleton's, after `bone` was written.
+        public void CacheFrom(int bone) => Recache(OrderAt[bone], OrderAt[bone] + Family[bone]);
+
+        void Recache(int from, int to)
+        {
+            for (int i = from; i < to; i++)
+            {
+                int bone = Order[i];
+                Transform3D pose = Skeleton.GetBonePose(bone);
+                Global[bone] = Parent[bone] < 0 ? pose : Global[Parent[bone]] * pose;
+            }
+        }
+
+        // Orders the cache: the skeleton's bones depth first, from each bone without a parent.
+        public void OrderBones()
+        {
+            int count = Skeleton.GetBoneCount();
+            Global = new Transform3D[count];
+            Order = new int[count];
+            OrderAt = new int[count];
+            Family = new int[count];
+            Parent = new int[count];
+            int next = 0;
+            foreach (int bone in Skeleton.GetParentlessBones()) next = Visit(bone, next);
+        }
+
+        // Puts `bone`, then its descendants, in Order from `next` on; returns where the next bone goes.
+        int Visit(int bone, int next)
+        {
+            int first = next;
+            Order[next++] = bone;
+            OrderAt[bone] = first;
+            Parent[bone] = Skeleton.GetBoneParent(bone);
+            foreach (int child in Skeleton.GetBoneChildren(bone)) next = Visit(child, next);
+            Family[bone] = next - first;
+            return next;
+        }
+    }
+
+    Binding _binding; // null until it first runs, and again after the editor reloads the C# assembly
 
     /// <summary>
     /// How far he braces: 0 relaxed, wrists on his thighs; 1 gripping the armrests' ends, fingers closed, leaning back
@@ -139,28 +189,30 @@ public partial class SeatedPose : SkeletonModifier3D
     {
         Skeleton3D skeleton = GetSkeleton();
         if (skeleton == null) return;
-        if (skeleton != _skeleton || (_bound && !MarksSet())) Bind(skeleton);
-        if (!_bound) return;
+        if (_binding == null || _binding.Skeleton != skeleton || (_binding.Complete && !MarksSet()))
+            _binding = Bind(skeleton);
+        if (!_binding.Complete) return;
 
-        CachePoses(skeleton);
+        _binding.CacheAll();
         Transform3D toSkeleton = skeleton.GlobalTransform.AffineInverse();
         float brace = Mathf.Clamp(Brace, 0f, 1f);
 
         // The hips: on the seat, upright but for the recline. The clip's hip sway goes; the spine keeps the clip.
         float recline = Mathf.DegToRad(Recline + BraceRecline * brace);
-        Basis hips = new Basis(Vector3.Right, -recline) * skeleton.GetBoneGlobalRest(_hips).Basis;
-        SetGlobal(skeleton, _hips, new Transform3D(hips, toSkeleton * Seat.GlobalPosition));
+        Basis hips = new Basis(Vector3.Right, -recline) * skeleton.GetBoneGlobalRest(_binding.Hips).Basis;
+        SetGlobal(skeleton, _binding.Hips, new Transform3D(hips, toSkeleton * Seat.GlobalPosition));
 
-        PlaceLeg(skeleton, _leftLeg, toSkeleton * LeftFoot.GlobalPosition);
-        PlaceLeg(skeleton, _rightLeg, toSkeleton * RightFoot.GlobalPosition);
-        PlaceArm(skeleton, _leftArm, (toSkeleton * LeftHandRest.GlobalPosition)
+        PlaceLeg(skeleton, _binding.LeftLeg, toSkeleton * LeftFoot.GlobalPosition);
+        PlaceLeg(skeleton, _binding.RightLeg, toSkeleton * RightFoot.GlobalPosition);
+        PlaceArm(skeleton, _binding.LeftArm, (toSkeleton * LeftHandRest.GlobalPosition)
             .Lerp(toSkeleton * LeftHandBrace.GlobalPosition, brace), brace);
-        PlaceArm(skeleton, _rightArm, (toSkeleton * RightHandRest.GlobalPosition)
+        PlaceArm(skeleton, _binding.RightArm, (toSkeleton * RightHandRest.GlobalPosition)
             .Lerp(toSkeleton * RightHandBrace.GlobalPosition, brace), brace);
 
         // The fingers turn from the clip's rotation toward the grip, so the first frame of a brace does not snap them.
         float curl = Mathf.DegToRad(GripCurl);
-        for (int i = 0; i < Grip.Length; i++) Curl(skeleton, _grip[i], Grip[i].Axis, curl * Grip[i].Share, brace);
+        for (int i = 0; i < Grip.Length; i++)
+            Curl(skeleton, _binding.GripBones[i], Grip[i].Axis, curl * Grip[i].Share, brace);
     }
 
     (string Name, Node3D Mark)[] Marks() =>
@@ -178,10 +230,10 @@ public partial class SeatedPose : SkeletonModifier3D
     // A leg: the knee ahead and up, the ankle on `ankle`, the sole flat but for FootPitch.
     void PlaceLeg(Skeleton3D skeleton, Limb leg, Vector3 ankle)
     {
-        Vector3 hip = _global[leg.Upper].Origin;
+        Vector3 hip = _binding.Global[leg.Upper].Origin;
         Vector3 knee = MiddleJoint(leg, hip, ankle, hip + KneePole);
         Aim(skeleton, leg.Upper, knee - hip);
-        Aim(skeleton, leg.Lower, ankle - _global[leg.Lower].Origin);
+        Aim(skeleton, leg.Lower, ankle - _binding.Global[leg.Lower].Origin);
         Basis flat = new Basis(Vector3.Right, Mathf.DegToRad(FootPitch)) * skeleton.GetBoneGlobalRest(leg.End).Basis;
         SetGlobalBasis(skeleton, leg.End, flat);
     }
@@ -191,11 +243,11 @@ public partial class SeatedPose : SkeletonModifier3D
     // thumbs point forward at rest).
     void PlaceArm(Skeleton3D skeleton, Limb arm, Vector3 wrist, float brace)
     {
-        Vector3 shoulder = _global[arm.Upper].Origin;
+        Vector3 shoulder = _binding.Global[arm.Upper].Origin;
         Vector3 pole = shoulder + ElbowPole * new Vector3(arm.Side, 1f, 1f);
         Vector3 elbow = MiddleJoint(arm, shoulder, wrist, pole);
         Aim(skeleton, arm.Upper, elbow - shoulder);
-        Aim(skeleton, arm.Lower, wrist - _global[arm.Lower].Origin);
+        Aim(skeleton, arm.Lower, wrist - _binding.Global[arm.Lower].Origin);
         Vector3 fingers = RestFingers.Normalized().Lerp(BraceFingers.Normalized(), brace).Normalized();
         var up = new Vector3(0f, arm.Side, 0f);
         Vector3 palmSide = (up - fingers * fingers.Dot(up)).Normalized();
@@ -229,7 +281,7 @@ public partial class SeatedPose : SkeletonModifier3D
     void Aim(Skeleton3D skeleton, int bone, Vector3 direction)
     {
         if (direction.LengthSquared() < 1e-10f) return;
-        Basis global = _global[bone].Basis;
+        Basis global = _binding.Global[bone].Basis;
         Vector3 now = global.Y.Normalized();
         Vector3 wanted = direction.Normalized();
         if (now.Dot(wanted) > 0.999999f) return;
@@ -239,42 +291,26 @@ public partial class SeatedPose : SkeletonModifier3D
     // Gives a bone this pose in the skeleton's space; its scale stays the clip's.
     void SetGlobal(Skeleton3D skeleton, int bone, Transform3D global)
     {
-        Transform3D local = ParentGlobal(bone).AffineInverse() * global;
+        Transform3D local = _binding.ParentGlobal(bone).AffineInverse() * global;
         skeleton.SetBonePosePosition(bone, local.Origin);
         SetRotation(skeleton, bone, local.Basis.GetRotationQuaternion());
     }
 
     // Gives a bone this rotation in the skeleton's space.
     void SetGlobalBasis(Skeleton3D skeleton, int bone, Basis global) =>
-        SetRotation(skeleton, bone, (ParentGlobal(bone).Basis.Inverse() * global).GetRotationQuaternion());
-
-    Transform3D ParentGlobal(int bone) => _parent[bone] < 0 ? Transform3D.Identity : _global[_parent[bone]];
+        SetRotation(skeleton, bone, (_binding.ParentGlobal(bone).Basis.Inverse() * global).GetRotationQuaternion());
 
     // Writes a bone's rotation, then brings the cache's poses of the bone and its descendants in step.
     void SetRotation(Skeleton3D skeleton, int bone, Quaternion rotation)
     {
         skeleton.SetBonePoseRotation(bone, rotation);
-        Recache(skeleton, _orderAt[bone], _orderAt[bone] + _family[bone]);
+        _binding.CacheFrom(bone);
     }
 
-    // Fills the cache from the skeleton's poses, which are the clip's when the frame's modification starts.
-    void CachePoses(Skeleton3D skeleton) => Recache(skeleton, 0, _order.Length);
-
-    void Recache(Skeleton3D skeleton, int from, int to)
+    // Checks the seven marks, finds every bone it moves on `skeleton` and orders the cache. With a mark or a bone
+    // missing, one error, and he is left to his clip: the binding comes back not Complete.
+    Binding Bind(Skeleton3D skeleton)
     {
-        for (int i = from; i < to; i++)
-        {
-            int bone = _order[i];
-            Transform3D pose = skeleton.GetBonePose(bone);
-            _global[bone] = _parent[bone] < 0 ? pose : _global[_parent[bone]] * pose;
-        }
-    }
-
-    // Checks the seven marks, finds every bone it moves and orders the cache. With a mark or a bone missing, one error,
-    // and he is left to his clip.
-    void Bind(Skeleton3D skeleton)
-    {
-        _skeleton = skeleton;
         var missing = new List<string>();
         foreach ((string name, Node3D mark) in Marks())
             if (!IsInstanceValid(mark)) missing.Add($"mark {name}");
@@ -287,48 +323,29 @@ public partial class SeatedPose : SkeletonModifier3D
         Limb MakeLimb(string upper, string lower, string end, float side) =>
             new() { Upper = Find(upper), Lower = Find(lower), End = Find(end), Side = side };
 
-        _hips = Find("Hips");
-        _leftLeg = MakeLimb("LeftUpperLeg", "LeftLowerLeg", "LeftFoot", 1f);
-        _rightLeg = MakeLimb("RightUpperLeg", "RightLowerLeg", "RightFoot", -1f);
-        _leftArm = MakeLimb("LeftUpperArm", "LeftLowerArm", "LeftHand", 1f);
-        _rightArm = MakeLimb("RightUpperArm", "RightLowerArm", "RightHand", -1f);
-        _grip = System.Array.ConvertAll(Grip, joint => Find(joint.Bone));
-        _bound = missing.Count == 0;
-        if (!_bound)
+        var binding = new Binding
+        {
+            Skeleton = skeleton,
+            Hips = Find("Hips"),
+            LeftLeg = MakeLimb("LeftUpperLeg", "LeftLowerLeg", "LeftFoot", 1f),
+            RightLeg = MakeLimb("RightUpperLeg", "RightLowerLeg", "RightFoot", -1f),
+            LeftArm = MakeLimb("LeftUpperArm", "LeftLowerArm", "LeftHand", 1f),
+            RightArm = MakeLimb("RightUpperArm", "RightLowerArm", "RightHand", -1f),
+            GripBones = System.Array.ConvertAll(Grip, joint => Find(joint.Bone)),
+        };
+        binding.Complete = missing.Count == 0;
+        if (!binding.Complete)
         {
             GD.PushError($"SeatedPose on skeleton {skeleton.Name}: no {string.Join(", ", missing)}; "
                 + "he is left to his clip.");
-            return;
+            return binding;
         }
-        foreach (Limb limb in new[] { _leftLeg, _rightLeg, _leftArm, _rightArm })
+        foreach (Limb limb in new[] { binding.LeftLeg, binding.RightLeg, binding.LeftArm, binding.RightArm })
         {
             limb.UpperLength = skeleton.GetBoneRest(limb.Lower).Origin.Length();
             limb.LowerLength = skeleton.GetBoneRest(limb.End).Origin.Length();
         }
-        OrderBones(skeleton);
-    }
-
-    void OrderBones(Skeleton3D skeleton)
-    {
-        int count = skeleton.GetBoneCount();
-        _global = new Transform3D[count];
-        _order = new int[count];
-        _orderAt = new int[count];
-        _family = new int[count];
-        _parent = new int[count];
-        int next = 0;
-        foreach (int bone in skeleton.GetParentlessBones()) next = Visit(skeleton, bone, next);
-    }
-
-    // Puts `bone`, then its descendants, in _order from `next` on; returns where the next bone goes.
-    int Visit(Skeleton3D skeleton, int bone, int next)
-    {
-        int first = next;
-        _order[next++] = bone;
-        _orderAt[bone] = first;
-        _parent[bone] = skeleton.GetBoneParent(bone);
-        foreach (int child in skeleton.GetBoneChildren(bone)) next = Visit(skeleton, child, next);
-        _family[bone] = next - first;
-        return next;
+        binding.OrderBones();
+        return binding;
     }
 }
