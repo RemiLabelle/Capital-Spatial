@@ -103,7 +103,9 @@ const WATCHED_ENDING := {
 	"overlay clear": true,
 	"no subtitle": true,
 	"warp hidden": true,
-	"trigger free": true,
+	"trigger inert": true,
+	"warp tunnel gone": true,
+	"warp viewport still": true,
 	"no sound playing": true,
 }
 
@@ -116,6 +118,8 @@ var finished := []
 var city: Node
 var cutscene_camera_last := Transform3D()
 var ship_camera_first := Transform3D()
+var titans_sampled := 0
+var titans_both_drawn := 0
 var cue_heard := []
 
 
@@ -198,16 +202,38 @@ func test_flow() -> void:
 	var camera_current: bool = cutscene_camera().current
 	var timeline_before: float = probe.TimelinePosition(timeline())
 	var frames_run := await run_to_gameplay()
-	await frames(4)
+	# From a second before the end to a second after it, on every frame: never two Titans drawn, one pilot in the player's.
+	for i in FPS:
+		await process_frame
+		sample_titans()
 	var end := ending()
 	var gap := camera_gap(cutscene_camera_last, ship_camera_first)
 	var camera_ok: bool = gap[0] <= POSITION_EPSILON and gap[1] <= ANGLE_EPSILON
+	var player_pilots: int = player().find_children("Pilot", "Node3D", true, false).size()
+	# The trigger is inert after the run: a layer-1 body entering it does not play the opening again.
+	var body := add_body(LAYER_1)
+	await move([body], trigger().global_position)
+	await frames(10)
+	var not_again: bool = game().State == GAMEPLAY and probe.Transitions.size() == 2
+	body.free()
 	check(in_cutscene and camera_current and timeline_before < 1.0 and end == WATCHED_ENDING and camera_ok
-			and frames_run > 0, "test_flow",
-		("Cutscene reached %s with the cutscene camera current %s at %.2f s; run over after %d frames; ending %s; "
+			and frames_run > 0 and titans_sampled > FPS and titans_both_drawn == 0 and player_pilots == 1 and not_again,
+		"test_flow",
+		("%d frames sampled around the end, two Titans drawn on %d of them, %d pilot in the player's Titan; a body in the "
+		+ "trigger after the ending starts nothing (%s); "
+		+ "Cutscene reached %s with the cutscene camera current %s at %.2f s; run over after %d frames; ending %s; "
 		+ "the ship camera's first frame is %.3f mm and %.3f degrees from the cutscene camera's last")
-		% [in_cutscene, camera_current, timeline_before, frames_run, end, gap[0] * 1000.0, gap[1]])
+		% [titans_sampled, titans_both_drawn, player_pilots, not_again, in_cutscene, camera_current, timeline_before,
+			frames_run, end, gap[0] * 1000.0, gap[1]])
 	await tear_down_intro()
+
+
+## Counts the frame, and counts it again if the prop Titan and the player's Titan are both drawn on it.
+func sample_titans() -> void:
+	titans_sampled += 1
+	var prop: Node3D = opening().get_node("Stage/Ship/Titan")
+	if prop.is_visible_in_tree() and player().is_visible_in_tree():
+		titans_both_drawn += 1
 
 
 func test_trigger_plays_it() -> void:
@@ -575,6 +601,8 @@ func stub_key_problems(opening: Animation) -> Array:
 	if absf((WARP_OFF_AT - WARP_AT) - WarpTimeline.new().total()) > 0.001 or absf(WarpTimeline.new().total() - WARP_LENGTH) > 0.001:
 		problems.append("the warp's keys are %.2f s apart but WarpTimeline.total() is %.2f" % [WARP_OFF_AT - WARP_AT,
 			WarpTimeline.new().total()])
+	if not key_is(opening, "Stage/City:visible", 0.0, true) or not key_is(opening, "Stage/City:visible", CUE_AT, false):
+		problems.append("the city is not keyed shown at 0 and hidden at %.1f" % CUE_AT)
 	var play := opening.find_track(^"Warp/WarpView/Viewport/WarpTunnel", Animation.TYPE_METHOD)
 	if play < 0 or opening.track_get_key_count(play) != 1 or opening.method_track_get_name(play, 0) != &"play" \
 			or not is_equal_approx(opening.track_get_key_time(play, 0), WARP_AT):
@@ -659,6 +687,8 @@ func start_intro(play_on_start := true) -> void:
 	cue_heard = []
 	cutscene_camera_last = Transform3D()
 	ship_camera_first = Transform3D()
+	titans_sampled = 0
+	titans_both_drawn = 0
 	probe = load(PROBE).new()
 	probe.Watch()
 	root.add_child(intro)
@@ -692,8 +722,11 @@ func run_to_gameplay() -> int:
 	for i in RUN_FRAMES:
 		if game().State == CUTSCENE:
 			cutscene_camera_last = cutscene_camera().global_transform
+			if probe.TimelinePosition(timeline()) >= STUB_LENGTH - 1.0:
+				sample_titans()
 		elif game().State == GAMEPLAY and not probe.Transitions.is_empty():
 			ship_camera_first = ship_camera().global_transform
+			sample_titans()
 			return i
 		await process_frame
 	return 0
@@ -723,7 +756,9 @@ func ending() -> Dictionary:
 		"overlay clear": overlay.Fade == 0.0 and overlay.Letterbox == 0.0 and overlay.Flash.a == 0.0,
 		"no subtitle": opening().get_node("Subtitles").Line == "",
 		"warp hidden": not opening().get_node("Warp").visible,
-		"trigger free": trigger().get_overlapping_bodies().is_empty(),
+		"trigger inert": not trigger().monitoring,
+		"warp tunnel gone": not warp_tunnel().is_playing() and not warp_tunnel().visible,
+		"warp viewport still": warp_tunnel().get_viewport().render_target_update_mode != SubViewport.UPDATE_ALWAYS,
 		"no sound playing": sounds_playing.is_empty(),
 	}
 

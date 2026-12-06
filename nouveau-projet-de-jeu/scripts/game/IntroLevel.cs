@@ -45,6 +45,16 @@ public partial class IntroLevel : Node3D
     [Export]
     public TitanFlight Player { get; set; }
 
+    /// <summary>The cutscene's trigger, which is made inert once the opening has been over once: it plays once.</summary>
+    [Export]
+    public Area3D Trigger { get; set; }
+
+    /// <summary>
+    /// The warp's tunnel (a WarpTunnel, a GDScript node), which a skip leaves running hidden with its viewport drawing.
+    /// </summary>
+    [Export]
+    public Node WarpTunnel { get; set; }
+
     /// <summary>Whether the opening starts by itself once the first frame is drawn.</summary>
     [Export]
     public bool PlayOnStart { get; set; } = true;
@@ -116,10 +126,24 @@ public partial class IntroLevel : Node3D
         if (current != GameState.Gameplay || !IsInsideTree() || !Player.IsInsideTree() || !Arrival.IsInsideTree())
             return;
 
+        StopWarp();
+        Trigger.SetDeferred(Area3D.PropertyName.Monitoring, false);
         Levels.Show(BeltLevel);
         Player.GlobalTransform = Arrival.GlobalTransform;
         Player.Velocity = Vector3.Zero;
         PutPlayerInTheGame(true);
+    }
+
+    // The warp ends at the hand-over whether the timeline ran its keys or a skip jumped them. The tunnel has no stop, and
+    // its scripts are the warp's own: play() if it never ran, then advance() by its whole length, which is what the run
+    // ends with: gone, hidden, and its viewport drawing once more, then no more. Does nothing for a tunnel already gone.
+    void StopWarp()
+    {
+        if (!((CanvasItem)WarpTunnel).Visible)
+            return;
+
+        WarpTunnel.Call("play");
+        WarpTunnel.Call("advance", WarpTunnel.Get("timeline").AsGodotObject().Call("total"));
     }
 
     // In: shown, processing and in physics as the scene has it. Out: none of that.

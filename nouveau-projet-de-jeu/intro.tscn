@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" path="res://assets/cutscenes/opening/opening.tscn" id="5_opening"]
 [ext_resource type="PackedScene" path="res://assets/space/titan/titan.tscn" id="6_titan"]
 
-[node name="Intro" type="Node3D" node_paths=PackedStringArray("Levels", "Opening", "Cue", "Arrival", "Player")]
+[node name="Intro" type="Node3D" node_paths=PackedStringArray("Levels", "Opening", "Cue", "Arrival", "Player", "Trigger", "WarpTunnel")]
 editor_description = "The level that hosts the opening cutscene: the city and the belt as levels, the cutscene, and the player's Titan, which stays hidden and out of the game until the cutscene ends. Play on start; opening_preview.tscn runs it alone."
 script = ExtResource("1_intro")
 Levels = NodePath("Levels")
@@ -15,6 +15,8 @@ Opening = NodePath("Opening")
 Cue = NodePath("Opening/LevelCue")
 Arrival = NodePath("Opening/Arrival")
 Player = NodePath("Player")
+Trigger = NodePath("Opening/Trigger")
+WarpTunnel = NodePath("Opening/Warp/WarpView/Viewport/WarpTunnel")
 
 [node name="Levels" type="Node3D" parent="."]
 script = ExtResource("2_levels")
