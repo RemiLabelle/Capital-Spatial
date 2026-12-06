@@ -5,7 +5,7 @@ of, and a few loose ones round it.
 """
 from __future__ import annotations
 
-from settlement_kit.deposit import VEIN_SOLID, corners, deposit_asset, toward, vein
+from settlement_kit.deposit import deposit_asset, deposit_model
 from settlement_kit.model import Model
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import Part, dome, lathe, sphere
@@ -36,5 +36,4 @@ NODULES = nodules()
 
 
 def variants() -> list[Model]:
-    parts = [vein(Resource.PHOSPHATE.slot)] + corners(lambda name, x, y: toward(name, NODULES, x, y))
-    return [Model(ASSET, None, tuple(parts), solids=(VEIN_SOLID,))]
+    return [deposit_model(ASSET, Resource.PHOSPHATE.slot, NODULES)]

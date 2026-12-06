@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 
-from settlement_kit.deposit import CORNER, VEIN_SOLID, corners, deposit_asset, toward, vein
+from settlement_kit.deposit import CORNER, deposit_asset, deposit_model
 from settlement_kit.model import Model
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import Part, dome, lathe, make_part
@@ -60,5 +60,4 @@ SEEP = seep()
 
 
 def variants() -> list[Model]:
-    parts = [vein(Resource.OIL.slot)] + corners(lambda name, x, y: toward(name, SEEP, x, y))
-    return [Model(ASSET, None, tuple(parts), solids=(VEIN_SOLID,))]
+    return [deposit_model(ASSET, Resource.OIL.slot, SEEP)]

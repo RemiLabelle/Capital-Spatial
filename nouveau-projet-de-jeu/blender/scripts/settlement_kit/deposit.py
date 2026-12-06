@@ -4,15 +4,14 @@ The vein is a slab of the resource's colour, flush on the ground and VEIN_THICKN
 extractor's feet, its colonists (1.48 m out, 0.3 m wide) and their drill points (1.03 m out) stand on it, and its
 solid is a box of the same size, which the build ray and the extraction rays hit. The relief (crystals, nodules, the
 oil's rim) stands only in the lot's four corners, farther than RELIEF_CLEAR from the centre: the extractor's widest
-feet (Adam's skirts) reach 2.02 m. Each deposit module draws its relief for one corner spot; `corners` asks it for
-all four.
+feet (Adam's skirts) reach 2.02 m. Each deposit module draws its relief for one corner spot; `deposit_model` turns it
+into all four.
 """
 from __future__ import annotations
 
 import math
-from typing import Callable
 
-from .model import AssetSpec, Box, Collision, Folder
+from .model import AssetSpec, Box, Collision, Folder, Model
 from .palette import Slot
 from .shapes import Part, extrude
 
@@ -39,8 +38,11 @@ def vein(slot: Slot) -> Part:
     return extrude("Vein", outline, 0.0, VEIN_THICKNESS, slot)
 
 
-def corners(relief: Callable[[str, float, float], list[Part]]) -> list[Part]:
-    return [part for name, x, y in CORNERS for part in relief(name, x, y)]
+def deposit_model(asset: AssetSpec, slot: Slot, relief: list[Part]) -> Model:
+    """A deposit's one variant: its vein of `slot`, then `relief`, drawn round a corner spot as `toward` says, in each
+    of the four corners."""
+    parts = [vein(slot)] + [part for name, x, y in CORNERS for part in toward(name, relief, x, y)]
+    return Model(asset, None, tuple(parts), solids=(VEIN_SOLID,))
 
 
 def toward(name: str, parts: list[Part], x: float, y: float) -> list[Part]:

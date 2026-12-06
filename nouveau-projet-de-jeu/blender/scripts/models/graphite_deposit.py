@@ -5,7 +5,7 @@ flat flakes with lighter grey broken edges lying beside it.
 """
 from __future__ import annotations
 
-from settlement_kit.deposit import VEIN_SOLID, corners, deposit_asset, toward, vein
+from settlement_kit.deposit import deposit_asset, deposit_model
 from settlement_kit.model import Model
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import Part, extrude, extrude_y
@@ -42,5 +42,4 @@ OUTCROP = outcrop()
 
 
 def variants() -> list[Model]:
-    parts = [vein(Resource.GRAPHITE.slot)] + corners(lambda name, x, y: toward(name, OUTCROP, x, y))
-    return [Model(ASSET, None, tuple(parts), solids=(VEIN_SOLID,))]
+    return [deposit_model(ASSET, Resource.GRAPHITE.slot, OUTCROP)]

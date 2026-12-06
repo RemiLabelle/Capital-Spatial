@@ -3,7 +3,10 @@ import importlib
 import math
 import unittest
 
-from settlement_kit.deposit import RELIEF_CLEAR, RELIEF_HEIGHT, VEIN_SOLID, VEIN_THICKNESS
+from settlement_kit.deposit import (CORNER, RELIEF_CLEAR, RELIEF_HEIGHT, VEIN_SOLID, VEIN_THICKNESS, deposit_asset,
+                                    deposit_model)
+from settlement_kit.palette import Slot
+from settlement_kit.shapes import block
 from surfaces.layout import Resource
 
 DUST = 1e-9  # the float error of a sine and a cosine
@@ -20,6 +23,24 @@ def vein_and_relief(model):
 
 
 class DepositTest(unittest.TestCase):
+    def test_a_deposit_is_its_vein_and_its_relief_turned_out_of_each_corner(self):
+        asset = deposit_asset("iron_deposit")
+        knob = block("Knob", (-0.1, 0.1, 0.0), (0.1, 0.3, 0.2), Slot.ASH)  # 0.2 m out of the corner spot
+        model = deposit_model(asset, Slot.IRON, [knob])
+        self.assertEqual((model.asset, model.planet, model.solids), (asset, None, (VEIN_SOLID,)))
+        vein, relief = vein_and_relief(model)
+        self.assertEqual(model.parts[0], vein)
+        self.assertEqual(set(vein.slots), {Slot.IRON})
+        self.assertEqual([part.name for part in relief],
+                         ["BackRightKnob", "BackLeftKnob", "FrontLeftKnob", "FrontRightKnob"])
+        out = CORNER * math.sqrt(2) + 0.2
+        for part, (x, y) in zip(relief, ((1, 1), (-1, 1), (-1, -1), (1, -1))):
+            with self.subTest(part=part.name):
+                (x0, y0, _), (x1, y1, _) = part.bounds
+                centre = ((x0 + x1) / 2, (y0 + y1) / 2)
+                self.assertAlmostEqual(centre[0], x * out / math.sqrt(2), delta=DUST)
+                self.assertAlmostEqual(centre[1], y * out / math.sqrt(2), delta=DUST)
+
     def test_every_deposit_keeps_its_relief_in_the_corners(self):
         for resource in Resource:
             with self.subTest(resource=resource.name):
