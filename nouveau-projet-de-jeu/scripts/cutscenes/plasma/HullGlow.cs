@@ -40,6 +40,8 @@ public partial class HullGlow : PlasmaPart
     // Titan or Material was not set then.
     readonly List<MeshInstance3D> _copies = new();
     readonly List<MeshInstance3D> _sources = new();
+    // The place each copy's material was last given; all zero (no place a mesh can stand at) before the first.
+    readonly List<Transform3D> _sent = new();
 
     /// <summary>The Titan (the titan.glb instance): its meshes and engines are what glows.</summary>
     [Export] public Node3D Titan { get; set; }
@@ -77,12 +79,17 @@ public partial class HullGlow : PlasmaPart
         {
             MeshInstance3D copy = _copies[i];
             copy.Visible = shown;
-            if (!shown) continue;
             var material = (ShaderMaterial)copy.MaterialOverride;
-            SetShared(material);
-            // The mesh's place in the ship's space (this node's parent's): the plasma's inverse times the mesh's.
+            // The mesh's place in the ship's space (this node's parent's): the plasma's inverse times the mesh's. Sent
+            // when it has moved, shown or not: a matrix handed to a material makes 112 bytes of garbage each time, and
+            // the Titan stands still in the ship's space for the whole run, so the one send is made before it glows.
             Transform3D toShip = plasma.GlobalTransform.AffineInverse() * _sources[i].GlobalTransform;
-            material.SetShaderParameter(ToShipUniform, new Projection(toShip));
+            if (!_sent[i].IsEqualApprox(toShip))
+            {
+                _sent[i] = toShip;
+                material.SetShaderParameter(ToShipUniform, new Projection(toShip));
+            }
+            if (shown) SetShared(material);
         }
         if (look == null || !IsInstanceValid(HullLight)) return;
         float flicker = FlickerBase + FlickerDepth * _noise.GetNoise2D(FlickerRate * plasma.Clock, 0f);
@@ -111,6 +118,7 @@ public partial class HullGlow : PlasmaPart
             source.AddChild(copy, false, InternalMode.Front);
             _copies.Add(copy);
             _sources.Add(source);
+            _sent.Add(default);
         }
     }
 }

@@ -92,7 +92,18 @@ const TESTS := [
 	"test_buffet_zero_is_still",
 	"test_lights_stay_shown",
 	"test_no_ship_physics",
+	"test_no_garbage_per_frame",
+	"test_no_global_state_in_code",
 ]
+# test_no_garbage_per_frame plays the whole opening, in seconds; the last frames it leaves out (the one that reaches the
+# end, and the one before it, whose reading would still count the end's work).
+const OPENING_LENGTH := 15.2
+const END_FRAMES := 1.5
+# test_no_global_state_in_code: what no cutscene script may call, and what no cutscene shader may read.
+const CUTSCENE_SCRIPTS := "res://scripts/cutscenes"
+const CUTSCENE_ASSETS := "res://assets/cutscenes"
+const GLOBAL_CALLS := ["GD.Seed", "GD.Randf", "GD.Randi", "GD.RandRange", "Time.Get", "DateTime"]
+const GLOBAL_SHADER_NAMES := ["TIME", "SCREEN_UV", "VIEWPORT_SIZE", "hint_depth_texture"]
 # GameState's values, as GDScript passes and reads them.
 const GAMEPLAY := 0
 const CUTSCENE := 1
@@ -1149,6 +1160,7 @@ func test_clock_reads_the_timeline() -> void:
 	await process_frame
 	var clocks := shell_materials(plasma).map(func(material: ShaderMaterial) -> Array:
 		return [material.get_shader_parameter("fx_time"), material.get_shader_parameter("fx_seconds")])
+	look.FlickerSpeed = neon_speed # the look is the cached plasma_neon.tres: what later tests read
 	check(seconds == SEEK_TO and absf(clock - SEEK_TO * neon_speed) <= CLOCK_EPSILON and faster_seconds == SEEK_TO
 		and absf(faster_clock - SEEK_TO * FLICKER_SPEED) <= CLOCK_EPSILON
 		and clocks == [[faster_clock, SEEK_TO], [faster_clock, SEEK_TO]], "test_clock_reads_the_timeline",
@@ -1337,6 +1349,7 @@ func test_sparks_use_real_seconds() -> void:
 		var material: ShaderMaterial = streaks.material_override if streaks else null
 		clocks.append([material.get_shader_parameter("fx_seconds"), material.get_shader_parameter("fx_time")]
 			if material else [])
+	plasma.Look.FlickerSpeed = NEON_FLICKER # the look is the cached plasma_neon.tres: what later tests read
 	var code := code_of(FileAccess.get_file_as_string(SPARKS_SHADER))
 	var real := clocks.all(func(pair: Array) -> bool: return pair.size() == 2 and pair[0] == SEEK_TO)
 	var flowing: bool = clocks.size() == 2 and clocks[0].size() == 2 and clocks[1].size() == 2 \
@@ -1604,6 +1617,7 @@ func test_lamp_blinks_in_real_seconds() -> void:
 				changes.append(at)
 			last = energy
 		runs.append(changes)
+	ship.get_node("Body/Plasma").Look.FlickerSpeed = NEON_FLICKER # the cached plasma_neon.tres: what later tests read
 	var off_beat := []
 	for changes: Array in runs:
 		for at: float in changes:
@@ -1668,6 +1682,87 @@ func test_no_ship_physics() -> void:
 	check(bodies.is_empty(), "test_no_ship_physics", "%d collision objects under the ship: %s" % [bodies.size(),
 		bodies])
 	ship.free()
+
+
+## The whole opening, played at 1/60 s frames in the game's own state, makes no C# garbage frame after frame: C# frees
+## garbage in one go, a long frame now and then. Counted from the first frame after PlayOpening has returned, after the
+## run's first frame, to the last frame before the one that reaches the end. The ends are left out: they hold only the
+## slide controller's one-off allocations (the StringName from "opening", ToSignal's awaiter, the async box, the signal's
+## arguments), which the slide code fixes and which are not per-frame.
+func test_no_garbage_per_frame() -> void:
+	var gameplay_camera := Camera3D.new()
+	root.add_child(gameplay_camera)
+	gameplay_camera.make_current()
+	root.get_node("CameraManager").RegisterGameplayCamera(gameplay_camera)
+	var scene: Node = load("res://assets/cutscenes/eve_entry/eve_entry.tscn").instantiate()
+	root.add_child(scene)
+	var timeline := scene.get_node("Timeline") as AnimationPlayer
+	await process_frame
+	var probe: RefCounted = load(PROBE).new()
+	probe.Play(scene)
+	await process_frame # the run's first frame
+	var meter: RefCounted = load(METER).new()
+	var reading: int = -meter.AllocatedBytes() + meter.AllocatedBytes() # what reading the meter itself makes
+	var before: int = meter.AllocatedBytes()
+	var frames := 0
+	while timeline.is_playing() and timeline.current_animation_position < OPENING_LENGTH - END_FRAMES / FPS:
+		await process_frame
+		frames += 1
+	var made: int = meter.AllocatedBytes() - before - reading
+	var up_to := timeline.current_animation_position
+	while not probe.Done and frames < roundi(OPENING_LENGTH * FPS): # the run ends before the scene is freed
+		await process_frame
+		frames += 1
+	check(made == 0 and probe.Done and frames >= roundi((OPENING_LENGTH - 1.0) * FPS), "test_no_garbage_per_frame",
+		"%d bytes in %d frames, up to %.2f s" % [made, frames, up_to])
+	scene.free()
+	gameplay_camera.free()
+	stop_effects()
+	await process_frame
+
+
+## No cutscene script draws from the global generator or reads the clock, and no cutscene shader reads the clock, the
+## screen or the depth: the look is a function of the timeline's position alone. Comments are left out of the scan.
+func test_no_global_state_in_code() -> void:
+	var scripts := files_under(CUTSCENE_SCRIPTS, ["cs"])
+	var shaders := files_under(CUTSCENE_ASSETS, ["gdshader", "gdshaderinc"])
+	var found := []
+	for file in scripts:
+		var code := without_comments(FileAccess.get_file_as_string(file))
+		for call in GLOBAL_CALLS:
+			if code.contains(call):
+				found.append("%s has %s" % [file.get_file(), call])
+	for file in shaders:
+		var code := without_comments(FileAccess.get_file_as_string(file))
+		for name in GLOBAL_SHADER_NAMES:
+			if RegEx.create_from_string("\\b" + name + "\\b").search(code) != null:
+				found.append("%s has %s" % [file.get_file(), name])
+	check(found.is_empty() and scripts.size() >= 20 and shaders.size() >= 8, "test_no_global_state_in_code",
+		"%d scripts and %d shaders scanned; found: %s" % [scripts.size(), shaders.size(), found])
+
+
+## The start effect's pool player stops: a playback still on at quit() leaks.
+func stop_effects() -> void:
+	for player: Node in root.get_node("AudioManager").get_children():
+		if player is AudioStreamPlayer3D:
+			player.stop()
+
+
+## The files under a folder, subfolders included, with one of these extensions.
+func files_under(folder: String, extensions: Array) -> Array:
+	var found := []
+	for file in DirAccess.get_files_at(folder):
+		if extensions.has(file.get_extension()):
+			found.append(folder.path_join(file))
+	for sub in DirAccess.get_directories_at(folder):
+		found.append_array(files_under(folder.path_join(sub), extensions))
+	return found
+
+
+## Code without its // and /* */ comments.
+func without_comments(code: String) -> String:
+	var block := RegEx.create_from_string("(?s)/\\*.*?\\*/").sub(code, "", true)
+	return RegEx.create_from_string("//[^\\n]*").sub(block, "", true)
 
 
 func game() -> Node:

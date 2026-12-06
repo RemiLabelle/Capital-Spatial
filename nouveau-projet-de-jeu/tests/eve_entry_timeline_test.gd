@@ -2,7 +2,8 @@ extends "res://tests/cutscene_harness.gd"
 ## Tests of the Eve entry cutscene's scene (assets/cutscenes/eve_entry/eve_entry.tscn) and its two animations,
 ## `opening` (concept C's timeline, ported to the new parts) and `RESET`, read as data: the scene's structure, that
 ## every track resolves, the grid the keys sit on, and the converted curves against concept C's own keys, which this
-## file holds as constants. Nothing here plays the scene; tests/game_flow_test.gd does.
+## file holds as constants. Only the last two tests play it, by hand, a step at a time: that what plays equals what is
+## sought, and that playing leaves the global random generator alone. tests/game_flow_test.gd plays whole runs.
 ## dotnet build "Nouveau projet de jeu.sln"
 ## godot --headless --path . --fixed-fps 60 -s tests/eve_entry_timeline_test.gd
 ## The harness it extends fails a test on what the engine logs, and quits with 1 if a test fails or never reported.
@@ -43,6 +44,8 @@ const TESTS := [
 	"test_glow_follows_the_fire",
 	"test_reveal_moves",
 	"test_reveal_island_holds",
+	"test_seek_equals_play",
+	"test_global_rng_untouched",
 ]
 const LENGTH := 15.2
 const FRAME := 1.0 / 30.0
@@ -172,6 +175,16 @@ const C_ISLAND_X := [175.0 / 1280.0, 231.0 / 1280.0, 313.0 / 1280.0]
 const ISLAND_EDGE := 0.05
 const ISLAND_TOLERANCE := 0.1
 const LAND := "Stage/World/Ground/Land/Ground"
+# test_seek_equals_play: the times looked at and the steps the played passes advance by, in seconds; every value but
+# the bones' poses is the same within LOOK_EPSILON.
+const SEEK_TIMES := [1.0, 2.6, 3.5, 6.8, 9.8, 10.5, 12.5]
+const SEEK_STEPS := [1.0 / 60.0, 1.0 / 30.0]
+const LOOK_EPSILON := 1e-4
+const PROBE := "res://tests/CutsceneProbe.cs"
+# test_global_rng_untouched: where the generator is seeded and the stretch played, in seconds, and the seed.
+const RNG_FROM := 3.5
+const RNG_TO := 4.5
+const RNG_SEED := 7
 
 
 func _initialize() -> void:
@@ -207,6 +220,8 @@ func _initialize() -> void:
 	await run(test_glow_follows_the_fire)
 	await run(test_reveal_moves)
 	await run(test_reveal_island_holds)
+	await run(test_seek_equals_play)
+	await run(test_global_rng_untouched)
 	finish(TESTS)
 
 
@@ -1281,3 +1296,268 @@ func land_centre(scene: Node) -> Vector3:
 			box = part if first else box.merge(part)
 			first = false
 	return box.get_center()
+
+
+## The look at each of SEEK_TIMES by playing from 0 with the Timeline and the pilot's own player advanced by hand, once
+## a frame, at 1/60 s and at 1/30 s, and from a stop by Seek(t, true) to where the play stood: the same camera, world,
+## ship body, plasma and cloud uniforms (of what is shown), light energies and overlay values, and the astronaut's 35
+## bone poses (seated pose applied) within the most any bone moves in one step of his clip (a clip the track starts
+## during play lags its seek by up to one step). The look is a pure function of the timeline's position.
+## The play's position is the sum of its steps, a hair off the time (3.4999999999999996 for 3.5), so the seek goes to
+## the position the play reached: at 3.5 s and 10.5 s the alarm lamp's square wave (2 Hz) is at an edge, and a hair
+## decides which side it is on.
+func test_seek_equals_play() -> void:
+	var worst := 0.0
+	var worst_name := ""
+	var shots := 0
+	var values := 0
+	var report := ""
+	for step: float in SEEK_STEPS:
+		var played := await played_looks(step)
+		var sought := await sought_looks(played.at, step)
+		for index in SEEK_TIMES.size():
+			var tolerance: float = sought.bone_change[index]
+			var off := look_gap(sought.looks[index], played.looks[index] if index < played.looks.size() else {}, tolerance)
+			shots += 1
+			values = sought.looks[index].size()
+			if off[0] > worst:
+				worst = off[0]
+				worst_name = "%s at %s s, step %.4f" % [off[1], SEEK_TIMES[index], step]
+			report += " %s" % snappedf(tolerance, 0.0001)
+		report += ";"
+	check(worst <= 0.0 and shots == SEEK_TIMES.size() * SEEK_STEPS.size() and values > 30,
+		"test_seek_equals_play", ("%d looks of %d values; beyond the allowed gap by %s (%s); the bones' allowed gap per "
+		+ "time at each step:%s") % [shots, values, worst, worst_name, report])
+
+
+## Sought to 3.5 s, then played by hand to 4.5 s, the scene draws nothing from the global generator: the same number
+## comes out of it after as before.
+func test_global_rng_untouched() -> void:
+	var scene := instance()
+	root.add_child(scene)
+	var timeline := scene.get_node("Timeline") as AnimationPlayer
+	timeline.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	timeline.play("opening")
+	timeline.seek(RNG_FROM, true, true)
+	await process_frame
+	seed(RNG_SEED)
+	var before := randf()
+	seed(RNG_SEED)
+	for step in roundi((RNG_TO - RNG_FROM) * 60.0):
+		timeline.advance(SAMPLE)
+		await process_frame
+	var after := randf()
+	var heat: float = scene.get_node(PLASMA).Heat
+	check(before == after and heat > FIRST_HEAT and timeline.current_animation_position >= RNG_TO - 1e-6,
+		"test_global_rng_untouched", "randf() %s before, %s after playing %s to %s s (the plasma's Heat %s)"
+		% [before, after, RNG_FROM, RNG_TO, heat])
+	scene.free()
+	await process_frame
+
+
+## The start effect's pool player stops: a playback still on at quit() leaks.
+func stop_effects() -> void:
+	for player: Node in root.get_node("AudioManager").get_children():
+		if player is AudioStreamPlayer3D:
+			player.stop()
+
+
+## The scene in the tree with the pilot's player set to manual and the skeleton watched: what a look needs besides the
+## nodes. Returns {scene, astronaut, skeleton, bones}; bones holds the 35 global poses of the last time the skeleton's
+## modifiers ran (a modifier's pose is visible only then).
+func watched_scene() -> Dictionary:
+	var scene := instance()
+	root.add_child(scene)
+	var skeleton := scene.get_node(SKELETON) as Skeleton3D
+	var bones := []
+	(skeleton.get_node("SeatedPose") as SkeletonModifier3D).modification_processed.connect(func() -> void:
+		bones.clear()
+		for bone in skeleton.get_bone_count():
+			bones.append(skeleton.get_bone_global_pose(bone)))
+	var astronaut := scene.get_node(PILOT + "/Astronaut/AnimationPlayer") as AnimationPlayer
+	astronaut.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	return {"scene": scene, "astronaut": astronaut, "skeleton": skeleton, "bones": bones}
+
+
+## {looks: the look at each time, bone_change: for each time the most any bone moves in one step of the pilot's
+## clip}, from a stop, by Seek(t, true).
+func sought_looks(times: Array, step: float) -> Dictionary:
+	var watched := watched_scene()
+	var scene: Node = watched.scene
+	var timeline := scene.get_node("Timeline") as AnimationPlayer
+	timeline.assigned_animation = "opening"
+	var looks := []
+	var bone_change := []
+	for time: float in times:
+		timeline.seek(time, true)
+		await process_frame
+		await process_frame
+		looks.append(look_of(scene, watched.bones))
+		bone_change.append(clip_change(watched, step))
+	scene.free()
+	await process_frame
+	return {"looks": looks, "bone_change": bone_change}
+
+
+## {looks, at}: the look at each of SEEK_TIMES, and the timeline's position then, while playing from 0 with the timeline
+## and the pilot's player set to manual and advanced by step each frame, the pilot's right after the timeline.
+func played_looks(step: float) -> Dictionary:
+	var gameplay_camera := Camera3D.new()
+	root.add_child(gameplay_camera)
+	gameplay_camera.make_current()
+	root.get_node("CameraManager").RegisterGameplayCamera(gameplay_camera)
+	var watched := watched_scene()
+	var scene: Node = watched.scene
+	var timeline := scene.get_node("Timeline") as AnimationPlayer
+	timeline.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	var probe: RefCounted = load(PROBE).new()
+	probe.Play(scene)
+	var looks := []
+	var at := []
+	var frames := 0
+	while looks.size() < SEEK_TIMES.size() and frames < roundi(LENGTH / step) + 10:
+		await process_frame
+		frames += 1
+		if timeline.current_animation_position >= SEEK_TIMES[looks.size()] - 1e-6:
+			looks.append(look_of(scene, watched.bones))
+			at.append(timeline.current_animation_position)
+			continue
+		timeline.advance(step)
+		(watched.astronaut as AnimationPlayer).advance(step)
+	timeline.advance(LENGTH) # the run ends, so that PlayOpening returns before the scene is freed
+	await process_frame
+	scene.free()
+	gameplay_camera.free()
+	stop_effects()
+	await process_frame
+	return {"looks": looks, "at": at}
+
+
+## What the pilot's skeleton moves, at most, in one `step` of his clip as it stands: the clip alone, sought to now, a
+## step before and a step after, in the biggest change of any bone's pose between now and either (a bone's path bends,
+## so the move to one side alone can be a hair under the move a lag of less than a step makes to the other).
+func clip_change(watched: Dictionary, step: float) -> float:
+	var astronaut: AnimationPlayer = watched.astronaut
+	var now := astronaut.current_animation_position
+	var here := bones_at(watched, now)
+	return maxf(value_gap(here, bones_at(watched, maxf(now - step, 0.0))),
+		value_gap(here, bones_at(watched, now + step)))
+
+
+## The 35 poses of the pilot's skeleton with his clip alone sought to `at`.
+func bones_at(watched: Dictionary, at: float) -> Array:
+	(watched.astronaut as AnimationPlayer).seek(at, true)
+	(watched.skeleton as Skeleton3D).notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+	return watched.bones.duplicate()
+
+
+## Everything that shows: the camera, the world's turn and the ground's place, the ship's body, every shader
+## material's uniforms under the stage, every light's energy under the stage, the overlay and the bones' poses.
+func look_of(scene: Node, bones: Array) -> Dictionary:
+	var look := {}
+	var camera := scene.get_node("Camera") as Camera3D
+	look["camera"] = camera.global_transform
+	look["camera fov"] = camera.fov
+	look["world basis"] = (scene.get_node(WORLD) as Node3D).basis
+	look["ground position"] = (scene.get_node(WORLD + "/Ground") as Node3D).position
+	look["body"] = (scene.get_node(BODY) as Node3D).transform
+	var overlay := scene.get_node("Overlay")
+	look["overlay"] = [overlay.Flash, overlay.Fade, overlay.Letterbox]
+	for node in below(scene.get_node("Stage")):
+		var path := str(scene.get_path_to(node))
+		if node is Light3D:
+			look["energy " + path] = node.light_energy
+		var materials := materials_of(node)
+		if not materials.is_empty():
+			# A part with nothing to show is left unapplied (the hull glow's hidden copies): its uniforms are the last
+			# it showed, which depends on the way here and shows nowhere.
+			look["shown " + path] = node.is_visible_in_tree()
+		for slot in materials.size():
+			if node.is_visible_in_tree():
+				look["uniforms %s %d" % [path, slot]] = uniforms_of(materials[slot])
+	look["bones"] = bones.duplicate()
+	return look
+
+
+## Every node below node, internal children included.
+func below(node: Node) -> Array:
+	var found := []
+	for child in node.get_children(true):
+		found.append(child)
+		found.append_array(below(child))
+	return found
+
+
+## The shader materials a node draws with: its override, or its mesh's surfaces'.
+func materials_of(node: Node) -> Array:
+	var found := []
+	if node is MeshInstance3D and node.mesh != null:
+		for surface in node.mesh.get_surface_count():
+			found.append(node.get_active_material(surface))
+	elif node is GeometryInstance3D:
+		found.append(node.material_override)
+	return found.filter(func(material: Material) -> bool: return material is ShaderMaterial)
+
+
+## A shader material's uniforms by name, textures left out.
+func uniforms_of(material: ShaderMaterial) -> Dictionary:
+	var values := {}
+	for uniform in material.shader.get_shader_uniform_list():
+		var value: Variant = material.get_shader_parameter(uniform.name)
+		if value != null and not value is Object:
+			values[uniform.name] = value
+	return values
+
+
+## How far `played` is from `sought` beyond what is allowed, with the name of the worst value: the bones may differ by
+## `bone_tolerance`, anything else by LOOK_EPSILON. [0.0, ""] when every value is within.
+func look_gap(sought: Dictionary, played: Dictionary, bone_tolerance: float) -> Array:
+	var worst := [0.0, ""]
+	for key: String in sought:
+		var allowed := maxf(bone_tolerance, LOOK_EPSILON) if key == "bones" else LOOK_EPSILON
+		var beyond := value_gap(sought[key], played.get(key)) - allowed
+		if beyond > worst[0]:
+			worst = [beyond, key]
+	for key: String in played:
+		if not sought.has(key):
+			return [INF, key]
+	return worst
+
+
+## The biggest difference of any component of two values of the same kind: numbers, vectors, colors, bases,
+## transforms, and arrays and dictionaries of them. INF for values that differ otherwise or are of different kinds.
+func value_gap(a: Variant, b: Variant) -> float:
+	if typeof(a) != typeof(b):
+		return INF
+	match typeof(a):
+		TYPE_FLOAT, TYPE_INT:
+			return absf(a - b)
+		TYPE_VECTOR2:
+			return maxf(absf(a.x - b.x), absf(a.y - b.y))
+		TYPE_VECTOR3:
+			return maxf(absf(a.x - b.x), maxf(absf(a.y - b.y), absf(a.z - b.z)))
+		TYPE_VECTOR4:
+			return maxf(maxf(absf(a.x - b.x), absf(a.y - b.y)), maxf(absf(a.z - b.z), absf(a.w - b.w)))
+		TYPE_PROJECTION:
+			return maxf(maxf(value_gap(a.x, b.x), value_gap(a.y, b.y)), maxf(value_gap(a.z, b.z), value_gap(a.w, b.w)))
+		TYPE_COLOR:
+			return maxf(maxf(absf(a.r - b.r), absf(a.g - b.g)), maxf(absf(a.b - b.b), absf(a.a - b.a)))
+		TYPE_BASIS:
+			return maxf(value_gap(a.x, b.x), maxf(value_gap(a.y, b.y), value_gap(a.z, b.z)))
+		TYPE_TRANSFORM3D:
+			return maxf(value_gap(a.basis, b.basis), value_gap(a.origin, b.origin))
+		TYPE_ARRAY:
+			if a.size() != b.size():
+				return INF
+			var gap := 0.0
+			for index in a.size():
+				gap = maxf(gap, value_gap(a[index], b[index]))
+			return gap
+		TYPE_DICTIONARY:
+			if a.keys() != b.keys():
+				return INF
+			var gap := 0.0
+			for key in a:
+				gap = maxf(gap, value_gap(a[key], b[key]))
+			return gap
+	return 0.0 if a == b else INF
