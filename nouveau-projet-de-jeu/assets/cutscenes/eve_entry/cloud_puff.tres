@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/cutscenes/eve_entry/cloud_puff.gdshader" id="1_puff"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_puff")
+shader_parameter/near_fade_from = 3.0
+shader_parameter/near_fade_to = 16.0

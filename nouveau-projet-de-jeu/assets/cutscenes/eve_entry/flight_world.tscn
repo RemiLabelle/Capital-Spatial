@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/cutscenes/FlightWorld.cs" id="1_world"]
+[ext_resource type="PackedScene" path="res://assets/surface/eve_land.tscn" id="2_land"]
+[ext_resource type="Material" path="res://assets/cutscenes/eve_entry/ocean.tres" id="3_ocean"]
+[ext_resource type="Script" path="res://scripts/cutscenes/CloudDeck.cs" id="4_clouds"]
+[ext_resource type="Material" path="res://assets/cutscenes/eve_entry/cloud_puff.tres" id="5_puff"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ocean"]
+size = Vector2(40000, 40000)
+
+[node name="World" type="Node3D" node_paths=PackedStringArray("Ground")]
+process_priority = 100
+script = ExtResource("1_world")
+Ground = NodePath("Ground")
+IslandOffset = Vector2(190, -4193)
+
+[node name="Ground" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 190, -900, -4193)
+
+[node name="Land" parent="Ground" instance=ExtResource("2_land")]
+
+[node name="Sea" parent="Ground/Land"]
+visible = false
+
+[node name="Ocean" type="MeshInstance3D" parent="Ground"]
+material_override = ExtResource("3_ocean")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ocean")
+
+[node name="Sun" type="DirectionalLight3D" parent="Ground"]
+transform = Transform3D(0.4999979, 0.6634346, -0.5566477, 0, 0.6427605, 0.7660672, 0.8660266, -0.383032, 0.3213789, 0, 50, 0)
+light_color = Color(1, 0.96, 0.88, 1)
+light_energy = 0.45
+shadow_enabled = true
+directional_shadow_max_distance = 120.0
+
+[node name="Clouds" type="Node3D" parent="Ground" node_paths=PackedStringArray("Sun", "World")]
+process_priority = 100
+script = ExtResource("4_clouds")
+PuffMaterial = ExtResource("5_puff")
+Sun = NodePath("../Sun")
+World = NodePath("../..")
+Centre = Vector2(-190, 1881)
+ClearCentre = Vector2(-223, 1097)
+LaneEnd = 3098.0
+LowClouds = PackedVector3Array(90, 175, 400, 140, 140, 250, -200, 150, 160, 190, 160, 560, 230, 120, 90, -240, 125, -60, 60, 150, -230, -60, 45, 590, -100, 45, 490, -30, 40, 390, -104, 91, 839)
+DiveCloud = Vector3(-190, 240, 1252.5)
+
+[editable path="Ground/Land"]

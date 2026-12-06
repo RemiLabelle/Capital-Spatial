@@ -1,6 +1,7 @@
 extends "res://tests/cutscene_harness.gd"
-## Tests of the Eve entry cutscene's parts (scripts/cutscenes), each built in code on its own: the timing helper, the
-## cinema overlay and the cutscene camera so far.
+## Tests of the Eve entry cutscene's parts (scripts/cutscenes), each on its own, built in code or loaded from its file:
+## the timing helper, the cinema overlay, the cutscene camera, and the flight world with its cloud deck, sea and sky so
+## far.
 ## dotnet build "Nouveau projet de jeu.sln"
 ## godot --headless --path . --fixed-fps 60 -s tests/eve_entry_parts_test.gd
 ## The harness it extends fails a test on what the engine logs, and quits with 1 if a test fails or never reported.
@@ -8,8 +9,16 @@ extends "res://tests/cutscene_harness.gd"
 
 const OVERLAY := "res://scripts/cutscenes/CinemaOverlay.cs"
 const CAMERA := "res://scripts/cutscenes/CutsceneCamera.cs"
+const WORLD := "res://scripts/cutscenes/FlightWorld.cs"
 const PROBE := "res://tests/CutsceneProbe.cs"
 const METER := "res://tests/GarbageMeter.cs"
+const FLIGHT_WORLD := preload("res://assets/cutscenes/eve_entry/flight_world.tscn")
+const PUFF_SHADER := preload("res://assets/cutscenes/eve_entry/cloud_puff.gdshader")
+const PUFF_MATERIAL := preload("res://assets/cutscenes/eve_entry/cloud_puff.tres")
+const OCEAN := preload("res://assets/cutscenes/eve_entry/ocean.tres")
+const ENTRY_SKY := preload("res://assets/cutscenes/eve_entry/eve_entry_sky.tres")
+const EVE_SKY := preload("res://assets/surface/eve_sky.tres")
+const SEA_SHADER := "res://assets/surface/sea/sea.gdshader"
 const TESTS := [
 	"test_position_reads_the_timeline",
 	"test_overlay_idle_does_not_process",
@@ -27,6 +36,17 @@ const TESTS := [
 	"test_camera_straight_down_is_finite",
 	"test_camera_idle_does_not_process",
 	"test_camera_applies_every_frame_in_a_run",
+	"test_world_places_ground",
+	"test_path_pitch",
+	"test_world_colliders_out_of_physics",
+	"test_deck_is_deterministic",
+	"test_clearing_is_clear",
+	"test_lane_is_clear",
+	"test_sun_side_follows_the_world",
+	"test_cloud_uniforms_exist",
+	"test_ocean_holds_still",
+	"test_sky_matches_eve_sky",
+	"test_one_sun",
 ]
 # GameState's values, as GDScript passes and reads them.
 const GAMEPLAY := 0
@@ -90,6 +110,34 @@ const PHASE_STEP := 1e-3
 const EYE_FROM := Vector3(-3, 2.5, -8)
 const EYE_TO := Vector3(3, 2.5, -8)
 const TRANSFORM_EPSILON := 1e-5
+
+# test_world_places_ground: the ship's height and the metres flown, in metres, where the island is at Distance 0 (right
+# and ahead), and where they put the ground; then a dive and a turn, in degrees, and a point on the sea AHEAD metres
+# ahead of the ship.
+const ALTITUDE := 500.0
+const DISTANCE := 100.0
+const ISLAND_OFFSET := Vector2(190, -1190)
+const GROUND_AT := Vector3(190, -500, -1090)
+const PITCH := 30.0
+const HEADING := 90.0
+const AHEAD := 1000.0
+const DEGREE_EPSILON := 1e-4
+# test_sun_side_follows_the_world turns the world this much more nose down, in degrees; sun_side must then be the sun's
+# +Z within SUN_EPSILON in each coordinate.
+const PITCH_STEP := 20.0
+const SUN_EPSILON := 1e-5
+# The clearing and lane tests keep only the deck's own clouds, each shrunk to POINT_PUFF metres, so that each of its
+# puffs is within CENTRE_SLACK metres of its cloud's centre; the dive cloud is sent FAR_AWAY (ground space, metres).
+# test_deck_is_deterministic tells the dive cloud's puffs there by their x beyond FAR_X.
+const POINT_PUFF := 1e-3
+const CENTRE_SLACK := 0.01
+const FAR_AWAY := Vector3(100000, 240, 0)
+const FAR_X := 50000.0
+# The uniforms CloudDeck.cs sets on its puffs' material.
+const DECK_UNIFORMS := ["sun_side"]
+# The procedural sky's colours and curves that eve_entry_sky.tres takes from eve_sky.tres.
+const SKY_LOOK := ["sky_top_color", "sky_horizon_color", "sky_curve", "ground_bottom_color", "ground_horizon_color",
+	"ground_curve"]
 
 
 func _initialize() -> void:
@@ -489,6 +537,223 @@ func test_camera_applies_every_frame_in_a_run() -> void:
 	stage.free()
 
 
+# --- FlightWorld ---
+
+
+## Altitude, Distance and IslandOffset put the ground under the ship a frame later. Pitch turns the world about X, nose
+## down positive, so a point on the sea ahead of the ship rises in its view; Heading turns it about Y after that.
+func test_world_places_ground() -> void:
+	var world = add_world(root)
+	world.Altitude = ALTITUDE
+	world.Distance = DISTANCE
+	world.IslandOffset = ISLAND_OFFSET
+	await process_frame
+	var placed: Vector3 = world.Ground.position
+	var level := sea_ahead(world)
+	world.Pitch = PITCH
+	var pitched: Basis = world.WorldBasis()
+	await process_frame
+	var dived := sea_ahead(world)
+	world.Heading = HEADING
+	var turned: Basis = world.WorldBasis()
+	var dive := Basis(Vector3.RIGHT, deg_to_rad(PITCH))
+	var turn_then_dive := Basis(Vector3.UP, deg_to_rad(HEADING)) * dive
+	check(placed == GROUND_AT and pitched.is_equal_approx(dive) and turned.is_equal_approx(turn_then_dive)
+		and dived.y > level.y, "test_world_places_ground", "Altitude %s, Distance %s, IslandOffset %s: ground at %s;"
+		% [ALTITUDE, DISTANCE, ISLAND_OFFSET, placed] + " Pitch %s: %s (about X: %s); Heading %s too: %s (about Y,"
+		% [PITCH, pitched, dive, HEADING, turned] + " then X: %s); the sea %s m ahead, y %.1f level, %.1f pitched"
+		% [turn_then_dive, AHEAD, level.y, dived.y])
+	world.free()
+
+
+## The flight path's pitch, nose down positive: 45° for 100 m down over 100 m forward, 0 for level flight, below 0 for
+## a climb. PathPitch is static: GDScript reaches it through an instance, never put in the tree.
+func test_path_pitch() -> void:
+	var world = load(WORLD).new()
+	var diving: float = world.PathPitch(-100.0, 100.0)
+	var level: float = world.PathPitch(0.0, 290.0)
+	var climbing: float = world.PathPitch(50.0, 100.0)
+	check(absf(diving - 45.0) <= DEGREE_EPSILON and level == 0.0 and climbing < 0.0, "test_path_pitch",
+		"100 m down over 100 m: %s°; level over 290 m: %s°; 50 m up over 100 m: %s°" % [diving, level, climbing])
+	world.free()
+
+
+## In the game the world takes the land's ground, rocks, deposits and areas out of physics as it comes in: every
+## collision object below it disabled and removed from its physics space, so nothing touches it and it touches nothing.
+func test_world_colliders_out_of_physics() -> void:
+	var world: Node = FLIGHT_WORLD.instantiate()
+	root.add_child(world)
+	var colliders := world.find_children("*", "CollisionObject3D", true, false)
+	var in_physics := colliders.filter(func(node: CollisionObject3D) -> bool:
+		return (node.process_mode != Node.PROCESS_MODE_DISABLED
+			or node.disable_mode != CollisionObject3D.DISABLE_MODE_REMOVE or node.can_process()
+			or space_of(node).is_valid()))
+	check(not colliders.is_empty() and in_physics.is_empty(), "test_world_colliders_out_of_physics",
+		"%d collision objects below the world; still in physics: %s" % [colliders.size(),
+		in_physics.map(func(node: Node) -> String: return str(world.get_path_to(node)))])
+	world.free()
+
+
+# --- CloudDeck ---
+
+
+## Two decks with the scene's settings lay every puff alike. Another DiveSeed reshapes the dive cloud alone: the deck
+## and the low clouds draw from streams of their own.
+func test_deck_is_deterministic() -> void:
+	var probe = load(PROBE).new()
+	var worlds := [FLIGHT_WORLD.instantiate(), FLIGHT_WORLD.instantiate()]
+	var decks := worlds.map(func(world: Node) -> Node: return world.get_node("Ground/Clouds"))
+	var first: Array = probe.PuffTransforms(decks[0])
+	var second: Array = probe.PuffTransforms(decks[1])
+	for deck in decks:
+		deck.DiveCloud = FAR_AWAY
+	decks[1].DiveSeed = decks[0].DiveSeed + 1
+	var rest := [] # each deck's deck and low puffs
+	var dive := [] # each deck's dive puffs
+	for deck in decks:
+		var puffs: Array = probe.PuffTransforms(deck)
+		rest.append(puffs.filter(func(puff: Transform3D) -> bool: return puff.origin.x < FAR_X))
+		dive.append(puffs.filter(func(puff: Transform3D) -> bool: return puff.origin.x >= FAR_X))
+	check(not first.is_empty() and first == second and not rest[0].is_empty() and rest[0] == rest[1]
+		and not dive[0].is_empty() and dive[0] != dive[1], "test_deck_is_deterministic",
+		"%d and %d puffs, alike %s; DiveSeed %d and %d: %d and %d deck and low puffs, alike %s;"
+		% [first.size(), second.size(), first == second, decks[0].DiveSeed, decks[1].DiveSeed, rest[0].size(),
+		rest[1].size(), rest[0] == rest[1]] + " %d and %d dive puffs, alike %s"
+		% [dive[0].size(), dive[1].size(), dive[0] == dive[1]])
+	for world: Node in worlds:
+		world.free()
+
+
+## No deck cloud stands in the clearing, where the camera comes out of the white: no cloud centre within ClearRadius of
+## ClearCentre. Deck clouds stand within twice that, so the clearing is a hole in the deck.
+func test_clearing_is_clear() -> void:
+	var probe = load(PROBE).new()
+	var world: Node = FLIGHT_WORLD.instantiate()
+	var deck := deck_clouds_only(world)
+	var centre: Vector2 = deck.get("ClearCentre")
+	var radius: float = deck.get("ClearRadius")
+	var inside := []
+	var around := 0
+	for puff: Transform3D in probe.PuffTransforms(deck):
+		var off := Vector2(puff.origin.x, puff.origin.z).distance_to(centre)
+		if off < radius - CENTRE_SLACK:
+			inside.append(puff.origin)
+		elif off < 2.0 * radius:
+			around += 1
+	check(inside.is_empty() and around > 0, "test_clearing_is_clear",
+		"clearing %s m around %s: deck clouds inside %s; %d within %s m"
+		% [radius, centre, inside, around, 2.0 * radius])
+	world.free()
+
+
+## C's lane: no deck cloud centre within LaneHalfWidth of the course (x = -IslandOffset.x in ground space) at a place
+## the ship reaches before it has flown LaneEnd, so the ship and the swoop camera meet no puff before the white. Past
+## LaneEnd the deck closes over the course again.
+func test_lane_is_clear() -> void:
+	var probe = load(PROBE).new()
+	var world = FLIGHT_WORLD.instantiate()
+	var deck := deck_clouds_only(world)
+	var offset: Vector2 = world.IslandOffset
+	var half: float = deck.get("LaneHalfWidth")
+	var lane_end: float = deck.get("LaneEnd")
+	var course_x := -offset.x
+	var end_z := -offset.y - lane_end # the ship is over z = -(IslandOffset.y + Distance)
+	var in_lane := []
+	var past_end := 0
+	for puff: Transform3D in probe.PuffTransforms(deck):
+		var aside := absf(puff.origin.x - course_x)
+		if aside < half - CENTRE_SLACK and puff.origin.z > end_z + CENTRE_SLACK:
+			in_lane.append(puff.origin)
+		elif aside < half and puff.origin.z < end_z:
+			past_end += 1
+	check(in_lane.is_empty() and past_end > 0, "test_lane_is_clear", "lane %s m each side of x %s, up to Distance %s"
+		% [half, course_x, lane_end] + " (z %s): deck clouds in it %s; %d past its end" % [end_z, in_lane, past_end])
+	world.free()
+
+
+## Turned PITCH_STEP more nose down, the world turns its sun, and on that frame the deck's puffs get the sun's new +Z
+## as sun_side. The puffs are one internal MultiMesh of PuffTransforms(), drawn with a copy of the scene's material,
+## which never changes.
+func test_sun_side_follows_the_world() -> void:
+	var probe = load(PROBE).new()
+	var world = FLIGHT_WORLD.instantiate()
+	root.add_child(world)
+	await process_frame
+	var deck: Node = world.get_node("Ground/Clouds")
+	var sun: DirectionalLight3D = world.get_node("Ground/Sun")
+	var drawn := deck.get_children(true)
+	var puffs: MultiMeshInstance3D = drawn[0] if drawn.size() == 1 and drawn[0] is MultiMeshInstance3D else null
+	if puffs == null:
+		check(false, "test_sun_side_follows_the_world", "the deck's children: %s" % [drawn])
+		world.free()
+		return
+	var material: ShaderMaterial = puffs.material_override
+	var template: ShaderMaterial = deck.get("PuffMaterial")
+	var kept: Variant = template.get_shader_parameter("sun_side")
+	var before: Vector3 = material.get_shader_parameter("sun_side")
+	world.Pitch = world.Pitch + PITCH_STEP
+	await process_frame
+	var after: Vector3 = material.get_shader_parameter("sun_side")
+	var toward := sun.global_basis.z
+	var gap := (after - toward).abs()
+	var count := puffs.multimesh.instance_count
+	var expected: int = probe.PuffTransforms(deck).size()
+	check(count == expected and material != template and template.get_shader_parameter("sun_side") == kept
+		and gap[gap.max_axis_index()] <= SUN_EPSILON and not after.is_equal_approx(before),
+		"test_sun_side_follows_the_world", "%d puffs drawn of %d, on a copy %s; sun_side %s, %s° more nose down %s,"
+		% [count, expected, material != template, before, PITCH_STEP, after] + " the sun's +Z %s; the scene's"
+		% [toward] + " material's sun_side %s then %s" % [kept, template.get_shader_parameter("sun_side")])
+	world.free()
+
+
+## Every uniform CloudDeck sets on its puffs is declared in the puff shader, which the puff material draws with: an
+## undeclared one would be set without a word and do nothing.
+func test_cloud_uniforms_exist() -> void:
+	var declared := PUFF_SHADER.get_shader_uniform_list().map(func(uniform: Dictionary) -> String: return uniform.name)
+	var missing := DECK_UNIFORMS.filter(func(uniform: String) -> bool: return not declared.has(uniform))
+	check(missing.is_empty() and PUFF_MATERIAL.shader == PUFF_SHADER, "test_cloud_uniforms_exist",
+		"set by CloudDeck %s; declared %s; missing %s; the material's shader %s" % [DECK_UNIFORMS, declared, missing,
+		PUFF_MATERIAL.shader.resource_path if PUFF_MATERIAL.shader else null])
+
+
+## The ocean's waves hold still: the game's sea moves them by TIME, which no seek sets, so at 0 waves an hour the sea is
+## a function of the timeline alone.
+func test_ocean_holds_still() -> void:
+	var waves: Variant = OCEAN.get_shader_parameter("waves_per_hour")
+	var shader: String = OCEAN.shader.resource_path if OCEAN.shader else ""
+	check(shader == SEA_SHADER and waves is float and waves == 0.0, "test_ocean_holds_still",
+		"on %s, waves_per_hour %s" % [shader, waves])
+
+
+## The camera's environment shows Eve's day sky as the surface does: eve_sky.tres's colours and curves, on a procedural
+## sky of its own as the background (glow would brighten a colour background about 4×), and one haze colour for the
+## fog, the sky's horizon and the ground's.
+func test_sky_matches_eve_sky() -> void:
+	var sky: Sky = ENTRY_SKY.sky
+	var material: Material = sky.sky_material if sky else null
+	var procedural := material is ProceduralSkyMaterial
+	var eve: ProceduralSkyMaterial = EVE_SKY.sky.sky_material
+	var different := SKY_LOOK.filter(func(property: String) -> bool:
+		return not procedural or material.get(property) != eve.get(property))
+	var haze := ENTRY_SKY.fog_light_color
+	var horizons := [material.get("sky_horizon_color"), material.get("ground_horizon_color")] if procedural else []
+	check(ENTRY_SKY.background_mode == Environment.BG_SKY and procedural and material != eve and different.is_empty()
+		and horizons == [haze, haze], "test_sky_matches_eve_sky", "background mode %d, sky material %s (eve_sky's own"
+		% [ENTRY_SKY.background_mode, material] + " %s); differing from eve_sky %s; fog %s, horizons %s"
+		% [material == eve, different, haze, horizons])
+
+
+## The cutscene's world has one sun, the land's lights included: Ground/Sun, which draws its disc in the sky.
+func test_one_sun() -> void:
+	var world: Node = FLIGHT_WORLD.instantiate()
+	var suns := world.find_children("*", "DirectionalLight3D", true, false)
+	var paths := suns.map(func(sun: Node) -> String: return str(world.get_path_to(sun)))
+	var sky_mode: int = suns[0].sky_mode if suns.size() == 1 else -1
+	check(paths == ["Ground/Sun"] and sky_mode == DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY, "test_one_sun",
+		"directional lights %s; sky mode %d" % [paths, sky_mode])
+	world.free()
+
+
 ## A CinemaOverlay named Overlay under parent, ready: its rects built, its first frame still to come.
 func add_overlay(parent: Node) -> Node:
 	var overlay: Node = load(OVERLAY).new()
@@ -518,6 +783,47 @@ func add_camera(parent: Node) -> Node:
 	camera.name = "Camera"
 	parent.add_child(camera)
 	return camera
+
+
+## A FlightWorld named World under parent, with an empty Ground, ready: its first frame still to come.
+func add_world(parent: Node) -> Node3D:
+	var world: Node3D = load(WORLD).new()
+	world.name = "World"
+	var ground := Node3D.new()
+	ground.name = "Ground"
+	world.add_child(ground)
+	world.set("Ground", ground)
+	parent.add_child(world)
+	return world
+
+
+## Where a point on the sea AHEAD metres ahead of the ship is, in the ship's space (the world's parent here: the ship
+## sits at its origin, nose toward -Z). In ground space the ship is over
+## (-IslandOffset.x, -(IslandOffset.y + Distance)).
+func sea_ahead(world: Node3D) -> Vector3:
+	var offset: Vector2 = world.get("IslandOffset")
+	var distance: float = world.get("Distance")
+	var ground: Node3D = world.get("Ground")
+	return ground.to_global(Vector3(-offset.x, 0.0, -(offset.y + distance) - AHEAD))
+
+
+## The physics space a collision object is in: an empty RID when it is in none.
+func space_of(node: CollisionObject3D) -> RID:
+	if node is Area3D:
+		return PhysicsServer3D.area_get_space(node.get_rid())
+	return PhysicsServer3D.body_get_space(node.get_rid())
+
+
+## The scene's deck under world (an instance out of the tree, so it never builds), left with only its own clouds, each
+## shrunk to a point: a POINT_PUFF puff is within CENTRE_SLACK of its cloud's centre, and the deck draws the same
+## numbers whatever the puffs' size, so every cloud stays where the scene has it. The low clouds and the dive cloud are
+## placed by hand: the low ones are dropped, the dive cloud sent FAR_AWAY.
+func deck_clouds_only(world: Node) -> Node:
+	var deck := world.get_node("Ground/Clouds")
+	deck.set("PuffSize", POINT_PUFF)
+	deck.set("LowClouds", PackedVector3Array())
+	deck.set("DiveCloud", FAR_AWAY)
+	return deck
 
 
 ## Whether every basis entry and origin coordinate of a and b differ by at most epsilon.

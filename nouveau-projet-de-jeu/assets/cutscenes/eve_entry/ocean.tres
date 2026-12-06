@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/surface/sea/sea.gdshader" id="1_sea"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_sea")
+shader_parameter/wave_slope = 0.03
+shader_parameter/waves_per_hour = 0.0
+shader_parameter/sharp_pixels = 32.0

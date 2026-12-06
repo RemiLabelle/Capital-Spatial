@@ -6,8 +6,9 @@ using Godot;
 /// <summary>
 /// For the cutscene's tests (game_flow_test.gd, eve_entry_parts_test.gd): GameManager's StateChanged is a C# event,
 /// which GDScript cannot connect to, so this records each change for them; GDScript cannot call PlayOpening, a Task
-/// method, so this plays it for them and records how it ended; and GDScript cannot reach CutsceneTiming, a static
-/// class, so this reads Position for them.
+/// method, so this plays it for them and records how it ended; GDScript cannot reach CutsceneTiming, a static
+/// class, so this reads Position for them; and GDScript cannot take a Transform3D[], so this hands them a
+/// CloudDeck's puffs as an array.
 /// </summary>
 public partial class CutsceneProbe : RefCounted
 {
@@ -43,6 +44,9 @@ public partial class CutsceneProbe : RefCounted
 
     /// <summary>CutsceneTiming.Position.</summary>
     public double TimelinePosition(AnimationPlayer timeline) => CutsceneTiming.Position(timeline);
+
+    /// <summary>CloudDeck.PuffTransforms.</summary>
+    public Godot.Collections.Array<Transform3D> PuffTransforms(CloudDeck deck) => new(deck.PuffTransforms());
 
     void Record(GameState previous, GameState current) => Transitions.Add($"{previous}>{current}");
 }
