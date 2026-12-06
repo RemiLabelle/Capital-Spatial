@@ -3,7 +3,7 @@ import math
 import unittest
 from itertools import product
 
-from models import bush, coral, dry_shrub, neon_sign, palm, rock, salt_flat, spire, supply_drop, volcano
+from models import bush, coral, dry_shrub, neon_sign, palm, rock, runway, salt_flat, spire, supply_drop, volcano
 from settlement_kit.deposit import VEIN_THICKNESS
 from settlement_kit.model import Planet
 from settlement_kit.palette import Slot
@@ -236,6 +236,19 @@ class VolcanoTest(unittest.TestCase):
         by_the_axis = [z for part in model.parts for x, y, z in part.verts if math.hypot(x, y) < 1.0]
         self.assertTrue(by_the_axis)
         self.assertLessEqual(max(by_the_axis), model.bounds[1][2] - 2.0)
+
+
+class RunwayTest(unittest.TestCase):
+    def test_adam_s_slab_lies_on_a_dust_skirt_out_to_its_lot(self):
+        """The ochre skirt shows round the slab, out to the lot's edge: as narrow as a plinth's, it read as a line."""
+        model = runway.adam()
+        [skirt], [slab] = named(model, "Skirt"), named(model, "Slab")
+        self.assertEqual(set(skirt.slots), {Slot.OCHRE})
+        (x0, y0, _), (x1, y1, _) = skirt.bounds
+        lot_x, lot_y = runway.ASSET.lot
+        self.assertEqual((x0, y0, x1, y1), (-lot_x / 2, -lot_y / 2, lot_x / 2, lot_y / 2))
+        (a0, b0, _), (a1, b1, _) = slab.bounds
+        self.assertTrue(x0 < a0 and y0 < b0 and a1 < x1 and b1 < y1, "the slab stands inside the skirt")
 
 
 class PaintTest(unittest.TestCase):

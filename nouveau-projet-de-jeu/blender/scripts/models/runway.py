@@ -4,11 +4,12 @@ A concrete slab along X, its top at 0.15 m, framed by cyan edge stripes, a white
 and a lamp at each corner. The ship stands at `ShipPad`, in the middle of the centreline, and takes off along +X;
 the player appears at `Arrival`, beside it on the front edge (-Y), which the layouts turn toward the island's
 interior on Ève and south on Adam. One box covers the slab.
-Ève: a wooden curb round the slab. Adam: the slab over an ochre dust skirt, as the buildings' plinths.
+Ève: a wooden curb round the slab. Adam: the slab over an ochre dust skirt out to the lot's edge, as the buildings'
+plinths.
 """
 from __future__ import annotations
 
-from settlement_kit.grounds import SKIRT_HEIGHT, SKIRT_MARGIN
+from settlement_kit.grounds import SKIRT_HEIGHT
 from settlement_kit.model import AssetSpec, Box, Collision, Folder, Marker, Model, Planet
 from settlement_kit.palette import Slot
 from settlement_kit.shapes import Part, beam, block, cylinder, sphere
@@ -87,10 +88,10 @@ def eve() -> Model:
 
 
 def adam() -> Model:
-    """The slab over an ochre dust skirt a little wider than it, its foot inside the skirt, as a building's plinth."""
-    margin = SKIRT_MARGIN
-    skirt = block("Skirt", (-HALF_X - margin, -HALF_Y - margin, 0.0), (HALF_X + margin, HALF_Y + margin, SKIRT_HEIGHT),
-                  Slot.OCHRE)
+    """The slab over an ochre dust skirt out to the lot's edge, its foot inside the skirt, as a building's plinth. A
+    skirt only a plinth's SKIRT_MARGIN wider than the slab read as a line round it."""
+    x, y = ASSET.lot[0] / 2, ASSET.lot[1] / 2
+    skirt = block("Skirt", (-x, -y, 0.0), (x, y, SKIRT_HEIGHT), Slot.OCHRE)
     return Model(ASSET, Planet.ADAM, tuple([skirt] + runway(0.05)), markers(), (SOLID,))
 
 
