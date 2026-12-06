@@ -222,11 +222,9 @@ def _carve(d: float, floor: float, y: float) -> float:
 
 
 def _volcano_flank(p: Point) -> float:
-    """Signed distance to the stretch of the north edge the volcano's pad closes, from its margin outward."""
-    west, east = VOLCANO_AT[0] - VOLCANO_LOT[0] / 2 - PAD_MARGIN, VOLCANO_AT[0] + VOLCANO_LOT[0] / 2 + PAD_MARGIN
-    north = -GRID.half
-    south = VOLCANO_AT[1] + VOLCANO_LOT[1] / 2 + PAD_MARGIN
-    return rectangle(p, ((west + east) / 2, (north + south) / 2), ((east - west) / 2, (south - north) / 2))
+    """How far p is outside the columns of the volcano's lot and margin, on the north half of the zone: the stretch
+    of the north edge its pad closes."""
+    return max(abs(p[0] - VOLCANO_AT[0]) - (VOLCANO_LOT[0] / 2 + PAD_MARGIN), p[1])
 
 
 def _crevasse(p: Point, y: float) -> float:
@@ -236,13 +234,9 @@ def _crevasse(p: Point, y: float) -> float:
     opening = smoothstep(0.0, END_WALL, _volcano_flank(p))
     if opening == 0.0:
         return y
-    if m < EDGE:
-        deep = CREVASSE_FLOOR + (y - CREVASSE_FLOOR) * smoothstep(EDGE, EDGE - CLIFF, m)
-    elif m <= EDGE + CREVASSE_WIDTH:
-        deep = CREVASSE_FLOOR
-    else:
-        deep = CREVASSE_FLOOR + (y - CREVASSE_FLOOR) * smoothstep(EDGE + CREVASSE_WIDTH,
-                                                                    EDGE + CREVASSE_WIDTH + FAR_CLIFF, m)
+    walls = max(smoothstep(EDGE, EDGE - CLIFF, m),  # the near cliff, then the far one
+                smoothstep(EDGE + CREVASSE_WIDTH, EDGE + CREVASSE_WIDTH + FAR_CLIFF, m))
+    deep = CREVASSE_FLOOR + (y - CREVASSE_FLOOR) * walls
     return y + (deep - y) * opening
 
 

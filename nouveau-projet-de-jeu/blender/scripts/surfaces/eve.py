@@ -242,7 +242,7 @@ def _port_ground(site: PortSite, p: Point, y: float) -> float:
     d = port_distance(site, p)
     if d >= PORT_BLEND:
         return y
-    along = max(-PORT_LENGTH / 2, min(PORT_LENGTH / 2, frame(p, site.centre, site.seaward)[1]))
+    along = frame(p, site.centre, site.seaward)[1]
     lot = PORT_GROUND + (PORT_BERTH - PORT_GROUND) * smoothstep(-PORT_QUAY, PORT_QUAY, along)
     if d <= 0.0:
         return lot
