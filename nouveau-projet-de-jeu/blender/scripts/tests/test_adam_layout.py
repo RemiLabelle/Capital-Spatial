@@ -130,6 +130,20 @@ def in_the_salar(p, centre, shrink=0.0):
     return ((p[0] - centre[0]) / rx) ** 2 + ((p[1] - centre[1]) / rz) ** 2 <= 1.0
 
 
+def trough_round(p):
+    """On the mesh, along the line north and south through p: the highest ground within 15 m on each side (its
+    crests), and the lowest ground between them (its bottom)."""
+    x, z = p
+    sides = [[mesh(q) for q in [(x, z + side * k) for k in steps(0.0, 15.0, 0.25)] if edge(q) <= 58.0]
+             for side in (-1, 1)]  # each from p out
+    crests = [max(ys) for ys in sides]
+    return crests, min(min(ys[:ys.index(crest) + 1]) for ys, crest in zip(sides, crests))
+
+
+def rule(prefix):
+    return next(found for found in adam.RULES if found.prefix == prefix)
+
+
 class AdamLayoutTest(LayoutPromises, unittest.TestCase):
     LAYOUT = LAYOUT
     PADS = 11
@@ -291,6 +305,17 @@ class AdamLayoutTest(LayoutPromises, unittest.TestCase):
                 with self.subTest(pad=name, p=p):
                     self.assertTrue(LAYOUT.open_ground(p))
 
+    def test_the_open_ground_starts_at_the_foot_of_each_ramp(self):
+        """A metre up a ramp is no open ground; a metre past its foot, on the reg, is. The west ramp's foot is at
+        x -23, the south one's at z 29."""
+        for name, foot, out in (("west", (-23.0, 14.0), (-1.0, 0.0)), ("south", (1.0, 29.0), (0.0, 1.0))):
+            up, past = ((foot[0] + k * out[0], foot[1] + k * out[1]) for k in (-1.0, 1.0))
+            with self.subTest(ramp=name):
+                self.assertTrue(REG < height(up) < TOP, "on the ramp")
+                self.assertFalse(LAYOUT.open_ground(up))
+                self.assertEqual(height(past), REG, "on the reg")
+                self.assertTrue(LAYOUT.open_ground(past))
+
     def test_the_canyon_is_walled_5_m_high_with_a_ramp_in_at_its_east_end(self):
         for a, b in zip(CANYON_COURSE, CANYON_COURSE[1:]):
             length = math.dist(a, b)
@@ -389,15 +414,45 @@ class AdamLayoutTest(LayoutPromises, unittest.TestCase):
         shrubs = [piece for piece in scenery(LAYOUT) if piece.asset == "dry_shrub_adam"]
         self.assertGreater(len(shrubs), 10)
         for piece in shrubs:
-            x, z = piece.at
-            sides = [[mesh(p) for p in [(x, z + side * k) for k in steps(0.0, 15.0, 0.25)] if edge(p) <= 58.0]
-                     for side in (-1, 1)]  # each from the shrub out
-            crests = [max(ys) for ys in sides]
-            bottom = min(min(ys[:ys.index(crest) + 1]) for ys, crest in zip(sides, crests))
+            crests, bottom = trough_round(piece.at)
             ground = mesh(piece.at)
             with self.subTest(piece=piece.name):
                 self.assertGreaterEqual(min(crests) - ground, 0.5, "a crest higher on each side")
                 self.assertLessEqual(ground - bottom, AT_THE_BOTTOM * (max(crests) - bottom), "at the bottom")
+
+    def test_a_shrub_may_stand_up_to_a_tenth_of_its_trough_s_depth_above_the_bottom(self):
+        """Not only on the trough's lowest ground: (-41, -11) is 0.12 m above the bottom of a trough 1.67 m deep."""
+        p = (-41.0, -11.0)
+        crests, bottom = trough_round(p)
+        depth = max(crests) - bottom
+        self.assertTrue(0.05 * depth < mesh(p) - bottom <= AT_THE_BOTTOM * depth)
+        self.assertTrue(rule("Shrub").where(p))
+
+    def test_a_trough_whose_crest_fades_into_the_level_ground_holds_no_shrub(self):
+        """Between the reg and the canyon, (-42, 19) is at the bottom of a trough, on the dunes 10 m from the reg, and
+        the trough's north crest stands on the dunes too; but its south crest fades into the canyon's rim."""
+        p = (-42.0, 19.0)
+        crests, bottom = trough_round(p)
+        self.assertLessEqual(mesh(p) - bottom, AT_THE_BOTTOM * (max(crests) - bottom), "at the bottom")
+        spacing = adam._dune_shape(p)[1]
+        self.assertTrue(adam._on_dunes(p, adam.DUNE_FADE), "on the dunes")
+        self.assertTrue(adam._on_dunes((p[0], p[1] - spacing / 2), adam.DUNE_FADE), "its north crest")
+        self.assertFalse(adam._on_dunes((p[0], p[1] + spacing / 2), adam.DUNE_FADE), "its south crest")
+        self.assertFalse(rule("Shrub").where(p))
+
+    def test_the_dunes_spacing_is_the_distance_between_the_crests_round_each_trough(self):
+        """A shrub's trough looks for its crests half the dunes' spacing north and south of it: across the dunes past
+        the crevasse, the spacing at each trough is within a metre of the distance between the crests round it."""
+        for x in (-85.0, 85.0):
+            line = [(x, z) for z in steps(-90.0, 90.0, 0.05)]
+            ys = [height(p) for p in line]
+            crests = [k for k in range(1, len(ys) - 1) if ys[k - 1] < ys[k] >= ys[k + 1]]
+            troughs = [k for k in range(1, len(ys) - 1) if ys[k - 1] > ys[k] <= ys[k + 1]]
+            pairs = [(a, b, t) for a, b in zip(crests, crests[1:]) for t in troughs if a < t < b]
+            self.assertGreaterEqual(len(pairs), 8)
+            for a, b, t in pairs:
+                with self.subTest(trough=line[t]):
+                    self.assertAlmostEqual(adam._dune_shape(line[t])[1], line[b][1] - line[a][1], delta=1.0)
 
     def test_paint_follows_the_ground(self):
         paint = LAYOUT.paint
@@ -431,6 +486,26 @@ class AdamLayoutTest(LayoutPromises, unittest.TestCase):
         bands = {paint(wall, y, 60.0) for y in steps(CANYON_FLOOR + 0.25, REG - 0.25, 0.25)}
         self.assertTrue({Slot.BRICK, Slot.CREAM} <= bands <= {Slot.BRICK, Slot.CREAM, Slot.DUNE},
                         f"the canyon's walls are banded: {bands}")
+        self.assertEqual([paint(wall, CANYON_FLOOR + 0.6 + 1.25 * k, 60.0) for k in range(4)],
+                         [Slot.BRICK, Slot.CREAM, Slot.DUNE, Slot.BRICK], "1.25 m each, from the floor up")
+
+    def test_the_crevasse_is_dark_rock_from_its_floor_to_its_cliff_s_top(self):
+        """Its floor, however flat, and any steep face from 1.5 m inside the near cliff's top, 59 m out, where the
+        mesh's triangles straddle the top; steep ground further in is not the crevasse."""
+        paint = LAYOUT.paint
+        self.assertEqual(paint((64.0, 0.0), REG - 25.0, 0.0), Slot.DARK_ROCK, "its floor")
+        for p in ((58.0, 0.0), (-58.0, 20.0), (20.0, 58.0)):
+            with self.subTest(p=p):
+                self.assertEqual(paint(p, height(p), 40.0), Slot.DARK_ROCK)
+        self.assertEqual(paint((57.0, 0.0), height((57.0, 0.0)), 40.0), Slot.DUNE)
+
+    def test_the_plateau_s_rock_side_rises_from_the_reg_s_sand(self):
+        """Just off its east, north and south sides, its foot, level with the reg, is the reg's sand; a little above
+        the reg, its side is rock."""
+        for p in ((15.5, 14.0), (-8.0, 3.5), (8.0, 24.5)):
+            with self.subTest(p=p):
+                self.assertEqual(LAYOUT.paint(p, REG, 0.0), Slot.SAND)
+                self.assertEqual(LAYOUT.paint(p, REG + 0.1, 30.0), Slot.DARK_ROCK)
 
 
 if __name__ == "__main__":

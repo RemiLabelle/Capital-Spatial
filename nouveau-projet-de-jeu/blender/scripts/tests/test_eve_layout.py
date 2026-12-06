@@ -22,6 +22,7 @@ FIGURE_1_DEPOSITS = {
 }
 FIGURE_1_SPAWNS = ((-20.0, -24.0), (-53.0, 0.0), (19.0, 7.0), (-20.0, 38.0), (51.0, -41.0), (51.0, 50.0))
 TERRACE, SMALL_TERRACE = 1.5, 1.2
+LAGOON, REEF_TOP, OCEAN_FLOOR = -1.2, -0.3, -12.0
 PORT_WIDTH, PORT_LENGTH = 6.0, 10.0
 PORT_BLEND = 2.0  # the ground round a port meets its lot within this
 SCATTER = {"Palm": "palm_eve", "Bush": "bush_eve", "Coral": "coral_eve", "Rock": "rock_eve", "Sign": "neon_sign"}
@@ -72,11 +73,15 @@ def by_a_port(site, p):
     return abs(across) <= PORT_WIDTH / 2 + PORT_BLEND and abs(ahead) <= PORT_LENGTH / 2 + PORT_BLEND
 
 
+def port_point(site, across, ahead):
+    """The point whose port_frame is (across, ahead)."""
+    sx, sz = heading(site.seaward)
+    return site.centre[0] + ahead * sx + across * sz, site.centre[1] + ahead * sz - across * sx
+
+
 def port_points(site, alongs):
     """Points every 0.5 m across the port lot, at each distance along its seaward axis."""
-    sx, sz = heading(site.seaward)
-    return [(site.centre[0] + a * sx + c * sz, site.centre[1] + a * sz - c * sx)
-            for a in alongs for c in steps(-PORT_WIDTH / 2, PORT_WIDTH / 2, 0.5)]
+    return [port_point(site, c, a) for a in alongs for c in steps(-PORT_WIDTH / 2, PORT_WIDTH / 2, 0.5)]
 
 
 def on_a_small_island(p):
@@ -188,6 +193,20 @@ class EveLayoutTest(LayoutPromises, unittest.TestCase):
                 self.assertLessEqual(max(depths), -2.0)
                 self.assertLess(depths[-1], -6.0, "the pass opens on the ocean")
 
+    def test_a_pass_s_sides_slope_from_its_floor_to_the_lagoon_s_over_2_m(self):
+        """4 m down each pass, on the main island's side: 3 m from its middle line, the pass's floor, 2 to 3 m deep;
+        5 and 6 m from it, the lagoon's floor; 4 m from it, half way between."""
+        for gap in PASSES:
+            length = math.dist(gap.start, gap.end)
+            ux, uz = (gap.end[0] - gap.start[0]) / length, (gap.end[1] - gap.start[1]) / length
+            x, z = gap.start[0] + 4.0 * ux, gap.start[1] + 4.0 * uz
+            floor, side, lagoon, beyond = (height((x + d * uz, z - d * ux)) for d in (3.0, 4.0, 5.0, 6.0))
+            with self.subTest(gap=gap.start):
+                self.assertTrue(-3.0 <= floor <= -2.0, floor)
+                self.assertAlmostEqual(lagoon, LAGOON, places=9)
+                self.assertAlmostEqual(beyond, LAGOON, places=9)
+                self.assertAlmostEqual(side, (floor + lagoon) / 2, places=9)
+
     def test_the_passes_point_north_east_and_south_east_at_the_small_islands(self):
         for gap, small in zip(PASSES, SMALL_ISLANDS):
             with self.subTest(gap=gap):
@@ -210,6 +229,16 @@ class EveLayoutTest(LayoutPromises, unittest.TestCase):
                 self.assertLessEqual(height(berth), -0.6)
                 behind = port_points(site, (-PORT_LENGTH / 2 - 2.0,))
                 self.assertGreaterEqual(min(height(p) for p in behind), 0.3, "its front half meets dry land")
+
+    def test_the_ground_round_a_port_meets_the_ground_beyond_it_without_a_step(self):
+        """Beside a port lot's front half, across the edge of the PORT_BLEND over which the ground meets the lot's."""
+        for site in LAYOUT.port_sites:
+            for ahead in (-4.5, -2.5):
+                for side in (-1, 1):
+                    inside, outside = (port_point(site, side * (PORT_WIDTH / 2 + PORT_BLEND + d), ahead)
+                                       for d in (-0.01, 0.01))
+                    with self.subTest(site=site.centre, ahead=ahead, side=side):
+                        self.assertAlmostEqual(height(inside), height(outside), delta=0.05)
 
     def test_two_ports_open_on_the_passes_and_two_face_the_main_island(self):
         for gap in PASSES:
@@ -345,6 +374,31 @@ class EveLayoutTest(LayoutPromises, unittest.TestCase):
                 lagoon = next(k for k in range(shore, deep + 1) if depths[k] <= -1.0)
                 self.assertGreaterEqual(max(depths[lagoon:deep + 1]), -0.4, "a reef rises between lagoon and deep")
         self.assertGreater(checked, 50)
+
+    def test_the_reef_s_outer_wall_falls_to_the_ocean_floor_across_its_edge(self):
+        """Due north of the island's centre, 11, 12 and 13 m off its waterline: the reef's top, half way down its wall
+        at its outer edge, and the ocean's floor."""
+        for z, shore, ground in ((-34.5, 11.0, REEF_TOP), (-35.5, 12.0, (REEF_TOP + OCEAN_FLOOR) / 2),
+                                 (-36.5, 13.0, OCEAN_FLOOR)):
+            p = (ISLAND_CENTRE[0], z)
+            with self.subTest(p=p):
+                self.assertAlmostEqual(eve.MAIN.shore(p), shore, delta=0.01)
+                self.assertAlmostEqual(height(p), ground, delta=0.05)
+
+    def test_the_reef_is_painted_reef_out_to_its_outer_wall(self):
+        """Due north of the island's centre, from 9 m off its waterline, across the reef's top, to 11.5 m, where the
+        wall has begun to fall: gentle ground there is the reef, not the lagoon's sand."""
+        for z in steps(-35.0, -32.5, 0.5):
+            p = (ISLAND_CENTRE[0], z)
+            with self.subTest(p=p):
+                self.assertEqual(LAYOUT.paint(p, height(p), 0.0), Slot.REEF)
+
+    def test_an_octagon_spans_its_half_each_way_with_each_corner_cut_by_its_own_cut(self):
+        """A 20 by 16 core round (1, 2), not rounded, its NE, SE, SW and NW corners cut 2, 3, 4 and 5 m along both
+        axes; north is -z."""
+        self.assertEqual(eve.octagon((1.0, 2.0), (10.0, 8.0), (2.0, 3.0, 4.0, 5.0), 0.0),
+                         ((9.0, -6.0), (11.0, -4.0), (11.0, 7.0), (8.0, 10.0),
+                          (-5.0, 10.0), (-9.0, 6.0), (-9.0, -1.0), (-4.0, -6.0)))
 
     def test_paint_follows_height_and_slope(self):
         paint = LAYOUT.paint
