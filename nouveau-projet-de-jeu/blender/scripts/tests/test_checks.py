@@ -16,6 +16,11 @@ def shed(*parts, markers=DOOR, solids=SOLID, spec=SHED, planet=Planet.EVE):
     return Model(spec, planet, (body, *parts), markers, solids)
 
 
+def problems_with(*blocks):
+    """The problems of a shed carrying these blocks, each given as block's (name, low, high, slot)."""
+    return check_model(shed(*(block(*data) for data in blocks)))
+
+
 class CheckTest(unittest.TestCase):
     def assert_problem(self, model, *words):
         problems = check_model(model)
@@ -41,14 +46,14 @@ class CheckTest(unittest.TestCase):
         self.assert_problem(shed(flush), "stripe", "flicker")
 
     def test_a_flush_part_of_the_same_colour_does_not_flicker(self):
-        trim = block("trim", (-1.0, -1.75, 1.0), (1.0, -1.65, 1.2), Slot.WHITE)
-        cap = block("cap", (-1.0, -1.0, 2.4), (1.0, 1.0, 2.5), Slot.WHITE)
-        self.assertEqual(check_model(shed(trim, cap)), [])
+        trim = ("trim", (-1.0, -1.75, 1.0), (1.0, -1.65, 1.2), Slot.WHITE)
+        cap = ("cap", (-1.0, -1.0, 2.4), (1.0, 1.0, 2.5), Slot.WHITE)
+        self.assertEqual(problems_with(trim, cap), [])
 
     def test_faces_that_only_share_an_edge_do_not_flicker(self):
-        left = block("left", (-1.75, -1.85, 0.5), (0.0, -1.75, 0.7), Slot.CYAN)
-        right = block("right", (0.0, -1.85, 0.5), (1.75, -1.75, 0.7), Slot.PANEL)
-        self.assertEqual(check_model(shed(left, right)), [])
+        left = ("left", (-1.75, -1.85, 0.5), (0.0, -1.75, 0.7), Slot.CYAN)
+        right = ("right", (0.0, -1.85, 0.5), (1.75, -1.75, 0.7), Slot.PANEL)
+        self.assertEqual(problems_with(left, right), [])
 
     def test_a_shed_too_wide_for_its_lot(self):
         self.assert_problem(shed(block("porch", (1.75, -1, 0), (2.2, 1, 0.3), Slot.WOOD)), "lot")
@@ -191,9 +196,9 @@ class CheckEdgeTest(unittest.TestCase):
         self.assertEqual(check_model(hall((-1.4, -2.8, 0), (1.4, 2.8, 2.5))), [])
 
     def test_the_message_names_the_two_flickering_parts_wherever_they_are(self):
-        first = block("first", (-1.0, -1.85, 1.0), (0.5, -1.75, 1.2), Slot.CYAN)
-        second = block("second", (0.0, -1.85, 1.0), (1.0, -1.75, 1.2), Slot.WHITE)
-        self.assertEqual(check_model(shed(first, second)),
+        first = ("first", (-1.0, -1.85, 1.0), (0.5, -1.75, 1.2), Slot.CYAN)
+        second = ("second", (0.0, -1.85, 1.0), (1.0, -1.75, 1.2), Slot.WHITE)
+        self.assertEqual(problems_with(first, second),
                          ["first and second flicker: faces of two colours lie on one plane"])
 
     def test_a_model_exactly_on_the_lot_margin_fits(self):
