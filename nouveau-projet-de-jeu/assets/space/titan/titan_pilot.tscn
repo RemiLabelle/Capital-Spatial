@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/characters/main_character/main_character_astronaut.tscn" id="1_astronaut"]
+[ext_resource type="Script" path="res://scripts/cutscenes/SeatedPose.cs" id="2_seated"]
+
+[node name="TitanPilot" type="Node3D"]
+editor_description = "The astronaut seated in the Titan's left seat. The origin is his seat: place this scene at (-0.62, 1.695, -2.0) in the Titan's frame. Key Astronaut/MainCharacter/Skeleton3D/SeatedPose's Brace; start his clips with an animation-playback track on Astronaut/AnimationPlayer (no autoplay, no blend: a clip change is a cut). His meshes are on render layer 20 (cutscene_cabin) only."
+
+[node name="Astronaut" parent="." instance=ExtResource("1_astronaut")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, -0.675, 0)
+
+[node name="AnimationPlayer" parent="Astronaut"]
+autoplay = &""
+playback_default_blend_time = 0.0
+
+[node name="Body" parent="Astronaut/MainCharacter/Skeleton3D"]
+layers = 524288
+
+[node name="Face" parent="Astronaut/MainCharacter/Skeleton3D"]
+layers = 524288
+
+[node name="Helmet" parent="Astronaut/MainCharacter/Skeleton3D"]
+layers = 524288
+
+[node name="SeatedPose" type="SkeletonModifier3D" parent="Astronaut/MainCharacter/Skeleton3D" node_paths=PackedStringArray("Seat", "LeftFoot", "RightFoot", "LeftHandRest", "RightHandRest", "LeftHandBrace", "RightHandBrace")]
+script = ExtResource("2_seated")
+Seat = NodePath("../../../../Marks/Seat")
+LeftFoot = NodePath("../../../../Marks/LeftFoot")
+RightFoot = NodePath("../../../../Marks/RightFoot")
+LeftHandRest = NodePath("../../../../Marks/LeftHandRest")
+RightHandRest = NodePath("../../../../Marks/RightHandRest")
+LeftHandBrace = NodePath("../../../../Marks/LeftHandBrace")
+RightHandBrace = NodePath("../../../../Marks/RightHandBrace")
+
+[node name="Marks" type="Node3D" parent="."]
+editor_description = "Where the seated pilot's joints go, from his seat: hip joint (Seat), ankles, wrists at rest (on his thighs) and bracing (gripping the armrests' ends). Move or key them to change his pose."
+
+[node name="Seat" type="Marker3D" parent="Marks"]
+
+[node name="LeftFoot" type="Marker3D" parent="Marks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11, -0.395, -0.49)
+
+[node name="RightFoot" type="Marker3D" parent="Marks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.11, -0.395, -0.49)
+
+[node name="LeftHandRest" type="Marker3D" parent="Marks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.17, 0.13, -0.24)
+
+[node name="RightHandRest" type="Marker3D" parent="Marks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.17, 0.13, -0.24)
+
+[node name="LeftHandBrace" type="Marker3D" parent="Marks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.32, 0.085, 0.05)
+
+[node name="RightHandBrace" type="Marker3D" parent="Marks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.085, 0.05)
+
+[editable path="Astronaut"]

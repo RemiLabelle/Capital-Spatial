@@ -1,7 +1,7 @@
 extends "res://tests/cutscene_harness.gd"
 ## Tests of the Eve entry cutscene's parts (scripts/cutscenes), each on its own, built in code or loaded from its file:
-## the timing helper, the cinema overlay, the cutscene camera, and the flight world with its cloud deck, sea and sky so
-## far.
+## the timing helper, the cinema overlay, the cutscene camera, the flight world with its cloud deck, sea and sky, and
+## the plasma's hub with its bow shock, wake, nose flare and sparks so far.
 ## dotnet build "Nouveau projet de jeu.sln"
 ## godot --headless --path . --fixed-fps 60 -s tests/eve_entry_parts_test.gd
 ## The harness it extends fails a test on what the engine logs, and quits with 1 if a test fails or never reported.
@@ -19,6 +19,20 @@ const OCEAN := preload("res://assets/cutscenes/eve_entry/ocean.tres")
 const ENTRY_SKY := preload("res://assets/cutscenes/eve_entry/eve_entry_sky.tres")
 const EVE_SKY := preload("res://assets/surface/eve_sky.tres")
 const SEA_SHADER := "res://assets/surface/sea/sea.gdshader"
+const PLASMA := "res://scripts/cutscenes/plasma/EntryPlasma.cs"
+const PLASMA_PART := "res://scripts/cutscenes/plasma/PlasmaPart.cs"
+const BOW_SHOCK := "res://scripts/cutscenes/plasma/BowShock.cs"
+const TUBE := "res://scripts/cutscenes/plasma/PlasmaTubeMesh.cs"
+const PLASMA_ASSETS := "res://assets/cutscenes/eve_entry/plasma/"
+const BOW_SHOCK_SHADER := PLASMA_ASSETS + "bow_shock.gdshader"
+const PLASMA_NEON := PLASMA_ASSETS + "plasma_neon.tres"
+const WAKE := "res://scripts/cutscenes/plasma/PlasmaWake.cs"
+const FLARE := "res://scripts/cutscenes/plasma/HeadFlare.cs"
+const SPARKS := "res://scripts/cutscenes/plasma/PlasmaSparks.cs"
+const WAKE_SHADER := PLASMA_ASSETS + "plasma_wake.gdshader"
+const FLARE_SHADER := PLASMA_ASSETS + "head_flare.gdshader"
+const SPARKS_SHADER := PLASMA_ASSETS + "plasma_sparks.gdshader"
+const TITAN := preload("res://assets/space/titan/titan.glb")
 const TESTS := [
 	"test_position_reads_the_timeline",
 	"test_overlay_idle_does_not_process",
@@ -48,6 +62,21 @@ const TESTS := [
 	"test_sky_matches_eve_sky",
 	"test_sky_fog_and_glow",
 	"test_one_sun",
+	"test_plasma_uniforms_exist",
+	"test_no_heat_no_shells",
+	"test_shells_enclose_the_hull",
+	"test_tube_rings",
+	"test_wrapped_noise_counts_are_whole",
+	"test_clock_reads_the_timeline",
+	"test_brightness_is_the_product",
+	"test_contact_light_takes_the_mid_color",
+	"test_trail_amount_flare_zero_hide",
+	"test_sparks_box_holds_them",
+	"test_part_uniforms_exist",
+	"test_sparks_have_no_simulation",
+	"test_sparks_use_real_seconds",
+	"test_flare_keeps_the_pull",
+	"test_wake_reaches_its_length",
 ]
 # GameState's values, as GDScript passes and reads them.
 const GAMEPLAY := 0
@@ -157,6 +186,78 @@ const HAZE_AND_GLOW := {
 	"glow_intensity": 0.9,
 	"glow_hdr_threshold": 0.8,
 }
+
+# The uniforms PlasmaPart.SetShared sets on every plasma material, then those BowShock.Apply sets on its shells. The
+# two scripts name a uniform only through a cached StringName, so test_plasma_uniforms_exist also reads those names
+# from their files: SCRIPTS_UNIFORMS are the scripts whose names must all be here.
+const SHARED_UNIFORMS := ["core_color", "mid_color", "edge_color", "tail_color", "heat", "fx_time", "fx_seconds",
+	"noise_scale", "brightness"]
+const BOW_SHOCK_UNIFORMS := ["fresnel_power", "tip_z", "end_z", "face_point", "face_clear", "cover", "rim"]
+const SCRIPTS_UNIFORMS := [PLASMA_PART, BOW_SHOCK]
+# The shells' names, as BowShock builds them: internal children, outer first.
+const SHELLS := ["OuterShell", "InnerShell"]
+# A heat at which the shells show; at 0 (up to 0.001) they hide.
+const WARM := 0.5
+# P's inner shock (PlasmaMeshes.InnerShock), in metres: its tip 0.35 m before the nose, 7 m long, 1.45 √7 + 0.05 m
+# wide at its open end, its middle rising from 1.45 to 2.35 m. A tube's defaults are the outer shell, P's bow shock.
+const INNER_SHELL := {"TipZ": -5.45, "Length": 7.0, "EndWidth": 3.8863, "AxisYFrom": 1.45, "AxisYTo": 2.35}
+# test_shells_enclose_the_hull: each ring of the outer shell is checked against the Hull's vertices within RING_SLAB m
+# of its z, each of which must have an ellipse value of at most ENCLOSED; normals are unit length within UNIT_EPSILON.
+const RING_SLAB := 0.15
+const ENCLOSED := 0.9
+const UNIT_EPSILON := 1e-5
+# test_tube_rings: a tube of this shape, in metres, with 8 rings; its ring RING must sit where the formulas put it,
+# within MM. The rings crowd toward the tip: ring j sits at u = (j / Rings)^RING_CROWDING.
+const TUBE_SHAPE := {"TipZ": -2.0, "Length": 10.0, "StartWidth": 0.5, "EndWidth": 6.0, "HeightRatioFrom": 0.5,
+	"HeightRatioTo": 0.9, "AxisYFrom": 1.0, "AxisYTo": 3.0, "Sides": 48, "Rings": 8}
+const RING := 4
+const RING_CROWDING := 1.6
+const MM := 1e-3
+# The include's noise wrapped around the tube, and how its count must reach it: a whole number made from noise_scale.
+const WRAPPED_NOISE := ["plasma_noise_wrapped", "plasma_fbm_wrapped"]
+const WHOLE_COUNT := "int(round("
+# A wrapped noise's definition taking an int count, `float plasma_<…>_wrapped(vec2 <p>, int <count>)`: its name.
+const TAKING_INT := "float\\s+(plasma_\\w+_wrapped)\\s*\\(\\s*vec2\\s+\\w+\\s*,\\s*int\\s+\\w+\\s*\\)"
+# test_clock_reads_the_timeline sets the look's FlickerSpeed to this after Neon's own (1.3); the clocks are floats.
+const FLICKER_SPEED := 2.0
+const CLOCK_EPSILON := 1e-6
+# test_brightness_is_the_product: the look's brightness and the hub's, whose product the shells must get.
+const LOOK_BRIGHTNESS := 0.8
+const BOOST := 1.5
+const PRODUCT_EPSILON := 1e-6
+# test_contact_light_takes_the_mid_color edits the look's MidColor to this while it plays.
+const NEW_MID := Color(1, 0.4, 0.1)
+
+# The wake, the flare and the sparks, by the names the scene gives them: each part's script, its shader, and the
+# uniforms it sets beyond PlasmaPart.SetShared's, which its script names only through cached StringNames.
+const WAKE_UNIFORMS := ["trail", "axis_y"]
+const FLARE_UNIFORMS := ["size", "hidden_closer_than", "whole_farther_than"]
+const SPARKS_UNIFORMS := ["amount", "lifetime", "speed_min", "speed_max", "spread", "seed", "spark_color",
+	"shock_tip_z", "shock_end_z", "shock_width", "shock_height_ratio", "shock_axis_y"]
+const PARTS := {
+	"Wake": [WAKE, WAKE_SHADER, WAKE_UNIFORMS],
+	"Flare": [FLARE, FLARE_SHADER, FLARE_UNIFORMS],
+	"Sparks": [SPARKS, SPARKS_SHADER, SPARKS_UNIFORMS],
+}
+# Each part's keyed level, at 0 (up to 0.001) its drawn node hidden.
+const LEVELS := {"Wake": "Trail", "Flare": "Size", "Sparks": "Amount"}
+# P's wake (PlasmaMeshes.Wake), in metres: from 0.5 m behind the ship's middle, 3.6 m wide there and 14 m at its end,
+# its height 0.72 to 0.9 of its width, its middle 2.6 m up, 64 sides and rings. Its length is the wake's Length:
+# WAKE_LENGTH by default, NEW_LENGTH when test_wake_reaches_its_length changes it.
+const WAKE_TUBE := {"TipZ": 0.5, "StartWidth": 3.6, "EndWidth": 14.0, "HeightRatioFrom": 0.72, "HeightRatioTo": 0.9,
+	"AxisYFrom": 2.6, "AxisYTo": 2.6, "Sides": 64, "Rings": 64}
+const WAKE_LENGTH := 460.0
+const NEW_LENGTH := 300.0
+# test_sparks_box_holds_them checks the sparks' box at their defaults, then at this Lifetime (s) and SpeedMax (m/s).
+const SPARK_LIFETIME := 2.0
+const SPARK_SPEED := 100.0
+# test_sparks_use_real_seconds: Neon's FlickerSpeed, before FLICKER_SPEED.
+const NEON_FLICKER := 1.3
+# test_flare_keeps_the_pull scans the flare's code, its comments and whitespace left out, for its pull of up to 12 m,
+# and for the projection's focal entry, which may only be read as its floored absolute value, by which it divides.
+const PULL := "min(12"
+const FOCAL := "PROJECTION_MATRIX[1][1]"
+const FLOORED_FOCAL := "max(abs(" + FOCAL + ")"
 
 
 func _initialize() -> void:
@@ -785,6 +886,380 @@ func test_one_sun() -> void:
 	world.free()
 
 
+# --- The plasma: EntryPlasma, PlasmaTubeMesh, BowShock ---
+
+
+## Every uniform PlasmaPart.SetShared and BowShock.Apply set is declared in bow_shock.gdshader or the include it
+## includes (parsed as `uniform <type> <name>`): an undeclared one would be set without a word and do nothing. A frame
+## at WARM sets each of them on both shells, and they are exactly the StringNames the two scripts cache.
+func test_plasma_uniforms_exist() -> void:
+	var expected := SHARED_UNIFORMS + BOW_SHOCK_UNIFORMS
+	var shader := FileAccess.get_file_as_string(BOW_SHOCK_SHADER)
+	var include := include_of(shader)
+	var declared := uniforms_in(shader) + uniforms_in(FileAccess.get_file_as_string(include))
+	var undeclared := expected.filter(func(uniform: String) -> bool: return not declared.has(uniform))
+	var cached := []
+	for script: String in SCRIPTS_UNIFORMS:
+		cached.append_array(cached_names(FileAccess.get_file_as_string(script)))
+	var unlisted := cached.filter(func(uniform: String) -> bool: return not expected.has(uniform))
+	var plasma := add_plasma(root)
+	plasma.Heat = WARM
+	await process_frame
+	var unset := []
+	for material: ShaderMaterial in shell_materials(plasma):
+		unset.append_array(expected.filter(func(uniform: String) -> bool:
+			return material.get_shader_parameter(uniform) == null))
+	check(not include.is_empty() and undeclared.is_empty() and sorted(cached) == sorted(expected)
+		and shell_materials(plasma).size() == SHELLS.size() and unset.is_empty(), "test_plasma_uniforms_exist",
+		"set %s; declared in the shader and %s: %s; undeclared %s; cached in the scripts %s, not set %s; left unset on"
+		% [expected, include, declared, undeclared, cached, unlisted] + " a shell after a frame %s" % [unset])
+	plasma.free()
+
+
+## At Heat 0 (up to 0.001) both shells hide; at WARM they show, and back at 0 they hide again.
+func test_no_heat_no_shells() -> void:
+	var plasma := add_plasma(root)
+	plasma.Heat = 0.0
+	await process_frame
+	var cold := shells_shown(plasma)
+	plasma.Heat = WARM
+	await process_frame
+	var warm := shells_shown(plasma)
+	plasma.Heat = 0.0
+	await process_frame
+	var cold_again := shells_shown(plasma)
+	check(cold == [false, false] and warm == [true, true] and cold_again == [false, false], "test_no_heat_no_shells",
+		"shells %s shown at Heat 0: %s; at %s: %s; at 0 again: %s" % [SHELLS, cold, WARM, warm, cold_again])
+	plasma.free()
+
+
+## The outer shell (a tube's defaults: P's bow shock) clears the hull all along. For each ring, every vertex of the
+## Titan's Hull mesh within RING_SLAB m of the ring's z lies inside the ring's ellipse with margin:
+## (x / a)² + ((y − axis) / b)² ≤ ENCLOSED, the ellipse read from the ring's own vertices. Each ring's seam vertices
+## (turn 0 and turn 1) are one point, and every normal is unit length.
+func test_shells_enclose_the_hull() -> void:
+	var tube: Mesh = load(TUBE).new()
+	var arrays := tube.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var sides: int = tube.get("Sides")
+	var rings: int = tube.get("Rings")
+	var hull := hull_vertices()
+	var seams := [] # rings whose seam vertices are two points
+	var outside := [] # [ring, hull vertex, its ellipse value] for each vertex past the margin
+	var tested := 0 # hull vertices tested against a ring
+	var worst := 0.0
+	for ring in rings + 1:
+		var points := vertices.slice(ring * (sides + 1), (ring + 1) * (sides + 1))
+		if points[0] != points[sides]:
+			seams.append(ring)
+		var low := points[0]
+		var high := points[0]
+		for point in points:
+			low = low.min(point)
+			high = high.max(point)
+		var a := (high.x - low.x) / 2.0
+		var b := (high.y - low.y) / 2.0
+		var axis := (high.y + low.y) / 2.0
+		for vertex in hull:
+			if absf(vertex.z - points[0].z) > RING_SLAB:
+				continue
+			tested += 1
+			var value := pow(vertex.x / a, 2.0) + pow((vertex.y - axis) / b, 2.0)
+			worst = maxf(worst, value)
+			if value > ENCLOSED:
+				outside.append([ring, vertex, value])
+	var not_unit := []
+	for normal in normals:
+		if absf(normal.length() - 1.0) > UNIT_EPSILON:
+			not_unit.append(normal)
+	check(vertices.size() == (sides + 1) * (rings + 1) and normals.size() == vertices.size() and tested > 0
+		and outside.is_empty() and seams.is_empty() and not_unit.is_empty(), "test_shells_enclose_the_hull",
+		"%d rings of %d sides; %d hull vertices tested within %s m of a ring, the largest ellipse value %.3f (at most"
+		% [rings + 1, sides, tested, RING_SLAB, worst] + " %s), outside %s; rings with an open seam %s; normals not"
+		% [ENCLOSED, outside.slice(0, 5), seams] + " unit length %s of %d" % [not_unit.slice(0, 5), normals.size()])
+
+
+## Ring j of a tube sits at u = (j / Rings)^1.6 along it, so the rings crowd toward the tip: with Rings 8, ring 4 is at
+## u = 0.5^1.6, z = TipZ + u × Length. Its half-width is lerp(StartWidth, EndWidth, √u), its half-height that times
+## lerp(HeightRatioFrom, HeightRatioTo, u), and its middle rises from AxisYFrom to AxisYTo over the front half (a
+## smoothstep), as the preview's: each within MM.
+func test_tube_rings() -> void:
+	var tube: Mesh = load(TUBE).new()
+	for property: String in TUBE_SHAPE:
+		tube.set(property, TUBE_SHAPE[property])
+	var vertices: PackedVector3Array = tube.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var sides: int = TUBE_SHAPE.Sides
+	var points := vertices.slice(RING * (sides + 1), (RING + 1) * (sides + 1))
+	var low := points[0]
+	var high := points[0]
+	for point in points:
+		low = low.min(point)
+		high = high.max(point)
+	var u := pow(float(RING) / TUBE_SHAPE.Rings, RING_CROWDING)
+	var width := lerpf(TUBE_SHAPE.StartWidth, TUBE_SHAPE.EndWidth, sqrt(u))
+	var expected := [TUBE_SHAPE.TipZ + u * TUBE_SHAPE.Length, width,
+		width * lerpf(TUBE_SHAPE.HeightRatioFrom, TUBE_SHAPE.HeightRatioTo, u),
+		lerpf(TUBE_SHAPE.AxisYFrom, TUBE_SHAPE.AxisYTo, smoothstep(0.0, 0.5, u))]
+	var measured := [points[0].z, (high.x - low.x) / 2.0, (high.y - low.y) / 2.0, (high.y + low.y) / 2.0]
+	var off := range(expected.size()).filter(func(i: int) -> bool: return absf(measured[i] - expected[i]) > MM)
+	var flat := Array(points).all(func(point: Vector3) -> bool: return point.z == points[0].z)
+	var endz: float = tube.get("EndZ")
+	check(vertices.size() == (sides + 1) * (TUBE_SHAPE.Rings + 1) and flat and off.is_empty()
+		and is_equal_approx(endz, TUBE_SHAPE.TipZ + TUBE_SHAPE.Length), "test_tube_rings",
+		"%s: ring %d at u %.4f; z, half-width, half-height, middle %s, expected %s; off by more than %s: %s; one z"
+		% [TUBE_SHAPE, RING, u, measured, expected, MM, off] + " %s; EndZ %s" % [flat, endz])
+
+
+## The noise wrapped around the tube takes a whole count of cells (int around), and every call to it in the plasma's
+## shaders passes int(round(k * noise_scale)): a count with a fraction would leave a seam where the turn closes. The
+## include's own fbm passes its int on; the calls checked are those of the shaders, at least one.
+func test_wrapped_noise_counts_are_whole() -> void:
+	var shader := FileAccess.get_file_as_string(BOW_SHOCK_SHADER)
+	var include := FileAccess.get_file_as_string(include_of(shader))
+	var taking_int := RegEx.create_from_string(TAKING_INT)
+	var defined := taking_int.search_all(include).map(func(found: RegExMatch) -> String: return found.get_string(1))
+	var calls := []
+	var fractional := []
+	for file in DirAccess.get_files_at(PLASMA_ASSETS):
+		if file.get_extension() != "gdshader":
+			continue
+		var text := FileAccess.get_file_as_string(PLASMA_ASSETS + file)
+		for noise: String in WRAPPED_NOISE:
+			var at := text.find(noise + "(")
+			while at >= 0:
+				var count: String = call_arguments(text, at + noise.length()).back().replace(" ", "")
+				calls.append("%s: %s(…, %s)" % [file, noise, count])
+				if not count.begins_with(WHOLE_COUNT):
+					fractional.append(calls.back())
+				at = text.find(noise + "(", at + 1)
+	check(sorted(defined) == sorted(WRAPPED_NOISE) and not calls.is_empty() and fractional.is_empty(),
+		"test_wrapped_noise_counts_are_whole",
+		"taking an int count in the include: %s; calls %s; not through %s: %s" % [defined, calls, WHOLE_COUNT,
+		fractional])
+
+
+## The plasma's clocks read the timeline: sought to SEEK_TO s, Seconds is SEEK_TO and Clock SEEK_TO × the look's
+## FlickerSpeed (Neon's); with FlickerSpeed FLICKER_SPEED, Clock follows and Seconds stays SEEK_TO. A frame later the
+## shells' fx_time and fx_seconds are the two clocks.
+func test_clock_reads_the_timeline() -> void:
+	var timeline := add_timeline(root)
+	var plasma := add_plasma(root)
+	plasma.Timeline = timeline
+	plasma.Heat = WARM
+	var look: Resource = plasma.Look
+	var neon_speed: float = look.FlickerSpeed
+	var seconds: float = plasma.Seconds
+	var clock: float = plasma.Clock
+	look.FlickerSpeed = FLICKER_SPEED
+	var faster_seconds: float = plasma.Seconds
+	var faster_clock: float = plasma.Clock
+	await process_frame
+	var clocks := shell_materials(plasma).map(func(material: ShaderMaterial) -> Array:
+		return [material.get_shader_parameter("fx_time"), material.get_shader_parameter("fx_seconds")])
+	check(seconds == SEEK_TO and absf(clock - SEEK_TO * neon_speed) <= CLOCK_EPSILON and faster_seconds == SEEK_TO
+		and absf(faster_clock - SEEK_TO * FLICKER_SPEED) <= CLOCK_EPSILON
+		and clocks == [[faster_clock, SEEK_TO], [faster_clock, SEEK_TO]], "test_clock_reads_the_timeline",
+		"sought to %s: Seconds %s, Clock %s at FlickerSpeed %s; at %s: Seconds %s, Clock %s; the shells' fx_time and"
+		% [SEEK_TO, seconds, clock, neon_speed, FLICKER_SPEED, faster_seconds, faster_clock] + " fx_seconds %s"
+		% [clocks])
+	plasma.free()
+	timeline.free()
+
+
+## The shells' brightness is the look's times the hub's: LOOK_BRIGHTNESS × BOOST.
+func test_brightness_is_the_product() -> void:
+	var plasma := add_plasma(root)
+	plasma.Look.Brightness = LOOK_BRIGHTNESS
+	plasma.Brightness = BOOST
+	plasma.Heat = WARM
+	await process_frame
+	var values := shell_materials(plasma).map(func(material: ShaderMaterial) -> Variant:
+		return material.get_shader_parameter("brightness"))
+	var product := LOOK_BRIGHTNESS * BOOST
+	check(values.size() == SHELLS.size() and values.all(func(value: Variant) -> bool:
+		return value is float and absf(value - product) <= PRODUCT_EPSILON), "test_brightness_is_the_product",
+		"look %s × hub %s: the shells' brightness %s (wanted %s)" % [LOOK_BRIGHTNESS, BOOST, values, product])
+	plasma.free()
+
+
+## The contact light takes the look's MidColor a frame later, and follows the look when it is edited while it plays.
+func test_contact_light_takes_the_mid_color() -> void:
+	var plasma := add_plasma(root)
+	var light := OmniLight3D.new()
+	plasma.add_child(light)
+	plasma.ContactLight = light
+	await process_frame
+	var first := light.light_color
+	var mid: Color = plasma.Look.MidColor
+	plasma.Look.MidColor = NEW_MID
+	await process_frame
+	var edited := light.light_color
+	check(first == mid and edited == NEW_MID, "test_contact_light_takes_the_mid_color",
+		"the look's MidColor %s: light %s; edited to %s: light %s" % [mid, first, NEW_MID, edited])
+	plasma.free()
+
+
+# --- The plasma's wake, flare and sparks: PlasmaWake, HeadFlare, PlasmaSparks ---
+
+
+## With the plasma hot, Trail 0, Size 0 and Amount 0 hide the wake's tube, the flare's quad and the sparks' streaks;
+## at WARM each shows, and back at 0 each hides again.
+func test_trail_amount_flare_zero_hide() -> void:
+	var plasma := add_plasma_parts(root)
+	plasma.Heat = WARM
+	await process_frame
+	var idle := parts_shown(plasma)
+	set_levels(plasma, WARM)
+	await process_frame
+	var up := parts_shown(plasma)
+	set_levels(plasma, 0.0)
+	await process_frame
+	var down := parts_shown(plasma)
+	var none := [false, false, false]
+	check(idle == none and up == [true, true, true] and down == none, "test_trail_amount_flare_zero_hide",
+		"%s shown (by %s) at Heat %s, each at 0: %s; at %s: %s; at 0 again: %s" % [LEVELS.keys(), LEVELS.values(), WARM,
+		idle, WARM, up, down])
+	plasma.free()
+
+
+## The sparks' streaks are one MultiMesh that their shader places, so their culling box is set by hand: it holds the
+## bow shock's box (a tube's defaults, the outer shell, where the sparks start) and that box moved Lifetime × SpeedMax
+## along +Z (as far back as the fastest flies in a life), within MM; at the defaults, then at SPARK_LIFETIME and
+## SPARK_SPEED.
+func test_sparks_box_holds_them() -> void:
+	var plasma := add_plasma_parts(root)
+	var sparks: Node = plasma.get_node("Sparks")
+	var streaks := drawn_of(sparks)
+	var shock: AABB = load(TUBE).new().get_aabb()
+	var boxes := []
+	var held := []
+	for setting: Array in [[sparks.Lifetime, sparks.SpeedMax], [SPARK_LIFETIME, SPARK_SPEED]]:
+		sparks.Lifetime = setting[0]
+		sparks.SpeedMax = setting[1]
+		var box: AABB = streaks.custom_aabb if streaks else AABB()
+		var flown := AABB(shock.position + Vector3(0, 0, setting[0] * setting[1]), shock.size)
+		boxes.append(box)
+		held.append(box.grow(MM).encloses(shock) and box.grow(MM).encloses(flown))
+	check(streaks is MultiMeshInstance3D and held == [true, true], "test_sparks_box_holds_them",
+		"streaks %s; the bow shock %s; Lifetime × SpeedMax at the defaults and at %s × %s: boxes %s, holding the bow"
+		% [streaks, shock, SPARK_LIFETIME, SPARK_SPEED, boxes] + " shock and its flight %s" % [held])
+	plasma.free()
+
+
+## Every uniform the wake, the flare and the sparks set is declared in the part's shader or the include it includes
+## (parsed as `uniform <type> <name>`): SetShared's and the part's own, which are exactly the StringNames its script
+## caches. A frame with every part shown sets each of them on the material the part draws with.
+func test_part_uniforms_exist() -> void:
+	var plasma := add_plasma_parts(root)
+	plasma.Heat = WARM
+	set_levels(plasma, WARM)
+	await process_frame
+	var found := []
+	var wrong := []
+	for part: String in PARTS:
+		var shader := FileAccess.get_file_as_string(PARTS[part][1])
+		var own: Array = PARTS[part][2]
+		var expected := SHARED_UNIFORMS + own
+		var include := include_of(shader)
+		var declared := uniforms_in(shader)
+		if not include.is_empty():
+			declared += uniforms_in(FileAccess.get_file_as_string(include))
+		var undeclared := expected.filter(func(uniform: String) -> bool: return not declared.has(uniform))
+		var cached := cached_names(FileAccess.get_file_as_string(PARTS[part][0]))
+		var drawn := drawn_of(plasma.get_node(part))
+		var material: ShaderMaterial = drawn.material_override if drawn else null
+		var unset := expected.filter(func(uniform: String) -> bool:
+			return material == null or material.get_shader_parameter(uniform) == null)
+		found.append("%s: %s" % [part, declared])
+		if include.is_empty() or not undeclared.is_empty() or sorted(cached) != sorted(own) or not unset.is_empty():
+			wrong.append("%s: include %s, undeclared %s, cached %s (wanted %s), left unset after a frame %s"
+				% [part, include, undeclared, cached, own, unset])
+	check(wrong.is_empty(), "test_part_uniforms_exist", "declared %s; wrong: %s" % [found, wrong])
+	plasma.free()
+
+
+## The sparks are drawn, not simulated: nothing below the plasma, internal children included, is a CPUParticles3D or a
+## GPUParticles3D. The sparks are one MultiMeshInstance3D of Count quads, each at the sparks' node (identity) until the
+## shader places it.
+func test_sparks_have_no_simulation() -> void:
+	var plasma := add_plasma_parts(root)
+	var below := descendants(plasma)
+	var simulated := below.filter(func(node: Node) -> bool: return node is CPUParticles3D or node is GPUParticles3D)
+	var sparks: Node = plasma.get_node("Sparks")
+	var streaks := drawn_of(sparks)
+	var multimesh: MultiMesh = (streaks as MultiMeshInstance3D).multimesh if streaks is MultiMeshInstance3D else null
+	var count := multimesh.instance_count if multimesh else -1
+	var moved := range(maxi(count, 0)).filter(func(i: int) -> bool:
+		return multimesh.get_instance_transform(i) != Transform3D.IDENTITY)
+	check(simulated.is_empty() and count == sparks.Count and moved.is_empty(), "test_sparks_have_no_simulation",
+		"%d nodes below the plasma, simulated %s; the sparks drawn by %s, %d quads of Count %d, not at the node %s"
+		% [below.size(), simulated, streaks, count, sparks.Count, moved])
+	plasma.free()
+
+
+## The sparks keep real time whatever the look's flicker speed: sought to SEEK_TO s, at FlickerSpeed NEON_FLICKER and
+## then FLICKER_SPEED, their fx_seconds is SEEK_TO both times while their fx_time follows the speed; their shader's
+## code (comments left out) reads fx_seconds and never fx_time.
+func test_sparks_use_real_seconds() -> void:
+	var timeline := add_timeline(root)
+	var plasma := add_plasma_parts(root)
+	plasma.Timeline = timeline
+	plasma.Heat = WARM
+	var sparks: Node = plasma.get_node("Sparks")
+	sparks.Amount = WARM
+	var streaks := drawn_of(sparks)
+	var clocks := []
+	for speed: float in [NEON_FLICKER, FLICKER_SPEED]:
+		plasma.Look.FlickerSpeed = speed
+		await process_frame
+		var material: ShaderMaterial = streaks.material_override if streaks else null
+		clocks.append([material.get_shader_parameter("fx_seconds"), material.get_shader_parameter("fx_time")]
+			if material else [])
+	var code := code_of(FileAccess.get_file_as_string(SPARKS_SHADER))
+	var real := clocks.all(func(pair: Array) -> bool: return pair.size() == 2 and pair[0] == SEEK_TO)
+	var flowing: bool = clocks.size() == 2 and clocks[0].size() == 2 and clocks[1].size() == 2 \
+		and absf(clocks[0][1] - SEEK_TO * NEON_FLICKER) <= CLOCK_EPSILON \
+		and absf(clocks[1][1] - SEEK_TO * FLICKER_SPEED) <= CLOCK_EPSILON
+	check(real and flowing and code.contains("fx_seconds") and not code.contains("fx_time"),
+		"test_sparks_use_real_seconds", "sought to %s: fx_seconds and fx_time at FlickerSpeed %s and %s: %s; the"
+		% [SEEK_TO, NEON_FLICKER, FLICKER_SPEED, clocks] + " shader reads fx_seconds %s, fx_time %s"
+		% [code.contains("fx_seconds"), code.contains("fx_time")])
+	plasma.free()
+	timeline.free()
+
+
+## The flare keeps the preview's pull, up to 12 m toward the camera, and sizes its quad by the depth it is drawn at over
+## the projection's focal entry, which is negative under Compatibility: the code divides by its floored absolute value
+## and reads it no other way. A scan of the shader's code, comments and whitespace left out; the flare's size on screen
+## is checked against the preview in Task 19.
+func test_flare_keeps_the_pull() -> void:
+	var code := code_of(FileAccess.get_file_as_string(FLARE_SHADER))
+	var reads := code.count(FOCAL)
+	var floored := code.count(FLOORED_FOCAL)
+	check(code.contains(PULL) and code.contains("/" + FLOORED_FOCAL) and reads > 0 and reads == floored,
+		"test_flare_keeps_the_pull", "pulls by %s: %s; divides by %s: %s; reads %s %d times, %d of them floored"
+		% [PULL, code.contains(PULL), FLOORED_FOCAL, code.contains("/" + FLOORED_FOCAL), FOCAL, reads, floored])
+
+
+## The wake's tube runs from its TipZ to TipZ + the wake's Length (P's wake: 0.5 m to 460.5 m), and a new Length
+## reshapes it at once.
+func test_wake_reaches_its_length() -> void:
+	var plasma := add_plasma_parts(root)
+	var wake: Node = plasma.get_node("Wake")
+	var drawn := drawn_of(wake)
+	var tube: Mesh = (drawn as MeshInstance3D).mesh if drawn is MeshInstance3D else null
+	var length: float = wake.Length
+	var first: float = tube.get("EndZ") if tube else NAN
+	wake.Length = NEW_LENGTH
+	var second: float = tube.get("EndZ") if tube else NAN
+	check(length == WAKE_LENGTH and is_equal_approx(first, WAKE_TUBE.TipZ + WAKE_LENGTH)
+		and is_equal_approx(second, WAKE_TUBE.TipZ + NEW_LENGTH), "test_wake_reaches_its_length",
+		"the wake %s m long: its tube from %s to %s m; %s m long: to %s m" % [length, WAKE_TUBE.TipZ, first,
+		NEW_LENGTH, second])
+	plasma.free()
+
+
 ## A CinemaOverlay named Overlay under parent, ready: its rects built, its first frame still to come.
 func add_overlay(parent: Node) -> Node:
 	var overlay: Node = load(OVERLAY).new()
@@ -894,3 +1369,185 @@ func make_ramp(path: NodePath, start: Variant, end: Variant) -> Animation:
 
 func game() -> Node:
 	return root.get_node("GameManager")
+
+
+## An EntryPlasma named Plasma under parent, its Look a copy of plasma_neon.tres (a test may edit it), with a BowShock
+## of P's two shells drawn with bow_shock.gdshader; ready: the shells built, hidden until a frame applies some Heat.
+func add_plasma(parent: Node) -> Node3D:
+	var plasma := make_plasma()
+	plasma.add_child(make_bow_shock())
+	parent.add_child(plasma)
+	return plasma
+
+
+## The same plasma with the wake, the flare and the sparks too, each named as the scene names it (PARTS) and drawn with
+## a new material on its shader, the wake's tube P's (WAKE_TUBE); ready: their drawn nodes built, hidden until a frame
+## applies their levels (LEVELS) and some Heat.
+func add_plasma_parts(parent: Node) -> Node3D:
+	var plasma := make_plasma()
+	plasma.add_child(make_bow_shock())
+	for part: String in PARTS:
+		var node: Node3D = load(PARTS[part][0]).new()
+		node.name = part
+		var material := ShaderMaterial.new()
+		material.shader = load(PARTS[part][1])
+		node.set("Material", material)
+		plasma.add_child(node)
+	var tube: Mesh = load(TUBE).new()
+	for property: String in WAKE_TUBE:
+		tube.set(property, WAKE_TUBE[property])
+	plasma.get_node("Wake").set("Mesh", tube)
+	parent.add_child(plasma)
+	return plasma
+
+
+## An EntryPlasma named Plasma, its Look a copy of plasma_neon.tres (a test may edit it), not yet in the tree.
+func make_plasma() -> Node3D:
+	var plasma: Node3D = load(PLASMA).new()
+	plasma.name = "Plasma"
+	plasma.set("Look", load(PLASMA_NEON).duplicate())
+	return plasma
+
+
+## A BowShock of P's two shells drawn with bow_shock.gdshader, not yet in the tree.
+func make_bow_shock() -> Node3D:
+	var bow: Node3D = load(BOW_SHOCK).new()
+	bow.name = "BowShock"
+	var inner: Mesh = load(TUBE).new()
+	for property: String in INNER_SHELL:
+		inner.set(property, INNER_SHELL[property])
+	bow.set("Outer", load(TUBE).new())
+	bow.set("Inner", inner)
+	for template: String in ["OuterMaterial", "InnerMaterial"]:
+		var material := ShaderMaterial.new()
+		material.shader = load(BOW_SHOCK_SHADER)
+		bow.set(template, material)
+	return bow
+
+
+## The bow shock's shells under plasma, in the order of SHELLS: its internal children of those names.
+func shells_of(plasma: Node) -> Array:
+	var children := plasma.get_node("BowShock").get_children(true)
+	var shells := []
+	for shell: String in SHELLS:
+		for child in children:
+			if child.name == shell and child is MeshInstance3D:
+				shells.append(child)
+	return shells
+
+
+## Whether each of the bow shock's shells is shown.
+func shells_shown(plasma: Node) -> Array:
+	return shells_of(plasma).map(func(shell: MeshInstance3D) -> bool: return shell.visible)
+
+
+## The materials the bow shock's shells draw with.
+func shell_materials(plasma: Node) -> Array:
+	return shells_of(plasma).map(func(shell: MeshInstance3D) -> ShaderMaterial: return shell.material_override)
+
+
+## What a part draws with: its one internal GeometryInstance3D child; null when it has none or several.
+func drawn_of(part: Node) -> GeometryInstance3D:
+	var drawn := part.get_children(true).filter(func(child: Node) -> bool: return child is GeometryInstance3D)
+	return drawn[0] if drawn.size() == 1 else null
+
+
+## Whether each of the wake, the flare and the sparks under plasma draws, in the order of PARTS.
+func parts_shown(plasma: Node) -> Array:
+	return PARTS.keys().map(func(part: String) -> bool:
+		var drawn := drawn_of(plasma.get_node(part))
+		return drawn != null and drawn.visible)
+
+
+## Sets each part's keyed level under plasma (the wake's Trail, the flare's Size, the sparks' Amount) to level.
+func set_levels(plasma: Node, level: float) -> void:
+	for part: String in LEVELS:
+		plasma.get_node(part).set(LEVELS[part], level)
+
+
+## Every node below node, internal children included.
+func descendants(node: Node) -> Array:
+	var below := []
+	for child in node.get_children(true):
+		below.append(child)
+		below.append_array(descendants(child))
+	return below
+
+
+## An AnimationPlayer under parent with one CLIP_LENGTH clip, assigned and sought to SEEK_TO, not playing.
+func add_timeline(parent: Node) -> AnimationPlayer:
+	var timeline := AnimationPlayer.new()
+	var library := AnimationLibrary.new()
+	var clip := Animation.new()
+	clip.length = CLIP_LENGTH
+	library.add_animation(&"clip", clip)
+	timeline.add_animation_library(&"", library)
+	parent.add_child(timeline)
+	timeline.assigned_animation = &"clip"
+	timeline.seek(SEEK_TO, true)
+	return timeline
+
+
+## A shader's code without its comments (from // to the end of the line) and without any whitespace, for a text scan.
+func code_of(shader: String) -> String:
+	var code := RegEx.create_from_string("//[^\\n]*").sub(shader, "", true)
+	return RegEx.create_from_string("\\s+").sub(code, "", true)
+
+
+## The vertices of the Titan's Hull mesh in the Titan's space, every surface's.
+func hull_vertices() -> PackedVector3Array:
+	var titan := TITAN.instantiate()
+	var hull: MeshInstance3D = titan.get_node("Hull")
+	var vertices := PackedVector3Array()
+	for surface in hull.mesh.get_surface_count():
+		var own: PackedVector3Array = hull.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+		for vertex in own:
+			vertices.append(hull.transform * vertex)
+	titan.free()
+	return vertices
+
+
+## The path in a shader's first #include line; empty when it has none.
+func include_of(shader: String) -> String:
+	var found := RegEx.create_from_string("#include\\s+\"([^\"]+)\"").search(shader)
+	return found.get_string(1) if found else ""
+
+
+## The names of the uniforms a shader's code declares, as `uniform <type> <name>`.
+func uniforms_in(code: String) -> Array:
+	return RegEx.create_from_string("\\buniform\\s+\\w+\\s+(\\w+)").search_all(code).map(
+		func(found: RegExMatch) -> String: return found.get_string(1))
+
+
+## The strings a C# file caches as StringNames: `StringName <field> = "<name>"`.
+func cached_names(code: String) -> Array:
+	return RegEx.create_from_string("StringName\\s+\\w+\\s*=\\s*\"(\\w+)\"").search_all(code).map(
+		func(found: RegExMatch) -> String: return found.get_string(1))
+
+
+## A sorted copy of values.
+func sorted(values: Array) -> Array:
+	var copy := values.duplicate()
+	copy.sort()
+	return copy
+
+
+## The arguments of the call whose opening parenthesis is at open in text, each as written, split at the commas outside
+## any inner parentheses.
+func call_arguments(text: String, open: int) -> Array:
+	var arguments := []
+	var depth := 0
+	var start := open + 1
+	for at in range(open, text.length()):
+		var character := text[at]
+		if character == "(":
+			depth += 1
+		elif character == ")":
+			depth -= 1
+			if depth == 0:
+				arguments.append(text.substr(start, at - start).strip_edges())
+				break
+		elif character == "," and depth == 1:
+			arguments.append(text.substr(start, at - start).strip_edges())
+			start = at + 1
+	return arguments
