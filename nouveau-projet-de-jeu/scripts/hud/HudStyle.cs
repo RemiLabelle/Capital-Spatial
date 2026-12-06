@@ -121,25 +121,29 @@ public static class HudStyle
         return panel;
     }
 
-    public static HBoxContainer Row(int gap, params Control[] children)
-    {
-        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        row.AddThemeConstantOverride("separation", gap);
-        foreach (var child in children) row.AddChild(child);
-        return row;
-    }
+    public static HBoxContainer Row(int gap, params Control[] children) => Box<HBoxContainer>(gap, children);
 
-    public static VBoxContainer Column(int gap, params Control[] children)
+    public static VBoxContainer Column(int gap, params Control[] children) => Box<VBoxContainer>(gap, children);
+
+    static T Box<T>(int gap, Control[] children) where T : BoxContainer, new()
     {
-        var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        column.AddThemeConstantOverride("separation", gap);
-        foreach (var child in children) column.AddChild(child);
-        return column;
+        var box = new T { MouseFilter = Control.MouseFilterEnum.Ignore };
+        box.AddThemeConstantOverride("separation", gap);
+        foreach (var child in children) box.AddChild(child);
+        return box;
     }
 
     /// <summary>A plain coloured rectangle of a fixed size: separators, bars, squares.</summary>
     public static ColorRect Block(Color color, float width, float height) =>
         new() { Color = color, CustomMinimumSize = new Vector2(width, height), MouseFilter = Control.MouseFilterEnum.Ignore };
+
+    /// <summary>A block centred on its row's height: separators, the failure toast's square.</summary>
+    public static ColorRect CentredBlock(Color color, float width, float height)
+    {
+        var block = Block(color, width, height);
+        block.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        return block;
+    }
 
     /// <summary>Removes every child of a container, at once.</summary>
     public static void Clear(Node node)

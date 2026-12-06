@@ -24,13 +24,13 @@ public partial class HudStandIn : HudFeed
         ("Build · valid placement", s => s.Build(Planet.Eve, 0, Placement.Valid)),
         ("Build · refused placement", s => s.Build(Planet.Adam, 90, Placement.OffDeposit)),
         ("Destruction ray · firing at an extractor", s => s.Ray()),
-        ("Panel · delivery dock", s => s.Open(p => p.EmitSignalDockOpened(Planet.Eve, (int)ResourceKind.Co, true))),
-        ("Panel · refinery", s => s.Open(p => p.EmitSignalRefineryOpened(Planet.Eve, (int)Recipe.Battery, true))),
-        ("Panel · research centre", s => s.Open(p => p.EmitSignalResearchOpened((int)Research.Extraction))),
+        ("Panel · delivery dock", s => s.OnEve(p => p.EmitSignalDockOpened(Planet.Eve, (int)ResourceKind.Co, true))),
+        ("Panel · refinery", s => s.OnEve(p => p.EmitSignalRefineryOpened(Planet.Eve, (int)Recipe.Battery, true))),
+        ("Panel · research centre", s => s.OnEve(p => p.EmitSignalResearchOpened((int)Research.Extraction))),
         ("Menu · pause", s => s.Cover(GameState.Paused)),
         ("Ending · Mission accomplie", s => s.Victory()),
         ("Ending · Colonie perdue", s => s.Defeat()),
-        ("Cinematic", s => s.Cinematic()),
+        ("Cinematic", s => s.Cover(GameState.Cinematic)),
     };
 
     static readonly Dictionary<Key, int> Steps = new() { [Key.Pagedown] = 1, [Key.Pageup] = -1 };
@@ -86,15 +86,17 @@ public partial class HudStandIn : HudFeed
         EmitSignalMaterialsCollected(12, 2);
     }
 
-    void Open(Action<HudStandIn> panel)
+    /// <summary>On Ève, then one more signal: a panel opening, or a state covering the colony.</summary>
+    void OnEve(Action<HudStandIn> then)
     {
         OnPlanet(Planet.Eve);
-        panel(this);
+        then(this);
     }
 
-    void Cover(GameState state)
+    /// <summary>On a planet, then a state over it: pause, an ending, the cinematic.</summary>
+    void Cover(GameState state, Planet planet = Planet.Eve)
     {
-        OnPlanet(Planet.Eve);
+        OnPlanet(planet);
         EmitSignalGameStateChanged(state);
     }
 
@@ -106,15 +108,8 @@ public partial class HudStandIn : HudFeed
 
     void Defeat()
     {
-        OnPlanet(Planet.Adam);
         EmitSignalColonyLost(Planet.Adam);
-        EmitSignalGameStateChanged(GameState.Defeat);
-    }
-
-    void Cinematic()
-    {
-        Backdrop(Planet.Eve);
-        EmitSignalGameStateChanged(GameState.Cinematic);
+        Cover(GameState.Defeat, Planet.Adam);
     }
 
     /// <summary>What every board shares: the stocks, colonists and objective of the canvas, no event, no tool.</summary>

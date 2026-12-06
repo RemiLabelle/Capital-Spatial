@@ -32,7 +32,7 @@ public partial class ToastControl : PanelContainer
     {
         if (toast == null) return;
         HudStyle.Clear(_row);
-        if (toast.Failure) _row.AddChild(Square());
+        if (toast.Failure) _row.AddChild(HudStyle.CentredBlock(HudStyle.Alert, 10, 10));
         for (int i = 0; i < toast.Parts.Count; i++) AddPart(toast.Parts[i], first: i == 0);
         Play();
     }
@@ -45,13 +45,6 @@ public partial class ToastControl : PanelContainer
             _row.AddChild(Widgets.Tile(kind, small: true));
         }
         _row.AddChild(HudStyle.Text(part.Text, Face.Barlow600, 19, HudStyle.White));
-    }
-
-    static ColorRect Square()
-    {
-        var square = HudStyle.Block(HudStyle.Alert, 10, 10);
-        square.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        return square;
     }
 
     void Play()

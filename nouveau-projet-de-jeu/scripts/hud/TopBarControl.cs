@@ -80,12 +80,7 @@ public partial class TopBarControl : PanelContainer
         return label;
     }
 
-    static ColorRect Separator()
-    {
-        var line = HudStyle.Block(HudStyle.Separator, 1, 26);
-        line.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        return line;
-    }
+    static ColorRect Separator() => HudStyle.CentredBlock(HudStyle.Separator, 1, 26);
 
     void SetNumber(StockItem item)
     {
