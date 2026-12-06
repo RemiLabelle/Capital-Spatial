@@ -1,6 +1,8 @@
 [gd_scene format=3 uid="uid://c1t4nsh1p0x0a"]
 
 [ext_resource type="PackedScene" path="res://assets/space/titan/titan.glb" id="1_model"]
+[ext_resource type="Script" path="res://scripts/ship/TitanFlight.cs" id="2_flight"]
+[ext_resource type="PackedScene" path="res://assets/space/titan/titan_pilot_controls.tscn" id="3_pilot"]
 
 [sub_resource type="ConvexPolygonShape3D" id="Shape_CorridorWall1Right"]
 points = PackedVector3Array(1.22, 2.6212, 5, 1.22, 1.455, 5, 0.915, 0.86, 5, 0.77, 3.05, 5, 0.77, 0.86, 5, 0.793, 3.24, 5, 1.5, 2.7504, 4.3, 1.38, 1.485, 4.3, 0.9936, 0.84, 4.3, 0.77, 3.05, 4.3, 0.77, 0.86, 4.3, 0.93, 3.54, 4.3, 1.77, 2.87, 2.5, 1.6, 1.515, 2.5, 1.12, 0.8, 2.5, 0.77, 3.05, 2.5, 0.77, 0.86, 2.5, 1.062, 3.83, 2.5)
@@ -208,8 +210,12 @@ points = PackedVector3Array(0.5616, 2.076, 0.033, 0.5616, 2.076, -0.102, 0.78, 1
 
 [node name="Titan" type="CharacterBody3D"]
 motion_mode = 1
+script = ExtResource("2_flight")
 
 [node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="Pilot" parent="Model" instance=ExtResource("3_pilot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 1.695, -2)
 
 [node name="FollowEngineFrontLeft" type="RemoteTransform3D" parent="Model/EngineFrontLeft"]
 remote_path = NodePath("../../../EngineFrontLeftShape")
