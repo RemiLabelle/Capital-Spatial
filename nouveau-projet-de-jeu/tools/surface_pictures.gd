@@ -30,13 +30,19 @@ func _initialize() -> void:
 		quit(2)
 		return
 	var folder := args[0]
-	DirAccess.make_dir_recursive_absolute(folder)
+	var made := DirAccess.make_dir_recursive_absolute(folder)
+	if made != OK:
+		printerr("cannot make the folder %s: error %d" % [folder, made])
+		quit(1)
+		return
 	for planet in planets:
-		await take(planet, folder)
+		if not await take(planet, folder):
+			return
 	quit(0)
 
 
-func take(planet: String, folder: String) -> void:
+## Saves each of the planet's views. On a failed save, says which one and quits with 1: returns false.
+func take(planet: String, folder: String) -> bool:
 	var scene: Node3D = load(SURFACE % planet).instantiate()
 	root.add_child(scene)
 	var camera := Camera3D.new()
@@ -49,11 +55,16 @@ func take(planet: String, folder: String) -> void:
 		for frame in SETTLE_FRAMES:
 			await process_frame
 		var path := folder.path_join("%s_%s.png" % [planet, view])
-		root.get_texture().get_image().save_png(path)
+		var saved := root.get_texture().get_image().save_png(path)
+		if saved != OK:
+			printerr("cannot save %s: error %d" % [path, saved])
+			quit(1)
+			return false
 		print(path)
 	camera.free()
 	scene.free()
 	await process_frame
+	return true
 
 
 ## Each view's camera, by name. Static, so tools/sea_cost.gd times its frames from the same views.
