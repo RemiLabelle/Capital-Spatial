@@ -2,7 +2,7 @@
 import unittest
 
 from models import ground
-from settlement_kit.model import Collision, Folder, Planet
+from settlement_kit.model import Collision, Folder, Planet, Setting
 from surfaces import adam, eve
 from surfaces.layout import ground_of
 
@@ -15,6 +15,7 @@ class GroundModelTest(unittest.TestCase):
         self.assertIs(ground.ASSET.collision, Collision.MESH)
         self.assertIs(ground.ASSET.folder, Folder.SURFACE)
         self.assertEqual(ground.ASSET.group, "ground")
+        self.assertIs(ground.ASSET.setting, Setting.GROUND, "its previews stand it on no other ground")
 
     def test_the_part_is_the_very_mesh_the_scene_writer_samples(self):
         for model in ground.variants():

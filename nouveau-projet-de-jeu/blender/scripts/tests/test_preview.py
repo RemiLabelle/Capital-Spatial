@@ -36,6 +36,10 @@ class PreviewTest(unittest.TestCase):
         self.assertAlmostEqual(land.centre[2] + land.size[2] / 2, -0.65)
         self.assertAlmostEqual(water.centre[2], -0.01)
 
+    def test_a_model_that_is_the_ground_stands_on_no_stage(self):
+        """The stage's land would hide all of it under its top, the seabed, the lagoon and the reg."""
+        self.assertEqual(stage(asset(Setting.GROUND, -40.0)), [])
+
     def test_the_figure_stands_at_the_front_left_corner_of_the_lot(self):
         self.assertEqual(figure_feet(asset()), (-2.6, -2.7))
 

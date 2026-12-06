@@ -25,10 +25,12 @@ class Planet(Enum):
 
 
 class Setting(Enum):
-    """Where the previews stand the model: on land, at the shore (land in front, sea behind) or afloat."""
+    """Where the previews stand the model: on land, at the shore (land in front, sea behind), afloat, or on nothing,
+    as the ground itself."""
     LAND = "land"
     SHORE = "shore"
     WATER = "water"
+    GROUND = "ground"
 
 
 class Collision(Enum):
