@@ -73,6 +73,14 @@ Restart, MainMenu). A new game over a readable save asks « Écraser la sauvegar
   ring, stock lines and previews in panels, the glass remote banner. Left out, since nothing could supply their
   value: the research progress bar ([DURÉE D'UNE RECHERCHE]), the dock's next-departure line, the main menu's save
   summary.
+- **Where the sources disagree, the GDD wins.** Inside a planet's area the « Entrer dans l'atmosphère » prompt
+  stays on its tag through an alert there (GDD 5.1); the bracket still turns red. A new game over any save,
+  readable or not, asks « Écraser la sauvegarde ? » (GDD 5.5). « Progression non enregistrée » shows wherever the
+  save fails (space, menus), except during the cinematic; a toast that comes during the warp waits for its end.
+- **Brackets frame what the camera sees**: the circle where the sight lines touch the planet, projected; a planet
+  behind the camera gets a small bracket on the edge of its side.
+- **Closing a panel** reads cancel_action and pause_game in `_Input`, before the GUI: the dim and the tablet
+  would otherwise take the right click.
 - **A design gap.** In build mode a toast (bottom 96) overlaps the hotbar's first slot; no board shows both.
 
 ## Checks
@@ -82,4 +90,10 @@ Restart, MainMenu). A new game over a readable save asks « Écraser la sauvegar
   score). The ub-mode tools do not read C#; these apply their formulas.
 - `nouveau-projet-de-jeu/`: `godot --headless --path . -s tests/hud_test.gd` (behaviour, through the feed);
   `godot --path . --resolution 1280x720 -s res://tests/hud_shots.gd -- <folder>` (renders of every board);
-  `tools/godot_mutants.py` in unit-tests mutates the presenter (`Hud.cs`) against those tests.
+  `tools/godot_mutants.py` in unit-tests mutates the presenter (`Hud.cs`) against those tests (about half a minute
+  per mutant; if it is interrupted, restore the file with git and rebuild, since the last mutant stays built).
+- Known equivalent mutants: the silhouette's two sign flips (the same 16-point circle sampled the other way round);
+  the call that sets the mouse mode in `Hud.ReleaseMouse` cannot be observed headless (its rule, `TabletMouse`, is
+  unit-tested).
+- An independent review (five reviewers, one skeptic per area) checked the build against the canvas and the GDD;
+  the findings it confirmed are fixed in the commit « Fix what an independent review … confirmed ».
