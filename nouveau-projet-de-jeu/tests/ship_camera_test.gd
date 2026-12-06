@@ -48,6 +48,12 @@ const SKELETON := "MainCharacter/Skeleton3D"
 const PILOT_MESHES := ["Body", "Face", "Helmet"]
 const INFLUENCES := 4
 const CELL := 1.0 # metres, the grid's
+# The hand-over from path to arm: the frames looked at before the end of the pull-out, and how much a per-frame step may
+# grow over the one before it (and how big it may be once at rest): a pop of 0.5 m or 1 degree is 100 times these.
+const HAND_OVER_WINDOW := 40
+const HAND_OVER_POSITION := 0.0005 # metres
+const HAND_OVER_ANGLE := 0.02 # degrees
+const HAND_OVER_FOV := 0.002 # degrees
 # The rock of test_arm_shortens_against_a_rock: a wall across the camera's way back, this far behind the ship's origin in
 # metres, this thick.
 const ROCK_Z := 8.0
@@ -58,6 +64,8 @@ var solids := PackedVector3Array() # the triangles, three points each, in the sh
 var glass := PackedVector3Array()
 var grid := {} # Vector3i cell -> PackedInt32Array of the first point's index of each triangle that touches it
 var pilot_triangles := 0
+var looks: Array[Quaternion] = [] # the camera's look in the ship's frame at each frame of the last record_pull_out
+var fovs: Array[float] = []
 
 
 func _initialize() -> void:
@@ -107,6 +115,11 @@ func local_position(ship: Node3D) -> Vector3:
 	return ship.global_transform.affine_inverse() * camera_of(ship).global_position
 
 
+## The camera's orientation in the ship's frame.
+func local_basis(ship: Node3D) -> Basis:
+	return ship.global_transform.basis.inverse() * camera_of(ship).global_transform.basis
+
+
 ## The camera's look direction in the ship's frame.
 func local_look(ship: Node3D) -> Vector3:
 	return (ship.global_transform.basis.inverse() * -camera_of(ship).global_transform.basis.z).normalized()
@@ -121,9 +134,13 @@ func chase_look() -> Vector3:
 ## itself, then PULL_OUT_SECONDS and a little more of frames.
 func record_pull_out(ship: Node3D) -> Array[Vector3]:
 	var points: Array[Vector3] = [local_position(ship)]
+	looks = [local_basis(ship).get_rotation_quaternion()]
+	fovs = [camera_of(ship).fov]
 	for frame in int(PULL_OUT_SECONDS * FPS) + 12:
 		await process_frame
 		points.append(local_position(ship))
+		looks.append(local_basis(ship).get_rotation_quaternion())
+		fovs.append(camera_of(ship).fov)
 	return points
 
 
@@ -207,8 +224,26 @@ func test_path_crosses_glass_only() -> void:
 	var longest := 0.0
 	for i in path.size() - 1:
 		longest = maxf(longest, path[i].distance_to(path[i + 1]))
-	check(hits == 0 and crossings >= 1 and straight_hits > 0 and path.size() > PULL_OUT_SECONDS * FPS, "test_path_crosses_glass_only",
-		"%d steps, longest %.3f m, %d triangle hits (%d solid triangles of which %d the pilot's), %d crossings of the glass; a straight line from the eyes to the chase view hits %d" % [path.size() - 1, longest, hits, solids.size() / 3, pilot_triangles, crossings, straight_hits])
+	# The hand-over from the path to the arm: over the last HAND_OVER_WINDOW frames of the pull-out and the frames after
+	# it, no per-frame step of position, rotation or fov grows past the one before it (the easing only slows down there),
+	# and once the arm is in charge nothing moves.
+	var from := int(PULL_OUT_SECONDS * FPS) - HAND_OVER_WINDOW
+	var growth := [0.0, 0.0, 0.0] # the largest increase of a step over the one before it: metres, degrees, degrees
+	var last_step := [0.0, 0.0, 0.0]
+	var resting := [0.0, 0.0, 0.0] # the largest step of the last 6 frames
+	for i in range(from, path.size() - 1):
+		var step_now := [path[i].distance_to(path[i + 1]), rad_to_deg(looks[i].angle_to(looks[i + 1])), absf(fovs[i + 1] - fovs[i])]
+		for k in 3:
+			if i > from:
+				growth[k] = maxf(growth[k], step_now[k] - last_step[k])
+			if i >= path.size() - 7:
+				resting[k] = maxf(resting[k], step_now[k])
+		last_step = step_now
+	var smooth: bool = growth[0] < HAND_OVER_POSITION and growth[1] < HAND_OVER_ANGLE and growth[2] < HAND_OVER_FOV \
+		and resting[0] < HAND_OVER_POSITION and resting[1] < HAND_OVER_ANGLE and resting[2] < HAND_OVER_FOV
+	check(hits == 0 and crossings >= 1 and straight_hits > 0 and pilot_triangles > 0 and smooth
+			and path.size() > PULL_OUT_SECONDS * FPS, "test_path_crosses_glass_only",
+		"%d steps, longest %.3f m, %d triangle hits (%d solid triangles of which %d the pilot's), %d crossings of the glass; a straight line from the eyes to the chase view hits %d; hand-over: steps grew by at most %.5f m, %.4f deg, %.5f deg of fov and rest at at most %.5f m, %.4f deg, %.5f deg of fov" % [path.size() - 1, longest, hits, solids.size() / 3, pilot_triangles, crossings, straight_hits, growth[0], growth[1], growth[2], resting[0], resting[1], resting[2]])
 	finish_with(ship)
 
 
