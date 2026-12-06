@@ -7,6 +7,14 @@ extends SceneTree
 
 const NPCS := ["npc_elder", "npc_hauler", "npc_mechanic", "npc_miner", "npc_scientist"]
 const CLIPS := ["Idle", "Walk", "Talk", "Listen", "Sit", "LookUp", "Work"]
+## The cast that plays the opening (the manager and the taxi driver) carries every acting clip of Task 7b: these loop
+## (named "<Clip>-loop" in Blender), and these play once.
+const CAST := {
+	"manager": "res://assets/characters/manager/manager.tscn",
+	"taxi_driver": "res://assets/characters/taxi_driver/taxi_driver.tscn",
+}
+const CAST_LOOPING := ["LeanWait", "WalkTalkLeft", "WalkTalkRight", "WalkListenLeft", "WalkListenRight", "Board"]
+const CAST_ONE_SHOT := ["WatchGo", "StopTurnLeft", "StopTurnRight"]
 const WORK := "Work"
 const PROP := "Prop"
 const HIDDEN := 0.01 # Prop is keyed at 0.001 where the tool is hidden
@@ -42,6 +50,15 @@ var failed := false
 
 
 func _initialize() -> void:
+	for who in CAST:
+		var cast_scene: PackedScene = load(CAST[who])
+		check(cast_scene != null, "test_cast_scene_loads[%s]" % who, CAST[who])
+		if cast_scene == null:
+			continue
+		var cast_model: Node3D = cast_scene.instantiate()
+		root.add_child(cast_model)
+		test_cast_acting_clips(who, cast_model.find_children("*", "AnimationPlayer")[0])
+		cast_model.free()
 	for npc in NPCS:
 		var path := "res://assets/characters/%s/%s.tscn" % [npc, npc]
 		var scene: PackedScene = load(path)
@@ -59,6 +76,21 @@ func _initialize() -> void:
 		test_meshes_use_the_shared_materials(npc, model)
 		model.free()
 	quit(1 if failed else 0)
+
+
+## The six looping acting clips exist and loop, the three one-shots exist and do not.
+func test_cast_acting_clips(who: String, player: AnimationPlayer) -> void:
+	var missing: Array[String] = []
+	var wrong: Array[String] = []
+	for clip in CAST_LOOPING + CAST_ONE_SHOT:
+		if not player.has_animation(clip):
+			missing.append(clip)
+			continue
+		var expected := Animation.LOOP_LINEAR if clip in CAST_LOOPING else Animation.LOOP_NONE
+		if player.get_animation(clip).loop_mode != expected:
+			wrong.append(clip)
+	check(missing.is_empty() and wrong.is_empty(), "test_cast_acting_clips[%s]" % who,
+			"missing %s, loop flag wrong %s" % [missing, wrong])
 
 
 ## The seven clips exist, and every clip loops (an action not named "<Clip>-loop" in Blender would not).

@@ -327,7 +327,7 @@ def contact_frames(walk):
     return out
 
 
-def feet_check(arm, clip_names, shift=None):
+def feet_check(arm, clip_names, shift=None, who=""):
     """(failures, lines): in each clip, at each frame at which a foot is in contact in Walk (cycle after cycle), the
     foot is within FEET_TOLERANCE of where Walk has it. `shift` {clip: (side, offset)} moves a clip's foot first, to show
     the check can fail."""
@@ -353,7 +353,7 @@ def feet_check(arm, clip_names, shift=None):
                 if d > FEET_TOLERANCE:
                     failures.append(f"feet {clip} frame {f} {side} foot {d * 1000:.1f} mm from Walk's (limit "
                                     f"{FEET_TOLERANCE * 1000:.0f})")
-        lines.append(f"FEET {clip}: at {sum(len(v) for v in contacts.values()) * (last // cycle)} contacts, left foot "
+        lines.append(f"FEET {who + ' ' if who else ''}{clip}: at {sum(len(v) for v in contacts.values()) * (last // cycle)} contacts, left foot "
                      f"{worst['Left'] * 1000:.2f} mm, right foot {worst['Right'] * 1000:.2f} mm from Walk's")
     return failures, lines
 
@@ -409,7 +409,7 @@ def walkers_check(hero, manager, combos, apart=None):
                     crossed += 1
                     failures.append(f"walkers {hero_clip}+{manager_clip} manager {phase} frames later, frame {frame}: "
                                     f"{n} triangle pairs of an inner arm cross the other's body")
-        lines.append(f"WALKERS {registry.WALKER_DISTANCE if apart is None else apart:.2f} m apart, {hero_clip} + {manager_clip}: "
+        lines.append(f"WALKERS {registry.WALKER_DISTANCE if apart is None else apart:.2f} m apart, hero {hero_clip} + manager {manager_clip}: "
                      f"{tried} poses, {crossed} with an inner arm crossing the other's body")
     return failures, lines
 
@@ -459,7 +459,7 @@ def lean_placement(from_flank=None, turn=None):
             flank)
 
 
-def taxi_check(arm, body, clip_names=("LeanWait",), step=2, from_flank=None):
+def taxi_check(arm, body, clip_names=("LeanWait",), step=2, from_flank=None, who="driver"):
     """(failures, lines): the driver, placed as lean_placement says, keeps registry.LEAN_CLEARANCE from the car's body at
     every sampled frame of his clip (his whole body, every vertex)."""
     place, flank = lean_placement(from_flank)
@@ -473,7 +473,7 @@ def taxi_check(arm, body, clip_names=("LeanWait",), step=2, from_flank=None):
                 d = car.find_nearest(place @ v)[3]
                 if d < nearest:
                     nearest, at = d, (frame, tuple(round(c, 3) for c in v))
-        lines.append(f"TAXI {clip}: the car's flank at x {flank:.3f}, driver {from_flank or registry.LEAN_FROM_FLANK:.2f} m "
+        lines.append(f"TAXI {who} {clip}: the car's flank at x {flank:.3f}, driver {from_flank or registry.LEAN_FROM_FLANK:.2f} m "
                      f"out from it: nearest part of his body {nearest * 1000:.0f} mm from the car (limit "
                      f"{registry.LEAN_CLEARANCE * 1000:.0f})")
         if nearest < registry.LEAN_CLEARANCE:
@@ -513,12 +513,12 @@ def run(arm, body, face, who, clip_names=None, cross_clips=None, step=1, face_st
         report.append(f"FACE {who}: {len(crossed)} clips, {len(bad)} crossings")
     walking = [c for c in carried if c in registry.walk_matched()]
     if walking:
-        bad, lines = feet_check(arm, walking)
+        bad, lines = feet_check(arm, walking, who=who)
         failures += bad
         report += lines
     lean = [c for c in crossed if c == "LeanWait"]
     if lean:
-        bad, lines = taxi_check(arm, body, lean)
+        bad, lines = taxi_check(arm, body, lean, who=who)
         failures += bad
         report += lines
     skipped = [c for c in carried if c not in crossed]
