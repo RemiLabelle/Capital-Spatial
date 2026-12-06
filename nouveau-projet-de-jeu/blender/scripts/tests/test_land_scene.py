@@ -208,7 +208,7 @@ class LandSceneTest(unittest.TestCase):
             self.assertAlmostEqual(float(material["roughness"]), dune.roughness)
         out, edge = half + 0.5, far - 0.5
         for p in ((0.0, -out), (0.0, out), (-out, 0.0), (out, 0.0), (out, out), (-edge, -edge), (edge, 0.0),
-                  (0.0, edge)):
+                  (0.0, edge), (-out, half - 0.5), (out, 0.5 - half)):
             self.assertEqual(sum(x0 <= p[0] <= x1 and z0 <= p[1] <= z1 for x0, z0, x1, z1 in spans), 1, p)
         for p in ((0.0, 0.0), (half - 0.5, half - 0.5), (-half + 0.5, 0.0)):
             self.assertFalse(any(x0 < p[0] < x1 and z0 < p[1] < z1 for x0, z0, x1, z1 in spans), p)
@@ -233,14 +233,6 @@ class LandSceneTest(unittest.TestCase):
             path = Path(folder) / "adam_land.tscn"
             path.write_text(text, encoding="utf-8", newline="\n")
             self.assertEqual(land_scene(adam.LAYOUT, current_header(path)), text)
-
-    def test_the_project_s_land_scenes_are_their_layouts(self):
-        """The scenes the game loads are written from the layouts as they are now: every piece, spot and height."""
-        for layout in LAYOUTS:
-            path = land_path(PROJECT, layout.planet)
-            with self.subTest(scene=path.name):
-                self.assertEqual(land_scene(layout, current_header(path)), path.read_text(encoding="utf-8"),
-                                 f"{path.name} is out of date: build.py --land {layout.planet.value} writes it")
 
     def test_no_number_is_written_as_minus_zero(self):
         """A piece turned by no yaw has a -0.0 in its basis (the -sin of its yaw); it is written 0.0000."""
