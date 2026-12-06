@@ -21,7 +21,7 @@ public partial class CinemaOverlay : CanvasLayer
     float _fade;
     float _letterbox;
     float _targetAspect = 2.39f;
-    // Built in _Ready, drawn in this order.
+    // Built on the first _Ready, drawn in this order.
     ColorRect _flashRect;
     ColorRect _topBar;
     ColorRect _bottomBar;
@@ -98,29 +98,28 @@ public partial class CinemaOverlay : CanvasLayer
         Letterbox = 0f;
     }
 
-    public override void _EnterTree()
+    // It subscribes here, as slide 25's CameraManager does: every autoload's _Ready runs before any _Ready of a main
+    // scene's nodes, so GameManager.Instance is set even when the scene is run as the main scene (the preview). An
+    // overlay that comes back into the tree runs _Ready again (_ExitTree asks for it); its rects are built already.
+    public override void _Ready()
     {
         if (!Engine.IsEditorHint())
             GameManager.Instance.StateChanged += OnStateChanged;
+        Layer = HudLayer + 1;
+        ProcessPriority = CutsceneTiming.AfterTimeline;
+        if (_black == null) BuildRects();
+        Apply();
     }
 
-    // The instance check covers the game quitting, which frees the autoloads too.
+    // Leaving the tree unsubscribes, and the request makes the next entry run _Ready again, so an overlay that comes
+    // back subscribes again, once. The instance check covers the game quitting, which frees the autoloads too.
     public override void _ExitTree()
     {
         if (!Engine.IsEditorHint() && IsInstanceValid(GameManager.Instance))
+        {
             GameManager.Instance.StateChanged -= OnStateChanged;
-    }
-
-    public override void _Ready()
-    {
-        Layer = HudLayer + 1;
-        ProcessPriority = CutsceneTiming.AfterTimeline;
-        _flashRect = AddRect("Flash");
-        _topBar = AddRect("TopBar");
-        _bottomBar = AddRect("BottomBar");
-        _black = AddRect("Black");
-        _topBar.Color = _bottomBar.Color = Colors.Black;
-        Apply();
+            RequestReady();
+        }
     }
 
     // Outside a run it stops after applying: the next setter that stores a new value switches it on again.
@@ -143,6 +142,15 @@ public partial class CinemaOverlay : CanvasLayer
     {
         if (Engine.IsEditorHint() && IsInsideTree()) Apply();
         else SetProcess(true);
+    }
+
+    void BuildRects()
+    {
+        _flashRect = AddRect("Flash");
+        _topBar = AddRect("TopBar");
+        _bottomBar = AddRect("BottomBar");
+        _black = AddRect("Black");
+        _topBar.Color = _bottomBar.Color = Colors.Black;
     }
 
     ColorRect AddRect(string rectName)

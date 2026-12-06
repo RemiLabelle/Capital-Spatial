@@ -65,9 +65,13 @@ Jolt; GDScript `SceneTree` tests with small C# helpers; ffmpeg for sounds and re
     `DateTime` in `scripts/cutscenes`.
   - Outside a run nothing of the cutscene processes. Components under `Stage` are covered by its disabled process.
     `Camera` and `Overlay`, outside `Stage`, have no clock. During a run they process every frame: in the game they
-    subscribe to `GameManager.Instance.StateChanged` in `_EnterTree` (unsubscribe in `_ExitTree`) and call
-    `SetProcess(true)` on `Cutscene`, which `PlayOpening` raises before `Play`, so both are in the frame's process
-    list before the timeline's first write. Outside a run their setters call `SetProcess(true)` when they store a
+    subscribe to `GameManager.Instance.StateChanged` in `_Ready`, as slide 25's `CameraManager` does (every autoload's
+    `_Ready` runs before any `_Ready` of a main scene's nodes, so the slide's `GameManager`, which sets `Instance` in
+    `_Ready`, has done so when the preview, run as the main scene, subscribes; in `_EnterTree` it would find it null),
+    and call `SetProcess(true)` on `Cutscene`, which `PlayOpening` raises before `Play`, so both are in the frame's
+    process list before the timeline's first write. In `_ExitTree` they unsubscribe and call `RequestReady()`, so a
+    node that leaves the tree and comes back subscribes again, and never twice; the overlay builds its rects on the
+    first `_Ready` only. Outside a run their setters call `SetProcess(true)` when they store a
     new value, and `_Process` calls `SetProcess(false)` after applying only when no run is on
     (`!IsInstanceValid(GameManager.Instance) || GameManager.Instance.State != GameState.Cutscene`). Why: Godot fixes
     a frame's process list before the pass, so a node switched on by a keyed setter during the Timeline's step
@@ -397,11 +401,12 @@ public static class CutsceneTiming
 ```
 
   Its four `ColorRect`s (Flash, TopBar, BottomBar, Black; drawn in that order, `MouseFilter = Ignore`) are internal
-  children. A rect whose amount is 0 is hidden. In the game it subscribes to `GameManager.Instance.StateChanged`
-  in `_EnterTree` and unsubscribes in `_ExitTree`; on `Cutscene` it calls `SetProcess(true)` and keeps processing
-  for the whole run; on `Gameplay` it calls `Clear()` (it is still processing that frame, so the cleared values
-  apply). Outside a run it processes only on frames after a setter stored a new value (Global Constraints, "Frame
-  order and time"; the class comment gives that section's reason in one sentence).
+  children, built on the first `_Ready` only. A rect whose amount is 0 is hidden. In the game it subscribes to
+  `GameManager.Instance.StateChanged` in `_Ready` and unsubscribes in `_ExitTree`, which also calls `RequestReady()`
+  so that a node that leaves the tree and comes back subscribes again; on `Cutscene` it calls `SetProcess(true)` and
+  keeps processing for the whole run; on `Gameplay` it calls `Clear()` (it is still processing that frame, so the
+  cleared values apply). Outside a run it processes only on frames after a setter stored a new value (Global
+  Constraints, "Frame order and time"; the class comment gives that section's reason in one sentence).
 
 - [ ] **Step 1: Write the failing tests**
   - `test_position_reads_the_timeline`: `Position(null)` = 0; an `AnimationPlayer` with nothing assigned → 0 and
@@ -453,9 +458,10 @@ public static class CutsceneTiming
   Look-at with up = Y (Back when the view is within 1e-3 of vertical), then `Basis.RotatedLocal(Vector3.Back,
   DegToRad(Roll))`; the shake as `ShakeCamera.Place` computes it, with every time term replaced by `ShakePhase`, from
   its own `FastNoiseLite` (seed 11), scaled by `Shake * Shake`. Processing follows Global Constraints, "Frame order
-  and time": in the game it subscribes to `GameManager.Instance.StateChanged` in `_EnterTree` (unsubscribes in
-  `_ExitTree`), processes for the whole run from `Cutscene`, and outside a run only on frames after a setter stored
-  a new value.
+  and time": in the game it subscribes to `GameManager.Instance.StateChanged` in `_Ready` (unsubscribes in
+  `_ExitTree`, which also calls `RequestReady()` so that a node that leaves the tree and comes back subscribes
+  again), processes for the whole run from `Cutscene`, and outside a run only on frames after a setter stored a new
+  value.
 
 - [ ] **Step 1: Write the failing tests**
   - `test_camera_looks_at_target`: Eye (1, 2, 3), Target (1, 2, 10) → `Transform.Origin == Eye`, `-Basis.Z` ≈ (0, 0, 1).

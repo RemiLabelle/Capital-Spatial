@@ -176,23 +176,25 @@ public partial class CutsceneCamera : Camera3D
         return shot;
     }
 
-    public override void _EnterTree()
+    // It subscribes here, as slide 25's CameraManager does: every autoload's _Ready runs before any _Ready of a main
+    // scene's nodes, so GameManager.Instance is set even when the scene is run as the main scene (the preview).
+    public override void _Ready()
     {
         if (!Engine.IsEditorHint())
             GameManager.Instance.StateChanged += OnStateChanged;
+        ProcessPriority = CutsceneTiming.AfterTimeline;
+        Apply();
     }
 
-    // The instance check covers the game quitting, which frees the autoloads too.
+    // Leaving the tree unsubscribes, and the request makes the next entry run _Ready again, so a camera that comes back
+    // subscribes again, once. The instance check covers the game quitting, which frees the autoloads too.
     public override void _ExitTree()
     {
         if (!Engine.IsEditorHint() && IsInstanceValid(GameManager.Instance))
+        {
             GameManager.Instance.StateChanged -= OnStateChanged;
-    }
-
-    public override void _Ready()
-    {
-        ProcessPriority = CutsceneTiming.AfterTimeline;
-        Apply();
+            RequestReady();
+        }
     }
 
     // Outside a run it stops after applying: the next setter that stores a new value switches it on again.

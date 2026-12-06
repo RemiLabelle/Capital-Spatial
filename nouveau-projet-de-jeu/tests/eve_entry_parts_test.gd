@@ -56,6 +56,7 @@ const TESTS := [
 	"test_camera_straight_down_is_finite",
 	"test_camera_idle_does_not_process",
 	"test_camera_applies_every_frame_in_a_run",
+	"test_overlay_and_camera_listen_after_returning_to_the_tree",
 	"test_world_places_ground",
 	"test_path_pitch",
 	"test_world_colliders_out_of_physics",
@@ -154,6 +155,11 @@ const PHASE_STEP := 1e-3
 const EYE_FROM := Vector3(-3, 2.5, -8)
 const EYE_TO := Vector3(3, 2.5, -8)
 const TRANSFORM_EPSILON := 1e-5
+# test_overlay_and_camera_listen_after_returning_to_the_tree: how many times they leave the tree and come back (twice,
+# so that a return which listened twice over shows: the second leaving leaves a listener behind), and their names as
+# add_overlay and add_camera give them.
+const RETURNS := 2
+const LISTENERS := ["Overlay", "Camera"]
 
 # test_world_places_ground: the ship's height and the metres flown, in metres, where the island is at Distance 0 (right
 # and ahead), and where they put the ground; then a dive and a turn, in degrees, and a point on the sea AHEAD metres
@@ -694,6 +700,52 @@ func test_camera_applies_every_frame_in_a_run() -> void:
 		% [xs.size(), xs.front(), xs.back(), ramped, late] + " not processing %s; a frame after Gameplay processing %s"
 		% [idle, processing])
 	stage.free()
+
+
+## Out of the tree and back, twice, the overlay and the camera hear the game state again, and once. Out of the tree a
+## run switches neither on (a listener left behind by a leaving would), back in the tree a run switches both on at
+## Cutscene, keeps them processing, and a frame after Gameplay both idle again, the overlay having cleared; as for nodes
+## that never left. The overlay still has its four rects, not eight. (They subscribe in _Ready; _ExitTree unsubscribes
+## and asks for another _Ready.)
+func test_overlay_and_camera_listen_after_returning_to_the_tree() -> void:
+	var overlay = add_overlay(root)
+	var camera = add_camera(root)
+	var nodes := [overlay, camera]
+	await process_frame # their first frame: from here they idle
+	# Each visit: the names of the nodes processing in a run out of the tree, a frame after returning, at Cutscene, a
+	# frame into the run and a frame after Gameplay; then the overlay's Fade at that last moment, set to 0.3 in the run.
+	var visits := []
+	var fades := []
+	for visit in RETURNS:
+		for node: Node in nodes:
+			root.remove_child(node)
+		game().SetState(CUTSCENE)
+		var outside := processing_in(nodes)
+		game().SetState(GAMEPLAY)
+		for node: Node in nodes:
+			root.add_child(node)
+		await process_frame # a node that returns processes once more, as a new one does, then idles
+		var back := processing_in(nodes)
+		game().SetState(CUTSCENE)
+		var started := processing_in(nodes)
+		overlay.Fade = 0.3
+		await process_frame
+		var running := processing_in(nodes)
+		game().SetState(GAMEPLAY)
+		await process_frame
+		visits.append([outside, back, started, running, processing_in(nodes)])
+		fades.append(overlay.Fade)
+	var wanted := [[], [], LISTENERS, LISTENERS, []]
+	var names := overlay.get_children(true).map(func(node: Node) -> String: return node.name)
+	var state: int = game().State
+	check(visits.size() == RETURNS and visits.all(func(seen: Array) -> bool: return seen == wanted)
+		and fades == [0.0, 0.0] and names == RECTS and state == GAMEPLAY,
+		"test_overlay_and_camera_listen_after_returning_to_the_tree", "%d returns; the nodes processing each time"
+		% [RETURNS] + " (out of the tree in a run, a frame after returning, at Cutscene, a frame into the run, a frame"
+		+ " after Gameplay; wanted %s): %s; Fade %s; the overlay's children %s; state %d"
+		% [wanted, visits, fades, names, state])
+	overlay.free()
+	camera.free()
 
 
 # --- FlightWorld ---
@@ -1433,6 +1485,12 @@ func make_ramp(path: NodePath, start: Variant, end: Variant) -> Animation:
 	ramp.track_insert_key(track, 0.0, start)
 	ramp.track_insert_key(track, ramp.length, end)
 	return ramp
+
+
+## The names of those of the nodes that are processing, in their order.
+func processing_in(nodes: Array) -> Array:
+	return nodes.filter(func(node: Node) -> bool: return node.is_processing()).map(func(node: Node) -> String:
+		return node.name)
 
 
 ## Every Titan node the glows read resolves under the ship's Titan by the glb's own name; after _Ready the hull glow has
