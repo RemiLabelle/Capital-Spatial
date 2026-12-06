@@ -24,6 +24,7 @@ const TESTS := [
 	"test_a_sprite_in_front_of_the_sea_shows",
 	"test_a_sprite_behind_the_wave_is_hidden",
 	"test_the_disc_shows_through_the_flood",
+	"test_the_sea_draws_back_below_its_level",
 ]
 const STOCK := "res://tests/fixtures/sea_stock.gdshader"
 const SEA := "Land/Sea"
@@ -70,12 +71,15 @@ const AWAY := Vector3(300.0, 0.0, -120.0)
 const AWAY_TURN := 0.4
 const AT_REST := 6 # 255ths
 const AT_REST_SHARE := 0.985
-## The seam, from each view at its run time (SEAM_VIEWS): from above at W + 2, and from the shore's eye at W + 4, when
-## no crest stands between it and the edges. Along the footprint's edge, looked at every EDGE_STEP m within SEAM_REACH
-## m of the eye, a place is the pair of pixels SEAM_OFFSET px inside and outside it, where both showed the sea before
-## Play(). The step between them, on its most changed channel, grows from the stock frame's by at most SEAM on
-## SEAM_SHARE of the places at least: the stock frame's own edges, as the reef's drop-off, do not count. From the shore's eye, beyond
-## SEAM_REACH (its own for each view) the 10 m fade of the water's motion is narrower than a pixel, and the ripples' glints end within one.
+## The seam, from each view at its run time (SEAM_VIEWS): from 80 m above at W + 2, and from a lower camera at W + 4.
+## Ruling X asked for the wave's shore eye (place_eye(wave, -0.8)) at W + 4 instead of the lower one, within 90 m. From
+## there the sea is a thin horizon band: only 3 edge points lie within 90 m and in view, 0 of them within 6/255 (27/255
+## at worst, measured), so the guard of SEAM_PLACES cannot hold and the shore eye's seam is not tested (reported to
+## the controller). Along the footprint's edge, looked at every EDGE_STEP m within SEAM_REACH m of the eye, a place is
+## the pair of pixels SEAM_OFFSET px inside and outside it, where both showed the sea before Play(). The step between
+## them, on its most changed channel, grows from the stock frame's by at most SEAM on SEAM_SHARE of the places at
+## least: the stock frame's own edges, as the reef's drop-off (STOCK_EDGE), do not count. Beyond the reach the 10 m
+## fade of the water's motion is narrower than a pixel, and the ripples' glints end within one.
 ## Guard: each view compares at least SEAM_PLACES places.
 const SEAM_VIEWS := {"above": WARNING + 2.0, "low": WARNING + 4.0}
 const SEAM := 6 # 255ths
@@ -112,6 +116,17 @@ const BEHIND_SHOWN := 20
 const FLOOD_AT := WARNING + 10.0
 const DISC_WARNING_AT := 5.0
 const ZONE_RADIUS := 15.0 # m
+## The draw-back: at DRAW_BACK_AT the sea has drawn back about 1.3 m off the waterline (TidalWaveLook.DrawBack), before
+## the flood and long before the crest. A magenta sprite SPRITE_SIZE m across stands DRAWN_BELOW m under the sea's level
+## over ground at least DRAWN_DEEPER m under it, in the shore frame DRAWN_FROM..DRAWN_TO m out, and the eye looks down at
+## it from DRAWN_HEIGHT m. At Play() the water hides it (control); mid-draw-back the sea stands below it and the sprite is
+## magenta on every pixel its rays meet.
+const DRAW_BACK_AT := 6.0
+const DRAWN_BELOW := 0.6 # m
+const DRAWN_DEEPER := 1.0 # m
+const DRAWN_FROM := 3
+const DRAWN_TO := 14
+const DRAWN_HEIGHT := 30.0 # m
 const SPRITE_SHADER := """shader_type spatial;
 render_mode unshaded, fog_disabled, blend_mix, cull_disabled;
 void fragment() {
@@ -132,6 +147,7 @@ func _initialize() -> void:
 	await run(test_a_sprite_in_front_of_the_sea_shows)
 	await run(test_a_sprite_behind_the_wave_is_hidden)
 	await run(test_the_disc_shows_through_the_flood)
+	await run(test_the_sea_draws_back_below_its_level)
 	finish(TESTS)
 
 
@@ -352,6 +368,42 @@ func test_the_disc_shows_through_the_flood() -> void:
 	check(not zone.is_empty() and now > SEEN and now < then and guard[0], "test_the_disc_shows_through_the_flood",
 			"over the zone's %d pixels the disc's mean approach to red is %.6f at %.0f s and %.6f at %.0f s; %s" % [
 			zone.size(), then, DISC_WARNING_AT, now, FLOOD_AT, guard[1]])
+	surface.free()
+
+
+## Mid-draw-back the water stands below the sea's level: a sprite DRAWN_BELOW m under it, over deep enough ground, is
+## hidden by the water at Play() and shows at DRAW_BACK_AT, when no flood stands over the zone to raise the water again.
+## Guard: the control hides it, so it is the water that does, and the Sea's cut is set.
+func test_the_sea_draws_back_below_its_level() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, KIND, SPAWN)
+	var to_world := Basis(Vector3.UP, wave.ReadingShoreAngle())
+	var sea_y := (surface.get_node(SEA) as Node3D).global_position.y
+	var at: Variant = null
+	for x in range(DRAWN_FROM, DRAWN_TO + 1):
+		var point := wave.to_global(to_world * Vector3(x, 0.0, 0.0))
+		var ground: Variant = ground_hit(wave, point)
+		if ground != null and ground < sea_y - DRAWN_DEEPER:
+			at = Vector3(point.x, sea_y - DRAWN_BELOW, point.z)
+			break
+	if at == null:
+		check(false, "test_the_sea_draws_back_below_its_level", "no ground %.1f m under the sea %d to %d m out" % [
+				DRAWN_DEEPER, DRAWN_FROM, DRAWN_TO])
+		surface.free()
+		return
+	look(surface, at + Vector3(0.0, DRAWN_HEIGHT, 6.0), at)
+	var stock := await settled_shot()
+	wave.Play()
+	var sprite := magenta_sprite(surface, at, SPRITE_SIZE)
+	var control := sprite_cover(surface, sprite, await settled_shot())
+	go_on(wave, DRAW_BACK_AT)
+	var drawn := sprite_cover(surface, sprite, await settled_shot())
+	sprite.visible = false
+	var guard: Array = await cut_guard(surface, wave, stock)
+	check(control[1] > 0 and control[0] == 0 and drawn[0] == drawn[1] and guard[0],
+			"test_the_sea_draws_back_below_its_level",
+			"the sprite %.1f m under the sea: %d of %d pixels magenta at Play(), %d of %d at %.0f s; %s" % [DRAWN_BELOW,
+			control[0], control[1], drawn[0], drawn[1], DRAW_BACK_AT, guard[1]])
 	surface.free()
 
 
