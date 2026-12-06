@@ -27,6 +27,11 @@ class PaletteTest(unittest.TestCase):
         self.assertEqual(Slot.LITHIUM, 39)
         self.assertEqual([slot.name for slot in Slot][40:], list(MATERIAL_PAINTS))
 
+    def test_each_material_slot_keeps_its_square(self):
+        """A slot's number is the square its faces read: a swap would repaint the built drops and icons."""
+        numbered = [(slot.name, int(slot)) for slot in Slot if slot.name in MATERIAL_PAINTS]
+        self.assertEqual(numbered, [(name, 40 + k) for k, name in enumerate(MATERIAL_PAINTS)])
+
     def test_the_material_paints(self):
         for name, paint in MATERIAL_PAINTS.items():
             with self.subTest(slot=name):
