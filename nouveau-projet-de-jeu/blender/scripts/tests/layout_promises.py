@@ -89,6 +89,13 @@ class LayoutPromises:
                 for k in corners:
                     self.assertAlmostEqual(ground.tops[k][2], pad.level, delta=1e-9)
 
+    def test_no_lot_is_open_ground(self):
+        """The lots are taken: the open ground, where solid props keep to the edges, stops at each."""
+        for pad in self.LAYOUT.pads:
+            inside = (pad.size[0] - 1.0, pad.size[1] - 1.0)  # 0.5 m in from the lot's edges
+            with self.subTest(pad=pad):
+                self.assertEqual([p for p in over(pad.centre, inside, 0.0, 0.5) if self.LAYOUT.open_ground(p)], [])
+
     def test_the_scatter_is_the_planet_s(self):
         pieces = scenery(self.LAYOUT)
         self.assertEqual({kind(piece) for piece in pieces}, set(self.SCATTER))

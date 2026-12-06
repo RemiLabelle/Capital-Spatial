@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from surfaces.shapes import course, ellipse
+from surfaces.shapes import course, ellipse, smooth_union
 
 
 class EllipseTest(unittest.TestCase):
@@ -35,6 +35,22 @@ class CourseTest(unittest.TestCase):
     def test_its_ends_are_round(self):
         self.assertEqual(course((-3.0, -4.0), self.POINTS), (5.0, 0.0))
         self.assertEqual(course((10.0, 26.0), self.POINTS), (6.0, 30.0))
+
+    def test_of_two_points_as_near_the_first_along_it_counts(self):
+        """(5, 5) is 5 m from both the first and the second leg of a U."""
+        self.assertEqual(course((5.0, 5.0), ((0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0))), (5.0, 5.0))
+
+
+class SmoothUnionTest(unittest.TestCase):
+    def test_far_apart_it_is_the_nearer_shape(self):
+        self.assertEqual(smooth_union(-3.0, 5.0, 4.0), -3.0)
+        self.assertEqual(smooth_union(5.0, -3.0, 4.0), -3.0)
+        self.assertEqual(smooth_union(2.0, -2.0, 4.0), -2.0, "4 m apart: no blend")
+
+    def test_near_both_it_rounds_the_join_out_by_up_to_a_quarter_of_k(self):
+        self.assertEqual(smooth_union(1.0, 1.0, 4.0), 0.0)
+        self.assertEqual(smooth_union(1.0, 3.0, 4.0), 0.75)
+        self.assertEqual(smooth_union(-1.0, -1.0, 4.0), -2.0)
 
 
 if __name__ == "__main__":

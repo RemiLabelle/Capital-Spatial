@@ -27,6 +27,17 @@ def painted(slot):
     return lambda centroid, slope: slot
 
 
+def plane_z(corners, x, y):
+    """The z at (x, y) of the plane through a triangle's corners, or None outside the triangle (by 1e-9 at most)."""
+    (ax, ay, az), (bx, by, bz), (cx, cy, cz) = corners
+    area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+    a = ((bx - x) * (cy - y) - (cx - x) * (by - y)) / area
+    b = ((cx - x) * (ay - y) - (ax - x) * (cy - y)) / area
+    if min(a, b, 1 - a - b) < -1e-9:
+        return None
+    return a * az + b * bz + (1 - a - b) * cz
+
+
 class HeightfieldTest(unittest.TestCase):
     def test_the_ground_is_a_closed_solid_facing_out(self):
         part = heightfield(grid(), level, nothing_still).part("ground", painted(Slot.WHITE))
@@ -43,6 +54,19 @@ class HeightfieldTest(unittest.TestCase):
         self.assertTrue(all(z == 1.5 for _, _, z in tops))
         on_grid = {(-10.0 + i * STEP, -10.0 + j * STEP) for i in range(9) for j in range(9)}
         self.assertTrue(any((x, y) not in on_grid for x, y, _ in tops))
+
+    def test_every_interior_vertex_moves_either_way_within_the_jitter(self):
+        jitter = grid().jitter
+        tops = heightfield(grid(), level, nothing_still).tops
+        nudges = [(x - (-10.0 + i * STEP), y - (-10.0 + j * STEP))
+                  for index, (x, y, _) in enumerate(tops) if 0 < (i := index % 9) < 8 and 0 < (j := index // 9) < 8]
+        self.assertEqual(len(nudges), 49)
+        for axis in (0, 1):
+            with self.subTest(axis="xy"[axis]):
+                moves = [nudge[axis] for nudge in nudges]
+                self.assertTrue(all(0.0 < abs(move) <= jitter for move in moves))
+                self.assertLess(min(moves), -jitter / 2)
+                self.assertGreater(max(moves), jitter / 2)
 
     def test_still_vertices_and_the_border_never_move(self):
         moving = heightfield(grid(), level, nothing_still).tops
@@ -68,10 +92,28 @@ class HeightfieldTest(unittest.TestCase):
         for x, y, z in field.tops:
             self.assertAlmostEqual(field.at(x, y), z, places=9)
 
+    def test_at_finds_a_point_s_triangle_in_the_cells_round_its_own(self):
+        """The nudge moves the triangle over a point into a cell next to the one its x and y fall in, on any side.
+        Over the whole ground, edges included, at reads the z of the triangle a search of every triangle finds."""
+        field = heightfield(grid(), lambda x, y: x * x / 10 + y * y / 7, nothing_still)
+        part = field.part("ground", painted(Slot.WHITE))
+        n = field.grid.n
+        top = [(index // 2 % n, index // 2 // n, [part.verts[k] for k in face])
+               for index, face in enumerate(part.faces[:2 * n * n])]
+        sides = set()
+        for x in [-10.0 + 0.5 * k for k in range(41)]:
+            for y in [-10.0 + 0.5 * k for k in range(41)]:
+                i, j, z = next((i, j, z) for i, j, corners in top if (z := plane_z(corners, x, y)) is not None)
+                self.assertAlmostEqual(field.at(x, y), z, places=9, msg=f"at ({x}, {y})")
+                own = (min(int((x + 10.0) // STEP), n - 1), min(int((y + 10.0) // STEP), n - 1))
+                sides.add((i - own[0], j - own[1]))
+        self.assertLessEqual({(-1, 0), (1, 0), (0, -1), (0, 1)}, sides, "points in the cells on every side")
+
     def test_at_refuses_a_point_off_the_ground(self):
         field = heightfield(grid(), level, nothing_still)
-        with self.assertRaises(ValueError):
-            field.at(10.5, 0.0)
+        for x, y in ((10.5, 0.0), (-10.5, 0.0), (0.0, 10.5), (0.0, -10.5), (10.5, 10.5)):
+            with self.subTest(x=x, y=y), self.assertRaises(ValueError):
+                field.at(x, y)
 
     def test_the_same_grid_gives_the_same_vertices(self):
         first = heightfield(grid(seed=3), level, nothing_still).tops
@@ -94,6 +136,23 @@ class HeightfieldTest(unittest.TestCase):
         heightfield(grid(), lambda x, y: x, everything_still).part("ground", paint)
         slopes = [s for (c, s) in seen[:128]]
         self.assertTrue(all(abs(s - 45) < 0.01 for s in slopes))
+
+    def test_paint_sees_the_middle_of_each_face(self):
+        seen = []
+
+        def paint(centroid, slope):
+            seen.append(centroid)
+            return Slot.WHITE
+
+        heightfield(grid(), level, everything_still).part("ground", paint)
+        third = 2.5 / 3
+        # The first top triangle, (-10, -10), (-7.5, -10) and (-7.5, -7.5); the first side, (-10, -10) to (-7.5, -10)
+        # from 1.5 down to -2; the bottom.
+        expected = {0: (-10.0 + 2 * third, -10.0 + third, 1.5), 128: (-8.75, -10.0, -0.25), 160: (0.0, 0.0, -2.0)}
+        for face, centre in expected.items():
+            with self.subTest(face=face):
+                for got, wanted in zip(seen[face], centre, strict=True):
+                    self.assertAlmostEqual(got, wanted, places=9)
 
 
 if __name__ == "__main__":

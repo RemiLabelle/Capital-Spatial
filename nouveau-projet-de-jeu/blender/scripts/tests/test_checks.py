@@ -118,6 +118,10 @@ class CheckTest(unittest.TestCase):
     def test_no_collision_has_no_solid(self):
         cart = AssetSpec("cart", Folder.VEHICLES, (4.0, 4.0), 3.0, 0.0, 100, (), Collision.NONE)
         self.assertEqual(Model(cart, None, (), (), ()).solid_groups, ())
+        self.assertEqual(Model(cart, None, (), (), SOLID).solid_groups, (), "not even from boxes it carries")
+
+    def test_box_collision_without_boxes_has_no_solid(self):
+        self.assertEqual(shed(solids=()).solid_groups, ())
 
     def test_a_marker_turns_to_face_its_direction(self):
         def euler(facing):

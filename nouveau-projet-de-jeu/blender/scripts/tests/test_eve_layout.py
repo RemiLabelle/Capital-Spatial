@@ -7,8 +7,9 @@ import unittest
 
 from settlement_kit.model import Planet
 from settlement_kit.palette import Slot
+from surfaces import eve
 from surfaces.eve import LAYOUT, PASS_WIDTH, PASSES
-from surfaces.layout import PAD_MARGIN, PLAY_HALF, RESOURCES, SCATTER_CLEAR, ground_height
+from surfaces.layout import PAD_MARGIN, PLAY_HALF, RESOURCES, SCATTER_CLEAR, PortSite, ground_height
 from surfaces.scatter import disc
 from tests.layout_promises import LayoutPromises, heading, named, over, scenery, segment_distance, steps
 
@@ -248,6 +249,15 @@ class EveLayoutTest(LayoutPromises, unittest.TestCase):
                 for ground in (height(spot.at), ground_height(LAYOUT, spot.at)):
                     self.assertGreaterEqual(ground, -0.3)
                     self.assertLessEqual(ground, 1.0)
+
+    def test_a_spawn_with_no_beach_near_it_is_refused(self):
+        with self.assertRaisesRegex(ValueError, r"no beach within 6.0 m of \(0.0, -90.0\)"):
+            eve._on_beach((0.0, -90.0))
+
+    def test_a_pass_that_meets_no_deep_water_is_refused(self):
+        inland = PortSite(ISLAND_CENTRE, 270.0)
+        with self.assertRaisesRegex(ValueError, "meets no deep water before"):
+            eve._pass_from(inland, (-40.0, 5.0))
 
     def test_everything_is_inside_the_play_area(self):
         corners = [(pad.centre[0] + sx * pad.size[0] / 2, pad.centre[1] + sz * pad.size[1] / 2)

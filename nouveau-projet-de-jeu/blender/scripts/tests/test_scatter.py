@@ -120,6 +120,7 @@ class StandingTest(unittest.TestCase):
         self.assertTrue(standing(rock(footprint=1.0), gentle_slope, span=0.6).where((0.0, 0.0)))
         self.assertFalse(standing(rock(footprint=1.5), gentle_slope, span=0.6).where((0.0, 0.0)))
         self.assertFalse(standing(rock(footprint=1.0), gentle_slope, span=0.4).where((0.0, 0.0)))
+        self.assertTrue(standing(rock(footprint=1.0), gentle_slope, span=0.5).where((0.0, 0.0)), "0.5 m is at most 0.5")
         self.assertTrue(standing(rock(footprint=1.5), gentle_slope).where((0.0, 0.0)), "no span, no limit")
 
     def test_no_ground_within_3_m_lies_more_than_1_5_m_below(self):

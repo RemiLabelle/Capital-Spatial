@@ -198,6 +198,13 @@ class AdamLayoutTest(LayoutPromises, unittest.TestCase):
         self.assertEqual([(p, height(p)) for p in near if height(p) < LAYOUT.play_bottom][:3], [], "still the play area")
         self.assertEqual([(p, height(p)) for p in far if height(p) < REG][:3], [], "dunes past its far wall")
 
+    def test_the_crevasse_s_cliffs_fall_across_their_widths(self):
+        """The near cliff falls over the last metre inside the play area's edge, the far one rises over 2 m past the
+        floor's 8 m: half way across each, the ground is half way down, not at a step's top or foot."""
+        for p in ((59.5, 30.0), (30.0, 59.5), (69.0, 30.0), (30.0, 69.0)):
+            with self.subTest(p=p):
+                self.assertTrue(-20.0 < height(p) < -6.0, height(p))
+
     def test_the_volcano_closes_the_north_between_crevasses(self):
         flank = [(x, -62.0) for x in steps(VOLCANO_AT[0] - VOLCANO_LOT[0] / 2, VOLCANO_AT[0] + VOLCANO_LOT[0] / 2, 1.0)]
         self.assertEqual([(p, height(p)) for p in flank if height(p) != REG][:3], [])
@@ -252,6 +259,27 @@ class AdamLayoutTest(LayoutPromises, unittest.TestCase):
                     self.assertGreaterEqual(len(ramps), 3, "a ramp at least 3 m wide")
                 else:
                     self.assertEqual(ramps, [], "a side dropping to the reg")
+
+    def test_a_ramp_s_sides_slope_down_to_the_reg(self):
+        """Across the middle of each ramp (the west one 6 m wide, the south one 4 m), from its axis out past its side,
+        the ground falls to the reg over about a metre, never in a step."""
+        for name, axis, across in (("west", (-19.0, 14.0), (0.0, 1.0)), ("south", (1.0, 26.5), (1.0, 0.0))):
+            for side in (-1, 1):
+                line = [height((axis[0] + side * across[0] * k * 0.1, axis[1] + side * across[1] * k * 0.1))
+                        for k in range(61)]
+                with self.subTest(ramp=name, side=side):
+                    self.assertGreater(line[0], REG + 0.5, "the ramp's surface, half way down")
+                    self.assertEqual(line[-1], REG)
+                    self.assertLess(max(abs(b - a) for a, b in zip(line, line[1:])), 0.2)
+
+    def test_the_plateau_s_top_is_open_up_to_its_pads(self):
+        """The open ground runs up to the runway's and the supply drop's lots, on each of their sides."""
+        for name, lot in (("Runway", (14.0, 8.0)), ("SupplyDrop", (3.0, 3.0))):
+            at = named(LAYOUT, name).at
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                p = (at[0] + dx * (lot[0] / 2 + 1.0), at[1] + dz * (lot[1] / 2 + 1.0))
+                with self.subTest(pad=name, p=p):
+                    self.assertTrue(LAYOUT.open_ground(p))
 
     def test_the_canyon_is_walled_5_m_high_with_a_ramp_in_at_its_east_end(self):
         for a, b in zip(CANYON_COURSE, CANYON_COURSE[1:]):

@@ -212,6 +212,8 @@ class LandSceneTest(unittest.TestCase):
             self.assertEqual(sum(x0 <= p[0] <= x1 and z0 <= p[1] <= z1 for x0, z0, x1, z1 in spans), 1, p)
         for p in ((0.0, 0.0), (half - 0.5, half - 0.5), (-half + 0.5, 0.0)):
             self.assertFalse(any(x0 < p[0] < x1 and z0 < p[1] < z1 for x0, z0, x1, z1 in spans), p)
+        reach = (min(s[0] for s in spans), min(s[1] for s in spans), max(s[2] for s in spans), max(s[3] for s in spans))
+        self.assert_close(reach, (-far, -far, far, far))
         self.assertNotIn("Plain", self.scenes[Planet.EVE].nodes, "Ève's sea runs to the horizon")
 
     def test_the_play_area_is_120_by_120(self):
@@ -231,6 +233,22 @@ class LandSceneTest(unittest.TestCase):
             path = Path(folder) / "adam_land.tscn"
             path.write_text(text, encoding="utf-8", newline="\n")
             self.assertEqual(land_scene(adam.LAYOUT, current_header(path)), text)
+
+    def test_the_project_s_land_scenes_are_their_layouts(self):
+        """The scenes the game loads are written from the layouts as they are now: every piece, spot and height."""
+        for layout in LAYOUTS:
+            path = land_path(PROJECT, layout.planet)
+            with self.subTest(scene=path.name):
+                self.assertEqual(land_scene(layout, current_header(path)), path.read_text(encoding="utf-8"),
+                                 f"{path.name} is out of date: build.py --land {layout.planet.value} writes it")
+
+    def test_no_number_is_written_as_minus_zero(self):
+        """A piece turned by no yaw has a -0.0 in its basis (the -sin of its yaw); it is written 0.0000."""
+        for planet, text in self.texts.items():
+            with self.subTest(planet=planet.name):
+                self.assertIn("Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000",
+                              text)
+                self.assertNotIn("-0.0000", text)
 
     def test_the_header_is_kept(self):
         self.assertTrue(self.texts[Planet.ADAM].startswith("[gd_scene format=3]\n\n"))
