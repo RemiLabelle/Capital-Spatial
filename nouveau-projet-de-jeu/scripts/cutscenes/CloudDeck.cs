@@ -25,6 +25,9 @@ public partial class CloudDeck : Node3D
     // How many places the deck may draw for each of its clouds before it gives up: the clearing and the lane turn some
     // away, and a clearing as big as the deck would turn all of them away.
     const int TriesPerCloud = 20;
+    // The seed of the low clouds' shapes: fixed, and neither other group's default seed (7, 21), so the low clouds
+    // draw from a stream of their own that no other group's seed reshapes. Their places are set by hand.
+    const ulong LowSeed = 11;
     // C's dive cloud (OrbitClouds): three more clouds around the middle one, to its right and ahead, since the camera
     // comes down on its left and no cloud wall must graze it. Each: where it is from the middle cloud, in ground-space
     // metres (+X right of the course, -Z ahead), and its size as a share of DiveSize.
@@ -70,9 +73,7 @@ public partial class CloudDeck : Node3D
     /// </summary>
     [Export(PropertyHint.Range, "0,200,0.1,suffix:m")] public float PuffSize { get; set; } = 34f;
 
-    /// <summary>
-    /// The seed of the deck's places and shapes. The low clouds' shapes draw from a second stream with the same seed.
-    /// </summary>
+    /// <summary>The seed of the deck's places and shapes. It reshapes neither the low nor the dive clouds.</summary>
     [Export] public int DeckSeed { get; set; } = 7;
 
     /// <summary>The clearing's middle, in ground-space metres (x, z): where the camera leaves the white.</summary>
@@ -125,7 +126,7 @@ public partial class CloudDeck : Node3D
     {
         var puffs = new List<Transform3D>();
         AddDeck(puffs);
-        var low = new RandomNumberGenerator { Seed = (ulong)DeckSeed };
+        var low = new RandomNumberGenerator { Seed = LowSeed };
         foreach (Vector3 place in LowClouds ?? [])
             AddCloud(low, puffs, new Vector2(place.X, place.Z), place.Y, PuffSize * LowSize);
         AddDiveCloud(puffs);

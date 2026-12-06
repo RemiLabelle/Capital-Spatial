@@ -46,6 +46,7 @@ const TESTS := [
 	"test_cloud_uniforms_exist",
 	"test_ocean_holds_still",
 	"test_sky_matches_eve_sky",
+	"test_sky_fog_and_glow",
 	"test_one_sun",
 ]
 # GameState's values, as GDScript passes and reads them.
@@ -128,16 +129,34 @@ const PITCH_STEP := 20.0
 const SUN_EPSILON := 1e-5
 # The clearing and lane tests keep only the deck's own clouds, each shrunk to POINT_PUFF metres, so that each of its
 # puffs is within CENTRE_SLACK metres of its cloud's centre; the dive cloud is sent FAR_AWAY (ground space, metres).
-# test_deck_is_deterministic tells the dive cloud's puffs there by their x beyond FAR_X.
+# test_deck_is_deterministic tells the dive cloud's puffs there by their x beyond FAR_X, and the low clouds' by their x
+# below -FAR_X, after it moves every low cloud by LOW_AWAY.
 const POINT_PUFF := 1e-3
 const CENTRE_SLACK := 0.01
 const FAR_AWAY := Vector3(100000, 240, 0)
+const LOW_AWAY := Vector3(-100000, 0, 0)
 const FAR_X := 50000.0
 # The uniforms CloudDeck.cs sets on its puffs' material.
 const DECK_UNIFORMS := ["sun_side"]
-# The procedural sky's colours and curves that eve_entry_sky.tres takes from eve_sky.tres.
+# The procedural sky's colours and curves that eve_entry_sky.tres takes from eve_sky.tres, then its ambient light.
 const SKY_LOOK := ["sky_top_color", "sky_horizon_color", "sky_curve", "ground_bottom_color", "ground_horizon_color",
 	"ground_curve"]
+const AMBIENT := ["ambient_light_source", "ambient_light_color", "ambient_light_energy"]
+# eve_entry_sky.tres's haze and glow: depth fog from 150 to 2600 m, full at 2600 m (in depth mode the density is the
+# fog's strength at its end), the sky clear of it; and the glow of space_env.tres, which C's fire frames were drawn
+# under. Floats within the engine's approximate equality: the resource stores them in single precision.
+# The fog_mode setter resets fog_density (1.0 for depth, 0.01 for exponential), so the file writes it after the mode.
+const HAZE_AND_GLOW := {
+	"fog_enabled": true,
+	"fog_mode": Environment.FOG_MODE_DEPTH,
+	"fog_depth_begin": 150.0,
+	"fog_depth_end": 2600.0,
+	"fog_density": 1.0,
+	"fog_sky_affect": 0.0,
+	"glow_enabled": true,
+	"glow_intensity": 0.9,
+	"glow_hdr_threshold": 0.8,
+}
 
 
 func _initialize() -> void:
@@ -597,29 +616,26 @@ func test_world_colliders_out_of_physics() -> void:
 # --- CloudDeck ---
 
 
-## Two decks with the scene's settings lay every puff alike. Another DiveSeed reshapes the dive cloud alone: the deck
-## and the low clouds draw from streams of their own.
+## Two decks with the scene's settings lay every puff alike. Each group draws from a stream of its own, so another
+## DiveSeed reshapes the dive cloud alone and another DeckSeed the deck alone: the low clouds' shapes follow neither.
 func test_deck_is_deterministic() -> void:
 	var probe = load(PROBE).new()
-	var worlds := [FLIGHT_WORLD.instantiate(), FLIGHT_WORLD.instantiate()]
+	var worlds := [FLIGHT_WORLD.instantiate(), FLIGHT_WORLD.instantiate(), FLIGHT_WORLD.instantiate()]
 	var decks := worlds.map(func(world: Node) -> Node: return world.get_node("Ground/Clouds"))
 	var first: Array = probe.PuffTransforms(decks[0])
 	var second: Array = probe.PuffTransforms(decks[1])
-	for deck in decks:
-		deck.DiveCloud = FAR_AWAY
 	decks[1].DiveSeed = decks[0].DiveSeed + 1
-	var rest := [] # each deck's deck and low puffs
-	var dive := [] # each deck's dive puffs
-	for deck in decks:
-		var puffs: Array = probe.PuffTransforms(deck)
-		rest.append(puffs.filter(func(puff: Transform3D) -> bool: return puff.origin.x < FAR_X))
-		dive.append(puffs.filter(func(puff: Transform3D) -> bool: return puff.origin.x >= FAR_X))
-	check(not first.is_empty() and first == second and not rest[0].is_empty() and rest[0] == rest[1]
-		and not dive[0].is_empty() and dive[0] != dive[1], "test_deck_is_deterministic",
-		"%d and %d puffs, alike %s; DiveSeed %d and %d: %d and %d deck and low puffs, alike %s;"
-		% [first.size(), second.size(), first == second, decks[0].DiveSeed, decks[1].DiveSeed, rest[0].size(),
-		rest[1].size(), rest[0] == rest[1]] + " %d and %d dive puffs, alike %s"
-		% [dive[0].size(), dive[1].size(), dive[0] == dive[1]])
+	decks[2].DeckSeed = decks[0].DeckSeed + 1
+	var groups := decks.map(func(deck: Node) -> Array: return groups_of(probe, deck))
+	var base: Array = groups[0]
+	var alike := func(other: Array) -> Array: return [other[0] == base[0], other[1] == base[1], other[2] == base[2]]
+	var sizes := base.map(func(group: Array) -> int: return group.size())
+	var dive_seeded: Array = alike.call(groups[1])
+	var deck_seeded: Array = alike.call(groups[2])
+	check(not first.is_empty() and first == second and not sizes.has(0) and dive_seeded == [true, true, false]
+		and deck_seeded == [false, true, true], "test_deck_is_deterministic", "%d and %d puffs, alike %s; deck, low"
+		% [first.size(), second.size(), first == second] + " and dive puffs %s; each group alike with DiveSeed %d: %s;"
+		% [sizes, decks[1].DiveSeed, dive_seeded] + " with DeckSeed %d: %s" % [decks[2].DeckSeed, deck_seeded])
 	for world: Node in worlds:
 		world.free()
 
@@ -726,8 +742,8 @@ func test_ocean_holds_still() -> void:
 
 
 ## The camera's environment shows Eve's day sky as the surface does: eve_sky.tres's colours and curves, on a procedural
-## sky of its own as the background (glow would brighten a colour background about 4×), and one haze colour for the
-## fog, the sky's horizon and the ground's.
+## sky of its own as the background (glow would brighten a colour background about 4×), under eve_sky's ambient light,
+## and one haze colour for the fog, the sky's horizon and the ground's.
 func test_sky_matches_eve_sky() -> void:
 	var sky: Sky = ENTRY_SKY.sky
 	var material: Material = sky.sky_material if sky else null
@@ -735,12 +751,27 @@ func test_sky_matches_eve_sky() -> void:
 	var eve: ProceduralSkyMaterial = EVE_SKY.sky.sky_material
 	var different := SKY_LOOK.filter(func(property: String) -> bool:
 		return not procedural or material.get(property) != eve.get(property))
+	different.append_array(AMBIENT.filter(func(property: String) -> bool:
+		return ENTRY_SKY.get(property) != EVE_SKY.get(property)))
 	var haze := ENTRY_SKY.fog_light_color
 	var horizons := [material.get("sky_horizon_color"), material.get("ground_horizon_color")] if procedural else []
 	check(ENTRY_SKY.background_mode == Environment.BG_SKY and procedural and material != eve and different.is_empty()
 		and horizons == [haze, haze], "test_sky_matches_eve_sky", "background mode %d, sky material %s (eve_sky's own"
 		% [ENTRY_SKY.background_mode, material] + " %s); differing from eve_sky %s; fog %s, horizons %s"
 		% [material == eve, different, haze, horizons])
+
+
+## The haze hides the far world and the glow is C's (HAZE_AND_GLOW). The fog is full at its end, as read once loaded: in
+## depth mode the density is its strength there, and at 0.01 the 40 km sea's edge would stay a hard line in the haze.
+func test_sky_fog_and_glow() -> void:
+	var wrong := HAZE_AND_GLOW.keys().filter(func(property: String) -> bool:
+		var value: Variant = ENTRY_SKY.get(property)
+		var expected: Variant = HAZE_AND_GLOW[property]
+		if expected is float:
+			return not (value is float and is_equal_approx(value, expected))
+		return typeof(value) != typeof(expected) or value != expected)
+	check(wrong.is_empty(), "test_sky_fog_and_glow", "expected %s; differing: %s" % [HAZE_AND_GLOW,
+		wrong.map(func(property: String) -> String: return "%s %s" % [property, ENTRY_SKY.get(property)])])
 
 
 ## The cutscene's world has one sun, the land's lights included: Ground/Sun, which draws its disc in the sky.
@@ -824,6 +855,21 @@ func deck_clouds_only(world: Node) -> Node:
 	deck.set("LowClouds", PackedVector3Array())
 	deck.set("DiveCloud", FAR_AWAY)
 	return deck
+
+
+## The deck's puffs by group, [deck, low, dive], each in PuffTransforms()'s order. To tell them apart it moves every low
+## cloud by LOW_AWAY and sends the dive cloud FAR_AWAY (both placed by hand, so their shapes stay), which leaves the
+## deck's own clouds within FAR_X of the origin.
+func groups_of(probe: Object, deck: Node) -> Array:
+	var low: PackedVector3Array = deck.get("LowClouds")
+	for i in low.size():
+		low[i] += LOW_AWAY
+	deck.set("LowClouds", low)
+	deck.set("DiveCloud", FAR_AWAY)
+	var puffs: Array = probe.PuffTransforms(deck)
+	return [puffs.filter(func(puff: Transform3D) -> bool: return absf(puff.origin.x) < FAR_X),
+		puffs.filter(func(puff: Transform3D) -> bool: return puff.origin.x <= -FAR_X),
+		puffs.filter(func(puff: Transform3D) -> bool: return puff.origin.x >= FAR_X)]
 
 
 ## Whether every basis entry and origin coordinate of a and b differ by at most epsilon.
