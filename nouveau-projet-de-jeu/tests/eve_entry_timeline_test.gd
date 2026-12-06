@@ -42,6 +42,7 @@ const TESTS := [
 	"test_swoop_puff_motion",
 	"test_glow_follows_the_fire",
 	"test_reveal_moves",
+	"test_reveal_island_holds",
 ]
 const LENGTH := 15.2
 const FRAME := 1.0 / 30.0
@@ -163,6 +164,14 @@ const REVEAL_MOVE := 0.15
 const SHIP_BANK_SPAN := 5.0
 const SHIP_BANK_LIMIT := 10.0
 const SHIP := "Stage/Ship"
+# Where C's far island sits in its mp4 frames (1280x720), the middle of its islets read by eye, as a fraction of the
+# frame's width. The frames were cut with: ffmpeg -ss <t> -i <mp4> -frames:v 1 c_<t>.png (t = 12.5, 13.0, 14.0); the
+# islets span x 100..250 (12.5 s), 150..312 (13.0 s) and 215..412 (14.0 s).
+const C_ISLAND_TIMES := [12.5, 13.0, 14.0]
+const C_ISLAND_X := [175.0 / 1280.0, 231.0 / 1280.0, 313.0 / 1280.0]
+const ISLAND_EDGE := 0.05
+const ISLAND_TOLERANCE := 0.1
+const LAND := "Stage/World/Ground/Land/Ground"
 
 
 func _initialize() -> void:
@@ -197,6 +206,7 @@ func _initialize() -> void:
 	await run(test_swoop_puff_motion)
 	await run(test_glow_follows_the_fire)
 	await run(test_reveal_moves)
+	await run(test_reveal_island_holds)
 	finish(TESTS)
 
 
@@ -1222,3 +1232,52 @@ func same(a: Variant, b: Variant) -> bool:
 	if typeof(a) != typeof(b):
 		return false
 	return is_equal_approx(a, b) if a is float else a == b
+
+
+## Over the reveal the island is where C had it: at 12.5, 13.0 and 14.0 s the middle of the land (the box of its meshes),
+## through the 1280x720 picture of the CutsceneCamera, lies at least ISLAND_EDGE of the width from either side edge and
+## within ISLAND_TOLERANCE of the width of C's place (C_ISLAND_X). The ship's drift must not turn the view away.
+func test_reveal_island_holds() -> void:
+	var scene := posed_scene()
+	var camera := scene.get_node("Camera") as Camera3D
+	var view := SubViewport.new()
+	view.size = FRAME_SIZE
+	root.add_child(view)
+	var shot := Camera3D.new()
+	view.add_child(shot)
+	shot.near = camera.near
+	shot.far = camera.far
+	shot.keep_aspect = camera.keep_aspect
+	var worst := 0.0
+	var inside := true
+	var report := ""
+	for index in C_ISLAND_TIMES.size():
+		pose(scene, C_ISLAND_TIMES[index])
+		shot.fov = camera.fov
+		shot.global_transform = camera.call("Shot")
+		var at := shot.unproject_position(land_centre(scene)).x / FRAME_SIZE.x
+		worst = maxf(worst, absf(at - C_ISLAND_X[index]))
+		inside = inside and at >= ISLAND_EDGE and at <= 1.0 - ISLAND_EDGE
+		report += " %.1f s: %.3f (C %.3f)" % [C_ISLAND_TIMES[index], at, C_ISLAND_X[index]]
+	check(inside and worst <= ISLAND_TOLERANCE, "test_reveal_island_holds",
+		"the island's centre, as a fraction of the width:" + report + "; at least %.2f from the edges, within %.2f of C's"
+		% [ISLAND_EDGE, ISLAND_TOLERANCE])
+	view.free()
+	scene.free()
+
+
+## The middle of the land's meshes, in the scene's space as it stands now. The world applies its turn and the ground's
+## place on its next frame; with no frame run here, they are applied by hand from what it reports.
+func land_centre(scene: Node) -> Vector3:
+	var world := scene.get_node(WORLD) as Node3D
+	world.basis = world.call("WorldBasis")
+	(scene.get_node(WORLD + "/Ground") as Node3D).position = world.call("GroundPosition")
+	var land := scene.get_node(LAND) as Node3D
+	var box := AABB()
+	var first := true
+	for node in [land] + land.find_children("*", "MeshInstance3D", true, false):
+		if node is MeshInstance3D and node.mesh != null:
+			var part: AABB = node.global_transform * node.get_aabb()
+			box = part if first else box.merge(part)
+			first = false
+	return box.get_center()
