@@ -15,10 +15,19 @@ public static class Widgets
         var label = HudStyle.Text(info.Code, Face.Mono600, small ? 9 : 12, info.WhiteText ? HudStyle.White : HudStyle.Ink);
         label.HorizontalAlignment = HorizontalAlignment.Center;
         label.VerticalAlignment = VerticalAlignment.Center;
-        var tile = HudStyle.Panel(HudStyle.Fill(Color.FromHtml(info.Colour), 0, 0, 3), label);
+        var fill = HudStyle.Fill(Color.FromHtml(info.Colour), 0, 0, 3);
+        if (info.Edged) Edge(fill);
+        var tile = HudStyle.Panel(fill, label);
         tile.CustomMinimumSize = Vector2.One * (small ? 18 : 26);
         tile.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         return tile;
+    }
+
+    /// <summary>A light 1 px edge, so a near-black tile (oil, graphite) still shows on the dark glass.</summary>
+    static void Edge(StyleBoxFlat fill)
+    {
+        fill.BorderColor = HudStyle.Track;
+        fill.SetBorderWidthAll(1);
     }
 
     /// <summary>

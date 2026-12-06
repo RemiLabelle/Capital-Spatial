@@ -16,24 +16,26 @@ public enum BuildingKind { House, Storage, Extractor, Refinery, DeliveryDock, Re
 /// <param name="Code">The two letters on the tile.</param>
 /// <param name="Name">The name on its own: « Fer », « Batterie Neon ».</param>
 /// <param name="Word">The name inside a sentence: « 2 pétrole → 1 plastique », « 1 batterie ».</param>
-/// <param name="Colour">The tile's fill, #RRGGBB.</param>
-/// <param name="WhiteText">The code is white on this tile; on the others it is ink.</param>
-public sealed record ResourceInfo(string Code, string Name, string Word, string Colour, bool WhiteText);
+/// <param name="Colour">The tile's fill, #RRGGBB: the Blender palette's colour for the resource (GDD 7.1: one colour,
+/// reused in the HUD), from nouveau-projet-de-jeu/blender/scripts/settlement_kit/palette.py.</param>
+/// <param name="WhiteText">The code is white on this tile; on the others it is ink: whichever reads better.</param>
+/// <param name="Edged">So dark it would vanish on the HUD's glass (under 3:1): the tile gets a light edge.</param>
+public sealed record ResourceInfo(string Code, string Name, string Word, string Colour, bool WhiteText, bool Edged = false);
 
 public static class Resources
 {
     static readonly Dictionary<ResourceKind, ResourceInfo> All = new()
     {
-        [ResourceKind.Fe] = new("Fe", "Fer", "fer", "#A9B8C8", false),
-        [ResourceKind.Pe] = new("Pé", "Pétrole", "pétrole", "#7A5FD0", true),
-        [ResourceKind.Pl] = new("Pl", "Plastique", "plastique", "#FF9ECB", false),
-        [ResourceKind.Gr] = new("Gr", "Graphite", "graphite", "#55616F", true),
-        [ResourceKind.Co] = new("Co", "Cobalt", "cobalt", "#2A62E0", true),
-        [ResourceKind.Ph] = new("Ph", "Phosphate", "phosphate", "#9AD15A", false),
-        [ResourceKind.Li] = new("Li", "Lithium", "lithium", "#F1EDE2", false),
-        [ResourceKind.An] = new("An", "Anode", "anode", "#FFA94D", false),
-        [ResourceKind.Ct] = new("Ct", "Cathode", "cathode", "#3FD6A6", false),
-        [ResourceKind.Bn] = new("Bn", "Batterie Neon", "batterie", "#19E3FF", false),
+        [ResourceKind.Fe] = new("Fe", "Fer", "fer", "#8C807A", false),
+        [ResourceKind.Pe] = new("Pé", "Pétrole", "pétrole", "#0F0F12", true, Edged: true),
+        [ResourceKind.Pl] = new("Pl", "Plastique", "plastique", "#FAC72E", false),
+        [ResourceKind.Gr] = new("Gr", "Graphite", "graphite", "#33363B", true, Edged: true),
+        [ResourceKind.Co] = new("Co", "Cobalt", "cobalt", "#295CDB", true),
+        [ResourceKind.Ph] = new("Ph", "Phosphate", "phosphate", "#85C76B", false),
+        [ResourceKind.Li] = new("Li", "Lithium", "lithium", "#DB85BD", false),
+        [ResourceKind.An] = new("An", "Anode", "anode", "#D17A47", false),
+        [ResourceKind.Ct] = new("Ct", "Cathode", "cathode", "#8561D9", true),
+        [ResourceKind.Bn] = new("Bn", "Batterie Neon", "batterie", "#2EDBFF", false), // the glow of Neon's cyan
     };
 
     public static ResourceInfo Of(ResourceKind kind) => All[kind];

@@ -33,22 +33,87 @@ public class CatalogTests
         Assert.Equal(Planet.Eve, Planets.Other(Planet.Adam));
     }
 
+    // The Blender palette's resource colours (settlement_kit/palette.py, RESOURCE_COLOURS), as the user decided.
     [Theory]
-    [InlineData(Fe, "Fe", "Fer", "fer", "#A9B8C8", false)]
-    [InlineData(Pe, "Pé", "Pétrole", "pétrole", "#7A5FD0", true)]
-    [InlineData(Pl, "Pl", "Plastique", "plastique", "#FF9ECB", false)]
-    [InlineData(Gr, "Gr", "Graphite", "graphite", "#55616F", true)]
-    [InlineData(Co, "Co", "Cobalt", "cobalt", "#2A62E0", true)]
-    [InlineData(Ph, "Ph", "Phosphate", "phosphate", "#9AD15A", false)]
-    [InlineData(Li, "Li", "Lithium", "lithium", "#F1EDE2", false)]
-    [InlineData(An, "An", "Anode", "anode", "#FFA94D", false)]
-    [InlineData(Ct, "Ct", "Cathode", "cathode", "#3FD6A6", false)]
-    [InlineData(Bn, "Bn", "Batterie Neon", "batterie", "#19E3FF", false)]
+    [InlineData(Fe, "Fe", "Fer", "fer", "#8C807A", false, false)]
+    [InlineData(Pe, "Pé", "Pétrole", "pétrole", "#0F0F12", true, true)]
+    [InlineData(Pl, "Pl", "Plastique", "plastique", "#FAC72E", false, false)]
+    [InlineData(Gr, "Gr", "Graphite", "graphite", "#33363B", true, true)]
+    [InlineData(Co, "Co", "Cobalt", "cobalt", "#295CDB", true, false)]
+    [InlineData(Ph, "Ph", "Phosphate", "phosphate", "#85C76B", false, false)]
+    [InlineData(Li, "Li", "Lithium", "lithium", "#DB85BD", false, false)]
+    [InlineData(An, "An", "Anode", "anode", "#D17A47", false, false)]
+    [InlineData(Ct, "Ct", "Cathode", "cathode", "#8561D9", true, false)]
+    [InlineData(Bn, "Bn", "Batterie Neon", "batterie", "#2EDBFF", false, false)]
     public void AResourceKeepsOneCodeNameAndColour(ResourceKind kind, string code, string name, string word,
-        string colour, bool whiteText)
+        string colour, bool whiteText, bool edged)
     {
         var info = Resources.Of(kind);
-        Assert.Equal((code, name, word, colour, whiteText), (info.Code, info.Name, info.Word, info.Colour, info.WhiteText));
+        Assert.Equal((code, name, word, colour, whiteText, edged),
+            (info.Code, info.Name, info.Word, info.Colour, info.WhiteText, info.Edged));
+    }
+
+    const string Ink = "#0D1B24", White = "#FFFFFF", Glass = "#0A1016"; // glass: rgba(7, 13, 19, .86) over a dark world
+
+    [Fact]
+    public void EveryTileCodeReadsInTheBetterOfInkAndWhite() =>
+        Assert.All(Enum.GetValues<ResourceKind>().Select(Resources.Of), info =>
+        {
+            double white = Contrast(info.Colour, White), ink = Contrast(info.Colour, Ink);
+            Assert.Equal(white > ink, info.WhiteText);
+            Assert.True(Math.Max(white, ink) >= 3, $"{info.Code} reads at {Math.Max(white, ink):0.0}:1");
+        });
+
+    [Fact]
+    public void ATileThatWouldVanishOnTheGlassHasAnEdge() =>
+        Assert.All(Enum.GetValues<ResourceKind>().Select(Resources.Of), info =>
+            Assert.Equal(Contrast(info.Colour, Glass) < 3, info.Edged)); // 3:1, what a UI component needs
+
+    [Fact]
+    public void TheColoursAreTheBlenderPalettes()
+    {
+        var palette = File.ReadAllText(Path.Combine(RepositoryRoot(), "nouveau-projet-de-jeu", "blender", "scripts",
+            "settlement_kit", "palette.py"));
+        var slots = System.Text.RegularExpressions.Regex.Matches(palette,
+                @"Slot\.(\w+): Paint\(\(([\d.]+), ([\d.]+), ([\d.]+)\)[^)]*?(?:, \(([\d.]+), ([\d.]+), ([\d.]+)\))?\)")
+            .ToDictionary(m => m.Groups[1].Value, m => m);
+        var names = new Dictionary<ResourceKind, string>
+        {
+            [Fe] = "iron", [Pe] = "oil", [Pl] = "plastic", [Gr] = "graphite", [Co] = "cobalt", [Ph] = "phosphate",
+            [Li] = "lithium", [An] = "anode", [Ct] = "cathode", [Bn] = "battery",
+        };
+        foreach (var (kind, name) in names)
+        {
+            var slot = System.Text.RegularExpressions.Regex.Match(palette, $@"""{name}"": Slot\.(\w+)").Groups[1].Value;
+            var paint = slots[slot];
+            int first = kind == Bn ? 5 : 2; // the battery wears its glow: Neon's cyan
+            string hex = "#" + string.Concat(Enumerable.Range(first, 3).Select(i =>
+                ((int)Math.Round(double.Parse(paint.Groups[i].Value, System.Globalization.CultureInfo.InvariantCulture) * 255)).ToString("X2")));
+            Assert.Equal((kind, hex), (kind, Resources.Of(kind).Colour));
+        }
+    }
+
+    static string RepositoryRoot()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!Directory.Exists(Path.Combine(folder.FullName, "nouveau-projet-de-jeu"))) folder = folder.Parent!;
+        return folder.FullName;
+    }
+
+    static double Contrast(string a, string b)
+    {
+        double la = Luminance(a), lb = Luminance(b);
+        return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
+    }
+
+    static double Luminance(string hex)
+    {
+        double Channel(int i)
+        {
+            double c = Convert.ToInt32(hex.Substring(i, 2), 16) / 255.0;
+            return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * Channel(1) + 0.7152 * Channel(3) + 0.0722 * Channel(5);
     }
 
     [Fact]

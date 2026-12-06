@@ -133,8 +133,11 @@ func test_the_top_bar_shows_the_planet_you_stand_on() -> void:
 	h.feed.emit_signal("ResourceChanged", ADAM, LI, 100)
 	h.feed.emit_signal("ResourceChanged", EVE, FE, 999)
 	var shown := seen(h.hud)
-	check(shown.has("ADAM") and shown.has("100") and not shown.has("999") and shown.has("COLONS"),
-		"test_the_top_bar_shows_the_planet_you_stand_on", " | ".join(shown))
+	var oil_edge: int = tile_named(h.hud, "Pé").get_theme_stylebox("panel").border_width_left
+	var iron_edge: int = tile_named(h.hud, "Fe").get_theme_stylebox("panel").border_width_left
+	check(shown.has("ADAM") and shown.has("100") and not shown.has("999") and shown.has("COLONS")
+		and oil_edge == 1 and iron_edge == 0, # near-black oil keeps an edge on the dark glass
+		"test_the_top_bar_shows_the_planet_you_stand_on", "edges %d %d; %s" % [oil_edge, iron_edge, " | ".join(shown)])
 	drop(h)
 
 
@@ -683,6 +686,13 @@ func test_a_full_stock_stays_amber_after_a_flash() -> void:
 
 
 # Helpers
+
+func tile_named(node: Node, code: String) -> PanelContainer:
+	for label in node.find_children("*", "Label", true, false):
+		if label.text == code and label.get_parent() is PanelContainer and label.is_visible_in_tree():
+			return label.get_parent()
+	return null
+
 
 func card_named(node: Node, title: String) -> Control:
 	for label in node.find_children("*", "Label", true, false):

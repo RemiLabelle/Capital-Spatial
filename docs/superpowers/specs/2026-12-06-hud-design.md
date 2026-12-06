@@ -64,6 +64,11 @@ Restart, MainMenu). A new game over a readable save asks « Écraser la sauvegar
   scale = min(width / 1280, height / 720), growing in the long direction as « expand » does.
 - **Tokens in code, not a Theme file.** `HudStyle` holds the colours, type and surfaces; no part repeats a hex
   value. Parts are built in code from the spec's measurements, so only the root scene is a .tscn.
+- **Resource colours come from the Blender palette** (`blender/scripts/settlement_kit/palette.py`, RESOURCE_COLOURS;
+  the user's decision, GDD 7.1: one colour per resource, reused in the HUD). The battery wears the cyan glow's
+  colour. A unit test reads palette.py and fails if the catalogue drifts. Tile text is ink or white, whichever
+  reads better; oil and graphite, too dark for the glass (under 3:1), get a light 1 px edge. The resource icons in
+  `assets/ui/resource_icons` are not used: the canvas's tiles stay.
 - **Fonts.** Barlow Condensed, IBM Plex Sans and IBM Plex Mono load from `assets/hud/fonts/` when bundled (names in
   `HudStyle.Load`); until then Arial Narrow, Segoe UI and Consolas stand in. GDD 7.4 asks for the OFL files and the
   README credit.
