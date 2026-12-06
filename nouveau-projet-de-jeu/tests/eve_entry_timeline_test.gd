@@ -27,6 +27,13 @@ const TESTS := [
 	"test_steps_under_the_white",
 	"test_no_constant_tracks",
 	"test_no_light_toggles",
+	"test_face_in_sight",
+	"test_push_in_is_steady",
+	"test_eye_acceleration",
+	"test_no_rubber_band",
+	"test_roll_rate",
+	"test_shake_quiet_on_his_face",
+	"test_feet_hidden",
 ]
 const LENGTH := 15.2
 const FRAME := 1.0 / 30.0
@@ -93,6 +100,32 @@ const PAIR_AT := 10.6
 const PAIR_AFTER := 10.6333
 const PAIR_TOLERANCE := 1e-4
 const WHITE := 0.95
+const PILOT := "Stage/Ship/Body/Pilot"
+const SKELETON := PILOT + "/Astronaut/MainCharacter/Skeleton3D"
+# The camera tests. His face as the bow shock's lens takes it, in ship space, and how far from it the head's five
+# sight points lie (metres, sideways and up).
+const FACE_POINT := Vector3(-0.62, 2.38, -1.95)
+const HEAD_SPREAD := 0.08
+const FACE_FROM := 0.6
+const FACE_TO := 3.3
+const PUSH_FROM := 0.8
+const PUSH_TO := 3.1
+# The push-in's approach speed stays within these shares of its mean.
+const PUSH_SLOWEST := 0.5
+const PUSH_FASTEST := 1.5
+# The eye's acceleration, in m/s^2, from the second difference of its samples; the pull-out (3.3 to 3.9 s) is exempt.
+const EYE_ACCELERATION := 60.0
+const EXEMPT_FROM := 3.3
+const EXEMPT_TO := 3.9
+# The pull-out to its farthest point and back: from 6.8 to 10.4 s the distance to the ship rises once, and its second
+# difference stays above this, in m/s^2.
+const PULL_FROM := 6.8
+const PULL_TO := 10.4
+const TURNAROUND := -60.0
+# The roll's change per 1/60 s sample, in degrees, stays under this.
+const ROLL_STEP := 0.5
+const QUIET_SHAKE := 0.1
+const FRAME_SIZE := Vector2i(1280, 720)
 
 
 func _initialize() -> void:
@@ -112,6 +145,13 @@ func _initialize() -> void:
 	await run(test_steps_under_the_white)
 	await run(test_no_constant_tracks)
 	await run(test_no_light_toggles)
+	await run(test_face_in_sight)
+	await run(test_push_in_is_steady)
+	await run(test_eye_acceleration)
+	await run(test_no_rubber_band)
+	await run(test_roll_rate)
+	await run(test_shake_quiet_on_his_face)
+	await run(test_feet_hidden)
 	finish(TESTS)
 
 
@@ -467,6 +507,244 @@ func test_no_light_toggles() -> void:
 				toggles.append("%s %s" % [animation_name, path])
 	check(toggles.is_empty(), "test_no_light_toggles", "toggles: %s" % [toggles])
 	scene.free()
+
+
+## From 0.6 to 3.3 s no ray from the eye to five points on his posed head (the Head bone, and 8 cm sideways and up from
+## it) meets the Titan's hull or cockpit, the glass excluded: the canopy's frame never crosses his face.
+func test_face_in_sight() -> void:
+	var scene := posed_scene()
+	var animation := opening_of(scene)
+	var skeleton := scene.get_node(SKELETON) as Skeleton3D
+	var head := skeleton.find_bone("Head")
+	var meshes := hull_meshes(scene)
+	var blocked := []
+	var samples := 0
+	for step in range(roundi(FACE_FROM / SAMPLE), roundi(FACE_TO / SAMPLE) + 1):
+		var time := step * SAMPLE
+		pose(scene, time)
+		var eye: Vector3 = camera_at(animation, "Eye", time)
+		var centre := skeleton.global_transform * skeleton.get_bone_global_pose(head).origin
+		var points := [centre, centre + Vector3.RIGHT * HEAD_SPREAD, centre + Vector3.LEFT * HEAD_SPREAD,
+			centre + Vector3.UP * HEAD_SPREAD, centre + Vector3.DOWN * HEAD_SPREAD]
+		var hidden := points.filter(func(point: Vector3) -> bool: return hull_between(meshes, eye, point))
+		samples += 1
+		if not hidden.is_empty():
+			blocked.append("%.3f s (%d of 5)" % [time, hidden.size()])
+	check(head >= 0 and meshes.size() > 0 and blocked.is_empty(), "test_face_in_sight",
+		"%d samples, head bone %d, %d hull meshes; blocked at %d: first %s, last %s"
+		% [samples, head, meshes.size(), blocked.size(), blocked.slice(0, 1), blocked.slice(-1)])
+	scene.free()
+
+
+## The push-in on his face is steady: from 0.8 to 3.1 s the approach speed to the fixed face point stays between half
+## and one and a half times its mean over that span (no stop, no surge); from 0.6 to 3.3 s the distance and the fov
+## never grow.
+func test_push_in_is_steady() -> void:
+	var scene := instance()
+	var animation := opening_of(scene)
+	var face: Vector3 = scene.get_node(PLASMA + "/BowShock").FacePoint
+	var from := roundi(PUSH_FROM / SAMPLE)
+	var to := roundi(PUSH_TO / SAMPLE)
+	var distance := func(step: int) -> float:
+		return (camera_at(animation, "Eye", step * SAMPLE) as Vector3).distance_to(face)
+	var mean: float = (distance.call(from) - distance.call(to)) / ((to - from) * SAMPLE)
+	var slowest := INF
+	var fastest := -INF
+	var slow_at := 0.0
+	var fast_at := 0.0
+	for step in range(from, to + 1):
+		var speed: float = (distance.call(step - 1) - distance.call(step + 1)) / (2.0 * SAMPLE)
+		if speed < slowest:
+			slowest = speed
+			slow_at = step * SAMPLE
+		if speed > fastest:
+			fastest = speed
+			fast_at = step * SAMPLE
+	var grew := []
+	var zoomed_out := []
+	for step in range(roundi(FACE_FROM / SAMPLE), roundi(FACE_TO / SAMPLE)):
+		if distance.call(step + 1) > distance.call(step) + 1e-6:
+			grew.append("%.3f s" % (step * SAMPLE))
+		if camera_at(animation, "fov", (step + 1) * SAMPLE) > camera_at(animation, "fov", step * SAMPLE) + 1e-6:
+			zoomed_out.append("%.3f s" % (step * SAMPLE))
+	check(face == FACE_POINT and mean > 0.0 and slowest >= PUSH_SLOWEST * mean and fastest <= PUSH_FASTEST * mean
+		and grew.is_empty() and zoomed_out.is_empty(), "test_push_in_is_steady",
+		("mean %.3f m/s (%.2f to %.2f x); slowest %.3f at %.3f s, fastest %.3f at %.3f s; the distance grows at %d "
+		+ "samples (first %s), the fov at %d (first %s)") % [mean, PUSH_SLOWEST, PUSH_FASTEST, slowest, slow_at,
+		fastest, fast_at, grew.size(), grew.slice(0, 1), zoomed_out.size(), zoomed_out.slice(0, 1)])
+	scene.free()
+
+
+## The eye accelerates under 60 m/s^2 at every 1/60 s sample, except in the pull-out from his face (3.3 to 3.9 s).
+func test_eye_acceleration() -> void:
+	var scene := instance()
+	var animation := opening_of(scene)
+	var worst := 0.0
+	var where := 0.0
+	for step in range(1, roundi(LENGTH / SAMPLE)):
+		var time := step * SAMPLE
+		if time >= EXEMPT_FROM - 1e-3 and time <= EXEMPT_TO + 1e-3:
+			continue
+		var second: Vector3 = camera_at(animation, "Eye", time + SAMPLE) - 2.0 * camera_at(animation, "Eye", time) \
+			+ camera_at(animation, "Eye", time - SAMPLE)
+		var acceleration := second.length() / (SAMPLE * SAMPLE)
+		if acceleration > worst:
+			worst = acceleration
+			where = time
+	check(worst < EYE_ACCELERATION, "test_eye_acceleration",
+		"the most is %.1f m/s^2 at %.3f s (under %.0f outside %.1f to %.1f s)"
+		% [worst, where, EYE_ACCELERATION, EXEMPT_FROM, EXEMPT_TO])
+	scene.free()
+
+
+## From 6.8 to 10.4 s the eye's distance to the ship rises to one farthest point and never rises after it (one
+## pull-out, no second), and no out-then-in turnaround is sharper than 60 m/s^2 (its second difference).
+func test_no_rubber_band() -> void:
+	var scene := instance()
+	root.add_child(scene)
+	var animation := opening_of(scene)
+	var ship := (scene.get_node(BODY) as Node3D).global_position
+	var from := roundi(PULL_FROM / SAMPLE)
+	var to := roundi(PULL_TO / SAMPLE)
+	var distances := []
+	for step in range(from - 1, to + 2):
+		distances.append((camera_at(animation, "Eye", step * SAMPLE) as Vector3).distance_to(ship))
+	var farthest := 1
+	for index in range(1, distances.size() - 1):
+		if distances[index] > distances[farthest]:
+			farthest = index
+	var rises := []
+	for index in range(1, distances.size() - 1):
+		if index > farthest and distances[index] > distances[index - 1] + 1e-4:
+			rises.append("%.3f s" % ((from + index - 1) * SAMPLE))
+	var sharpest := 0.0
+	var sharpest_at := 0.0
+	for index in range(1, distances.size() - 1):
+		var second: float = (distances[index + 1] - 2.0 * distances[index] + distances[index - 1]) / (SAMPLE * SAMPLE)
+		if second < sharpest:
+			sharpest = second
+			sharpest_at = (from + index - 1) * SAMPLE
+	check(rises.is_empty() and sharpest >= TURNAROUND, "test_no_rubber_band",
+		("farthest %.1f m at %.3f s; it rises again at %d samples (first %s); sharpest turnaround %.1f m/s^2 at %.3f s "
+		+ "(at least %.0f)") % [distances[farthest], (from + farthest - 1) * SAMPLE, rises.size(), rises.slice(0, 1),
+		sharpest, sharpest_at, TURNAROUND])
+	scene.free()
+
+
+func test_roll_rate() -> void:
+	var scene := instance()
+	var animation := opening_of(scene)
+	var worst := 0.0
+	var where := 0.0
+	for step in range(0, roundi(LENGTH / SAMPLE)):
+		var change := absf(float(camera_at(animation, "Roll", (step + 1) * SAMPLE))
+			- float(camera_at(animation, "Roll", step * SAMPLE)))
+		if change > worst:
+			worst = change
+			where = step * SAMPLE
+	check(worst < ROLL_STEP, "test_roll_rate", "the most is %.3f degrees per 1/60 s at %.3f s (under %.1f)"
+		% [worst, where, ROLL_STEP])
+	scene.free()
+
+
+func test_shake_quiet_on_his_face() -> void:
+	var scene := instance()
+	var animation := opening_of(scene)
+	var worst := 0.0
+	for step in range(0, roundi(FACE_TO / SAMPLE) + 1):
+		worst = maxf(worst, camera_at(animation, "Shake", step * SAMPLE))
+	check(worst <= QUIET_SHAKE + 1e-6, "test_shake_quiet_on_his_face", "the most is %.3f from 0 to %.1f s (at most %.1f)"
+		% [worst, FACE_TO, QUIET_SHAKE])
+	scene.free()
+
+
+## At every sample the two foot marks are outside the frame or behind the hull; on failure it lists every moment they
+## show. The frame is the whole 1280x720 picture, the letterbox ignored.
+func test_feet_hidden() -> void:
+	var scene := posed_scene()
+	var animation := opening_of(scene)
+	var meshes := hull_meshes(scene)
+	var view := SubViewport.new()
+	view.size = FRAME_SIZE
+	root.add_child(view)
+	var camera := Camera3D.new()
+	view.add_child(camera)
+	var source := scene.get_node("Camera") as Camera3D
+	camera.near = source.near
+	camera.far = source.far
+	camera.keep_aspect = source.keep_aspect
+	var shot := Camera3D.new()
+	shot.set_script(load(CAMERA_SCRIPT))
+	var feet := [scene.get_node(PILOT + "/Marks/LeftFoot"), scene.get_node(PILOT + "/Marks/RightFoot")]
+	var showing := []
+	for step in range(0, roundi(LENGTH / SAMPLE) + 1):
+		var time := step * SAMPLE
+		pose(scene, time)
+		for property in ["Eye", "Target", "Roll", "Shake", "ShakePhase"]:
+			shot.set(property, camera_at(animation, property, time))
+		camera.global_transform = shot.Shot()
+		camera.fov = camera_at(animation, "fov", time)
+		camera.near = camera_at(animation, "near", time)
+		var seen := []
+		for foot in feet:
+			var point: Vector3 = foot.global_position
+			var at := camera.unproject_position(point)
+			var inside := not camera.is_position_behind(point) and at.x >= 0.0 and at.x <= FRAME_SIZE.x \
+				and at.y >= 0.0 and at.y <= FRAME_SIZE.y
+			if inside and not hull_between(meshes, camera.global_position, point):
+				seen.append(foot.name)
+		if not seen.is_empty():
+			showing.append([time, seen])
+	var spans := []
+	for entry in showing:
+		if not spans.is_empty() and entry[0] - spans[-1][1] < SAMPLE * 1.5 and spans[-1][2] == entry[1]:
+			spans[-1][1] = entry[0]
+		else:
+			spans.append([entry[0], entry[0], entry[1]])
+	var lines := spans.map(func(span: Array) -> String: return "%.3f to %.3f s: %s" % span)
+	check(showing.is_empty(), "test_feet_hidden", "%d samples show a foot mark: %s" % [showing.size(), "; ".join(lines)])
+	shot.free()
+	view.free()
+	scene.free()
+
+
+## The scene in the tree with the Timeline on `opening` and standing still, so that pose() sets it at a time.
+func posed_scene() -> Node:
+	var scene := instance()
+	root.add_child(scene)
+	(scene.get_node("Timeline") as AnimationPlayer).assigned_animation = "opening"
+	return scene
+
+
+## Poses the scene at a time from a stop: every keyed value and the pilot's clip, then the seated pose at once.
+func pose(scene: Node, time: float) -> void:
+	(scene.get_node("Timeline") as AnimationPlayer).seek(time, true)
+	(scene.get_node(SKELETON) as Skeleton3D).notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+
+
+## What the camera's track `name` holds at a time.
+func camera_at(animation: Animation, name: String, time: float) -> Variant:
+	return curve_at(animation, curve_track(animation, "Camera:" + name), time)
+
+
+## The Titan's hull and cockpit as [mesh instance, triangle mesh] pairs (the glass left out).
+func hull_meshes(scene: Node) -> Array:
+	var found := []
+	for part in ["Hull", "Cockpit"]:
+		var node := scene.get_node(BODY + "/Titan/" + part)
+		for candidate in [node] + node.find_children("*", "MeshInstance3D", true, false):
+			if candidate is MeshInstance3D and candidate.mesh != null:
+				found.append([candidate, candidate.mesh.generate_triangle_mesh()])
+	return found
+
+
+## Whether the segment from one point to another meets the hull or the cockpit, by their global transforms now.
+func hull_between(meshes: Array, from: Vector3, to: Vector3) -> bool:
+	for pair in meshes:
+		var inverse: Transform3D = pair[0].global_transform.affine_inverse()
+		if not (pair[1] as TriangleMesh).intersect_segment(inverse * from, inverse * to).is_empty():
+			return true
+	return false
 
 
 func instance() -> Node:
