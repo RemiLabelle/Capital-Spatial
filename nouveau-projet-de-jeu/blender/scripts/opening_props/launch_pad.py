@@ -66,7 +66,7 @@ def skirt(mesh: Mesh) -> None:
 def pylons(mesh: Mesh) -> None:
     """Square buttresses against the skirt, from its foot up to the deck's underside, within the deck's radius."""
     half = PYLON_SIZE / 2
-    centre = DECK_RADIUS - half
+    centre = math.sqrt(DECK_RADIUS ** 2 - half ** 2) - half  # the outer corners are on the deck's radius, not beyond it
     for k in range(PYLONS):
         angle = 2 * math.pi * k / PYLONS
         c, s = math.cos(angle), math.sin(angle)

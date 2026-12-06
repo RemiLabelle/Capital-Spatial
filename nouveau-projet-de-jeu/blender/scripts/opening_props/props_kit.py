@@ -81,13 +81,18 @@ def text_width(text: str, height: float) -> float:
     return (sum(ADVANCE[c] for c in text) - 0.2) * height
 
 
-def text_quads(text: str, height: float):
-    """The strokes of `text` as (u, v) quads, u from 0 along the line, v up from 0, `height` tall."""
+def text_glyphs(text: str, height: float):
+    """Each letter of `text` with its strokes as (u, v) quads, u from 0 along the line, v up from 0, `height` tall."""
     pen = 0.0
     for letter in text:
-        for stroke in GLYPHS[letter]:
-            yield [(pen + x * height, y * height) for x, y in stroke]
+        yield letter, [[(pen + x * height, y * height) for x, y in stroke] for stroke in GLYPHS[letter]]
         pen += ADVANCE[letter] * height
+
+
+def text_quads(text: str, height: float):
+    """The strokes of `text` as (u, v) quads, u from 0 along the line, v up from 0, `height` tall."""
+    for _, quads in text_glyphs(text, height):
+        yield from quads
 
 
 def cells(quad, size: float):

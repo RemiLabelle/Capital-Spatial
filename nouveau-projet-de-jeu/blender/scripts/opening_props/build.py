@@ -12,7 +12,7 @@ place in the project:
     launch_pad     assets/props/launch_pad/launch_pad.glb
 
 With --out DIR it writes DIR/<name>.glb instead (the tests do). It saves no .blend: the scripts are the source, and the
-car's blend, which taxi_markings reads, is never written. It prints one JSON line per prop and quits with 1 on an error.
+car, which taxi_markings reads (its .glb, imported and removed again), is never written. It prints one JSON line per prop and quits with 1 on an error.
 """
 from __future__ import annotations
 
@@ -52,7 +52,13 @@ def build(name: str, out: Path | None) -> dict:
 
 def main(argv: list[str]) -> int:
     out = Path(argv[argv.index("--out") + 1]).resolve() if "--out" in argv else None
-    names = [a for i, a in enumerate(argv) if a in PLACES] or list(PLACES)
+    rest = argv[:argv.index("--out")] + argv[argv.index("--out") + 2:] if "--out" in argv else argv
+    names = list(rest)
+    unknown = [a for a in names if a not in PLACES]
+    if unknown:
+        print(f"ERROR unknown prop {unknown}: the props are {list(PLACES)}", file=sys.stderr, flush=True)
+        return 1
+    names = names or list(PLACES)
     for name in names:
         print("BUILD " + json.dumps(build(name, out)), flush=True)
     return 0

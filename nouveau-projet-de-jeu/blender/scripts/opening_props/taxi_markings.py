@@ -1,14 +1,17 @@
 """The taxi markings of the high-tech car: flat shapes laid on its body, 2 to 5 mm off it, and a lit roof sign.
 
-The body is read, never changed, from blender/high_tech_car.blend (the car's source, in the car's own coordinates: nose
-toward +Y here, which Godot sees as -Z). Each shape is drawn flat in (u, v), then every one of its points is thrown at the
+The body is read, never changed, from assets/flying_cars/high_tech_car.glb, imported into Blender and removed again (the
+car's own mesh as Godot has it, whose triangles differ a little from the .blend's; in Blender's axes the nose is toward +Y,
+which Godot sees as -Z). Each shape is drawn flat in (u, v), then every one of its points is thrown at the
 body along the way a viewer looks at it (from the side for the flanks, from above for the rear deck) and set 3.5 mm off
 the first face it hits, along that face's normal. So the markings follow the body, and nothing but the roof sign stands off it.
 
-Four objects: FlankRight and FlankLeft (a yellow-and-black checker band and « TAXI » in black on a yellow plate, reading
-toward the nose on the right and toward the tail on the left, so each reads the right way round to someone standing beside
-it), Rear (« TAXI » on the rear deck, behind the roof, reading left to right for someone behind and above the car) and
-RoofSign (a lit yellow box on a short black base, sitting on the roof, « TAXI » on its two long faces).
+Objects: FlankRight and FlankLeft (a yellow-and-black checker band and the yellow plate of « TAXI », reading toward the
+nose on the right and toward the tail on the left, so each reads the right way round to someone standing beside it), Rear
+(the plate of « TAXI » on the rear deck, behind the roof, reading left to right for someone behind and above the car), each
+with one object per black letter, named after its side and the letter (FlankRightT, FlankLeftA, RearX...) so a test can tell
+where each letter is, and RoofSign (a lit yellow box on a short black base, sitting on the roof, « TAXI » on its two long
+faces).
 """
 from __future__ import annotations
 
@@ -18,7 +21,7 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-from props_kit import Mesh, cells, material, text_quads, text_width
+from props_kit import Mesh, cells, material, text_glyphs, text_quads, text_width
 
 CAR = Path(__file__).resolve().parents[3] / "assets" / "flying_cars" / "high_tech_car.glb"
 PLATE, BAND, LETTERS = 0.0025, 0.003, 0.0035  # how far off the body each layer lies, in metres
@@ -98,19 +101,20 @@ class Frame:
             facing = (points[1] - points[0]).cross(points[2] - points[0]).dot(sum(normals, Vector()))
             mesh.face(points if facing > 0 else points[::-1], slot)
 
-    def word(self, mesh: Mesh, text: str, height: float, middle: float, slot: int, off: float) -> None:
-        """`text` centred on u = `middle`, its baseline on v = 0, in `height`."""
+    def word(self, letters: dict, text: str, height: float, middle: float, slot: int, off: float) -> None:
+        """`text` centred on u = `middle`, its baseline on v = 0, in `height`; each letter into its own mesh in `letters`."""
         start = middle - text_width(text, height) / 2
-        for quad in text_quads(text, height):
-            self.lay(mesh, [(start + u, v) for u, v in quad], slot, off)
+        for letter, quads in text_glyphs(text, height):
+            for quad in quads:
+                self.lay(letters[letter], [(start + u, v) for u, v in quad], slot, off)
 
-    def plate_and_word(self, mesh: Mesh, text: str, middle: float, bottom: float) -> None:
-        """The yellow plate with `text` in black on it, its letters from v = `bottom` + MARGIN up."""
+    def plate_and_word(self, mesh: Mesh, letters: dict, text: str, middle: float, bottom: float) -> None:
+        """The yellow plate on `mesh` with `text` in black on it (a mesh of `letters` for each), its letters from v = `bottom` + MARGIN up."""
         wide = text_width(text, LETTER) / 2 + MARGIN
         self.lay(mesh, [(middle - wide, bottom), (middle + wide, bottom), (middle + wide, bottom + LETTER + 2 * MARGIN),
                         (middle - wide, bottom + LETTER + 2 * MARGIN)], YELLOW, PLATE)
         shifted = Frame(self.body, self.origin + self.up * (bottom + MARGIN), self.across, self.up, self.way)
-        shifted.word(mesh, text, LETTER, middle, BLACK, LETTERS)
+        shifted.word(letters, text, LETTER, middle, BLACK, LETTERS)
 
 
 def checker_band(mesh: Mesh, frame: Frame, start: float, stop: float, bottom: float) -> None:
@@ -127,19 +131,22 @@ def flank(body: Body, mats: list, right: bool):
     """One side of the car. On the right, the viewer stands at +X and the nose is to his right (u = +Y); on the left, the
     viewer stands at -X and the nose is to his left (u = -Y). Either way the word is centred at y = TEXT_Y."""
     side = 1.0 if right else -1.0
-    mesh = Mesh("FlankRight" if right else "FlankLeft", mats)
+    name = "FlankRight" if right else "FlankLeft"
+    mesh = Mesh(name, mats)
+    letters = {letter: Mesh(name + letter, mats) for letter in "TAXI"}
     frame = Frame(body, (0.0, 0.0, 0.0), (0.0, side, 0.0), (0.0, 0.0, 1.0), (-side, 0.0, 0.0))
     checker_band(mesh, frame, side * BAND_FROM if right else -BAND_TO, BAND_TO if right else -BAND_FROM, BAND_Z)
-    frame.plate_and_word(mesh, "TAXI", side * TEXT_Y, PLATE_Z)
-    return mesh.to_object()
+    frame.plate_and_word(mesh, letters, "TAXI", side * TEXT_Y, PLATE_Z)
+    return [mesh.to_object()] + [letters[letter].to_object() for letter in "TAXI"]
 
 
 def rear(body: Body, mats: list):
     """The word on the rear deck, looked down on from behind: u = +X, up toward the nose."""
     mesh = Mesh("Rear", mats)
+    letters = {letter: Mesh("Rear" + letter, mats) for letter in "TAXI"}
     frame = Frame(body, (0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.0))
-    frame.plate_and_word(mesh, "TAXI", 0.0, REAR_Y - LETTER / 2 - MARGIN)
-    return mesh.to_object()
+    frame.plate_and_word(mesh, letters, "TAXI", 0.0, REAR_Y - LETTER / 2 - MARGIN)
+    return [mesh.to_object()] + [letters[letter].to_object() for letter in "TAXI"]
 
 
 def roof_sign(body: Body, mats: list):
@@ -171,4 +178,4 @@ def build():
     mats = [material("OpeningTaxiYellow", "#FFC61A", roughness=0.45), material("OpeningTaxiBlack", "#0B0B0D", roughness=0.6),
             material("OpeningTaxiSign", "#FFC61A", roughness=0.4, glow=1.0)]
     body = Body()
-    return [flank(body, mats, True), flank(body, mats, False), rear(body, mats), roof_sign(body, mats)]
+    return flank(body, mats, True) + flank(body, mats, False) + rear(body, mats) + [roof_sign(body, mats)]

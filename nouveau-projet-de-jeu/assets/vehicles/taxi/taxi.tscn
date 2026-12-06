@@ -11,25 +11,25 @@ editor_description = "The high-tech car with its taxi markings (flanks, rear dec
 [node name="Markings" parent="." instance=ExtResource("2_markings")]
 
 [node name="DriverSeat" type="Node3D" parent="."]
-editor_description = "Where the taxi driver's joints go, for the kerb-side (right) front seat, in the car's frame: hip joint (Seat) at the cushion's top, ankles on the floor ahead, wrists on his thighs at rest and on the wheel and dash line when bracing. Marks for SeatedPose; move or key them to change his pose."
+editor_description = "Where the taxi driver's joints go, for the kerb-side (right) front seat, in the car's frame: hip joint (Seat) at the cushion's top, ankles on the floor ahead (he faces the nose, so his left is at -X, the car's left), wrists on his thighs at rest and on the wheel and dash line when bracing. Marks for SeatedPose; move or key them to change his pose."
 
 [node name="Seat" type="Marker3D" parent="DriverSeat"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 0.5, -0.45)
 
-[node name="LeftFoot" type="Marker3D" parent="DriverSeat"]
+[node name="RightFoot" type="Marker3D" parent="DriverSeat"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.53, 0.35, -0.95)
 
-[node name="RightFoot" type="Marker3D" parent="DriverSeat"]
+[node name="LeftFoot" type="Marker3D" parent="DriverSeat"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 0.35, -0.95)
 
-[node name="LeftHandRest" type="Marker3D" parent="DriverSeat"]
+[node name="RightHandRest" type="Marker3D" parent="DriverSeat"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.59, 0.63, -0.69)
 
-[node name="RightHandRest" type="Marker3D" parent="DriverSeat"]
+[node name="LeftHandRest" type="Marker3D" parent="DriverSeat"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.63, -0.69)
 
-[node name="LeftHandBrace" type="Marker3D" parent="DriverSeat"]
+[node name="RightHandBrace" type="Marker3D" parent="DriverSeat"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0.8, -0.95)
 
-[node name="RightHandBrace" type="Marker3D" parent="DriverSeat"]
+[node name="LeftHandBrace" type="Marker3D" parent="DriverSeat"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 0.8, -0.95)

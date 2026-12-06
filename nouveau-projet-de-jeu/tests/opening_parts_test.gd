@@ -20,6 +20,8 @@ const TESTS := [
 	"test_chin_stays_out_of_collar",
 	"test_bill_size_and_origin",
 	"test_taxi_markings_hug_the_body",
+	"test_taxi_driver_marks_are_on_their_sides",
+	"test_taxi_flanks_are_left_and_right_and_not_mirrored",
 	"test_taxi_paint_untouched",
 	"test_pad_is_flat_and_sized",
 ]
@@ -92,6 +94,8 @@ func _initialize() -> void:
 	await run(test_chin_stays_out_of_collar)
 	await run(test_bill_size_and_origin)
 	await run(test_taxi_markings_hug_the_body)
+	await run(test_taxi_driver_marks_are_on_their_sides)
+	await run(test_taxi_flanks_are_left_and_right_and_not_mirrored)
 	await run(test_taxi_paint_untouched)
 	await run(test_pad_is_flat_and_sized)
 	finish(TESTS)
@@ -494,6 +498,12 @@ const BILL_THICKEST := 0.002
 const HUG_MIN := 0.002
 const HUG_MAX := 0.005
 const MIN_MARKED := 100
+# The control of the same test: every this-many-th vertex is pushed this many metres into the body along its triangle's normal.
+const CONTROL_EVERY := 7
+const CONTROL_PUSH := 0.007
+# The car's parts are nested shells, so a point pushed into one can still lie 2 to 5 mm outside another: the control is
+# reported as failing when at most this share of it still passes (the real markings pass 100 %).
+const CONTROL_PASSING := 0.1
 # The roof sign's base must touch the roof within this many metres.
 const ROOF_TOUCH := 0.005
 # test_pad_is_flat_and_sized: the deck's radius, the skirt's depth, and the slack of both and of the deck's flatness.
@@ -501,6 +511,11 @@ const PAD_RADIUS := 12.5
 const PAD_DEPTH := 9.5
 const PAD_SLACK := 0.05
 const DECK_FLAT := 0.001
+# The wall test: how many directions, at which depths in metres, and the radii a wall face must be hit between.
+const WALL_RAYS := 72
+const WALL_DEPTHS: Array[float] = [1.0, 5.0, 9.0]
+const WALL_FROM := 11.99 # 12.0 less the sag of a facet of the 96-sided wall
+const WALL_TO := 12.5
 # Anything of the pad stands at most this far above the deck (the lit ring and the mark are raised a little).
 const PAD_PROUD := 0.05
 
@@ -567,9 +582,12 @@ func test_bill_size_and_origin() -> void:
 	bill.free()
 
 
-## Every vertex of the flank and rear markings lies 2 to 5 mm from the nearest triangle of the car's body, and there
-## are markings on both flanks, on the rear and on the roof (the roof sign, which alone stands off the body, has its
-## base on the roof within 5 mm). The driver's seat has its seven marks.
+## Every vertex of the flank and rear markings lies outside the car's body and 2 to 5 mm from it, and there are markings on
+## both flanks, on the rear and on the roof (the roof sign, which alone stands off the body, has its base on the roof within
+## 5 mm). "Outside" is judged by the nearest body triangle's outward normal, not by a volume, because the car is an open
+## shell. The test is not vacuous: the same vertices pushed 7 mm inward along those normals (3.5 mm inside the body, so only
+## the side can condemn them) must be reported as failing: at most a tenth of them may still pass, which they do where
+## another part of the body is just behind the one that was hit.
 func test_taxi_markings_hug_the_body() -> void:
 	var packed: PackedScene = load(TAXI)
 	if packed == null:
@@ -577,7 +595,57 @@ func test_taxi_markings_hug_the_body() -> void:
 		return
 	var taxi: Node3D = packed.instantiate()
 	root.add_child(taxi)
-	var car: MeshInstance3D = taxi.get_node("Car")
+	var body := body_of(taxi.get_node("Car"))
+	var markings: Node3D = taxi.get_node("Markings")
+	var nearest := INF
+	var farthest := 0.0
+	var sunk := 0
+	var checked := 0
+	var control_total := 0
+	var control_passing := 0
+	var counts := {"FlankRight": 0, "FlankLeft": 0, "Rear": 0}
+	var sign_vertices := PackedVector3Array()
+	for entry in meshes_of(markings):
+		var node_name: String = entry.node.name
+		for vertex in vertices_of(entry):
+			var point: Vector3 = markings.transform * vertex
+			if node_name == "RoofSign":
+				sign_vertices.append(point)
+				continue
+			var face := nearest_face(body, point)
+			nearest = minf(nearest, face.distance)
+			farthest = maxf(farthest, face.distance)
+			sunk += 0 if face.outside else 1
+			checked += 1
+			for side in counts:
+				if node_name.begins_with(side):
+					counts[side] += 1
+			if checked % CONTROL_EVERY == 0:
+				control_total += 1
+				control_passing += 1 if hugs(nearest_face(body, point - face.normal * CONTROL_PUSH)) else 0
+	var lowest := INF
+	var highest := -INF
+	for point in sign_vertices:
+		lowest = minf(lowest, point.y)
+		highest = maxf(highest, point.y)
+	var base_gap := 0.0
+	var base_count := 0
+	for point in sign_vertices:
+		if point.y <= lowest + 0.02:
+			base_gap = maxf(base_gap, nearest_face(body, point).distance)
+			base_count += 1
+	check(nearest >= HUG_MIN and farthest <= HUG_MAX and sunk == 0 and counts.FlankRight >= MIN_MARKED
+		and counts.FlankLeft >= MIN_MARKED and counts.Rear >= MIN_MARKED and base_count >= 4 and base_gap <= ROOF_TOUCH
+		and highest > lowest + 0.1 and control_total > 0 and control_passing <= control_total * CONTROL_PASSING, "test_taxi_markings_hug_the_body",
+		("distance %.2f to %.2f mm, %d of %d vertices sunk; vertices right %d left %d rear %d; roof sign base %d vertices "
+		+ "within %.2f mm, %.2f m tall; control (%d vertices pushed %.0f mm in) passing: %d")
+		% [nearest * 1000.0, farthest * 1000.0, sunk, checked, counts.FlankRight, counts.FlankLeft, counts.Rear,
+			base_count, base_gap * 1000.0, highest - lowest, control_total, CONTROL_PUSH * 1000.0, control_passing])
+	taxi.free()
+
+
+## The car's body as a SkinProbe.Solid: every surface's triangles in the Taxi's space.
+func body_of(car: MeshInstance3D) -> Object:
 	var body := SkinProbe.Solid.new()
 	for surface in car.mesh.get_surface_count():
 		var arrays := car.mesh.surface_get_arrays(surface)
@@ -587,44 +655,110 @@ func test_taxi_markings_hug_the_body() -> void:
 		for index: int in arrays[Mesh.ARRAY_INDEX]:
 			body.indices.append(first + index)
 	body.fill_grid()
-	var markings: Node3D = taxi.get_node("Markings")
-	var nearest := INF
-	var farthest := 0.0
-	var counts := {"FlankRight": 0, "FlankLeft": 0, "Rear": 0}
-	var sign_vertices := PackedVector3Array()
-	for entry in meshes_of(markings):
-		var is_sign: bool = entry.node.name == "RoofSign"
-		for vertex in vertices_of(entry):
-			var point: Vector3 = markings.transform * vertex
-			if is_sign:
-				sign_vertices.append(point)
-				continue
-			var distance := absf(body.depth_of(point))
-			nearest = minf(nearest, distance)
-			farthest = maxf(farthest, distance)
-			if counts.has(entry.node.name):
-				counts[entry.node.name] += 1
-	var lowest := INF
-	for point in sign_vertices:
-		lowest = minf(lowest, point.y)
-	var base_gap := 0.0
-	var base_count := 0
-	var highest := -INF
-	for point in sign_vertices:
-		highest = maxf(highest, point.y)
-		if point.y <= lowest + 0.001:
-			base_gap = maxf(base_gap, absf(body.depth_of(point)))
-			base_count += 1
-	var seat := taxi.get_node("DriverSeat")
-	var marks := 0
+	return body
+
+
+## The body's triangle nearest `point`: {distance, normal (its outward normal, Godot's front faces being clockwise),
+## outside (the point is on the normal's side of it)}. Only the cells within two rings are looked through: the markings
+## are millimetres from the body.
+func nearest_face(body: Object, point: Vector3) -> Dictionary:
+	var home: Vector3i = body.cell_of(point)
+	var found := {"distance": INF, "normal": Vector3.UP, "outside": false}
+	for ring in 3:
+		for x in range(home.x - ring, home.x + ring + 1):
+			for y in range(home.y - ring, home.y + ring + 1):
+				for z in range(home.z - ring, home.z + ring + 1):
+					if maxi(maxi(absi(x - home.x), absi(y - home.y)), absi(z - home.z)) != ring:
+						continue
+					for triangle: int in body.grid.get(Vector3i(x, y, z), PackedInt32Array()):
+						var a: Vector3 = body.vertices[body.indices[triangle * 3]]
+						var b: Vector3 = body.vertices[body.indices[triangle * 3 + 1]]
+						var c: Vector3 = body.vertices[body.indices[triangle * 3 + 2]]
+						var closest := SkinProbe.Solid.closest_on_triangle(point, a, b, c)
+						var distance := point.distance_to(closest)
+						if distance < found.distance:
+							var normal := (c - a).cross(b - a).normalized()
+							found = {"distance": distance, "normal": normal, "outside": (point - closest).dot(normal) > 0.0}
+		if found.distance <= ring * SkinProbe.CELL:
+			break
+	return found
+
+
+## A marking vertex's place: 2 to 5 mm from the nearest triangle and on its outer side.
+func hugs(face: Dictionary) -> bool:
+	return face.distance >= HUG_MIN and face.distance <= HUG_MAX and face.outside
+
+
+## The driver's marks are on his sides: he sits facing the nose (-Z), so his left is at -X, the car's left, and his right
+## at +X. Every Left* mark has a smaller x than Seat and every Right* mark a larger one; all seven are inside the car's
+## bounding box; the feet and the bracing hands are ahead of the seat (a smaller z).
+func test_taxi_driver_marks_are_on_their_sides() -> void:
+	var packed: PackedScene = load(TAXI)
+	if packed == null:
+		check(false, "test_taxi_driver_marks_are_on_their_sides", "%s is missing" % TAXI)
+		return
+	var taxi: Node3D = packed.instantiate()
+	root.add_child(taxi)
+	var car: MeshInstance3D = taxi.get_node("Car")
+	var box: AABB = car.transform * car.mesh.get_aabb()
+	var seat: Vector3 = taxi.get_node("DriverSeat/Seat").position
+	var problems := []
 	for mark in ["Seat", "LeftFoot", "RightFoot", "LeftHandRest", "RightHandRest", "LeftHandBrace", "RightHandBrace"]:
-		marks += 1 if seat.get_node_or_null(mark) is Marker3D else 0
-	check(nearest >= HUG_MIN and farthest <= HUG_MAX and counts.FlankRight >= MIN_MARKED
-		and counts.FlankLeft >= MIN_MARKED and counts.Rear >= MIN_MARKED and base_count >= 4 and base_gap <= ROOF_TOUCH
-		and highest > lowest + 0.1 and marks == 7, "test_taxi_markings_hug_the_body",
-		"distance %.2f to %.2f mm; vertices right %d left %d rear %d; roof sign base %d vertices within %.2f mm, %.2f m tall; marks %d"
-		% [nearest * 1000.0, farthest * 1000.0, counts.FlankRight, counts.FlankLeft, counts.Rear, base_count,
-			base_gap * 1000.0, highest - lowest, marks])
+		var point: Vector3 = taxi.get_node("DriverSeat/" + mark).position
+		if not box.has_point(point):
+			problems.append("%s %s outside the car" % [mark, point])
+		if mark.begins_with("Left") and not point.x < seat.x:
+			problems.append("%s x %.2f is not left of the seat (%.2f)" % [mark, point.x, seat.x])
+		if mark.begins_with("Right") and not point.x > seat.x:
+			problems.append("%s x %.2f is not right of the seat (%.2f)" % [mark, point.x, seat.x])
+		if (mark.ends_with("Foot") or mark.ends_with("Brace")) and not point.z < seat.z:
+			problems.append("%s z %.2f is not ahead of the seat (%.2f)" % [mark, point.z, seat.z])
+	check(problems.is_empty(), "test_taxi_driver_marks_are_on_their_sides", "seat %s; %s" % [seat, problems if not problems.is_empty() else "all seven inside, sides and fronts right"])
+	taxi.free()
+
+
+## FlankLeft is the car's left (nose -Z, up +Y: forward x up points to +X, so +X is the car's right) and FlankRight its right;
+## and the word is not mirrored for a viewer outside each: on the right flank he looks toward -X and his right is -Z (the
+## nose), so T is at the greatest z and I at the least; on the left flank his right is +Z, so T is at the least z; on the rear
+## deck, seen from behind, his right is +X, so T is at the least x. The letters are objects of their own (FlankRightT...).
+func test_taxi_flanks_are_left_and_right_and_not_mirrored() -> void:
+	var packed: PackedScene = load(TAXI)
+	if packed == null:
+		check(false, "test_taxi_flanks_are_left_and_right_and_not_mirrored", "%s is missing" % TAXI)
+		return
+	var taxi: Node3D = packed.instantiate()
+	root.add_child(taxi)
+	var markings: Node3D = taxi.get_node("Markings")
+	var sums := {}
+	var counts := {}
+	for entry in meshes_of(markings):
+		var node_name: String = entry.node.name
+		for vertex in vertices_of(entry):
+			sums[node_name] = sums.get(node_name, Vector3.ZERO) + markings.transform * vertex
+			counts[node_name] = counts.get(node_name, 0) + 1
+	var problems := []
+	var centres := {}
+	for node_name in sums:
+		centres[node_name] = sums[node_name] / counts[node_name]
+	if not (centres.has("FlankLeft") and centres.FlankLeft.x < 0.0):
+		problems.append("FlankLeft is not on -X")
+	if not (centres.has("FlankRight") and centres.FlankRight.x > 0.0):
+		problems.append("FlankRight is not on +X")
+	for word in ["FlankRight", "FlankLeft", "Rear"]:
+		var axis := "x" if word == "Rear" else "z"
+		var sign := -1.0 if word == "FlankRight" else 1.0 # +1: the reader's right is toward larger coordinates
+		var previous := -INF
+		for letter in "TAXI":
+			if not centres.has(word + letter):
+				problems.append("%s%s is missing" % [word, letter])
+				continue
+			var at: float = centres[word + letter][axis] * sign
+			if not at > previous:
+				problems.append("%s%s is not to the right of the letter before it (%s %.3f)" % [word, letter, axis, centres[word + letter][axis]])
+			previous = at
+	check(problems.is_empty(), "test_taxi_flanks_are_left_and_right_and_not_mirrored",
+		"left flank mean x %.2f, right flank %.2f; %s" % [centres.get("FlankLeft", Vector3.ZERO).x, centres.get("FlankRight", Vector3.ZERO).x,
+			problems if not problems.is_empty() else "T A X I read left to right on both flanks and the rear"])
 	taxi.free()
 
 
@@ -649,9 +783,10 @@ func test_taxi_paint_untouched() -> void:
 	original.free()
 
 
-## The pad's deck is flat at y = 0 with a radius of 12.5 m; the skirt reaches 9.5 m below it and is closed all round (every
-## 7.5 degrees of the circle has wall in it at 1 m and at 9 m down); the lit ring and the mark stand 5 cm at most above
-## the deck.
+## The pad's deck is flat at y = 0 with a radius of 12.5 m, nothing of the deck's material beyond it (pylons included); the
+## skirt reaches 9.5 m below it and is closed all round: from the axis at 1, 5 and 9 m down, a horizontal ray in each of 72
+## directions (between the pylons) hits a wall face at a radius of 12.0 to 12.5 m; the lit ring and the mark stand 5 cm at
+## most above the deck.
 func test_pad_is_flat_and_sized() -> void:
 	var packed: PackedScene = load(PAD)
 	if packed == null:
@@ -664,8 +799,7 @@ func test_pad_is_flat_and_sized() -> void:
 	var bottom := INF
 	var deck_off := 0.0
 	var names := {}
-	var wall_near := {}
-	var wall_deep := {}
+	var triangles := PackedVector3Array()
 	for entry in meshes_of(pad):
 		for surface in entry.node.mesh.get_surface_count():
 			names[entry.node.mesh.surface_get_material(surface).resource_name] = true
@@ -676,14 +810,32 @@ func test_pad_is_flat_and_sized() -> void:
 			radius = maxf(radius, Vector2(vertex.x, vertex.z).length())
 			if vertex.y > -0.1:
 				deck_off = maxf(deck_off, absf(vertex.y))
-			var sector := int(floorf((atan2(vertex.z, vertex.x) + PI) / (PI / 24.0))) % 48
-			if vertex.y < -9.0:
-				wall_deep[sector] = true
-			if vertex.y < -1.0 and vertex.y > -2.0:
-				wall_near[sector] = true
-	check(absf(radius - PAD_RADIUS) <= PAD_SLACK and absf(bottom + PAD_DEPTH) <= PAD_SLACK and top <= PAD_PROUD
-		and top >= 0.0 and deck_off <= DECK_FLAT and wall_near.size() == 48 and wall_deep.size() == 48
+	for entry in meshes_of(pad):
+		for surface in entry.node.mesh.get_surface_count():
+			var arrays: Array = entry.node.mesh.surface_get_arrays(surface)
+			for index: int in arrays[Mesh.ARRAY_INDEX]:
+				triangles.append(entry.to_root * arrays[Mesh.ARRAY_VERTEX][index])
+	var open_rays := 0
+	for depth in WALL_DEPTHS:
+		var level := PackedVector3Array()
+		for triangle in triangles.size() / 3:
+			var low := minf(triangles[triangle * 3].y, minf(triangles[triangle * 3 + 1].y, triangles[triangle * 3 + 2].y))
+			var high := maxf(triangles[triangle * 3].y, maxf(triangles[triangle * 3 + 1].y, triangles[triangle * 3 + 2].y))
+			if low <= -depth and high >= -depth:
+				level.append_array(triangles.slice(triangle * 3, triangle * 3 + 3))
+		for ray in WALL_RAYS:
+			var direction := Vector3.RIGHT.rotated(Vector3.UP, TAU * (ray + 0.5) / WALL_RAYS)
+			var walled := false
+			for triangle in level.size() / 3:
+				var hit: Variant = Geometry3D.ray_intersects_triangle(Vector3(0.0, -depth, 0.0), direction,
+					level[triangle * 3], level[triangle * 3 + 1], level[triangle * 3 + 2])
+				if hit != null and Vector2(hit.x, hit.z).length() >= WALL_FROM and Vector2(hit.x, hit.z).length() <= WALL_TO:
+					walled = true
+					break
+			open_rays += 0 if walled else 1
+	check(absf(radius - PAD_RADIUS) <= PAD_SLACK and radius <= PAD_RADIUS + DECK_FLAT and absf(bottom + PAD_DEPTH) <= PAD_SLACK
+		and top <= PAD_PROUD and top >= 0.0 and deck_off <= DECK_FLAT and open_rays == 0 and not triangles.is_empty()
 		and names.has("OpeningPadRing") and names.has("OpeningPadMark"), "test_pad_is_flat_and_sized",
-		"radius %.3f, top %.3f, bottom %.3f, deck off flat by %.4f, sectors with wall near the top %d and deep %d, materials %s"
-		% [radius, top, bottom, deck_off, wall_near.size(), wall_deep.size(), names.keys()])
+		"radius %.4f, top %.3f, bottom %.3f, deck off flat by %.4f, rays that find no wall %d of %d, materials %s"
+		% [radius, top, bottom, deck_off, open_rays, WALL_DEPTHS.size() * WALL_RAYS, names.keys()])
 	pad.free()

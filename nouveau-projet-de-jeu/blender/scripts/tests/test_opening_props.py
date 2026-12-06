@@ -64,6 +64,13 @@ class OpeningPropsTest(unittest.TestCase):
         for name in MATERIALS:
             self.assertTrue((OUT / f"{name}.glb").exists(), f"{name}.glb was not built")
 
+    def test_an_unknown_prop_name_fails(self):
+        run = subprocess.run([str(BLENDER), "-b", "--factory-startup", "--python", str(SCRIPT), "--", "bill_21", "--out", str(OUT / "none")],
+                             capture_output=True, text=True, cwd=PROJECT, timeout=600)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("unknown prop", run.stdout + run.stderr)
+        self.assertFalse((OUT / "none").exists())
+
     def test_each_has_meshes_and_its_materials(self):
         for name, wanted in MATERIALS.items():
             with self.subTest(prop=name):
@@ -71,6 +78,9 @@ class OpeningPropsTest(unittest.TestCase):
                 self.assertTrue(meshes and points)
                 names = {m.name.split(".")[0] for o in meshes for m in o.data.materials if m}
                 self.assertEqual(names, wanted)
+                if name == "taxi_markings":
+                    letters = {o.name.split(".")[0] for o in meshes}
+                    self.assertGreaterEqual(letters, {w + c for w in ("FlankRight", "FlankLeft", "Rear") for c in "TAXI"} | {"RoofSign"})
                 for o in meshes:
                     for m in o.data.materials:
                         textured = [n for n in m.node_tree.nodes if n.type == "TEX_IMAGE"] if m.node_tree else []
