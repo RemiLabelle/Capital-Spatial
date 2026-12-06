@@ -11,6 +11,7 @@ const TESTS := [
 	"test_empty_line_hides",
 	"test_shows_speaker_and_line",
 	"test_subtitles_fit_other_aspects",
+	"test_subtitles_wrap_instead_of_clipping",
 	"test_clears_on_gameplay",
 ]
 # GameState's values, as GDScript passes them.
@@ -32,6 +33,7 @@ func _initialize() -> void:
 	await run(test_empty_line_hides)
 	await run(test_shows_speaker_and_line)
 	await run(test_subtitles_fit_other_aspects)
+	await run(test_subtitles_wrap_instead_of_clipping)
 	await run(test_clears_on_gameplay)
 	finish(TESTS)
 
@@ -128,6 +130,7 @@ func set_up_subtitles() -> void:
 
 
 func tear_down_subtitles() -> void:
+	root.size = BASE_SIZE # whatever a test did to the window
 	root.get_node("GameManager").SetState(GAMEPLAY)
 	subtitles.free()
 
@@ -138,3 +141,37 @@ func label(label_name: String) -> Label:
 
 func visible_labels() -> Array:
 	return [label("Speaker"), label("Line")].filter(func(l: Label) -> bool: return l.is_visible_in_tree())
+
+
+func test_subtitles_wrap_instead_of_clipping() -> void:
+	await set_up_subtitles()
+	subtitles.Speaker = "Eve"
+	var cases := [
+		[Vector2i(648, 648), LONGEST],
+		[BASE_SIZE, LONGEST + " " + LONGEST],
+	]
+	var problems := []
+	var details := []
+	for case in cases:
+		subtitles.Line = case[1]
+		root.size = case[0]
+		await process_frame
+		await process_frame
+		await process_frame
+		var view := root.get_visible_rect().size
+		var text := label("Line")
+		var rect := text.get_global_rect()
+		var lines := text.get_line_count()
+		details.append("%s view %s: %d lines, rect %s" % [case[0], view, lines, rect])
+		if lines < 2:
+			problems.append("%s: only %d line" % [case[0], lines])
+		if rect.position.x < -EPSILON or rect.position.y < -EPSILON or rect.end.x > view.x + EPSILON \
+				or rect.end.y > view.y + EPSILON or rect.size.x > view.x * MAX_WIDTH_SHARE + EPSILON:
+			problems.append("%s: rect %s outside or too wide" % [case[0], rect])
+		if text.get_combined_minimum_size().y > rect.size.y + EPSILON:
+			problems.append("%s: text needs %f high, rect %f" % [case[0], text.get_combined_minimum_size().y, rect.size.y])
+		if view.y - rect.end.y < view.y * MIN_BOTTOM_SHARE - EPSILON:
+			problems.append("%s: bottom %f from the bottom" % [case[0], view.y - rect.end.y])
+	check(problems.is_empty(), "test_subtitles_wrap_instead_of_clipping",
+		"; ".join(problems) if not problems.is_empty() else "; ".join(details))
+	tear_down_subtitles()

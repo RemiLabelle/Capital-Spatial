@@ -29,6 +29,7 @@ public partial class Subtitles : CanvasLayer
     VBoxContainer _block;
     Label _speakerLabel;
     Label _lineLabel;
+    float _appliedScale; // the height scale the theme overrides were set for, 0 before the first
 
     /// <summary>Who speaks: shown in small caps above the line. Empty shows no name.</summary>
     [ExportGroup("Keyed")]
@@ -147,6 +148,8 @@ public partial class Subtitles : CanvasLayer
         _speakerLabel.Visible = _speaker.Length > 0;
         _speakerLabel.Text = _speaker.ToUpperInvariant();
         _lineLabel.Text = _line;
+        if (Mathf.IsEqualApprox(scale, _appliedScale)) return;
+        _appliedScale = scale;
         _speakerLabel.AddThemeFontSizeOverride("font_size", Mathf.Max(1, Mathf.RoundToInt(SpeakerFontSize * scale)));
         _lineLabel.AddThemeFontSizeOverride("font_size", Mathf.Max(1, Mathf.RoundToInt(LineFontSize * scale)));
         int outline = Mathf.Max(1, Mathf.RoundToInt(OutlineSize * scale));
