@@ -67,15 +67,28 @@ func place_eye(effect: Node3D, azimuth: float) -> void:
 	var height := ground_height(effect, at)
 	if sea:
 		height = maxf(height, sea.global_position.y)
+	look(surface, Vector3(at.x, height + EYE_HEIGHT, at.z), effect.global_position + Vector3.UP * LOOK_HEIGHT)
+
+
+## Puts the surface's Eye at `at`, looking at `target`, through the harness's lens: EYE_FOV high, the height kept.
+func look(surface: Node3D, at: Vector3, target: Vector3) -> void:
 	var eye: Camera3D = surface.get_node("Eye")
 	eye.fov = EYE_FOV
 	eye.keep_aspect = Camera3D.KEEP_HEIGHT
-	eye.global_position = Vector3(at.x, height + EYE_HEIGHT, at.z)
-	eye.look_at(effect.global_position + Vector3.UP * LOOK_HEIGHT)
+	eye.global_position = at
+	eye.look_at(target)
+
+
+## The pixel of a shot that the point is drawn at, seen through the surface's Eye. The window stretches its canvas
+## (canvas_items), so the camera's screen positions are scaled from the canvas to the shot.
+func pixel_over(surface: Node3D, point: Vector3, image: Image) -> Vector2i:
+	var eye: Camera3D = surface.get_node("Eye")
+	return Vector2i(eye.unproject_position(point) * Vector2(image.get_size()) / root.get_visible_rect().size)
 
 
 ## The height of the ground body (a collider in the group "ground") under at, through any prop in the way, in the
-## effect's world; at's own height when no ground is there.
+## effect's world. With no ground there it logs an error, which fails the calling test, and gives at's own height: a
+## test placed from a wrong viewpoint fails loudly.
 func ground_height(effect: Node3D, at: Vector3) -> float:
 	var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP * RAY_REACH, at + Vector3.DOWN * RAY_REACH)
 	var props: Array[RID] = []
@@ -87,6 +100,7 @@ func ground_height(effect: Node3D, at: Vector3) -> float:
 			return hit.position.y
 		props.append(hit.rid)
 		query.exclude = props
+	push_error("ground_height: no ground body under %s" % at)
 	return at.y
 
 
@@ -138,6 +152,36 @@ func shot() -> Image:
 func settled_shot() -> Image:
 	await settle(SETTLE_FRAMES)
 	return await shot()
+
+
+## A SubViewport of its own world and of this size, drawn every frame, holding the nodes. The Camera3D among them
+## looks through it.
+func new_view(size: Vector2i, nodes: Array) -> SubViewport:
+	var view := SubViewport.new()
+	view.size = size
+	view.own_world_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	for node: Node in nodes:
+		view.add_child(node)
+	root.add_child(view)
+	return view
+
+
+## The picture of the view as drawn after the last change.
+func shot_of(view: SubViewport) -> Image:
+	await RenderingServer.frame_post_draw
+	var image := view.get_texture().get_image()
+	image.convert(Image.FORMAT_RGBA8)
+	return image
+
+
+## A ShaderMaterial drawn by the shader file, holding these uniforms.
+func material_of_file(path: String, uniforms: Dictionary) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = load(path)
+	for key: StringName in uniforms:
+		material.set_shader_parameter(key, uniforms[key])
+	return material
 
 
 ## The same picture: byte for byte on native GL. On ANGLE a radiance re-bake differs from the load-time bake by

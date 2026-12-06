@@ -59,6 +59,11 @@ const SPRITE_VALID := {
 	&"size0": 0.5, &"size1": 0.5, &"colour0": Vector3.ONE, &"colour1": Vector3.ONE, &"alpha": 1.0,
 	&"fade_in": 100.0, &"fade_out": 100.0,
 }
+## The warning disc, drawn on a WarningDisc's own mesh. Its valid curves have Clearing (row 0, channel 2) at 0: white
+## ones would say it has cleared away.
+const DISC_SHADER := "warning_disc.gdshader"
+const WARNING_DISC := "res://scripts/climate/WarningDisc.cs"
+const UNCLEARED := Color(1.0, 1.0, 0.0, 1.0)
 
 ## One billow lit by the sun overhead, seen from in front of it and from behind.
 const BILLOW_PROBE := "res://tests/climate_billow_probe.gdshader"
@@ -483,16 +488,21 @@ func real_node(path: String, material: ShaderMaterial) -> GeometryInstance3D:
 		return laid_field(SPRITE_FIELD, FIELD_INSTANCES, material)
 	if text_of(path).contains("billow.gdshaderinc"):
 		return laid_field(BILLOW_FIELD, FIELD_INSTANCES, material)
+	if path.get_file() == DISC_SHADER:
+		var disc: MeshInstance3D = load(WARNING_DISC).new()
+		# A WarningDisc makes its own material when it is ready: the test's takes its place then.
+		disc.ready.connect(func() -> void: disc.material_override = material, CONNECT_ONE_SHOT)
+		return disc
 	return null
 
 
-## The uniforms the shader at path draws something with: SHARED_VALID, white curves and, for a sprite field,
-## SPRITE_VALID. A task whose shader needs more adds them here.
+## The uniforms the shader at path draws something with: SHARED_VALID, white curves (UNCLEARED for the disc) and, for
+## a sprite field, SPRITE_VALID. A task whose shader needs more adds them here.
 func valid_uniforms(path: String) -> Dictionary:
-	var white := Image.create_empty(4, 2, false, Image.FORMAT_RGBAH)
-	white.fill(Color.WHITE)
+	var curves := Image.create_empty(4, 2, false, Image.FORMAT_RGBAH)
+	curves.fill(UNCLEARED if path.get_file() == DISC_SHADER else Color.WHITE)
 	var valid := SHARED_VALID.duplicate()
-	valid[&"curves"] = ImageTexture.create_from_image(white)
+	valid[&"curves"] = ImageTexture.create_from_image(curves)
 	if SPRITE_SHADERS.has(path.get_file()):
 		valid.merge(SPRITE_VALID)
 	return valid
@@ -511,36 +521,6 @@ func laid_as_asked(field: MultiMeshInstance3D, count: int) -> String:
 		return "%d instances (%d moved), box %s, shadow casting %d" % [multimesh.instance_count, moved.size(),
 				multimesh.custom_aabb, field.cast_shadow]
 	return ""
-
-
-## A SubViewport of its own world and of this size, drawn every frame, holding the nodes. The Camera3D among them
-## looks through it.
-func new_view(size: Vector2i, nodes: Array) -> SubViewport:
-	var view := SubViewport.new()
-	view.size = size
-	view.own_world_3d = true
-	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	for node: Node in nodes:
-		view.add_child(node)
-	root.add_child(view)
-	return view
-
-
-## The picture of the view as drawn after the last change.
-func shot_of(view: SubViewport) -> Image:
-	await RenderingServer.frame_post_draw
-	var image := view.get_texture().get_image()
-	image.convert(Image.FORMAT_RGBA8)
-	return image
-
-
-## A ShaderMaterial drawn by the shader file, holding these uniforms.
-func material_of_file(path: String, uniforms: Dictionary) -> ShaderMaterial:
-	var material := ShaderMaterial.new()
-	material.shader = load(path)
-	for key: StringName in uniforms:
-		material.set_shader_parameter(key, uniforms[key])
-	return material
 
 
 func declared_uniforms(shader: Shader) -> Array:

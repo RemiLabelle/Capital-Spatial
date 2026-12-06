@@ -127,26 +127,10 @@ func stock_shot(sea: MeshInstance3D) -> Image:
 	return frame
 
 
-## Puts the surface's Eye at `at`, looking at `target`, through the harness's lens.
-func look(surface: Node3D, at: Vector3, target: Vector3) -> void:
-	var eye: Camera3D = surface.get_node("Eye")
-	eye.fov = EYE_FOV
-	eye.keep_aspect = Camera3D.KEEP_HEIGHT
-	eye.global_position = at
-	eye.look_at(target)
-
-
 ## Sets the Sea's cut box (centre x, centre z, half along, half across) and its turn, as SeaCut does.
 func cut(sea: MeshInstance3D, box: Vector4, angle: float) -> void:
 	sea.set_instance_shader_parameter(&"cut", box)
 	sea.set_instance_shader_parameter(&"cut_angle", angle)
-
-
-## The pixel of a shot that the point is drawn at, seen through the surface's Eye. The window stretches its canvas
-## (canvas_items), so the camera's screen positions are scaled from the canvas to the shot.
-func pixel_over(surface: Node3D, point: Vector3, image: Image) -> Vector2i:
-	var eye: Camera3D = surface.get_node("Eye")
-	return Vector2i(eye.unproject_position(point) * Vector2(image.get_size()) / root.get_visible_rect().size)
 
 
 ## How far the pixel at `at` moved from a to b: its largest change of red, green or blue, in 1/255.
