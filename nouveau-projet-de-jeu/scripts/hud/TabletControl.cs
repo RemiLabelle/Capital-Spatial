@@ -1,0 +1,290 @@
+using System;
+using System.Linq;
+using CapitalSpatial.Hud.Model;
+using Godot;
+
+namespace CapitalSpatial.Hud;
+
+/// <summary>
+/// The white Neon tablet docked on the left: a config panel (left 18, top 70, 500 wide) or a menu or ending (left 60,
+/// centred, 420 wide). Header with the NEON block and a 5 px neon rule, sections split by 1 px rules. Slides in 24 px
+/// from the left and fades in over 250 ms. Focus starts on the picked option or the first enabled button.
+/// </summary>
+public partial class TabletControl : Control
+{
+    public event Action<int> OptionPicked;
+    public event Action<MenuChoice> MenuPressed;
+
+    const float SlideSeconds = 0.25f, Slide = 24;
+
+    readonly PanelContainer _shell = HudStyle.Panel(ShellBox());
+    readonly VBoxContainer _body = HudStyle.Column(0);
+    float _left = -1;
+    Tween _tween;
+
+    public TabletControl()
+    {
+        Name = "Tablet";
+        MouseFilter = MouseFilterEnum.Ignore;
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _shell.MouseFilter = MouseFilterEnum.Stop;
+        _shell.AddChild(_body);
+        AddChild(_shell);
+        Visible = false;
+    }
+
+    static StyleBoxFlat ShellBox()
+    {
+        var box = HudStyle.Fill(HudStyle.Paper, 0, 0, 10);
+        box.ShadowColor = new Color(0, 0, 0, 0.4f);
+        box.ShadowSize = 18;
+        box.ShadowOffset = new Vector2(0, 12);
+        return box;
+    }
+
+    public void ShowPanel(PanelView view)
+    {
+        int focused = GetViewport().GuiGetFocusOwner() is OptionCard card && IsAncestorOf(card) ? Cards().IndexOf(card) : -1;
+        HudStyle.Clear(_body);
+        _body.AddChild(Header(view.Title, view.Subtitle));
+        _body.AddChild(OptionsSection(view));
+        if (view.Preview != null) _body.AddChild(PreviewSection(view.Preview));
+        _body.AddChild(PanelFooter(view));
+        Open(18, 70, 500, centred: false);
+        var cards = Cards();
+        int pressed = view.Options.ToList().FindIndex(o => o.Pressed);
+        int target = focused >= 0 ? focused : Math.Max(0, pressed);
+        if (cards.Count > 0) FocusLater(cards[Math.Min(target, cards.Count - 1)]);
+    }
+
+    System.Collections.Generic.List<OptionCard> Cards() =>
+        _body.FindChildren("*", nameof(OptionCard), true, false).OfType<OptionCard>().ToList();
+
+    public void ShowMenu(MenuView view)
+    {
+        HudStyle.Clear(_body);
+        _body.AddChild(Header(view.Header, Menus.Company));
+        _body.AddChild(MenuBody(view));
+        if (view.Stats.Count > 0) _body.AddChild(Stats(view));
+        _body.AddChild(MenuButtons(view, out var first));
+        if (view.Footer != null) _body.AddChild(MenuFooter(view.Footer));
+        Open(60, 0, 420, centred: true);
+        if (first != null) FocusLater(first);
+    }
+
+    /// <summary>Focus once the tablet is laid out, unless a newer build has replaced the control meanwhile.</summary>
+    static void FocusLater(Control control) => Callable.From(() =>
+    {
+        if (IsInstanceValid(control) && control.IsInsideTree()) control.GrabFocus();
+    }).CallDeferred();
+
+    public void Close()
+    {
+        Visible = false;
+        _tween?.Kill();
+    }
+
+    /// <summary>Panels hang from (left, top); menus are centred on the window's height by their anchors.</summary>
+    void Open(float left, float top, float width, bool centred)
+    {
+        _shell.CustomMinimumSize = new Vector2(width, 0);
+        _shell.AnchorTop = _shell.AnchorBottom = centred ? 0.5f : 0f;
+        _shell.GrowVertical = centred ? GrowDirection.Both : GrowDirection.End;
+        _shell.OffsetTop = _shell.OffsetBottom = centred ? 0 : top;
+        bool sliding = !Visible || !Mathf.IsEqualApprox(_left, left);
+        _left = left;
+        Visible = true;
+        if (!sliding)
+        {
+            (_shell.OffsetLeft, _shell.OffsetRight) = (left, left + width);
+            return;
+        }
+        _tween?.Kill();
+        _shell.Modulate = new Color(1, 1, 1, 0);
+        (_shell.OffsetLeft, _shell.OffsetRight) = (left - Slide, left - Slide + width);
+        _tween = CreateTween().SetParallel().SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
+        _tween.TweenProperty(_shell, "modulate:a", 1f, SlideSeconds);
+        _tween.TweenProperty(_shell, "offset_left", left, SlideSeconds);
+        _tween.TweenProperty(_shell, "offset_right", left + width, SlideSeconds);
+    }
+
+    static PanelContainer Header(string title, string subtitle)
+    {
+        var box = HudStyle.Fill(HudStyle.Card, 14, 12);
+        box.CornerRadiusTopLeft = box.CornerRadiusTopRight = 10;
+        box.BorderColor = HudStyle.Neon;
+        box.BorderWidthBottom = 5;
+        var neon = HudStyle.Panel(HudStyle.Fill(HudStyle.Ink, 0, 5),
+            HudStyle.Text("NEON", Face.Mono600, 13, HudStyle.Neon, 3));
+        ((StyleBoxFlat)neon.GetThemeStylebox("panel")).ContentMarginLeft = 8;
+        ((StyleBoxFlat)neon.GetThemeStylebox("panel")).ContentMarginRight = 5;
+        neon.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        var words = HudStyle.Column(0, HudStyle.Text(title, Face.Sans600, 17, HudStyle.Ink),
+            HudStyle.Text(subtitle, Face.Sans400, 13, HudStyle.Ink3));
+        return HudStyle.Panel(box, HudStyle.Row(12, neon, words));
+    }
+
+    PanelContainer OptionsSection(PanelView view)
+    {
+        var grid = new GridContainer { Columns = view.Columns, MouseFilter = MouseFilterEnum.Ignore };
+        grid.AddThemeConstantOverride("h_separation", 6);
+        grid.AddThemeConstantOverride("v_separation", 6);
+        foreach (var option in view.Options)
+        {
+            var card = new OptionCard(option);
+            card.Picked += choice => OptionPicked?.Invoke(choice);
+            grid.AddChild(card);
+        }
+        return HudStyle.Panel(Widgets.Section(14, 10, 10), HudStyle.Column(6, Widgets.TabLabel(view.Section), grid));
+    }
+
+    static PanelContainer PreviewSection(Preview preview)
+    {
+        var (line, note) = preview switch
+        {
+            DockPreview dock => (DockLine(dock), dock.Note),
+            RecipePreview recipe => (RecipeLine(recipe), recipe.Note),
+            _ => throw new ArgumentOutOfRangeException(nameof(preview)),
+        };
+        return HudStyle.Panel(Widgets.Section(14, 10, 10),
+            HudStyle.Column(8, Widgets.TabLabel("Aperçu"), line, Small(note, HudStyle.Ink2, wrap: true)));
+    }
+
+    static HBoxContainer DockLine(DockPreview dock) => HudStyle.Row(10, Body(dock.From), Widgets.Tile(dock.Kind),
+        Body(dock.PerShipment), new ArrowControl { SizeFlagsVertical = SizeFlags.ShrinkCenter }, Body(dock.To));
+
+    static HBoxContainer RecipeLine(RecipePreview recipe)
+    {
+        var row = HudStyle.Row(12);
+        for (int i = 0; i < recipe.Inputs.Count; i++)
+        {
+            if (i > 0) row.AddChild(Body("+"));
+            var input = recipe.Inputs[i];
+            row.AddChild(HudStyle.Column(2, Amount(input.Need),
+                Small(input.Stock, input.Enough ? HudStyle.OkInk : HudStyle.AlertInk)));
+        }
+        row.AddChild(new ArrowControl());
+        row.AddChild(Amount(recipe.Output));
+        return row;
+    }
+
+    static HBoxContainer Amount(Quantity quantity)
+    {
+        var amount = HudStyle.Row(5, Body($"{quantity.Amount} ×"), Widgets.Tile(quantity.Kind));
+        amount.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        return amount;
+    }
+
+    static PanelContainer PanelFooter(PanelView view)
+    {
+        var row = HudStyle.Row(0);
+        if (view.Footer != "")
+        {
+            row.AddChild(Small(view.Footer, view.FooterAlert ? HudStyle.AlertInk : HudStyle.Ink3));
+            row.AddChild(Small(" · ", HudStyle.Ink3));
+        }
+        var close = Hints.Line(new[] { new Hint(Actions.CancelAction, "fermer") }, Bindings.Of);
+        row.AddChild(Widgets.HintRow(close, Face.Sans400, 13, HudStyle.Ink3));
+        return HudStyle.Panel(Widgets.Section(14, 9, 9, rule: false), row);
+    }
+
+    static PanelContainer MenuBody(MenuView view)
+    {
+        var heading = HudStyle.Text(view.Heading, Face.Sans600, 30, view.HeadingAlert ? HudStyle.AlertInk : HudStyle.Ink);
+        var text = HudStyle.Text(view.Text, Face.Sans400, 14, HudStyle.Ink2);
+        text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        return HudStyle.Panel(Widgets.Section(14, 14, 12), HudStyle.Column(6, heading, text));
+    }
+
+    static PanelContainer Stats(MenuView view)
+    {
+        var grid = new GridContainer { Columns = 2, MouseFilter = MouseFilterEnum.Ignore };
+        grid.AddThemeConstantOverride("v_separation", 4);
+        foreach (var stat in view.Stats)
+        {
+            var label = Body(stat.Label, HudStyle.Ink2);
+            label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            var value = HudStyle.Text(stat.Value, Face.Sans600, 14, HudStyle.Ink);
+            value.HorizontalAlignment = HorizontalAlignment.Right;
+            grid.AddChild(label);
+            grid.AddChild(value);
+        }
+        return HudStyle.Panel(Widgets.Section(14, 10, 10), grid);
+    }
+
+    PanelContainer MenuButtons(MenuView view, out Button first)
+    {
+        var column = HudStyle.Column(8);
+        if (view.Question != null) column.AddChild(HudStyle.Text(view.Question, Face.Sans500, 15, HudStyle.Ink));
+        first = null;
+        foreach (var spec in view.Buttons)
+        {
+            var button = MenuButtonOf(spec);
+            button.Pressed += () => MenuPressed?.Invoke(spec.Choice);
+            if (spec.Enabled) first ??= button;
+            column.AddChild(button);
+        }
+        return HudStyle.Panel(Widgets.Section(14, 12, 12, rule: false), column);
+    }
+
+    static Button MenuButtonOf(Model.MenuButton spec)
+    {
+        var button = new Button
+        {
+            Text = spec.Label, Alignment = HorizontalAlignment.Left, Disabled = !spec.Enabled,
+            FocusMode = spec.Enabled ? FocusModeEnum.All : FocusModeEnum.None,
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+        };
+        if (!spec.Enabled) button.Modulate = new Color(1, 1, 1, 0.45f);
+        var (fill, line, ink) = spec.Primary
+            ? (HudStyle.Ink, HudStyle.Ink, HudStyle.White)
+            : (HudStyle.Card, HudStyle.ButtonLine, HudStyle.Ink);
+        var box = HudStyle.Fill(fill, 12, 10, 6);
+        box.BorderColor = line;
+        box.SetBorderWidthAll(1);
+        var hover = (StyleBoxFlat)box.Duplicate();
+        hover.BgColor = fill.Lerp(HudStyle.Ink3, 0.15f);
+        foreach (var state in new[] { "normal", "pressed", "disabled" }) button.AddThemeStyleboxOverride(state, box);
+        button.AddThemeStyleboxOverride("hover", hover);
+        button.AddThemeStyleboxOverride("focus", FocusRing());
+        button.AddThemeFontOverride("font", HudStyle.Font(Face.Sans500));
+        button.AddThemeFontSizeOverride("font_size", 15);
+        foreach (var color in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color",
+                     "font_disabled_color", "font_hover_pressed_color" })
+            button.AddThemeColorOverride(color, ink);
+        return button;
+    }
+
+    /// <summary>The focus ring: 2 px ink, 2 px outside the button.</summary>
+    static StyleBoxFlat FocusRing()
+    {
+        var ring = new StyleBoxFlat { DrawCenter = false, BorderColor = HudStyle.Ink };
+        ring.SetBorderWidthAll(2);
+        ring.SetCornerRadiusAll(10);
+        ring.SetExpandMarginAll(4);
+        return ring;
+    }
+
+    static PanelContainer MenuFooter(string footer)
+    {
+        var box = Widgets.Section(14, 9, 9, rule: false);
+        box.BorderColor = HudStyle.Rule;
+        box.BorderWidthTop = 1;
+        return HudStyle.Panel(box, Small(footer, HudStyle.Ink3));
+    }
+
+    static Label Body(string text, Color? color = null)
+    {
+        var label = HudStyle.Text(text, Face.Sans500, 14, color ?? HudStyle.Ink);
+        label.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        return label;
+    }
+
+    /// <summary>Small text, 13. Wrap only where a column gives it the width: in a row a wrapping label collapses.</summary>
+    static Label Small(string text, Color color, bool wrap = false)
+    {
+        var label = HudStyle.Text(text, Face.Sans400, 13, color);
+        if (wrap) label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        return label;
+    }
+}

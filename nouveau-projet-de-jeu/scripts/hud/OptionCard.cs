@@ -1,0 +1,59 @@
+using System;
+using CapitalSpatial.Hud.Model;
+using Godot;
+
+namespace CapitalSpatial.Hud;
+
+/// <summary>
+/// One option of a config panel: white card, radius 6, its tile, title and line. A click or accept picks it at once;
+/// the picked one has an ink border. Keyboard focus shows a 2 px ink ring 2 px outside the card.
+/// </summary>
+public partial class OptionCard : PanelContainer
+{
+    public event Action<int> Picked;
+
+    readonly int _choice;
+
+    public OptionCard() { } // for Godot; the HUD builds cards with the constructor below
+
+    public OptionCard(PanelOption option)
+    {
+        _choice = option.Choice;
+        FocusMode = FocusModeEnum.All;
+        MouseFilter = MouseFilterEnum.Stop;
+        MouseDefaultCursorShape = CursorShape.PointingHand;
+        SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var box = HudStyle.Fill(HudStyle.Card, 9, 7, 6);
+        box.BorderColor = option.Pressed ? HudStyle.Ink : HudStyle.Rule;
+        box.SetBorderWidthAll(option.Pressed ? 2 : 1);
+        AddThemeStyleboxOverride("panel", box);
+        var title = HudStyle.Text(option.Title, Face.Sans600, 14, HudStyle.Ink);
+        var line = HudStyle.Text(option.Line, Face.Sans400, 13, HudStyle.Ink3);
+        line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        var words = HudStyle.Column(0, title, line);
+        words.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var row = HudStyle.Row(10);
+        if (option.Tile is { } tile) row.AddChild(Widgets.Tile(tile));
+        row.AddChild(words);
+        AddChild(row);
+        FocusEntered += QueueRedraw;
+        FocusExited += QueueRedraw;
+    }
+
+    public override void _GuiInput(InputEvent input)
+    {
+        bool click = input is InputEventMouseButton { ButtonIndex: Godot.MouseButton.Left, Pressed: true };
+        if (!click && !input.IsActionPressed("ui_accept")) return;
+        AcceptEvent();
+        Picked?.Invoke(_choice);
+    }
+
+    public override void _Draw()
+    {
+        if (!HasFocus()) return;
+        var ring = new StyleBoxFlat { DrawCenter = false, BorderColor = HudStyle.Ink };
+        ring.SetBorderWidthAll(2);
+        ring.SetCornerRadiusAll(10);
+        DrawStyleBox(ring, new Rect2(-4, -4, Size + new Vector2(8, 8)));
+    }
+}
