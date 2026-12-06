@@ -39,6 +39,14 @@ const BAND_DEEP := Vector3(-54.7, -1.09, 15.4)
 const COAST_FROM := Vector2(20, 41)
 const COAST_TO := Vector2(5, 22)
 const COAST_TIME := 20.0
+# - ISLAND_SWIMS (Review Focus 1 on the small islands): [from, toward], each from water a swimmer swims in toward a
+#   small island's middle: due west from (55, -43) and (55, 41), and from each island's side that faces the main
+#   island. The mesh folds the islands' 2.5 m beach into one cell, so most of their shore is a wall from under the sea
+#   up to 0.3 to 1.2 m above it; due west of graphite it reaches the 1.2 m terrace within 0.4 m.
+const ISLAND_SWIMS := [[Vector2(55, -43), Vector2(39.5, -43)], [Vector2(55, 41), Vector2(39.5, 41)],
+	[Vector2(25.2, -35.1), Vector2(39.5, -43.3)], [Vector2(30.3, 25.2), Vector2(39.5, 41.2)]]
+const ISLAND_TIME := 10.0 # seconds each swim may take
+const OUT_FOR := 0.5 # seconds it stays out of the sea, on the island's floor, once out
 # Where each planet's walker is sent out of the play area: Ève's sea at x = 70, and Adam's east crevasse (its floor
 # at -26.5); the north edge has no crevasse by the volcano.
 const OUTSIDE := {"eve": Vector3(70, 0, 0), "adam": Vector3(64, 0, 0)}
@@ -58,6 +66,7 @@ func _initialize() -> void:
 				await test_swimming()
 				await test_wading()
 				await test_climbing_out()
+				await test_climbing_onto_the_small_islands()
 				await test_no_flicker()
 			await test_coming_back(planet)
 	print("FAILED: %d problem(s)" % failures if failures else "PASSED")
@@ -216,6 +225,33 @@ func test_climbing_out() -> void:
 		and feet > SEA_LEVEL, "after %.0f s it is at %s: on the floor %s, swimming %s" % [COAST_TIME,
 		walker.global_position, walker.is_on_floor(), walker.is_swimming()])
 	await despawn(scene)
+
+
+## Review Focus 1 on the small islands: a swimmer heading for one climbs its shore's wall out of the sea and stands
+## on the island, out of the water, for OUT_FOR.
+func test_climbing_onto_the_small_islands() -> void:
+	for swim: Array in ISLAND_SWIMS:
+		var scene := await spawn("eve")
+		if scene == null:
+			return
+		var walker := walker_of(scene)
+		var from: Vector2 = swim[0]
+		var toward: Vector2 = swim[1]
+		place(scene, Vector3(from.x, SEA_LEVEL - 1.0, from.y), Vector3(toward.x - from.x, 0, toward.y - from.y))
+		Input.action_press("move_forward")
+		var out := 0
+		for tick in roundi(ISLAND_TIME * Engine.physics_ticks_per_second):
+			await physics_frame
+			var feet := walker.global_position.y - land_of(scene).global_position.y
+			out = out + 1 if walker.is_on_floor() and not walker.is_swimming() and feet > SEA_LEVEL else 0
+			if out >= roundi(OUT_FOR * Engine.physics_ticks_per_second):
+				break
+		Input.action_release("move_forward")
+		expect("Eve's walker swimming from %s for %s" % [from, toward],
+			out >= roundi(OUT_FOR * Engine.physics_ticks_per_second),
+			"after %.0f s it is at %s: on the floor %s, swimming %s" % [ISLAND_TIME, walker.global_position,
+			walker.is_on_floor(), walker.is_swimming()])
+		await despawn(scene)
 
 
 ## Review Focus 3: left standing in 0.9 m of water it wades. Moved slowly to and fro across 1 m of water, never

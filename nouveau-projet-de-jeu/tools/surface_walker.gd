@@ -4,7 +4,8 @@ extends CharacterBody3D
 ##
 ## It walks with the InputMap's move actions and looks with the mouse (captured on a click, released with ui_cancel).
 ## In water SWIM_FROM deep or more it swims, floating with its eye FLOAT_EYE above the surface; in shallower water it
-## wades, walking on the bottom. It goes back to Arrival when it leaves the play area.
+## wades, walking on the bottom. In the water and pushing into a wall, it climbs out over a ledge up to CLIMB above the
+## surface. It goes back to Arrival when it leaves the play area.
 
 const WALK_SPEED := 5.0 # m/s
 const SWIM_SPEED := 2.0 # m/s, and how fast it rises or sinks to the surface
@@ -12,6 +13,9 @@ const SWIM_FROM := 1.0 # it starts to swim in water this deep...
 const WADE_BELOW := 0.8 # ...and wades again only below this, so it does not flicker between the two
 const EYE := 1.7 # the camera's height above the feet
 const FLOAT_EYE := 0.3 # a swimmer's eye above the surface
+# A climber's feet rise up to this above the surface: over Ève's small islands' 1.2 m terrace, where the ground's mesh
+# folds their beach into a step at the waterline, and no higher, so it does not scale a real cliff.
+const CLIMB := 1.3
 const PITCH_LIMIT := 80.0 # degrees up or down
 const MOUSE_TURN := 0.003 # radians per pixel of mouse motion
 const LOOK_SMOOTHING := 15.0 # the share of the mouse's pending turn the view takes per second
@@ -72,14 +76,18 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	var water := _water_box()
-	_swimming = swims(_swimming, _depth(water))
 	var move := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 	var ahead := global_basis * Vector3(move.x, 0.0, move.y)
+	# In the water and pushing into a wall, it climbs: it swims on as its feet leave the water, until it is over the
+	# wall and on ground it can walk.
+	var depth := _depth(water)
+	var climbing := (_swimming or depth > 0.0) and is_on_wall() and ahead.dot(get_wall_normal()) < 0.0
+	_swimming = climbing or swims(_swimming, depth)
 	var speed := SWIM_SPEED if _swimming else WALK_SPEED
 	velocity.x = ahead.x * speed
 	velocity.z = ahead.z * speed
 	if _swimming:
-		var afloat := water.end.y + FLOAT_EYE - EYE
+		var afloat := water.end.y + (CLIMB if climbing else FLOAT_EYE - EYE)
 		velocity.y = clampf((afloat - global_position.y) / delta, -SWIM_SPEED, SWIM_SPEED)
 	elif not is_on_floor():
 		velocity += get_gravity() * delta
