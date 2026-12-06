@@ -14,6 +14,7 @@ public class BoundaryTests
 
     [Theory]
     [InlineData(-1, null)]
+    [InlineData(0, ResourceKind.Fe)]
     [InlineData(4, ResourceKind.Co)]
     public void MinusOneMeansNothingChosenYet(int raw, ResourceKind? chosen) =>
         Assert.Equal(chosen, Choices.Optional<ResourceKind>(raw));
