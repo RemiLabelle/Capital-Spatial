@@ -1,0 +1,176 @@
+using System.Collections.Generic;
+using Godot;
+
+namespace CapitalSpatial.Cutscenes.Plasma;
+
+/// <summary>
+/// The bow shock: two glowing shells around the nose and the front of the ship, seen from outside. The outer one is
+/// the preview's bow shock, from 0.85 m in front of the nose to behind the front engines; the inner one, tighter,
+/// streams over the canopy. White-hot at the tip, the look's colours flowing back, a soft and ragged outline
+/// (bow_shock.gdshader). FaceClear clears a ragged cone from the camera to his face, in the ship's space, so his face
+/// stays clear through the fire; Cover lays the fire over what is behind it instead of adding to it; Rim widens the
+/// bright rim. The shells are internal MeshInstance3D children drawn with copies of the materials the scene saves,
+/// hidden while the hub's Heat is 0 (up to 0.001).
+/// </summary>
+[Tool]
+[GlobalClass]
+public partial class BowShock : PlasmaPart
+{
+    static readonly StringName FresnelPowerUniform = "fresnel_power";
+    static readonly StringName TipZUniform = "tip_z";
+    static readonly StringName EndZUniform = "end_z";
+    static readonly StringName FacePointUniform = "face_point";
+    static readonly StringName FaceClearUniform = "face_clear";
+    static readonly StringName CoverUniform = "cover";
+    static readonly StringName RimUniform = "rim";
+    // Up to this Heat the plasma is out: the shells hide.
+    const float ColdHeat = 0.001f;
+
+    MeshInstance3D _outerShell; // null until _Ready, and when Outer or OuterMaterial was not set then
+    MeshInstance3D _innerShell; // the same, with Inner and InnerMaterial
+    Vector3 _facePoint = new(-0.62f, 2.38f, -1.95f);
+    float _faceClear;
+    float _cover;
+    float _rim;
+
+    /// <summary>
+    /// The outer shell's shape, in the ship's space: the preview's bow shock, its tip at -5.95 m, 8.6 m long.
+    /// </summary>
+    [ExportGroup("Shells")]
+    [Export] public PlasmaTubeMesh Outer { get; set; }
+
+    /// <summary>
+    /// The inner shell's shape, in the ship's space: the preview's inner shock, its tip at -5.45 m, 7 m long.
+    /// </summary>
+    [Export] public PlasmaTubeMesh Inner { get; set; }
+
+    /// <summary>The outer shell's material, on bow_shock.gdshader. The shell draws with a copy.</summary>
+    [Export] public ShaderMaterial OuterMaterial { get; set; }
+
+    /// <summary>The inner shell's material, on bow_shock.gdshader. The shell draws with a copy.</summary>
+    [Export] public ShaderMaterial InnerMaterial { get; set; }
+
+    /// <summary>His face, in the ship's space, in metres: the far end of the cone FaceClear clears.</summary>
+    [ExportGroup("Face")]
+    [Export(PropertyHint.None, "suffix:m")]
+    public Vector3 FacePoint
+    {
+        get => _facePoint;
+        set
+        {
+            if (value == _facePoint) return;
+            _facePoint = value;
+            Stored();
+        }
+    }
+
+    /// <summary>
+    /// How much of the fire the cone from the camera to his face clears: 0 none (the fire covers him), 1 all of it, so
+    /// his face shows clear while the fire licks around it.
+    /// </summary>
+    [Export(PropertyHint.Range, "0,1")]
+    public float FaceClear
+    {
+        get => _faceClear;
+        set
+        {
+            if (value == _faceClear) return;
+            _faceClear = value;
+            Stored();
+        }
+    }
+
+    /// <summary>
+    /// How much the fire covers what is behind it: 0 adds its light only (the preview's look, lost over white cloud),
+    /// 1 lays it over what is behind, as far as it glows.
+    /// </summary>
+    [ExportGroup("Fire")]
+    [Export(PropertyHint.Range, "0,1")]
+    public float Cover
+    {
+        get => _cover;
+        set
+        {
+            if (value == _cover) return;
+            _cover = value;
+            Stored();
+        }
+    }
+
+    /// <summary>
+    /// How much wider the bright rim is, the look's FresnelPower kept: 0 the preview's rim, 1 the widest.
+    /// </summary>
+    [Export(PropertyHint.Range, "0,1")]
+    public float Rim
+    {
+        get => _rim;
+        set
+        {
+            if (value == _rim) return;
+            _rim = value;
+            Stored();
+        }
+    }
+
+    /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
+    public override string[] _GetConfigurationWarnings()
+    {
+        var warnings = new List<string>(base._GetConfigurationWarnings());
+        if (Outer == null || OuterMaterial == null)
+            warnings.Add("Outer or OuterMaterial is not set: the outer shell is not drawn.");
+        if (Inner == null || InnerMaterial == null)
+            warnings.Add("Inner or InnerMaterial is not set: the inner shell is not drawn.");
+        return warnings.ToArray();
+    }
+
+    public override void _Ready()
+    {
+        _outerShell = BuildShell("OuterShell", Outer, OuterMaterial);
+        _innerShell = BuildShell("InnerShell", Inner, InnerMaterial);
+        base._Ready();
+    }
+
+    protected override void Apply()
+    {
+        EntryPlasma plasma = Plasma;
+        PlasmaLook look = plasma.Heat > ColdHeat ? plasma.Look : null;
+        ApplyShell(_outerShell, look);
+        ApplyShell(_innerShell, look);
+    }
+
+    // A shell drawn with a copy of the template, so the scene's material stays as saved; hidden until applied. None
+    // without a shape or a material.
+    MeshInstance3D BuildShell(string name, PlasmaTubeMesh shape, ShaderMaterial template)
+    {
+        if (shape == null || template == null) return null;
+        var shell = new MeshInstance3D
+        {
+            Name = name,
+            Mesh = shape,
+            MaterialOverride = (ShaderMaterial)template.Duplicate(),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Visible = false,
+        };
+        AddChild(shell, false, InternalMode.Front);
+        return shell;
+    }
+
+    // Shows the shell and gives its material the frame's values, or hides it when there is no look to draw (no look on
+    // the hub, or no heat).
+    void ApplyShell(MeshInstance3D shell, PlasmaLook look)
+    {
+        if (shell == null) return;
+        shell.Visible = look != null;
+        if (look == null) return;
+        var material = (ShaderMaterial)shell.MaterialOverride;
+        var shape = (PlasmaTubeMesh)shell.Mesh;
+        SetShared(material);
+        material.SetShaderParameter(FresnelPowerUniform, look.FresnelPower);
+        material.SetShaderParameter(TipZUniform, shape.TipZ);
+        material.SetShaderParameter(EndZUniform, shape.EndZ);
+        material.SetShaderParameter(FacePointUniform, _facePoint);
+        material.SetShaderParameter(FaceClearUniform, _faceClear);
+        material.SetShaderParameter(CoverUniform, _cover);
+        material.SetShaderParameter(RimUniform, _rim);
+    }
+}

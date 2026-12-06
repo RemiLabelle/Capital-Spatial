@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PlasmaLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/cutscenes/plasma/PlasmaLook.cs" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+CoreColor = Color(0.9, 0.97, 1, 1)
+MidColor = Color(0.16, 0.82, 1, 1)
+EdgeColor = Color(0.18, 0.3, 1, 1)
+TailColor = Color(0.6, 0.34, 1, 1)
+SparkColor = Color(1, 0.55, 0.14, 1)
+CockpitLightColor = Color(0.66, 0.86, 1, 1)
+NoiseScale = 1.2
+FlickerSpeed = 1.3
+FresnelPower = 2.8
+Brightness = 0.8
