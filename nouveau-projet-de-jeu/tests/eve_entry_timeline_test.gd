@@ -61,17 +61,18 @@ const C_SKY_TRAVEL := [0.0, 42.0, 84.0, 126.0, 167.72, 208.14, 246.32, 281.69, 3
 		440.0, 463.0, 486.0, 509.0, 532.0, 555.0, 578.0, 601.0, 624.0, 647.0, 667.12]
 # The radius C turned the space set's Travel into metres with: metres = SEA_RADIUS * radians(degrees from 30).
 const SEA_RADIUS := 9000.0
-# The brief asks for 1 m. With 10 keys on the 1/30 s grid no fit of Godot's cubic track gets Distance closer than
-# about 1.35 m (searched over key frames, with minimax values; even 11 keys stay at 1.15 m): C's sky travel has a speed
-# wiggle just after its switch at 10.62 s that a grid-snapped key set cannot follow. This is the measured best.
-const DISTANCE_TOLERANCE := 1.4
+# How far the converted Altitude and Distance may be from C's curves, in metres, at every 1/60 s sample. Altitude is a
+# cubic value track. Distance is a Bezier track, whose handles set the slopes: C's sky travel wiggles for a quarter of
+# a second after its switch at 10.62 s, and a cubic value track on the 1/30 s grid, whose slopes come from its
+# neighbours, cannot follow it: its best with 10 keys is about 1.3 m (searched over key frames, minimax values).
+const WORLD_TOLERANCE := 1.0
 # The swoop baseline for Tasks 11 and 12: the largest on-screen move of any puff centre of the cloud deck between two
 # 1/30 s samples from 9.6 to 10.45 s, measured on the converted C keys (this file's keys) through a 1280x720
 # SubViewport camera with the CutsceneCamera's fov, near, far and keep_aspect, over the puffs that are in front of the
 # camera and inside the picture at both samples (27 samples; the worst at 10.2 s). The deck was Count 800, Radius 2400,
 # BaseHeight 300, Thickness 70, ClearCentre (-223, 1097), ClearRadius 320, LaneHalfWidth 200, LaneEnd 3098, DiveCloud
 # (-190, 240, 1252.5), DeckSeed 7: 4466 puffs with the low clouds and the dive cloud.
-const PREVIEW_SWOOP_PUFF_PX := 122.37
+const PREVIEW_SWOOP_PUFF_PX := 122.26
 # C's ShakeSpeed keys: linear between them, 8 a second after the last.
 const C_SHAKE_TIMES := [0.0, 3.3, 5.5, 9.6, 10.62, 11.8]
 const C_SHAKE_SPEED := [4.0, 4.0, 10.0, 12.0, 12.0, 8.0]
@@ -256,7 +257,7 @@ func test_reset_is_idle() -> void:
 		if player.volume_db != -60.0 or player.playing:
 			bad.append("%s at %s dB, playing %s" % [loop, player.volume_db, player.playing])
 	var first := func(path: String) -> Variant:
-		return opening.value_track_interpolate(opening.find_track(NodePath(path), Animation.TYPE_VALUE), 0.0)
+		return curve_at(opening, curve_track(opening, path), 0.0)
 	var expected := {
 		"Overlay:Letterbox": 0.0, "Overlay:Fade": 0.0,
 		PLASMA + ":Heat": 0.0, PLASMA + "/BowShock:FaceClear": 0.0, PLASMA + "/BowShock:Rim": 0.0,
@@ -277,7 +278,7 @@ func test_reset_is_idle() -> void:
 		bad.append("Flash alpha %s" % overlay.Flash.a)
 	for track in opening.get_track_count():
 		var path := opening.track_get_path(track)
-		var keyed_value := opening.track_get_type(track) == Animation.TYPE_VALUE
+		var keyed_value := opening.track_get_type(track) in [Animation.TYPE_VALUE, Animation.TYPE_BEZIER]
 		var one_shot := ONE_SHOTS.any(func(shot: String) -> bool: return str(path) == "Sound/%s:playing" % shot)
 		if keyed_value and not one_shot and reset.find_track(path, Animation.TYPE_VALUE) < 0:
 			bad.append("no RESET track for %s" % path)
@@ -308,10 +309,10 @@ func test_loops_never_jump() -> void:
 func test_island_where_c_had_it() -> void:
 	var scene := instance()
 	var animation := opening_of(scene)
-	var distance := animation.find_track(NodePath(WORLD + ":Distance"), Animation.TYPE_VALUE)
+	var distance := curve_track(animation, WORLD + ":Distance")
 	var offset: Vector2 = scene.get_node(WORLD).IslandOffset
-	var at_switch := -(offset.y + float(animation.value_track_interpolate(distance, 10.6)))
-	var at_end := -(offset.y + float(animation.value_track_interpolate(distance, LENGTH)))
+	var at_switch := -(offset.y + float(curve_at(animation, distance, 10.6)))
+	var at_end := -(offset.y + float(curve_at(animation, distance, LENGTH)))
 	check(distance >= 0 and absf(at_switch - 1190.0) <= 20.0 and absf(at_end - 523.0) <= 30.0,
 		"test_island_where_c_had_it", "ahead %.1f m at 10.6 s (1190 ± 20), %.1f m at the end (523 ± 30)"
 		% [at_switch, at_end])
@@ -319,12 +320,13 @@ func test_island_where_c_had_it() -> void:
 
 
 ## Altitude and Distance are 6 to 10 keys each and stay within a metre of C's curves, at every 1/60 s: C's altitude
-## step at the switch becomes a blend, which is left out of the altitude's check.
+## step at the switch becomes a blend, which is left out of the altitude's check. Distance is a Bezier track, read
+## here through bezier_track_interpolate (curve_at).
 func test_world_keys_are_few() -> void:
 	var scene := instance()
 	var animation := opening_of(scene)
-	var altitude := animation.find_track(NodePath(WORLD + ":Altitude"), Animation.TYPE_VALUE)
-	var distance := animation.find_track(NodePath(WORLD + ":Distance"), Animation.TYPE_VALUE)
+	var altitude := curve_track(animation, WORLD + ":Altitude")
+	var distance := curve_track(animation, WORLD + ":Distance")
 	var space_altitude := c_curve(C_SPACE_TIMES, C_SPACE_ALTITUDE, Animation.INTERPOLATION_CUBIC)
 	var sky_altitude := c_curve(C_SKY_TIMES, C_SKY_ALTITUDE, Animation.INTERPOLATION_CUBIC)
 	var space_travel := c_curve([0.0, SWITCH], C_SPACE_TRAVEL, Animation.INTERPOLATION_LINEAR)
@@ -336,7 +338,7 @@ func test_world_keys_are_few() -> void:
 		var in_space := time < SWITCH
 		if time < BLEND_FROM - 1e-3 or time > BLEND_TO + 1e-3:
 			var c_altitude: float = (space_altitude if in_space else sky_altitude).value_track_interpolate(0, time)
-			worst_altitude = maxf(worst_altitude, absf(float(animation.value_track_interpolate(altitude, time)) - c_altitude))
+			worst_altitude = maxf(worst_altitude, absf(float(curve_at(animation, altitude, time)) - c_altitude))
 		var c_distance := SEA_RADIUS * deg_to_rad(C_SPACE_TRAVEL[1] - 30.0)
 		if in_space:
 			var degrees: float = space_travel.value_track_interpolate(0, time)
@@ -344,11 +346,11 @@ func test_world_keys_are_few() -> void:
 		else:
 			var metres: float = sky_travel.value_track_interpolate(0, time)
 			c_distance += metres
-		worst_distance = maxf(worst_distance, absf(float(animation.value_track_interpolate(distance, time)) - c_distance))
+		worst_distance = maxf(worst_distance, absf(float(curve_at(animation, distance, time)) - c_distance))
 	var altitude_keys := animation.track_get_key_count(altitude)
 	var distance_keys := animation.track_get_key_count(distance)
 	check(altitude >= 0 and distance >= 0 and altitude_keys >= 6 and altitude_keys <= 10 and distance_keys >= 6
-		and distance_keys <= 10 and worst_altitude <= 1.0 and worst_distance <= DISTANCE_TOLERANCE,
+		and distance_keys <= 10 and worst_altitude <= WORLD_TOLERANCE and worst_distance <= WORLD_TOLERANCE,
 		"test_world_keys_are_few",
 		"Altitude %d keys, off C by %.2f m outside the blend; Distance %d keys, off by %.2f m"
 		% [altitude_keys, worst_altitude, distance_keys, worst_distance])
@@ -390,8 +392,8 @@ func test_steps_under_the_white() -> void:
 	var open := []
 	for track in animation.get_track_count():
 		var path := str(animation.track_get_path(track))
-		if animation.track_get_type(track) != Animation.TYPE_VALUE or not (path.begins_with("Stage/")
-				or path.begins_with("Camera:")):
+		if animation.track_get_type(track) not in [Animation.TYPE_VALUE, Animation.TYPE_BEZIER] \
+				or not (path.begins_with("Stage/") or path.begins_with("Camera:")):
 			continue
 		for key in range(1, animation.track_get_key_count(track)):
 			var before := animation.track_get_key_time(track, key - 1)
@@ -426,8 +428,8 @@ func test_steps_under_the_white() -> void:
 	scene.free()
 
 
-## No value track that is continuous or captures holds one value that its RESET value already is: the opening would
-## key nothing.
+## No value track that is continuous or captures, and no Bezier track, holds one value that its RESET value already is:
+## the opening would key nothing.
 func test_no_constant_tracks() -> void:
 	var scene := instance()
 	var timeline := scene.get_node("Timeline") as AnimationPlayer
@@ -435,15 +437,14 @@ func test_no_constant_tracks() -> void:
 	var reset := timeline.get_animation("RESET")
 	var constant := []
 	for track in opening.get_track_count():
-		if opening.track_get_type(track) != Animation.TYPE_VALUE or opening.value_track_get_update_mode(track) \
-				== Animation.UPDATE_DISCRETE:
+		if not is_continuous(opening, track):
 			continue
 		var twin := reset.find_track(opening.track_get_path(track), Animation.TYPE_VALUE)
 		if twin < 0:
 			continue
 		var idle: Variant = reset.track_get_key_value(twin, 0)
 		var all_idle := range(opening.track_get_key_count(track)).all(func(key: int) -> bool:
-			return opening.track_get_key_value(track, key) == idle)
+			return key_value(opening, track, key) == idle)
 		if all_idle:
 			constant.append(str(opening.track_get_path(track)))
 	check(constant.is_empty(), "test_no_constant_tracks", "constant tracks: %s" % [constant])
@@ -481,6 +482,36 @@ func nodes_of(scene: Node) -> Array:
 	return [scene] + scene.find_children("*", "", true, false)
 
 
+## The index of the track that keys a path as a curve, a value track or a Bezier one; -1 if there is none.
+func curve_track(animation: Animation, path: String) -> int:
+	var track := animation.find_track(NodePath(path), Animation.TYPE_VALUE)
+	return track if track >= 0 else animation.find_track(NodePath(path), Animation.TYPE_BEZIER)
+
+
+## A curve track's value at a time, by the engine's own interpolation for its type.
+func curve_at(animation: Animation, track: int, time: float) -> Variant:
+	if animation.track_get_type(track) == Animation.TYPE_BEZIER:
+		return animation.bezier_track_interpolate(track, time)
+	return animation.value_track_interpolate(track, time)
+
+
+## A key's value; for a Bezier key the value alone, not its handles.
+func key_value(animation: Animation, track: int, key: int) -> Variant:
+	if animation.track_get_type(track) == Animation.TYPE_BEZIER:
+		return animation.bezier_track_get_key_value(track, key)
+	return animation.track_get_key_value(track, key)
+
+
+## Whether a track is a curve: a Bezier track, or a value track that is continuous or captures (not discrete).
+func is_continuous(animation: Animation, track: int) -> bool:
+	match animation.track_get_type(track):
+		Animation.TYPE_BEZIER:
+			return true
+		Animation.TYPE_VALUE:
+			return animation.value_track_get_update_mode(track) != Animation.UPDATE_DISCRETE
+	return false
+
+
 ## What is wrong with a track: its node, its property, or the keys that name something that is not there; "" if nothing.
 func track_problem(scene: Node, animation: Animation, track: int) -> String:
 	var path := animation.track_get_path(track)
@@ -488,7 +519,7 @@ func track_problem(scene: Node, animation: Animation, track: int) -> String:
 	if node == null:
 		return "no node"
 	match animation.track_get_type(track):
-		Animation.TYPE_VALUE:
+		Animation.TYPE_VALUE, Animation.TYPE_BEZIER:
 			var names := path.get_concatenated_subnames().split(":")
 			if not node.get_property_list().any(func(property: Dictionary) -> bool: return property.name == names[0]):
 				return "no property %s" % names[0]
