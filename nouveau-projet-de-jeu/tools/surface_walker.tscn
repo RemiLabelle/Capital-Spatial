@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/surface_walker.gd" id="1_walker"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
+radius = 0.3
+height = 1.8
+
+[node name="SurfaceWalker" type="CharacterBody3D"]
+editor_description = "PREVIEW ONLY: a stand-in for the GDD's player, which the game will write in C#. Set its Arrival, PlayArea and Water (if any) paths."
+script = ExtResource("1_walker")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_player")
+
+[node name="Camera3D" type="Camera3D" parent="."]

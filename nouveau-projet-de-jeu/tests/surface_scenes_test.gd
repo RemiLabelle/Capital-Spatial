@@ -252,7 +252,7 @@ func test_pad(label: String, pad: Node3D, lot: Vector2, solid: Node) -> void:
 	expect(label, heights.max() - heights.min() <= FLAT, "is not level: its origin and corners stand at %s" % [heights])
 
 
-## A player capsule fits at Arrival, with ground under it.
+## A player capsule fits at Arrival, with ground under it. Only the land may block it: the walker stands there.
 func test_arrival(label: String, runway: Node3D) -> void:
 	var arrival := runway.find_child("Arrival", true, false) as Node3D
 	expect(label, arrival != null, "has no Arrival")
@@ -265,7 +265,10 @@ func test_arrival(label: String, runway: Node3D) -> void:
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = capsule
 	query.transform = Transform3D(Basis.IDENTITY, feet + Vector3.UP * (PLAYER_HEIGHT / 2 + 0.05))
-	expect(label, space().intersect_shape(query, 1).is_empty(), "a player at Arrival is blocked")
+	var land := runway.get_parent()
+	var blocking := space().intersect_shape(query).filter(func(hit: Dictionary) -> bool:
+		return land.is_ancestor_of(hit.collider))
+	expect(label, blocking.is_empty(), "a player at Arrival is blocked")
 	expect(label, not ray_hit(feet + Vector3.UP * 0.3, feet + Vector3.DOWN * 0.1).is_empty(),
 		"Arrival stands on nothing")
 
