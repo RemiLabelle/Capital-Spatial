@@ -78,6 +78,10 @@ CREVASSE_WIDTH = 8.0
 CREVASSE_FLOOR = REG - 25.0
 FAR_CLIFF = 2.0
 END_WALL = 2.5  # each crevasse ends this far from the volcano's margin
+# Past the ground's edge the land scene draws a plain of dunes to the horizon at PLAIN, about the far dunes' mid
+# height; the far dunes flatten into it over PLAIN_FADE, so from high up no end of the dunes shows.
+PLAIN = REG + 3.0
+PLAIN_FADE = 15.0
 
 # The dunes: crests running roughly east-west, 15 to 25 m apart, rising 1 m above the reg by the level ground and
 # up to 4 m far from it, fading to the level ground's height over DUNE_FADE.
@@ -242,6 +246,11 @@ def _crevasse(p: Point, y: float) -> float:
     return y + (deep - y) * opening
 
 
+def _flatten(p: Point, y: float) -> float:
+    """The far dunes flatten into the plain over the last PLAIN_FADE metres before the ground's edge."""
+    return y + (PLAIN - y) * smoothstep(GRID.half - PLAIN_FADE, GRID.half, _out(p))
+
+
 def height(x: float, z: float) -> float:
     p = (x, z)
     canyon, floor = _canyon(p)
@@ -249,7 +258,7 @@ def height(x: float, z: float) -> float:
     y = _salt(p, y)
     y = _plateau(p, y)
     y = _carve(canyon, floor, y)
-    return _crevasse(p, y)
+    return _flatten(p, _crevasse(p, y))
 
 
 BAND = 1.25  # the canyon's walls are striped this high
@@ -296,8 +305,8 @@ def open_interior(p: Point) -> bool:
 
 # The land before anything stands on it. Its mesh is the one LAYOUT's pieces stand on, so the scatter chooses their
 # places on it.
-_LAND = Layout(planet=Planet.ADAM, grid=GRID, sea_level=None, play_bottom=-8.0, play_top=52.0, pads=PADS,
-               pieces=(), spots=(), port_sites=(), height=height, paint=paint, open_ground=open_ground,
+_LAND = Layout(planet=Planet.ADAM, grid=GRID, sea_level=None, plain=PLAIN, play_bottom=-8.0, play_top=52.0,
+               pads=PADS, pieces=(), spots=(), port_sites=(), height=height, paint=paint, open_ground=open_ground,
                open_interior=open_interior)
 
 

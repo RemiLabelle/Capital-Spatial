@@ -6,6 +6,7 @@ from pathlib import Path
 
 from settlement_kit.godot_files import current_header
 from settlement_kit.model import Planet
+from settlement_kit.palette import PAINTS, Slot
 from surfaces import adam, eve
 from surfaces.land_scene import land_path, land_scene
 from surfaces.layout import RESOURCES, ground_height
@@ -65,6 +66,10 @@ def _unquoted(text: str) -> str:
 
 def _numbers(value: str) -> list[float]:
     return [float(v) for v in value[value.index("(") + 1:-1].split(",")]
+
+
+def _sub_id(reference: str) -> str:
+    return re.fullmatch(r'SubResource\("([^"]*)"\)', reference).group(1)
 
 
 def _node_path(thing) -> str:
@@ -177,6 +182,37 @@ class LandSceneTest(unittest.TestCase):
         self.assertNotIn("Sea", scene.nodes)
         self.assertNotIn("Water", scene.nodes)
         self.assertNotIn(SEA_MATERIAL, self.texts[Planet.ADAM])
+
+    def test_a_plain_of_dunes_runs_from_adam_s_ground_to_the_horizon(self):
+        """Four strips tile the ring from the ground's edge out to the sea's half width, level with the ground's edge,
+        in the dunes' colour, so the end of the ground never shows."""
+        scene, layout = self.scenes[Planet.ADAM], adam.LAYOUT
+        half, far = layout.grid.half, 500.0
+        self.assertEqual(scene.nodes["Plain"][0]["type"], '"Node3D"')
+        strips = sorted(path for path in scene.nodes if path.startswith("Plain/"))
+        self.assertEqual(strips, ["Plain/East", "Plain/North", "Plain/South", "Plain/West"])
+        dune = PAINTS[Slot.DUNE]
+        spans = []
+        for path in strips:
+            head, properties = scene.nodes[path]
+            self.assertEqual(head["type"], '"MeshInstance3D"')
+            _, (x, y, z) = scene.transform(path)
+            self.assertAlmostEqual(y, layout.plain, places=4)
+            kind, plane = scene.sub[_sub_id(properties["mesh"])]
+            self.assertEqual(kind, "PlaneMesh")
+            size_x, size_z = _numbers(plane["size"])
+            spans.append((x - size_x / 2, z - size_z / 2, x + size_x / 2, z + size_z / 2))
+            kind, material = scene.sub[_sub_id(properties["material_override"])]
+            self.assertEqual(kind, "StandardMaterial3D")
+            self.assert_close(_numbers(material["albedo_color"]), (*dune.colour, 1.0))
+            self.assertAlmostEqual(float(material["roughness"]), dune.roughness)
+        out, edge = half + 0.5, far - 0.5
+        for p in ((0.0, -out), (0.0, out), (-out, 0.0), (out, 0.0), (out, out), (-edge, -edge), (edge, 0.0),
+                  (0.0, edge)):
+            self.assertEqual(sum(x0 <= p[0] <= x1 and z0 <= p[1] <= z1 for x0, z0, x1, z1 in spans), 1, p)
+        for p in ((0.0, 0.0), (half - 0.5, half - 0.5), (-half + 0.5, 0.0)):
+            self.assertFalse(any(x0 < p[0] < x1 and z0 < p[1] < z1 for x0, z0, x1, z1 in spans), p)
+        self.assertNotIn("Plain", self.scenes[Planet.EVE].nodes, "Ève's sea runs to the horizon")
 
     def test_the_play_area_is_120_by_120(self):
         for layout in LAYOUTS:

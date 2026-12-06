@@ -272,6 +272,18 @@ class AdamLayoutTest(unittest.TestCase):
             with self.subTest(ground=name):
                 self.assertEqual([(p, ground(p)) for p in ring if ground(p) <= -2.0][:3], [])
 
+    def test_the_far_dunes_flatten_into_the_plain_past_the_ground_s_edge(self):
+        """The plain the land scene draws to the horizon meets the ground's edge level, so no end of the dunes shows
+        from high up; the dunes beyond the crevasse still roll."""
+        self.assertIsNotNone(LAYOUT.plain)
+        self.assertTrue(-1.5 < LAYOUT.plain < 2.5, "about the far dunes' mid-height")
+        edge = on_the_ring(LAYOUT.grid.half, 2.5)
+        for name, ground in (("height", height), ("mesh", mesh)):
+            with self.subTest(ground=name):
+                self.assertEqual([(p, ground(p)) for p in edge if abs(ground(p) - LAYOUT.plain) > 1e-9][:3], [])
+        rolling = [height(p) for p in on_the_ring(85.0, 1.0)]
+        self.assertGreater(max(rolling) - min(rolling), 1.0)
+
     def test_the_salar_and_canyon_floor_are_level(self):
         centre = named("SaltFlat").at
         salar = [p for p in over(centre, SALAR_SIZE, 0.0, 0.5) if in_the_salar(p, centre)]

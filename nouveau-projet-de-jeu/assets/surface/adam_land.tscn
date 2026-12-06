@@ -14,12 +14,50 @@
 [ext_resource type="PackedScene" path="res://assets/surface/rock/rock_adam.tscn" id="12_rock_adam"]
 [ext_resource type="PackedScene" path="res://assets/surface/dry_shrub/dry_shrub_adam.tscn" id="13_dry_shrub_adam"]
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_plain"]
+albedo_color = Color(0.9300, 0.7400, 0.5000, 1.0000)
+roughness = 0.9500
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_plain_north"]
+size = Vector2(1000.0000, 390.0000)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_plain_south"]
+size = Vector2(1000.0000, 390.0000)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_plain_west"]
+size = Vector2(390.0000, 220.0000)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_plain_east"]
+size = Vector2(390.0000, 220.0000)
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_playarea"]
 size = Vector3(120.0000, 60.0000, 120.0000)
 
 [node name="AdamLand" type="Node3D"]
 
 [node name="Ground" parent="." instance=ExtResource("1_ground_adam")]
+
+[node name="Plain" type="Node3D" parent="."]
+
+[node name="North" type="MeshInstance3D" parent="Plain"]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 1.5000, -305.0000)
+material_override = SubResource("StandardMaterial3D_plain")
+mesh = SubResource("PlaneMesh_plain_north")
+
+[node name="South" type="MeshInstance3D" parent="Plain"]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 1.5000, 305.0000)
+material_override = SubResource("StandardMaterial3D_plain")
+mesh = SubResource("PlaneMesh_plain_south")
+
+[node name="West" type="MeshInstance3D" parent="Plain"]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, -305.0000, 1.5000, 0.0000)
+material_override = SubResource("StandardMaterial3D_plain")
+mesh = SubResource("PlaneMesh_plain_west")
+
+[node name="East" type="MeshInstance3D" parent="Plain"]
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 305.0000, 1.5000, 0.0000)
+material_override = SubResource("StandardMaterial3D_plain")
+mesh = SubResource("PlaneMesh_plain_east")
 
 [node name="PlayArea" type="Area3D" parent="."]
 transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 22.0000, 0.0000)

@@ -96,9 +96,12 @@ class PortSite:
 
 @dataclass(frozen=True)
 class Layout:
+    """A planet's surface. Past its ground's edge lies the sea, at `sea_level`, or a plain drawn to the horizon at
+    `plain`, the ground's level all along its edge: one of them, so the end of the ground never shows."""
     planet: Planet
     grid: Grid
     sea_level: Optional[float]
+    plain: Optional[float]
     play_bottom: float
     play_top: float
     pads: tuple[Pad, ...]
@@ -109,6 +112,11 @@ class Layout:
     paint: Callable[[Point, float, float], Slot]  # (x, z), y, slope -> slot
     open_ground: Callable[[Point], bool]  # the open level ground
     open_interior: Callable[[Point], bool]  # open ground more than 6 m from its edge
+
+    def __post_init__(self) -> None:
+        if (self.sea_level is None) == (self.plain is None):
+            raise ValueError(f"past the ground's edge lies the sea or a plain, one of them: sea at {self.sea_level}, "
+                             f"plain at {self.plain}")
 
 
 def deposits(found: dict[Resource, tuple[Point, ...]]) -> tuple[Piece, ...]:

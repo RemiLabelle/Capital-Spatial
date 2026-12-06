@@ -1,7 +1,7 @@
 """A planet's land scene, assets/surface/<planet>_land.tscn: everything its layout decides, never edited by hand.
 
-The ground, Ève's sea and water, the play area, every piece standing on the ground's mesh and every spot. Floats
-are written with 4 decimals, so writing twice gives the same text. Nothing here needs Blender.
+The ground, Ève's sea and water or Adam's plain, the play area, every piece standing on the ground's mesh and every
+spot. Floats are written with 4 decimals, so writing twice gives the same text. Nothing here needs Blender.
 """
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Optional
 
 from settlement_kit.model import Folder, Planet
+from settlement_kit.palette import PAINTS
 
 from .layout import PLAY_HALF, Layout, Point, ground_height
 
@@ -93,6 +94,23 @@ class _Writer:
         return "\n\n".join([header, "\n".join(self.ext_lines)] + self.subs + self.nodes) + "\n"
 
 
+def _plain(w: _Writer, layout: Layout) -> None:
+    """Four strips round the ground's square, from its edge out as far as the sea would reach, level with the edge and
+    in the paint the layout gives the ground there."""
+    half, far = layout.grid.half, SEA_SIZE / 2
+    paint = PAINTS[layout.paint((half, 0.0), layout.plain, 0.0)]
+    material = w.sub("StandardMaterial3D", "plain", f"albedo_color = {_numbers('Color', (*paint.colour, 1.0))}",
+                     f"roughness = {_number(paint.roughness)}")
+    w.node("name=\"Plain\" type=\"Node3D\" parent=\".\"")
+    middle, width = (half + far) / 2, far - half
+    strips = (("North", (0.0, -middle), (2 * far, width)), ("South", (0.0, middle), (2 * far, width)),
+              ("West", (-middle, 0.0), (width, 2 * half)), ("East", (middle, 0.0), (width, 2 * half)))
+    for name, (x, z), size in strips:
+        mesh = w.sub("PlaneMesh", f"plain_{name.lower()}", f"size = {_numbers('Vector2', size)}")
+        w.node(f"name=\"{name}\" type=\"MeshInstance3D\" parent=\"Plain\"",
+               f"transform = {_transform((x, layout.plain, z))}", f"material_override = {material}", f"mesh = {mesh}")
+
+
 def land_scene(layout: Layout, header: Optional[str] = None) -> str:
     """The land scene's text. `header` is the scene's current first line, kept so the uid Godot gave it stays."""
     planet = layout.planet
@@ -106,6 +124,8 @@ def land_scene(layout: Layout, header: Optional[str] = None) -> str:
                f"material_override = {w.resource('Material', SEA_MATERIAL)}", f"mesh = {plane}")
         half = layout.grid.half
         w.area("Water", (-half, layout.grid.floor, -half), (half, layout.sea_level, half))
+    if layout.plain is not None:
+        _plain(w, layout)
     w.area("PlayArea", (-PLAY_HALF, layout.play_bottom, -PLAY_HALF), (PLAY_HALF, layout.play_top, PLAY_HALF))
     for piece in layout.pieces:
         parent, instance = w.parent(piece.parent), w.resource("PackedScene", _scene_of(piece.asset))

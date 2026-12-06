@@ -313,8 +313,8 @@ def _keep_off(p: Point) -> bool:
 
 # The land before anything stands on it. Its mesh is the one LAYOUT's pieces stand on, so the scatter and the spots
 # choose their places on it.
-_LAND = Layout(planet=Planet.EVE, grid=GRID, sea_level=SEA, play_bottom=-20.0, play_top=40.0, pads=PADS,
-               pieces=(), spots=(), port_sites=PORT_SITES, height=height, paint=paint,
+_LAND = Layout(planet=Planet.EVE, grid=GRID, sea_level=SEA, plain=None, play_bottom=-20.0, play_top=40.0,
+               pads=PADS, pieces=(), spots=(), port_sites=PORT_SITES, height=height, paint=paint,
                open_ground=open_ground, open_interior=open_interior)
 
 

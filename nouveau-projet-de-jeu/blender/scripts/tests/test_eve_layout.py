@@ -119,8 +119,8 @@ def named(name):
 
 class EveLayoutTest(unittest.TestCase):
     def test_the_layout_is_eve_s(self):
-        self.assertEqual((LAYOUT.planet, LAYOUT.sea_level, LAYOUT.play_bottom, LAYOUT.play_top),
-                         (Planet.EVE, 0.0, -20.0, 40.0))
+        self.assertEqual((LAYOUT.planet, LAYOUT.sea_level, LAYOUT.plain, LAYOUT.play_bottom, LAYOUT.play_top),
+                         (Planet.EVE, 0.0, None, -20.0, 40.0))
         grid = LAYOUT.grid
         self.assertEqual((grid.half, grid.step, grid.floor, grid.jitter), (100.0, 2.5, -30.0, 0.75))
 

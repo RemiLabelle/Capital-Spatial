@@ -10,10 +10,21 @@ from surfaces.layout import (PAD_MARGIN, RESOURCES, Layout, Pad, Piece, Resource
 GRID = Grid(half=20.0, step=2.5, floor=-5.0, jitter=0.75, seed=1)
 
 
-def layout(pads=(), height=lambda x, z: 0.0):
-    return Layout(planet=Planet.EVE, grid=GRID, sea_level=0.0, play_bottom=-20.0, play_top=40.0, pads=pads,
-                  pieces=(), spots=(), port_sites=(), height=height, paint=lambda p, y, slope: Slot.GRASS,
+def layout(pads=(), height=lambda x, z: 0.0, sea_level=0.0, plain=None):
+    return Layout(planet=Planet.EVE, grid=GRID, sea_level=sea_level, plain=plain, play_bottom=-20.0, play_top=40.0,
+                  pads=pads, pieces=(), spots=(), port_sites=(), height=height, paint=lambda p, y, slope: Slot.GRASS,
                   open_ground=lambda p: False, open_interior=lambda p: False)
+
+
+class LayoutTest(unittest.TestCase):
+    def test_past_the_ground_s_edge_lies_the_sea_or_a_plain(self):
+        """One of them hides where the ground ends: with neither, the end of the world shows; with both, the plain
+        would stand in the sea."""
+        self.assertEqual(layout(sea_level=0.0).plain, None)
+        self.assertEqual(layout(sea_level=None, plain=1.5).plain, 1.5)
+        for sea_level, plain in ((None, None), (0.0, 1.5)):
+            with self.subTest(sea_level=sea_level, plain=plain), self.assertRaises(ValueError):
+                layout(sea_level=sea_level, plain=plain)
 
 
 class ConversionTest(unittest.TestCase):
