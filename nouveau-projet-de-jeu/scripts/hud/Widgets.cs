@@ -113,10 +113,14 @@ public static class Bindings
         _ => null,
     };
 
-    /// <summary>The key as the keyboard's layout names it; a physical binding is translated through the layout.</summary>
+    /// <summary>
+    /// The key as the keyboard's layout names it; a physical binding is translated through the layout. The headless
+    /// display server has no layout: there the physical key (US QWERTY) is named.
+    /// </summary>
     static Key KeyOf(InputEventKey key)
     {
         if (key.Keycode != Key.None) return key.Keycode;
+        if (DisplayServer.GetName() == "headless") return key.PhysicalKeycode;
         var mapped = DisplayServer.KeyboardGetKeycodeFromPhysical(key.PhysicalKeycode);
         return mapped != Key.None ? mapped : key.PhysicalKeycode;
     }

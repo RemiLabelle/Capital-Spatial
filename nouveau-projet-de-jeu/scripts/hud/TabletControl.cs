@@ -58,7 +58,7 @@ public partial class TabletControl : Control
     }
 
     System.Collections.Generic.List<OptionCard> Cards() =>
-        _body.FindChildren("*", nameof(OptionCard), true, false).OfType<OptionCard>().ToList();
+        _body.FindChildren("*", "", true, false).OfType<OptionCard>().ToList(); // a script class: Godot cannot filter on it
 
     public void ShowMenu(MenuView view)
     {
@@ -72,11 +72,19 @@ public partial class TabletControl : Control
         if (first != null) FocusLater(first);
     }
 
+    Control _focusTarget;
+
     /// <summary>Focus once the tablet is laid out, unless a newer build has replaced the control meanwhile.</summary>
-    static void FocusLater(Control control) => Callable.From(() =>
+    void FocusLater(Control control)
     {
-        if (IsInstanceValid(control) && control.IsInsideTree()) control.GrabFocus();
-    }).CallDeferred();
+        _focusTarget = control;
+        CallDeferred(MethodName.FocusTarget);
+    }
+
+    void FocusTarget()
+    {
+        if (IsInstanceValid(_focusTarget) && _focusTarget.IsInsideTree()) _focusTarget.GrabFocus();
+    }
 
     public void Close()
     {
