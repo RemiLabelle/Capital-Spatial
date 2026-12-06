@@ -1,11 +1,13 @@
 extends "res://tests/cutscene_harness.gd"
 ## Tests of the course's managers as the game's autoloads (scripts/audio, scripts/game): the buses, the music player
-## and the effect pool, the game state and the camera handover.
+## and the effect pool, the game state and the camera handover. Then the cutscene controller (scripts/cutscenes) on
+## a stub cutscene built in code: its run, its trigger, the skip and being freed.
 ## dotnet build "Nouveau projet de jeu.sln"
 ## godot --headless --path . --fixed-fps 60 -s tests/game_flow_test.gd
 ## The harness it extends fails a test on what the engine logs, and quits with 1 if a test fails or never reported.
 
 const AUDIO_CUE := "res://scripts/audio/AudioCue.cs"
+const CONTROLLER := "res://scripts/cutscenes/CutsceneController.cs"
 const PROBE := "res://tests/CutsceneProbe.cs"
 const TESTS := [
 	"test_autoloads_exist_in_order",
@@ -17,6 +19,18 @@ const TESTS := [
 	"test_pool_uses_free_players_then_recycles_round_robin",
 	"test_pool_ignores_null",
 	"test_pool_levels",
+	"test_play_opening_flow",
+	"test_start_effect_plays_through_the_pool",
+	"test_trigger_plays_once_for_layer_one",
+	"test_two_bodies_on_one_frame_play_once",
+	"test_trigger_ignores_other_layers",
+	"test_trigger_ignores_bodies_during_cutscene",
+	"test_skip_gives_the_same_ending",
+	"test_skip_on_the_first_frame",
+	"test_skip_twice_ends_once",
+	"test_skip_outside_a_run_does_nothing",
+	"test_freed_mid_run_returns_to_gameplay",
+	"test_freed_before_playing_changes_nothing",
 ]
 # GameState's values, as GDScript passes and reads them.
 const GAMEPLAY := 0
@@ -26,6 +40,35 @@ const MIX_RATE := 44100
 # The levelled cue of test_pool_levels.
 const CUE_DB := -8.0
 const CUE_PITCH_VARIATION := 0.15
+# The stub cutscene (make_stub()): its opening's length and keys in seconds, where its camera stands, its trigger's
+# and the bodies' radii in metres, the bodies' physics layers as bits, and where the bodies wait outside the trigger.
+const FPS := 60 # --fixed-fps
+const OPENING_LENGTH := 0.5
+const START_EFFECT_AT := 0.1
+const SFX_AT := 0.2
+const CAMERA_AT := Vector3(3, 4, 5)
+const TRIGGER_RADIUS := 2.0
+const BODY_RADIUS := 0.5
+const LAYER_1 := 1
+const LAYER_2 := 2
+const FAR := Vector3(100, 0, 0)
+# The stub's ending once its opening has played to the end, as ending() reads it.
+const WATCHED_ENDING := {
+	"state": GAMEPLAY,
+	"done": true,
+	"error": "",
+	"transitions": ["Gameplay>Cutscene", "Cutscene>Gameplay"],
+	"gameplay camera current": true,
+	"Finished": 1,
+	"Marker visible": false,
+}
+
+# The current controller test's stub cutscene and what surrounds it (set_up_stub()): the registered gameplay camera,
+# the probe watching the game state, and one entry per Finished the stub emitted.
+var stub: Node3D
+var gameplay_camera: Camera3D
+var probe
+var finished := []
 
 
 func _initialize() -> void:
@@ -40,6 +83,18 @@ func _initialize() -> void:
 	await run(test_pool_uses_free_players_then_recycles_round_robin)
 	await run(test_pool_ignores_null)
 	await run(test_pool_levels)
+	await run(test_play_opening_flow)
+	await run(test_start_effect_plays_through_the_pool)
+	await run(test_trigger_plays_once_for_layer_one)
+	await run(test_two_bodies_on_one_frame_play_once)
+	await run(test_trigger_ignores_other_layers)
+	await run(test_trigger_ignores_bodies_during_cutscene)
+	await run(test_skip_gives_the_same_ending)
+	await run(test_skip_on_the_first_frame)
+	await run(test_skip_twice_ends_once)
+	await run(test_skip_outside_a_run_does_nothing)
+	await run(test_freed_mid_run_returns_to_gameplay)
+	await run(test_freed_before_playing_changes_nothing)
 	finish(TESTS)
 
 
@@ -177,6 +232,187 @@ func test_pool_levels() -> void:
 	stop(players)
 
 
+func test_play_opening_flow() -> void:
+	set_up_stub()
+	probe.Play(stub)
+	await process_frame
+	var state: int = game().State
+	var camera_current := camera().current
+	await seconds(0.6)
+	var end := ending()
+	check(state == CUTSCENE and camera_current and end == WATCHED_ENDING, "test_play_opening_flow",
+		"on the next frame state %d and the stub's camera current %s; ending %s" % [state, camera_current, end])
+	tear_down_stub()
+
+
+func test_start_effect_plays_through_the_pool() -> void:
+	set_up_stub()
+	var stream: AudioStream = stub.get("_startEffect").Stream
+	probe.Play(stub)
+	await seconds(0.15)
+	var at_camera := effect_players().filter(func(player: AudioStreamPlayer3D) -> bool:
+		return player.playing and player.stream == stream \
+			and player.global_position.is_equal_approx(camera().global_position))
+	var xs := xs_of_playing(effect_players())
+	await seconds(OPENING_LENGTH)
+	check(at_camera.size() == 1, "test_start_effect_plays_through_the_pool",
+		"%d players play the cue at the stub's camera %s; x of each playing player %s"
+		% [at_camera.size(), camera().global_position, xs])
+	tear_down_stub()
+
+
+## It enters, leaves, the run ends, and it comes back: the trigger has played its one run.
+func test_trigger_plays_once_for_layer_one() -> void:
+	set_up_stub()
+	var body := add_body(LAYER_1)
+	await move([body], Vector3.ZERO)
+	var on_entering: int = game().State
+	await move([body], FAR)
+	await seconds(0.6)
+	var after_the_run: int = game().State
+	await move([body], Vector3.ZERO)
+	await seconds(0.1)
+	var transitions: Array = probe.Transitions
+	check(on_entering == CUTSCENE and after_the_run == GAMEPLAY and transitions.size() == 2 and finished.size() == 1,
+		"test_trigger_plays_once_for_layer_one", "state on entering %d, after the run %d; transitions %s; %d Finished"
+		% [on_entering, after_the_run, transitions, finished.size()])
+	body.free()
+	tear_down_stub()
+
+
+func test_two_bodies_on_one_frame_play_once() -> void:
+	set_up_stub()
+	var bodies := [add_body(LAYER_1), add_body(LAYER_1)]
+	await move(bodies, Vector3.ZERO)
+	var on_entering: Array = probe.Transitions.duplicate()
+	await seconds(0.6)
+	var transitions: Array = probe.Transitions
+	check(on_entering == ["Gameplay>Cutscene"] and transitions.size() == 2 and finished.size() == 1,
+		"test_two_bodies_on_one_frame_play_once", "transitions on entering %s, after the run %s; %d Finished"
+		% [on_entering, transitions, finished.size()])
+	for body: CharacterBody3D in bodies:
+		body.free()
+	tear_down_stub()
+
+
+func test_trigger_ignores_other_layers() -> void:
+	set_up_stub()
+	var body := add_body(LAYER_2)
+	await move([body], Vector3.ZERO)
+	await seconds(0.1)
+	var state: int = game().State
+	var playing := timeline().is_playing()
+	check(state == GAMEPLAY and not playing, "test_trigger_ignores_other_layers",
+		"a body on layer 2 inside: state %d, timeline playing %s" % [state, playing])
+	body.free()
+	tear_down_stub()
+
+
+func test_trigger_ignores_bodies_during_cutscene() -> void:
+	set_up_stub()
+	game().SetState(CUTSCENE)
+	var body := add_body(LAYER_1)
+	await move([body], Vector3.ZERO)
+	var playing := timeline().is_playing()
+	game().SetState(GAMEPLAY)
+	check(not playing, "test_trigger_ignores_bodies_during_cutscene",
+		"a body entered during Cutscene: timeline playing %s" % playing)
+	body.free()
+	tear_down_stub()
+
+
+## Skipped before the start effect's key (0.1 s) and the one-shot's (0.2 s): neither may sound.
+func test_skip_gives_the_same_ending() -> void:
+	set_up_stub()
+	probe.Play(stub)
+	await seconds(0.05)
+	press_skip()
+	await frames(2)
+	var end := ending()
+	var silent := keys_silent()
+	check(end == WATCHED_ENDING and silent, "test_skip_gives_the_same_ending",
+		"2 frames after the skip: ending %s; the method and audio keys never fired %s" % [end, silent])
+	tear_down_stub()
+
+
+## Pressed in the frame the run starts, right after PlayOpening: the earliest a skip can reach the controller.
+func test_skip_on_the_first_frame() -> void:
+	set_up_stub()
+	probe.Play(stub)
+	press_skip()
+	await frames(2)
+	var end := ending()
+	var silent := keys_silent()
+	check(end == WATCHED_ENDING and silent, "test_skip_on_the_first_frame",
+		"2 frames after the skip: ending %s; the method and audio keys never fired %s" % [end, silent])
+	tear_down_stub()
+
+
+func test_skip_twice_ends_once() -> void:
+	set_up_stub()
+	probe.Play(stub)
+	await seconds(0.05)
+	press_skip()
+	press_skip()
+	await frames(2)
+	var end := ending()
+	var silent := keys_silent()
+	check(end == WATCHED_ENDING and silent, "test_skip_twice_ends_once",
+		"2 frames after two skips: ending %s; the method and audio keys never fired %s" % [end, silent])
+	tear_down_stub()
+
+
+## Before the stub has played and after its run has ended.
+func test_skip_outside_a_run_does_nothing() -> void:
+	set_up_stub()
+	press_skip()
+	await frames(2)
+	var before: Array = probe.Transitions.duplicate()
+	probe.Play(stub)
+	await seconds(0.6)
+	press_skip()
+	await frames(2)
+	var end := ending()
+	var playing := timeline().is_playing()
+	check(before.is_empty() and end == WATCHED_ENDING and not playing, "test_skip_outside_a_run_does_nothing",
+		"transitions after a skip before the run %s; ending after a skip after it %s; timeline playing %s"
+		% [before, end, playing])
+	tear_down_stub()
+
+
+func test_freed_mid_run_returns_to_gameplay() -> void:
+	set_up_stub()
+	probe.Play(stub)
+	await seconds(0.2)
+	stub.free()
+	var state: int = game().State
+	var transitions: Array = probe.Transitions
+	check(state == GAMEPLAY and transitions == ["Gameplay>Cutscene", "Cutscene>Gameplay"]
+		and gameplay_camera.current, "test_freed_mid_run_returns_to_gameplay",
+		"after the free: state %d, transitions %s, gameplay camera current %s; the probe's run done %s, error \"%s\""
+		% [state, transitions, gameplay_camera.current, probe.Done, probe.Error])
+	tear_down_stub()
+
+
+## Freed in Gameplay, then another unplayed stub freed while some other cutscene holds the state: neither touches it.
+func test_freed_before_playing_changes_nothing() -> void:
+	set_up_stub()
+	await process_frame
+	stub.free()
+	var in_gameplay: Array = probe.Transitions.duplicate()
+	var other := make_stub()
+	root.add_child(other)
+	await process_frame
+	game().SetState(CUTSCENE)
+	other.free()
+	var during_a_cutscene: int = game().State
+	game().SetState(GAMEPLAY)
+	check(in_gameplay.is_empty() and during_a_cutscene == CUTSCENE, "test_freed_before_playing_changes_nothing",
+		"transitions after the free in Gameplay %s; state after the free during a cutscene %d"
+		% [in_gameplay, during_a_cutscene])
+	tear_down_stub()
+
+
 ## The pool's players, in the order the pool made them.
 func effect_players() -> Array:
 	return root.get_node("AudioManager").get_children().filter(func(node: Node) -> bool:
@@ -222,3 +458,156 @@ func one_second_of_silence() -> AudioStreamWAV:
 	samples.resize(MIX_RATE * 2)
 	clip.data = samples
 	return clip
+
+
+## A controller test's start: a gameplay camera, current and registered, then the stub in the tree, its Finished
+## counted in finished, and a probe watching the game state. No pool player plays.
+func set_up_stub() -> void:
+	gameplay_camera = Camera3D.new()
+	root.add_child(gameplay_camera)
+	gameplay_camera.make_current()
+	root.get_node("CameraManager").RegisterGameplayCamera(gameplay_camera)
+	stub = make_stub()
+	root.add_child(stub)
+	finished = []
+	stub.connect("Finished", func() -> void: finished.append(true))
+	probe = load(PROBE).new()
+	probe.Watch()
+	stop(effect_players())
+
+
+func tear_down_stub() -> void:
+	probe.Unwatch()
+	if is_instance_valid(stub):
+		stub.free()
+	gameplay_camera.free()
+	stop(effect_players())
+
+
+## A cutscene in code, as the controller expects one: a Node3D with CutsceneController.cs; children Timeline (its
+## "opening", make_opening()), Camera (at CAMERA_AT), Trigger (a sphere that sees layer 1), Sfx and Marker. Its
+## exports are set before it enters the tree, as a scene would load them.
+func make_stub() -> Node3D:
+	var cutscene: Node3D = load(CONTROLLER).new()
+	var timeline := AnimationPlayer.new()
+	timeline.name = "Timeline"
+	var library := AnimationLibrary.new()
+	library.add_animation(&"opening", make_opening())
+	timeline.add_animation_library(&"", library)
+	var camera := Camera3D.new()
+	camera.name = "Camera"
+	camera.position = CAMERA_AT
+	var trigger := Area3D.new()
+	trigger.name = "Trigger"
+	trigger.collision_layer = 0
+	trigger.collision_mask = LAYER_1
+	trigger.monitoring = true
+	trigger.monitorable = false
+	trigger.add_child(ball(TRIGGER_RADIUS))
+	var sfx := AudioStreamPlayer.new()
+	sfx.name = "Sfx"
+	var marker := Node3D.new()
+	marker.name = "Marker"
+	for child: Node in [timeline, camera, trigger, sfx, marker]:
+		cutscene.add_child(child)
+	cutscene.set("_timeline", timeline)
+	cutscene.set("_camera", camera)
+	cutscene.set("_trigger", trigger)
+	cutscene.set("_startEffect", new_cue(one_second_of_silence()))
+	return cutscene
+
+
+## OPENING_LENGTH long: a method key PlayStartEffect at START_EFFECT_AT, an audio key on Sfx at SFX_AT, and
+## Marker:visible as discrete keys, on at 0 and off at the end.
+func make_opening() -> Animation:
+	var opening := Animation.new()
+	opening.length = OPENING_LENGTH
+	var method := opening.add_track(Animation.TYPE_METHOD)
+	opening.track_set_path(method, ".")
+	opening.track_insert_key(method, START_EFFECT_AT, {"method": &"PlayStartEffect", "args": []})
+	var audio := opening.add_track(Animation.TYPE_AUDIO)
+	opening.track_set_path(audio, "Sfx")
+	opening.audio_track_insert_key(audio, SFX_AT, one_second_of_silence())
+	var marker := opening.add_track(Animation.TYPE_VALUE)
+	opening.track_set_path(marker, "Marker:visible")
+	opening.value_track_set_update_mode(marker, Animation.UPDATE_DISCRETE)
+	opening.track_insert_key(marker, 0.0, true)
+	opening.track_insert_key(marker, OPENING_LENGTH, false)
+	return opening
+
+
+func ball(radius: float) -> CollisionShape3D:
+	var sphere := SphereShape3D.new()
+	sphere.radius = radius
+	var shape := CollisionShape3D.new()
+	shape.shape = sphere
+	return shape
+
+
+## A body on the given physics layers (bits), waiting at FAR outside the trigger.
+func add_body(layers: int) -> CharacterBody3D:
+	var body := CharacterBody3D.new()
+	body.collision_layer = layers
+	body.position = FAR
+	body.add_child(ball(BODY_RADIUS))
+	root.add_child(body)
+	return body
+
+
+## Puts the bodies there as a physics step starts, then waits the two steps the trigger takes to report them: Jolt
+## moves a kinematic body during the step and finds the overlap on the next. Moved from a process frame instead, the
+## first step runs before the move and the report comes a step later.
+func move(bodies: Array, to: Vector3) -> void:
+	await physics_frame
+	for body: CharacterBody3D in bodies:
+		body.global_position = to
+	await physics_frame
+	await physics_frame
+
+
+func seconds(duration: float) -> void:
+	await frames(roundi(duration * FPS))
+
+
+func frames(count: int) -> void:
+	for i in count:
+		await process_frame
+
+
+## Enter, through Input as a key press comes: Input hands it to _UnhandledInput at the next frame's start.
+func press_skip() -> void:
+	var skip := InputEventAction.new()
+	skip.action = &"skip_cinematic"
+	skip.pressed = true
+	Input.parse_input_event(skip)
+
+
+## What a run leaves behind, to compare with WATCHED_ENDING.
+func ending() -> Dictionary:
+	return {
+		"state": game().State,
+		"done": probe.Done,
+		"error": probe.Error,
+		"transitions": probe.Transitions.duplicate(),
+		"gameplay camera current": gameplay_camera.current,
+		"Finished": finished.size(),
+		"Marker visible": stub.get_node("Marker").visible,
+	}
+
+
+## Neither the method key (the start effect, through the pool) nor the audio key (on Sfx) has fired.
+func keys_silent() -> bool:
+	return effect_players().all(func(player: AudioStreamPlayer3D) -> bool: return not player.playing) \
+		and not (stub.get_node("Sfx") as AudioStreamPlayer).playing
+
+
+func game() -> Node:
+	return root.get_node("GameManager")
+
+
+func camera() -> Camera3D:
+	return stub.get_node("Camera")
+
+
+func timeline() -> AnimationPlayer:
+	return stub.get_node("Timeline")
