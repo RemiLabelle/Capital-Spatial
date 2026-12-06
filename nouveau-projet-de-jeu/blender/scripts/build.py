@@ -21,12 +21,12 @@ PROJECT = SCRIPTS.parent.parent
 sys.path.insert(0, str(SCRIPTS))
 
 from settlement_kit import blender_io  # noqa: E402
-from settlement_kit.building import arguments, run, run_lands  # noqa: E402
+from settlement_kit.building import arguments, outputs, run, run_lands  # noqa: E402
 from settlement_kit.checks import check_model  # noqa: E402
 from settlement_kit.godot_files import (asset_dir, current_header, existing_text, icon_import_settings,  # noqa: E402
                                         import_settings, wrapper_scene)
 from settlement_kit.icon import icon_path  # noqa: E402
-from settlement_kit.model import Folder, Model  # noqa: E402
+from settlement_kit.model import Model  # noqa: E402
 from surfaces.land_scene import land_path, land_scene  # noqa: E402
 
 
@@ -37,7 +37,7 @@ def write_land(planet: str) -> dict:
     return {"land": path.relative_to(PROJECT).as_posix(), "pieces": len(layout.pieces), "spots": len(layout.spots)}
 
 
-def write_scene(model: Model) -> None:
+def write_scene(model: Model, previews: Path | None) -> str:
     """The .glb, its .import settings and the .tscn wrapper, from the model built in Blender's scene."""
     folder = asset_dir(PROJECT, model)
     folder.mkdir(parents=True, exist_ok=True)
@@ -47,27 +47,31 @@ def write_scene(model: Model) -> None:
     settings.write_text(import_settings(model, existing_text(settings)), encoding="utf-8", newline="\n")
     wrapper = folder / f"{model.file}.tscn"
     wrapper.write_text(wrapper_scene(model, current_header(wrapper)), encoding="utf-8", newline="\n")
+    return str(glb)
 
 
-def write_icon(model: Model) -> Path:
+def write_pictures(model: Model, previews: Path | None) -> list[str]:
+    return [str(picture) for picture in blender_io.render_previews(model, previews)]
+
+
+def write_icon(model: Model, previews: Path | None) -> str:
     """The HUD icon of the model's resource and its .import settings."""
     resource = model.asset.icon
     picture = blender_io.render_icon(model, icon_path(PROJECT, resource))
     settings = picture.with_name(picture.name + ".import")
     settings.write_text(icon_import_settings(resource, existing_text(settings)), encoding="utf-8", newline="\n")
-    return picture
+    return str(picture)
+
+
+WRITERS = {"scene": write_scene, "pictures": write_pictures, "icon": write_icon}
 
 
 def write(model: Model, previews: Path | None) -> dict:
     blender_io.reset_scene()
     blender_io.build(model)
     blender_io.save_blend(PROJECT / "blender" / f"{model.file}.blend")
-    if model.asset.folder is not Folder.NONE:
-        write_scene(model)
-    pictures = blender_io.render_previews(model, previews) if previews else []
-    icon = write_icon(model) if model.asset.icon else None
-    return {"model": model.name, "triangles": model.triangles, "bounds": model.bounds,
-            "pictures": [str(p) for p in pictures], "icon": str(icon) if icon else None}
+    written = {name: WRITERS[name](model, previews) for name in outputs(model, previews is not None)}
+    return {"model": model.name, "triangles": model.triangles, "bounds": model.bounds, **written}
 
 
 def say(line: str) -> None:

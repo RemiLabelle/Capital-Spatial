@@ -5,12 +5,31 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from settlement_kit.building import arguments, run, run_lands
+from settlement_kit.building import arguments, outputs, run, run_lands
 from settlement_kit.godot_files import existing_text
 from settlement_kit.model import AssetSpec, Collision, Folder, Model, Planet
 
 SHED = AssetSpec("shed", Folder.BUILDINGS, (4, 4), 3, 0, 100, (), Collision.BOXES)
 GOOD, BAD = Model(SHED, Planet.EVE, ()), Model(SHED, Planet.ADAM, ())
+DROP = Model(AssetSpec("ore_drop", Folder.PICKUPS, (1, 1), 1, 0, 100, (), Collision.NONE, icon="iron"), None, ())
+ICON_ONLY = Model(AssetSpec("oil_icon", Folder.NONE, (1, 1), 1, 0, 100, (), Collision.NONE, icon="oil"), None, ())
+
+
+class OutputsTest(unittest.TestCase):
+    """What the build writes after a model's .blend, in the order it must: the scene is exported before the previews
+    add their ground and figure to Blender's scene, and the icon, which starts a scene of its own, comes last."""
+
+    def test_a_building_writes_its_scene(self):
+        self.assertEqual(outputs(GOOD, previews=False), ["scene"])
+
+    def test_previews_follow_the_scene(self):
+        self.assertEqual(outputs(GOOD, previews=True), ["scene", "pictures"])
+
+    def test_a_pickup_writes_its_scene_then_its_icon(self):
+        self.assertEqual(outputs(DROP, previews=True), ["scene", "pictures", "icon"])
+
+    def test_an_icon_only_asset_writes_no_scene(self):
+        self.assertEqual(outputs(ICON_ONLY, previews=False), ["icon"])
 
 
 class BuildingTest(unittest.TestCase):
