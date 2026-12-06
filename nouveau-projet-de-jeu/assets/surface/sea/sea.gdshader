@@ -14,7 +14,7 @@ uniform float opacity : hint_range(0.0, 1.0) = 0.55; // seen from above; it rise
 uniform sampler2D behind_depth : hint_depth_texture, filter_nearest; // how far what is drawn behind the sea is
 uniform float wave_slope : hint_range(0.0, 0.5) = 0.08; // how steep the longest wave is
 uniform float waves_per_hour : hint_range(0.0, 3600.0, 1.0) = 900.0; // crests of the longest wave passing a point in an hour. Whole numbers only
-uniform float sharp_pixels : hint_range(2.0, 32.0) = 8.0; // a wave drawn over fewer pixels than this, crest to crest, fades flat
+uniform float sharp_pixels : hint_range(2.0, 32.0) = 8.0; // a wave drawn over fewer pixels than this fades flat
 
 varying vec2 place; // where on the sea, in metres
 
