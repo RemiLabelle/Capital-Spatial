@@ -48,6 +48,8 @@ var failures := 0
 
 func _initialize() -> void:
 	var only := OS.get_cmdline_user_args()
+	for planet in only:
+		expect("The arguments", planet in PLANETS, "%s is not one of %s" % [planet, PLANETS])
 	for planet in PLANETS:
 		if only.is_empty() or planet in only:
 			await test_standing(planet)

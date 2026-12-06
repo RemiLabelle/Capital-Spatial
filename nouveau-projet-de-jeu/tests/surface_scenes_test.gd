@@ -81,6 +81,8 @@ var only: PackedStringArray
 
 func _initialize() -> void:
 	only = OS.get_cmdline_user_args()
+	for planet in only:
+		expect("The arguments", planet in PLANETS, "%s is not one of %s" % [planet, PLANETS])
 	for planet in PLANETS:
 		if only.is_empty() or planet in only:
 			await test_surface(planet)
