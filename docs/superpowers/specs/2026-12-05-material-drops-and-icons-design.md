@@ -209,6 +209,38 @@ Sizes in metres. The pivot is on the ground at the lot's centre; nothing goes be
 Seeds and exact jitter, triangle counts within budget, the straps' exact shape, how the two asset kinds are written
 in the kit's types, file and function names inside the kit, and how the Godot checks are split between tests.
 
+## As built
+
+- **Lots.** Every lot is the one above; the fill check moved none.
+- **The models**, as built (metres, triangles):
+
+  | Asset | Size (x × y × z) | Triangles | Seeds |
+  |---|---|---|---|
+  | `iron_drop` | 0.88 × 0.71 × 0.53 | 148 | ore 3, chips 7 and 9 |
+  | `plastic_drop` | 0.44 × 0.95 × 0.40 | 240 | none |
+  | `oil_icon` | 0.61 × 0.61 × 0.84 | 264 | none |
+  | `graphite_icon` | 0.63 × 0.63 × 0.26 | 72 | flakes 1, 2, 3, 5 |
+  | `cobalt_icon` | 0.69 × 0.55 × 0.49 | 84 | nugget 31, grain 32 |
+  | `phosphate_icon` | 0.67 × 0.53 × 0.30 | 252 | nodules 41 to 46 |
+  | `lithium_icon` | 0.82 × 0.63 × 0.25 | 80 | crust 71, cubes 72 |
+  | `anode_icon`, `cathode_icon` | 0.52 × 0.51 × 0.095 | 48, 60 | none |
+  | `battery_icon` | 0.50 × 0.48 × 0.63 | 160 | none |
+
+- **The hex table** above was checked against the final paints: it holds.
+- **The builder's calls:**
+  - The plastic straps go round the convex outline of the pipes' sections, 0.012 m out of their corners. Standing
+    the bundle on the straps lifts the pipes 0.011 m off the ground, unseen.
+  - The plates' front strip starts 0.005 m off the ground, so its underside never shares the plate's plane.
+  - `AssetSpec.icon` names the resource; `Folder.NONE` marks an icon-only asset. `building.outputs()` says what the
+    build writes after the `.blend`, in order: the scene, the previews, the icon (which starts a scene of its own).
+  - The icons' `.import` asks only for mipmaps; Godot fills in the rest. It keeps Godot's `detect_3d/compress_to=1`:
+    an icon used on a 3D material would be recompressed for the GPU. The HUD is 2D, so this never happens today.
+  - The kit's shared virtual environment gained numpy, for the outline's tests.
+- **Proof:** see the branch's commits. Python: 345 unit tests, among them the ten approved models' triangles and
+  sizes. Godot: `building_models_test.gd` (every model, the two drops included), `resource_icons_test.gd` (the ten
+  icons), and the surface scene and walker tests pass. Crapper: every function under 10. Dryer: no duplicate at 0.8.
+  Mutation: 120 of 122 mutants killed; the two left are equivalent.
+
 ## Glossary
 
 | Term | Meaning |
