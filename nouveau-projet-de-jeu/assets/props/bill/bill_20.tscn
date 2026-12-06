@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/props/bill/bill_20.glb" id="1_bill"]
+
+[node name="Bill20" instance=ExtResource("1_bill")]
+editor_description = "The 20 $ bill: 0.156 x 0.066 m, two-sided. The origin is the middle of the short edge the hand grips; the long axis is +Y; the faces look along +Z and -Z. Built by blender/scripts/opening_props/bill_20.py."

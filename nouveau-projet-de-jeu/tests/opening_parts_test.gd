@@ -18,6 +18,10 @@ const TESTS := [
 	"test_clamps",
 	"test_same_inputs_same_pose",
 	"test_chin_stays_out_of_collar",
+	"test_bill_size_and_origin",
+	"test_taxi_markings_hug_the_body",
+	"test_taxi_paint_untouched",
+	"test_pad_is_flat_and_sized",
 ]
 # GameState's values, as GDScript passes them.
 const GAMEPLAY := 0
@@ -86,6 +90,10 @@ func _initialize() -> void:
 	await run(test_clamps)
 	await run(test_same_inputs_same_pose)
 	await run(test_chin_stays_out_of_collar)
+	await run(test_bill_size_and_origin)
+	await run(test_taxi_markings_hug_the_body)
+	await run(test_taxi_paint_untouched)
+	await run(test_pad_is_flat_and_sized)
 	finish(TESTS)
 
 
@@ -468,3 +476,214 @@ func pitched_by_hand(degrees: float) -> Array[Transform3D]:
 		poses.append(skeleton.get_bone_global_pose(bone))
 	glance.active = true
 	return poses
+
+
+# --- The props of the opening, made in Blender (blender/scripts/opening_props): the bill, the taxi and the launch pad ---
+
+const BILL := "res://assets/props/bill/bill_20.tscn"
+const TAXI := "res://assets/vehicles/taxi/taxi.tscn"
+const CAR := "res://assets/flying_cars/high_tech_car.tscn"
+const PAD := "res://assets/props/launch_pad/launch_pad.tscn"
+# test_bill_size_and_origin: the bill's size in metres (X across, Y along), its origin's slack, and the thickest it may be.
+const BILL_ACROSS := 0.066
+const BILL_ALONG := 0.156
+const BILL_SLACK := 0.0005
+const BILL_THICKEST := 0.002
+# test_taxi_markings_hug_the_body: how close to the car's body the flank and rear markings lie, in metres, and how many
+# markings there must be on each side, on the rear and on the roof (in vertices).
+const HUG_MIN := 0.002
+const HUG_MAX := 0.005
+const MIN_MARKED := 100
+# The roof sign's base must touch the roof within this many metres.
+const ROOF_TOUCH := 0.005
+# test_pad_is_flat_and_sized: the deck's radius, the skirt's depth, and the slack of both and of the deck's flatness.
+const PAD_RADIUS := 12.5
+const PAD_DEPTH := 9.5
+const PAD_SLACK := 0.05
+const DECK_FLAT := 0.001
+# Anything of the pad stands at most this far above the deck (the lit ring and the mark are raised a little).
+const PAD_PROUD := 0.05
+
+
+## Every MeshInstance3D under `node` (or `node` itself), with the transform from its own space to `node`'s parent space
+## left out: `to_root` is relative to `node`, so the root's own transform does not count.
+func meshes_of(node: Node3D) -> Array:
+	var found := []
+	collect_meshes(node, Transform3D.IDENTITY, found)
+	return found
+
+
+func collect_meshes(here: Node3D, to_root: Transform3D, found: Array) -> void:
+	if here is MeshInstance3D and here.mesh != null:
+		found.append({"node": here, "to_root": to_root})
+	for child in here.get_children():
+		if child is Node3D:
+			collect_meshes(child, to_root * child.transform, found)
+
+
+## The vertices of `mesh_instance`'s surfaces whose material is called `material` ("" for all), in `to_root`'s space.
+func vertices_of(entry: Dictionary, material: String = "") -> PackedVector3Array:
+	var mesh: Mesh = entry.node.mesh
+	var out := PackedVector3Array()
+	for surface in mesh.get_surface_count():
+		var named := mesh.surface_get_material(surface)
+		if material != "" and (named == null or named.resource_name != material):
+			continue
+		for vertex: Vector3 in mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+			out.append(entry.to_root * vertex)
+	return out
+
+
+## The bill is 0.066 x 0.156 m, flat, with its origin in the middle of one short edge and its long axis along +Y; it is
+## green with the ink of the « 20 » on both faces.
+func test_bill_size_and_origin() -> void:
+	var packed: PackedScene = load(BILL)
+	if packed == null:
+		check(false, "test_bill_size_and_origin", "%s is missing" % BILL)
+		return
+	var bill: Node3D = packed.instantiate()
+	root.add_child(bill)
+	var low := Vector3(INF, INF, INF)
+	var high := -low
+	var ink_front := 0
+	var ink_back := 0
+	var names := {}
+	for entry in meshes_of(bill):
+		for surface in entry.node.mesh.get_surface_count():
+			names[entry.node.mesh.surface_get_material(surface).resource_name] = true
+		for vertex in vertices_of(entry):
+			low = low.min(vertex)
+			high = high.max(vertex)
+		for vertex in vertices_of(entry, "OpeningBillInk"):
+			ink_front += 1 if vertex.z > 0.0 else 0
+			ink_back += 1 if vertex.z < 0.0 else 0
+	var size := high - low
+	var centre_x := (high.x + low.x) / 2.0
+	check(absf(size.x - BILL_ACROSS) <= BILL_SLACK and absf(size.y - BILL_ALONG) <= BILL_SLACK
+		and size.z <= BILL_THICKEST and absf(centre_x) <= BILL_SLACK and absf(low.y) <= BILL_SLACK
+		and names.has("OpeningBillGreen") and names.has("OpeningBillInk") and ink_front > 0 and ink_back > 0,
+		"test_bill_size_and_origin", "size %s, x from %.4f to %.4f, y from %.4f, materials %s, ink vertices front %d back %d"
+		% [size, low.x, high.x, low.y, names.keys(), ink_front, ink_back])
+	bill.free()
+
+
+## Every vertex of the flank and rear markings lies 2 to 5 mm from the nearest triangle of the car's body, and there
+## are markings on both flanks, on the rear and on the roof (the roof sign, which alone stands off the body, has its
+## base on the roof within 5 mm). The driver's seat has its seven marks.
+func test_taxi_markings_hug_the_body() -> void:
+	var packed: PackedScene = load(TAXI)
+	if packed == null:
+		check(false, "test_taxi_markings_hug_the_body", "%s is missing" % TAXI)
+		return
+	var taxi: Node3D = packed.instantiate()
+	root.add_child(taxi)
+	var car: MeshInstance3D = taxi.get_node("Car")
+	var body := SkinProbe.Solid.new()
+	for surface in car.mesh.get_surface_count():
+		var arrays := car.mesh.surface_get_arrays(surface)
+		var first := body.vertices.size()
+		for vertex: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+			body.vertices.append(car.transform * vertex)
+		for index: int in arrays[Mesh.ARRAY_INDEX]:
+			body.indices.append(first + index)
+	body.fill_grid()
+	var markings: Node3D = taxi.get_node("Markings")
+	var nearest := INF
+	var farthest := 0.0
+	var counts := {"FlankRight": 0, "FlankLeft": 0, "Rear": 0}
+	var sign_vertices := PackedVector3Array()
+	for entry in meshes_of(markings):
+		var is_sign: bool = entry.node.name == "RoofSign"
+		for vertex in vertices_of(entry):
+			var point: Vector3 = markings.transform * vertex
+			if is_sign:
+				sign_vertices.append(point)
+				continue
+			var distance := absf(body.depth_of(point))
+			nearest = minf(nearest, distance)
+			farthest = maxf(farthest, distance)
+			if counts.has(entry.node.name):
+				counts[entry.node.name] += 1
+	var lowest := INF
+	for point in sign_vertices:
+		lowest = minf(lowest, point.y)
+	var base_gap := 0.0
+	var base_count := 0
+	var highest := -INF
+	for point in sign_vertices:
+		highest = maxf(highest, point.y)
+		if point.y <= lowest + 0.001:
+			base_gap = maxf(base_gap, absf(body.depth_of(point)))
+			base_count += 1
+	var seat := taxi.get_node("DriverSeat")
+	var marks := 0
+	for mark in ["Seat", "LeftFoot", "RightFoot", "LeftHandRest", "RightHandRest", "LeftHandBrace", "RightHandBrace"]:
+		marks += 1 if seat.get_node_or_null(mark) is Marker3D else 0
+	check(nearest >= HUG_MIN and farthest <= HUG_MAX and counts.FlankRight >= MIN_MARKED
+		and counts.FlankLeft >= MIN_MARKED and counts.Rear >= MIN_MARKED and base_count >= 4 and base_gap <= ROOF_TOUCH
+		and highest > lowest + 0.1 and marks == 7, "test_taxi_markings_hug_the_body",
+		"distance %.2f to %.2f mm; vertices right %d left %d rear %d; roof sign base %d vertices within %.2f mm, %.2f m tall; marks %d"
+		% [nearest * 1000.0, farthest * 1000.0, counts.FlankRight, counts.FlankLeft, counts.Rear, base_count,
+			base_gap * 1000.0, highest - lowest, marks])
+	taxi.free()
+
+
+## `Car` is high_tech_car.tscn as it is: the same mesh, the same surface materials, and nothing overriding them.
+func test_taxi_paint_untouched() -> void:
+	var packed: PackedScene = load(TAXI)
+	if packed == null:
+		check(false, "test_taxi_paint_untouched", "%s is missing" % TAXI)
+		return
+	var taxi: Node3D = packed.instantiate()
+	var original: MeshInstance3D = load(CAR).instantiate()
+	root.add_child(taxi)
+	var car: MeshInstance3D = taxi.get_node("Car")
+	var same := car.mesh == original.mesh and car.material_override == null and car.material_overlay == null
+	var surfaces := car.mesh.get_surface_count()
+	for surface in surfaces:
+		same = same and car.get_surface_override_material(surface) == null
+		same = same and car.get_active_material(surface) == original.get_active_material(surface)
+	check(same and surfaces == 12 and car.scene_file_path == CAR and taxi.name == "Taxi", "test_taxi_paint_untouched",
+		"%d surfaces, same mesh and materials as %s, override none: %s" % [surfaces, CAR, same])
+	taxi.free()
+	original.free()
+
+
+## The pad's deck is flat at y = 0 with a radius of 12.5 m; the skirt reaches 9.5 m below it and is closed all round (every
+## 7.5 degrees of the circle has wall in it at 1 m and at 9 m down); the lit ring and the mark stand 5 cm at most above
+## the deck.
+func test_pad_is_flat_and_sized() -> void:
+	var packed: PackedScene = load(PAD)
+	if packed == null:
+		check(false, "test_pad_is_flat_and_sized", "%s is missing" % PAD)
+		return
+	var pad: Node3D = packed.instantiate()
+	root.add_child(pad)
+	var radius := 0.0
+	var top := -INF
+	var bottom := INF
+	var deck_off := 0.0
+	var names := {}
+	var wall_near := {}
+	var wall_deep := {}
+	for entry in meshes_of(pad):
+		for surface in entry.node.mesh.get_surface_count():
+			names[entry.node.mesh.surface_get_material(surface).resource_name] = true
+		for vertex in vertices_of(entry):
+			top = maxf(top, vertex.y)
+			bottom = minf(bottom, vertex.y)
+		for vertex in vertices_of(entry, "OpeningPadDeck"):
+			radius = maxf(radius, Vector2(vertex.x, vertex.z).length())
+			if vertex.y > -0.1:
+				deck_off = maxf(deck_off, absf(vertex.y))
+			var sector := int(floorf((atan2(vertex.z, vertex.x) + PI) / (PI / 24.0))) % 48
+			if vertex.y < -9.0:
+				wall_deep[sector] = true
+			if vertex.y < -1.0 and vertex.y > -2.0:
+				wall_near[sector] = true
+	check(absf(radius - PAD_RADIUS) <= PAD_SLACK and absf(bottom + PAD_DEPTH) <= PAD_SLACK and top <= PAD_PROUD
+		and top >= 0.0 and deck_off <= DECK_FLAT and wall_near.size() == 48 and wall_deep.size() == 48
+		and names.has("OpeningPadRing") and names.has("OpeningPadMark"), "test_pad_is_flat_and_sized",
+		"radius %.3f, top %.3f, bottom %.3f, deck off flat by %.4f, sectors with wall near the top %d and deep %d, materials %s"
+		% [radius, top, bottom, deck_off, wall_near.size(), wall_deep.size(), names.keys()])
+	pad.free()
