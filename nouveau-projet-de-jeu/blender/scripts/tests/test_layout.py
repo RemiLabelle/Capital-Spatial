@@ -1,11 +1,12 @@
 import dataclasses
+import math
 import unittest
 
 from settlement_kit.heightfield import Grid
 from settlement_kit.model import Planet
 from settlement_kit.palette import Slot
-from surfaces.layout import (PAD_MARGIN, RESOURCES, Layout, Pad, Piece, Resource, Spot, blender_xy, deposits,
-                             godot_xz, ground_height, ground_of, still)
+from surfaces.layout import (PAD_MARGIN, RESOURCES, Layout, Pad, Piece, PortSite, Resource, Spot, blender_xy,
+                             deposits, godot_xz, ground_height, ground_of, still)
 
 GRID = Grid(half=20.0, step=2.5, floor=-5.0, jitter=0.75, seed=1)
 
@@ -81,6 +82,41 @@ class PadTest(unittest.TestCase):
 
     def test_nothing_is_still_without_pads(self):
         self.assertFalse(still(GRID, ())(0.0, 0.0))
+
+
+class PortSiteTest(unittest.TestCase):
+    def test_a_port_site_holds_its_6_by_10_m_lot_along_the_way_to_the_sea(self):
+        site = PortSite(centre=(10.0, -20.0), seaward=90.0)  # the sea is toward +X
+        self.assertTrue(site.holds((15.0, -17.0)) and site.holds((5.0, -23.0)))
+        self.assertFalse(site.holds((15.25, -20.0)) or site.holds((10.0, -16.75)))
+        self.assertTrue(site.holds((16.0, -16.0), margin=1.0), "grown square, as a pad's lot")
+        self.assertFalse(site.holds((16.25, -20.0), margin=1.0))
+
+    def test_a_port_s_margin_is_a_grid_cell_seen_along_the_lot(self):
+        sin10, cos10 = math.sin(math.radians(10.0)), math.cos(math.radians(10.0))
+        for seaward, margin in ((0.0, 2.5), (90.0, 2.5), (45.0, 2.5 * math.sqrt(2.0)), (280.0, 2.5 * (sin10 + cos10))):
+            with self.subTest(seaward=seaward):
+                self.assertAlmostEqual(PortSite((3.0, 4.0), seaward).margin(2.5), margin, places=9)
+
+    def test_every_grid_cell_a_lot_overlaps_has_its_corners_within_its_margin(self):
+        """So when the lot's levels hold out to its margin and no vertex there moves, the mesh lies on them."""
+        for site in (PortSite((0.3, -0.7), 0.0), PortSite((1.1, 0.4), 75.0), PortSite((-0.6, 0.9), 280.0),
+                     PortSite((0.2, 0.2), 45.0)):
+            on_lot = [p for p in ((site.centre[0] + i * 0.1, site.centre[1] + j * 0.1)
+                                  for i in range(-60, 61) for j in range(-60, 61)) if site.holds(p)]
+            cells = {(math.floor(x / 2.5), math.floor(z / 2.5)) for x, z in on_lot}
+            corners = [((i + a) * 2.5, (j + b) * 2.5) for i, j in cells for a in (0, 1) for b in (0, 1)]
+            with self.subTest(site=site):
+                self.assertTrue(all(site.holds(c, site.margin(2.5) + 1e-9) for c in corners))
+
+    def test_still_covers_a_port_lot_its_margin_and_one_step(self):
+        site = PortSite(centre=(10.0, -20.0), seaward=90.0)
+        is_still = still(GRID, (), (site,))
+        reach = site.margin(GRID.step) + GRID.step
+        self.assertTrue(is_still(10.0, 20.0))
+        self.assertTrue(is_still(15.0 + reach, 20.0) and is_still(5.0 - reach, 23.0 + reach))
+        self.assertFalse(is_still(15.25 + reach, 20.0) or is_still(10.0, 23.25 + reach))
+        self.assertFalse(is_still(10.0, -20.0))
 
 
 class GroundTest(unittest.TestCase):

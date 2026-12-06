@@ -7,6 +7,7 @@ Blender.
 from __future__ import annotations
 
 import functools
+import math
 from dataclasses import dataclass
 from enum import Enum
 from typing import Callable, Optional
@@ -15,11 +16,14 @@ from settlement_kit.heightfield import Grid, Heightfield, heightfield
 from settlement_kit.model import Planet
 from settlement_kit.palette import Slot
 
+from .shapes import frame, rectangle
+
 Point = tuple[float, float]  # Godot (x, z)
 
 PAD_MARGIN = 5.0  # how far past its lot a pad stays level
 SCATTER_CLEAR = 3.0  # how far the scatter keeps off the pads
 PLAY_HALF = 60.0  # the play area spans -PLAY_HALF..PLAY_HALF on X and Z
+PORT_WIDTH, PORT_LENGTH = 6.0, 10.0  # a port's lot, across and along the way to the sea
 
 
 def blender_xy(p: Point) -> tuple[float, float]:
@@ -89,9 +93,25 @@ class Spot:
 
 @dataclass(frozen=True)
 class PortSite:
-    """A 6 x 10 m port lot: its front half on land, its back half over water."""
+    """A port lot, PORT_WIDTH by PORT_LENGTH: its front half on land, its back half over water."""
     centre: Point
     seaward: float  # yaw in degrees of the way to the sea
+
+    def distance(self, p: Point, grow: float = 0.0) -> float:
+        """Signed distance from p to the lot grown by `grow` on each side, square at its corners."""
+        across, along = frame(p, self.centre, self.seaward)
+        return rectangle((across, along), (0.0, 0.0), (PORT_WIDTH / 2 + grow, PORT_LENGTH / 2 + grow))
+
+    def holds(self, p: Point, margin: float = 0.0) -> bool:
+        """Whether p lies on the lot grown by `margin` on each side, as Pad.holds is for a pad."""
+        return self.distance(p, margin) <= 0.0
+
+    def margin(self, step: float) -> float:
+        """How far past the lot its levels must hold for the mesh of a grid of `step` to lie on them: a grid cell
+        seen along the lot's axes. A cell the lot overlaps spans this along each of them, so its corners lie on the
+        lot grown by it."""
+        yaw = math.radians(self.seaward)
+        return step * (abs(math.sin(yaw)) + abs(math.cos(yaw)))
 
 
 @dataclass(frozen=True)
@@ -125,26 +145,30 @@ def deposits(found: dict[Resource, tuple[Point, ...]]) -> tuple[Piece, ...]:
                  for resource, places in found.items() for k, at in enumerate(places, start=1))
 
 
-def still(grid: Grid, pads: tuple[Pad, ...]) -> Callable[[float, float], bool]:
-    """Whether a Blender (x, y) lies within PAD_MARGIN + one grid step of a pad's lot, where no vertex moves."""
+def still(grid: Grid, pads: tuple[Pad, ...], ports: tuple[PortSite, ...] = ()) -> Callable[[float, float], bool]:
+    """Whether a Blender (x, y) lies within its margin + one grid step of a pad's lot or a port's, where no vertex
+    moves."""
     reach = PAD_MARGIN + grid.step
 
     def is_still(x: float, y: float) -> bool:
-        return any(pad.holds(godot_xz(x, y), reach) for pad in pads)
+        p = godot_xz(x, y)
+        return (any(pad.holds(p, reach) for pad in pads)
+                or any(site.holds(p, site.margin(grid.step) + grid.step) for site in ports))
     return is_still
 
 
 def ground_of(layout: Layout) -> Heightfield:
     """The one way the ground is sampled: the scatter, the ground model and the land scene's writer all read it.
 
-    It depends on the grid, the height and the pads only, so a layout shares it with the same layout before its
-    pieces and spots are placed on it."""
-    return _ground(layout.grid, layout.height, layout.pads)
+    It depends on the grid, the height, the pads and the port sites only, so a layout shares it with the same layout
+    before its pieces and spots are placed on it."""
+    return _ground(layout.grid, layout.height, layout.pads, layout.port_sites)
 
 
 @functools.cache
-def _ground(grid: Grid, height: Callable[[float, float], float], pads: tuple[Pad, ...]) -> Heightfield:
-    return heightfield(grid, lambda x, y: height(*godot_xz(x, y)), still(grid, pads))
+def _ground(grid: Grid, height: Callable[[float, float], float], pads: tuple[Pad, ...],
+            ports: tuple[PortSite, ...]) -> Heightfield:
+    return heightfield(grid, lambda x, y: height(*godot_xz(x, y)), still(grid, pads, ports))
 
 
 def ground_height(layout: Layout, p: Point) -> float:

@@ -14,8 +14,8 @@ from settlement_kit.heightfield import Grid
 from settlement_kit.model import Planet
 from settlement_kit.palette import Slot
 
-from .layout import (PAD_MARGIN, SCATTER_CLEAR, Layout, Pad, Piece, Point, PortSite, Resource, Spot, deposits,
-                     ground_height)
+from .layout import (PAD_MARGIN, PORT_LENGTH, PORT_WIDTH, SCATTER_CLEAR, Layout, Pad, Piece, Point, PortSite,
+                     Resource, Spot, deposits, ground_height)
 from .scatter import SOLID_SPAN, Rule, scatter, standing
 from .shapes import ahead, bearing, frame, polygon, rectangle, smooth_union, smoothstep
 
@@ -68,17 +68,19 @@ FOUND = {
     Resource.COBALT: ((36.5, 39.2), (41.0, 44.0)),  # figure 1: (35, 38), (41, 44)
 }
 
-# A port lot: its front half on ground just above the sea, its back half over a berth. Each faces off its own
-# shore, clear of the pads' margins: one at the inner end of each pass, one on each small island.
-PORT_WIDTH, PORT_LENGTH = 6.0, 10.0
+# A port lot: its front half on ground just above the sea, its back half over a berth. Its two levels hold past the
+# lot as far as the ground's mesh needs (PortSite.margin), so the mesh lies on them but for a cell each side of the
+# quay; past that the ground meets the island's over PORT_BLEND. Each faces off its own shore, its ground clear of
+# the pads' margins: one at the inner end of each pass, one on each small island.
 PORT_GROUND = 0.5
 PORT_BERTH = -1.75
 PORT_QUAY = 0.5  # the ground drops from the front half to the berth within this of the lot's middle
-PORT_BLEND = 2.0  # the ground round a port meets its lot over this
-NE_PORT = PortSite((15.5, -19.0), 90.0)
+PORT_BLEND = 0.5  # past its levels' margin, the ground round a port meets the island's over this
+PORT_SHORE = 2.0  # the shore under a port reaches this far past the lot's sides, and past its front before the beach
+NE_PORT = PortSite((15.8, -19.0), 90.0)
 SE_PORT = PortSite((0.0, 30.5), 75.0)
-GRAPHITE_PORT = PortSite((21.5, -47.0), 280.0)
-COBALT_PORT = PortSite((26.0, 51.0), 260.0)
+GRAPHITE_PORT = PortSite((19.9, -47.0), 280.0)
+COBALT_PORT = PortSite((24.5, 52.0), 260.0)
 PORT_SITES = (NE_PORT, SE_PORT, GRAPHITE_PORT, COBALT_PORT)
 # A pass: a channel from the berth of a port, through the reef toward a small island, out to the ocean.
 PASS_WIDTH = 8.0
@@ -113,10 +115,9 @@ def pentagon(centre: Point, radius: float, facing: float) -> tuple[Point, ...]:
     return tuple(ahead(centre, facing + 36.0 + 72.0 * k, radius) for k in range(5))
 
 
-def port_distance(site: PortSite, p: Point) -> float:
-    """Signed distance from p to a port's lot."""
-    across, along = frame(p, site.centre, site.seaward)
-    return rectangle((across, along), (0.0, 0.0), (PORT_WIDTH / 2, PORT_LENGTH / 2))
+def port_reach(site: PortSite) -> float:
+    """How far past its lot a port's ground reaches: its levels' margin on the ground's grid, then the blend."""
+    return site.margin(GRID.step) + PORT_BLEND
 
 
 @dataclass(frozen=True)
@@ -155,10 +156,10 @@ class Island:
         return math.dist(p, centre) - math.hypot(*half) if self.round_pads else rectangle(p, centre, half)
 
     def _apron(self, site: PortSite, p: Point) -> float:
-        """The shore under a port: its waterline across the lot's middle, its terrace past the lot and blend."""
+        """The shore under a port: its waterline across the lot's middle, its terrace past the lot and PORT_SHORE."""
         across, along = frame(p, site.centre, site.seaward)
-        inland = PORT_LENGTH / 2 + PORT_BLEND + self.beach
-        return rectangle((across, along), (0.0, -inland / 2), (PORT_WIDTH / 2 + PORT_BLEND, inland / 2))
+        inland = PORT_LENGTH / 2 + PORT_SHORE + self.beach
+        return rectangle((across, along), (0.0, -inland / 2), (PORT_WIDTH / 2 + PORT_SHORE, inland / 2))
 
 
 MAIN = Island(octagon(MAIN_CENTRE, MAIN_HALF, MAIN_CUTS, MAIN_ROUND), MAIN_ROUND, TERRACE, BEACH,
@@ -226,8 +227,9 @@ class Pass:
 
 
 def _pass_from(site: PortSite, island: Point) -> Pass:
-    """The pass from the berth of a port, straight toward a small island until the seabed is below PASS_DEEP."""
-    start = ahead(site.centre, site.seaward, PORT_LENGTH / 2 + PORT_BLEND)
+    """The pass from where a port's ground ends past its berth, straight toward a small island until the seabed is
+    below PASS_DEEP."""
+    start = ahead(site.centre, site.seaward, PORT_LENGTH / 2 + port_reach(site))
     yaw = bearing(start, island)
     for k in range(1, round(math.dist(start, island) / 0.5)):
         if _seabed(ahead(start, yaw, k * 0.5)) < PASS_DEEP:
@@ -239,7 +241,7 @@ PASSES = (_pass_from(NE_PORT, GRAPHITE_AT), _pass_from(SE_PORT, COBALT_AT))
 
 
 def _port_ground(site: PortSite, p: Point, y: float) -> float:
-    d = port_distance(site, p)
+    d = site.distance(p, site.margin(GRID.step))
     if d >= PORT_BLEND:
         return y
     along = frame(p, site.centre, site.seaward)[1]
@@ -297,7 +299,7 @@ def _open(p: Point) -> float:
     terrace = min(island.shore(p) + island.beach for island in ISLANDS)
     taken = min([math.dist(p, HILL_AT) - HILL_RADIUS]
                 + [rectangle(p, pad.centre, (pad.size[0] / 2, pad.size[1] / 2)) for pad in PADS]
-                + [port_distance(site, p) - PORT_BLEND for site in PORT_SITES])
+                + [site.distance(p, port_reach(site)) for site in PORT_SITES])
     return max(terrace, -taken)
 
 
@@ -309,15 +311,9 @@ def open_interior(p: Point) -> bool:
     return _open(p) <= -OPEN_EDGE
 
 
-def _port_holds(site: PortSite, p: Point, margin: float) -> bool:
-    """Whether p lies on a port's lot grown by `margin` on each side, as Pad.holds is for a pad."""
-    across, along = frame(p, site.centre, site.seaward)
-    return abs(across) <= PORT_WIDTH / 2 + margin and abs(along) <= PORT_LENGTH / 2 + margin
-
-
 def _keep_off(p: Point) -> bool:
     return (any(pad.holds(p, SCATTER_CLEAR) for pad in PADS) or _near_pass(p, SCATTER_CLEAR)
-            or any(_port_holds(site, p, SCATTER_CLEAR) for site in PORT_SITES))
+            or any(site.holds(p, SCATTER_CLEAR) for site in PORT_SITES))
 
 
 # The land before anything stands on it. Its mesh is the one LAYOUT's pieces stand on, so the scatter and the spots
@@ -350,8 +346,8 @@ def _rocky(p: Point) -> bool:
 
 
 CORAL_SPAN = 0.4  # the reef's top under a coral rises or falls at most this, so its whole head breaks the surface
-# Each count leaves room: asked for 400, the rules before it at their counts, signs place 5, rocks 38, palms 52,
-# corals, on the reef's narrow top, 22 and bushes 133.
+# Each count leaves room: asked for 400, the rules before it at their counts, signs place 5, rocks 39, palms 53,
+# corals, on the reef's narrow top, 20 and bushes 140.
 RULES = (
     standing(Rule("neon_sign", "Sign", 2, 10.0, _by_the_runway, solid=True, scale=(1.0, 1.0), footprint=2.0,
                   facing=lambda p: bearing(p, RUNWAY_AT)), _mesh, span=SOLID_SPAN),
@@ -360,7 +356,7 @@ RULES = (
     standing(Rule("palm_eve", "Palm", 45, 5.0, lambda p: _coast(p, 6.0), solid=True, lean=10.0),
              _mesh, span=SOLID_SPAN),
     # Corals stand by the reef's outer wall, on purpose and where nobody walks: its top is under 3 m wide.
-    standing(Rule("coral_eve", "Coral", 20, 4.0, _reef_top, solid=True, scale=(0.7, 1.3)),
+    standing(Rule("coral_eve", "Coral", 18, 4.0, _reef_top, solid=True, scale=(0.7, 1.3)),
              _mesh, span=CORAL_SPAN, off_drops=False),
     standing(Rule("bush_eve", "Bush", 50, 3.0, lambda p: _coast(p, 12.0), solid=False, scale=(0.7, 1.3)), _mesh),
 )

@@ -25,12 +25,12 @@ const DRIFT := 1.0 # metres per second the flicker test moves the walker at
 # - BAND (Review Focus 3): found the same way at 0.9 m, off the west beach. Due west the sea deepens, 0.125 m a metre:
 #   0.84 m deep at BAND_SHALLOW, 1.09 m at BAND_DEEP.
 # - COAST (Review Focus 1): a straight line from deep water, in through the south-east pass, across the lagoon and up
-#   the main island's beach. Searched over every line from 1 m points within 8 m of a pass's mouth, deeper than
-#   6.5 m, to the main island's sand 1 to 4 m in from the waterline: on it and 0.35 m either side, wherever the ground
-#   is higher than -1.8 (a swimmer's feet are at -1.4) it rises at most 0.5 m a metre (26 degrees). No solid prop is
-#   within 1.5 m of the 20 s walk (the reef's corals stand by its outer wall), which ends on the terrace past the
-#   runway. From COAST_FROM the ground is at -12 for 6 m, -2.4 in the pass at 11 m, -1.2 at 17 m, 0.7 m deep at 19 m
-#   and dry at 21 m; COAST_TO is the sand at 0.9.
+#   the main island's beach, from a 1 m point within 8 m of the pass's mouth, deeper than 6.5 m, to the main island's
+#   sand 1 to 4 m in from the waterline. On it and 0.35 m either side, wherever the ground is higher than -1.8 (a
+#   swimmer's feet are at -1.4), it rises at most 0.64 m a metre (33 degrees, under the walker's 45), steepest where
+#   it crosses the edge of the south-east port's ground. No solid prop is within 1.5 m of the 20 s walk (the reef's
+#   corals stand by its outer wall), which ends on the terrace past the runway. From COAST_FROM the ground is at -12
+#   for 6 m, -2.4 in the pass at 11 m, -1.4 at 17 m, 1.0 m deep at 19 m and dry at 21 m; COAST_TO is the sand at 0.9.
 const OCEAN := Vector3(-20, -12, -50)
 const SHALLOWS := Vector3(-18.8, -0.5, 35.2)
 const BAND := Vector3(-53.2, -0.9, 15.4)

@@ -6,9 +6,10 @@ needs Blender.
 from __future__ import annotations
 
 import math
-from typing import Sequence
+from typing import TYPE_CHECKING, Sequence
 
-from .layout import Point
+if TYPE_CHECKING:  # for annotations only: the layout imports these shapes to draw its port lots
+    from .layout import Point
 
 
 def smoothstep(edge0: float, edge1: float, x: float) -> float:

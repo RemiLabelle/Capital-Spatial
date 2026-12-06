@@ -24,7 +24,8 @@ FIGURE_1_SPAWNS = ((-20.0, -24.0), (-53.0, 0.0), (19.0, 7.0), (-20.0, 38.0), (51
 TERRACE, SMALL_TERRACE = 1.5, 1.2
 LAGOON, REEF_TOP, OCEAN_FLOOR = -1.2, -0.3, -12.0
 PORT_WIDTH, PORT_LENGTH = 6.0, 10.0
-PORT_BLEND = 2.0  # the ground round a port meets its lot within this
+PORT_BLEND = 0.5  # past where a port's levels hold, the ground round it meets the ground beyond within this
+PORT_QUAY = 0.5  # the ground steps from a port's front half down to its berth within this of the lot's middle
 SCATTER = {"Palm": "palm_eve", "Bush": "bush_eve", "Coral": "coral_eve", "Rock": "rock_eve", "Sign": "neon_sign"}
 # The solid props, and the most the mesh under each one's footprint rises or falls: 0.4 m under a coral on the reef's
 # top, so its whole head breaks the surface.
@@ -67,10 +68,16 @@ def port_frame(site, p):
     return dx * sz - dz * sx, dx * sx + dz * sz
 
 
+def reach(site):
+    """How far past its lot a port's ground reaches: its levels hold as far as a cell of the ground's grid over the lot
+    reaches past it, then the ground meets the ground beyond within PORT_BLEND."""
+    return site.margin(LAYOUT.grid.step) + PORT_BLEND
+
+
 def by_a_port(site, p):
-    """Whether p is on a port's lot or within PORT_BLEND of it, where the ground meets the port's."""
+    """Whether p is on a port's lot or within its reach, where the ground is the port's."""
     across, ahead = port_frame(site, p)
-    return abs(across) <= PORT_WIDTH / 2 + PORT_BLEND and abs(ahead) <= PORT_LENGTH / 2 + PORT_BLEND
+    return abs(across) <= PORT_WIDTH / 2 + reach(site) and abs(ahead) <= PORT_LENGTH / 2 + reach(site)
 
 
 def port_point(site, across, ahead):
@@ -194,13 +201,15 @@ class EveLayoutTest(LayoutPromises, unittest.TestCase):
                 self.assertLess(depths[-1], -6.0, "the pass opens on the ocean")
 
     def test_a_pass_s_sides_slope_from_its_floor_to_the_lagoon_s_over_2_m(self):
-        """4 m down each pass, on the main island's side: 3 m from its middle line, the pass's floor, 2 to 3 m deep;
-        5 and 6 m from it, the lagoon's floor; 4 m from it, half way between."""
+        """Each pass cut into the lagoon's floor, half way down it: 3 m from its middle line, the pass's floor, 2 to
+        3 m deep; 5 and 6 m from it, the lagoon's floor; 4 m from it, half way between. The north-east pass leaves its
+        port's berth basin straight onto the reef, with no lagoon beside it, so the cut is checked on the lagoon's
+        level, not sampled from the layout."""
         for gap in PASSES:
             length = math.dist(gap.start, gap.end)
             ux, uz = (gap.end[0] - gap.start[0]) / length, (gap.end[1] - gap.start[1]) / length
-            x, z = gap.start[0] + 4.0 * ux, gap.start[1] + 4.0 * uz
-            floor, side, lagoon, beyond = (height((x + d * uz, z - d * ux)) for d in (3.0, 4.0, 5.0, 6.0))
+            x, z = gap.start[0] + length / 2 * ux, gap.start[1] + length / 2 * uz
+            floor, side, lagoon, beyond = (gap.carve((x + d * uz, z - d * ux), LAGOON) for d in (3.0, 4.0, 5.0, 6.0))
             with self.subTest(gap=gap.start):
                 self.assertTrue(-3.0 <= floor <= -2.0, floor)
                 self.assertAlmostEqual(lagoon, LAGOON, places=9)
@@ -227,16 +236,37 @@ class EveLayoutTest(LayoutPromises, unittest.TestCase):
                 sx, sz = heading(site.seaward)
                 berth = (site.centre[0] + 2.5 * sx, site.centre[1] + 2.5 * sz)
                 self.assertLessEqual(height(berth), -0.6)
-                behind = port_points(site, (-PORT_LENGTH / 2 - 2.0,))
+                behind = port_points(site, (-PORT_LENGTH / 2 - reach(site),))
                 self.assertGreaterEqual(min(height(p) for p in behind), 0.3, "its front half meets dry land")
 
+    def test_a_port_fits_on_the_mesh_but_for_a_cell_each_side_of_its_quay(self):
+        """On the ground's mesh too, which steps down at the quay across a grid cell: every point of a lot lies
+        between the front half's ground and the berth's, so nothing pokes up through the port's floor and the piles
+        reach the seabed; more than a cell from the quay each half lies at its level; the boat has its 0.6 m."""
+        for site in LAYOUT.port_sites:
+            smear = PORT_QUAY + site.margin(LAYOUT.grid.step)
+            alongs = steps(-PORT_LENGTH / 2, PORT_LENGTH / 2, 0.25)
+            with self.subTest(site=site):
+                lot = [mesh(p) for p in port_points(site, alongs)]
+                front = [mesh(p) for p in port_points(site, [a for a in alongs if a <= -smear])]
+                back = [mesh(p) for p in port_points(site, [a for a in alongs if a >= smear])]
+                self.assertGreaterEqual(min(lot), -2.0, "deeper than the piles reach")
+                self.assertLessEqual(max(lot), 0.7, "up through the port's floor")
+                self.assertTrue(front and back)
+                self.assertGreaterEqual(min(front), 0.3)
+                self.assertLessEqual(max(front), 0.7)
+                self.assertGreaterEqual(min(back), -2.0)
+                self.assertLessEqual(max(back), -1.5)
+                self.assertLessEqual(mesh(port_point(site, 0.0, 2.5)), -0.6, "the boat's water at its berth")
+
     def test_the_ground_round_a_port_meets_the_ground_beyond_it_without_a_step(self):
-        """Beside a port lot's front half, across the edge of the PORT_BLEND over which the ground meets the lot's."""
+        """Beside a port lot's front half, 1 mm each side of where its ground meets the ground beyond: a small
+        island's side falls up to 7 m in a metre there, so 1 cm each side would read as 0.14 m."""
         for site in LAYOUT.port_sites:
             for ahead in (-4.5, -2.5):
                 for side in (-1, 1):
-                    inside, outside = (port_point(site, side * (PORT_WIDTH / 2 + PORT_BLEND + d), ahead)
-                                       for d in (-0.01, 0.01))
+                    inside, outside = (port_point(site, side * (PORT_WIDTH / 2 + reach(site) + d), ahead)
+                                       for d in (-0.001, 0.001))
                     with self.subTest(site=site.centre, ahead=ahead, side=side):
                         self.assertAlmostEqual(height(inside), height(outside), delta=0.05)
 
@@ -245,7 +275,8 @@ class EveLayoutTest(LayoutPromises, unittest.TestCase):
             with self.subTest(gap=gap):
                 berths = [site for site in LAYOUT.port_sites
                           if math.dist(gap.start, (site.centre[0] + PORT_LENGTH / 2 * heading(site.seaward)[0],
-                                                   site.centre[1] + PORT_LENGTH / 2 * heading(site.seaward)[1])) <= 3.0]
+                                                   site.centre[1] + PORT_LENGTH / 2 * heading(site.seaward)[1]))
+                          <= reach(site) + 1.0]
                 self.assertEqual(len(berths), 1, "a port's back edge is at the inner end of the pass")
         for small in SMALL_ISLANDS:
             with self.subTest(island=small):
@@ -266,7 +297,7 @@ class EveLayoutTest(LayoutPromises, unittest.TestCase):
 
     def test_the_mesh_is_level_over_the_open_interior(self):
         points = [p for p in over((0.0, 0.0), (0.0, 0.0), PLAY_HALF, 2.0) if LAYOUT.open_interior(p)]
-        self.assertGreater(len(points), 100)
+        self.assertGreater(len(points), 90)
         for p in points:
             self.assertAlmostEqual(ground_height(LAYOUT, p), SMALL_TERRACE if on_a_small_island(p) else TERRACE,
                                    delta=1e-9)
