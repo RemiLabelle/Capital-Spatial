@@ -403,7 +403,7 @@ The preview's `opening` is the starting point, ported track by track to the new 
 | Flaw in C | Cause | Fix | Test |
 | --- | --- | --- | --- |
 | A canopy strut slides over his face, 2.2 – 2.85 s (told to you) | The eye and fov tracks' cubic curve overshoots its keys; Surprised lifts his head into it | Keys that keep the face segment on its line | Sight lines from the eye to his face clear the hull from 0.6 to 3.3 s |
-| The fire barely reads over white clouds, 9.5 – 10.6 s (told to you) | Additive light over near-white adds nothing; side-on view shows a thin rim; dark flanks | `Cover` on the shells, a wider rim at the climax, flank glow, a darker background behind the plunge, day ambient | At 10.0 s, at least three times the preview's share of plasma-cyan pixels |
+| The fire barely reads over white clouds, 9.5 – 10.6 s (told to you) | Additive light over near-white adds nothing; side-on view shows a thin rim; dark flanks | `Cover` on the shells, a wider rim at the climax, flank glow, a darker background behind the plunge, day ambient | At 10.0 s, the fire's plasma-cyan pixels (cyan with the fire shown, not cyan with it hidden) number at least three times those of C's pure light (shells at `Cover` 0 and `Rim` 0) on the same frame |
 | The push-in hitches (surge, stop, reverse) | Same curve | Same keys | The eye moves steadily toward his face from 0.6 to 3.3 s |
 | A rubber-band pull-back, 8.5 – 9.45 s | A far key at 9.0 s between two nearer ones (300 m/s² turnaround) | One held far point or no reversal | The eye's acceleration stays under 60 m/s² outside the swing |
 | The ship's attitude jumps 20° under the white | Two sets derived their dive differently | One world, `Pitch` keyed | Pitch changes under 1° per frame at 60 fps and follows the path |
@@ -484,7 +484,7 @@ repo's pattern (`extends SceneTree`, `check()`, `const TESTS`, `logged_errors.gd
   in place.
 - **`tests/eve_entry_look_test.gd`** (windowed, `--resolution 480x270 --fixed-fps 60`, then again with
   `--rendering-driver opengl3_angle`). A frozen moment stays still; the same moment at 30 and 60 fps matches within
-  2/255; the clipped share at 6.0 s and the cyan share at 10.0 s; the reveal's lit flank.
+  2/255; the clipped share at 6.0 s and the fire's cyan pixels at 10.0 s against C's pure light; the reveal's lit flank.
 - **`tests/eve_entry_warmup_test.gd`** (windowed, on GL and on ANGLE, with a fresh `user://` folder, as the
   climate warm-up test). Load the preview scene, let the warm-up run, play: no frame of the run over 33 ms. The
   warm-up's list holds every shader the cutscene's materials use (the wiring test walks the scene for them).

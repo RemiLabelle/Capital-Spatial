@@ -12,6 +12,7 @@ extends "res://tests/cutscene_harness.gd"
 const PREVIEW := "res://assets/cutscenes/eve_entry/eve_entry_preview.tscn"
 const TESTS := [
 	"test_core_not_clipped",
+	"test_fire_reads_over_cloud",
 	"test_frozen_moment_is_still",
 	"test_frame_rate_does_not_matter",
 ]
@@ -22,6 +23,24 @@ const PREVIEW_CLIPPED_6S := 0.093673
 # The most of the frame that may be flat white at 6.0 s.
 const MOST_CLIPPED := 0.03
 const CLIPPED_FROM := 250
+# The fire's colour: plasma cyan, hue 175 to 205 degrees, saturation at least 0.45, value at least 0.6.
+const CYAN_HUE_FROM := 175.0
+const CYAN_HUE_TO := 205.0
+const CYAN_SATURATION := 0.45
+const CYAN_VALUE := 0.6
+const FIRE_AT := 10.0
+# The fire's pixels must be this many times those of concept C's pure light on the same frame, which counts for no
+# fewer than this share of the picture (so a frame with none of C's light still has a floor).
+const FIRE_OVER_C := 3.0
+const FIRE_FLOOR := 0.001
+const PLASMA := "EveEntry/Stage/Ship/Body/Plasma"
+const BOW_SHOCK := PLASMA + "/BowShock"
+const HULL_GLOW := PLASMA + "/HullGlow"
+# Every node that draws the fire: the shells, the wake, the head flare, the sparks and the hull glow (its light; its
+# copies on the Titan's meshes are hidden separately). CanopyGlow and AlertLamp stay.
+const FIRE_PARTS := [PLASMA + "/BowShock", PLASMA + "/Wake", PLASMA + "/Flare", PLASMA + "/Sparks", PLASMA + "/HullGlow"]
+const HULL_COPY := "HullGlowCopy"
+const SCRATCH := ".superpowers/sdd/2026-12-06-eve-entry-cutscene/scratch/t13"
 # A frame that shows something: at least this share of its pixels is further from the median colour than this.
 const BUSY_SHARE := 0.05
 const BUSY_DISTANCE := 8
@@ -44,6 +63,7 @@ func _initialize() -> void:
 	begin()
 	await process_frame # the autoloads are ready only from here
 	await run(test_core_not_clipped)
+	await run(test_fire_reads_over_cloud)
 	await run(test_frozen_moment_is_still)
 	await run(test_frame_rate_does_not_matter)
 	finish(TESTS)
@@ -59,6 +79,43 @@ func test_core_not_clipped() -> void:
 	check(PREVIEW_CLIPPED_6S > MOST_CLIPPED and busy >= BUSY_SHARE and share <= MOST_CLIPPED, "test_core_not_clipped",
 		"clipped %.4f of the frame (at most %.2f; the preview's %.4f); %.2f of it differs from its median colour"
 		% [share, MOST_CLIPPED, PREVIEW_CLIPPED_6S, busy])
+	await end_run(preview)
+
+
+## At 10.0 s, with the ship small over the white cloud deck, the fire still shows. Only the fire is measured: its
+## pixels are the plasma-cyan ones of the frame that are not plasma cyan once the fire is hidden (shells, wake, head
+## flare, sparks and hull glow invisible; CanopyGlow and AlertLamp stay), so the sea's own cyan does not count. The
+## baseline is concept C's pure light on the same frame: the shells with Cover 0 and Rim 0. The preview's whole-frame
+## cyan share at 10.0 s (0.167) is not used: it is the open sea between the clouds, not the fire.
+func test_fire_reads_over_cloud() -> void:
+	var preview := await start_run()
+	var image_on := await frame_at(preview, FIRE_AT)
+	var shock := preview.get_node(BOW_SHOCK)
+	var cover: float = shock.Cover
+	var rim: float = shock.Rim
+	shock.Cover = 0.0
+	shock.Rim = 0.0
+	var image_c := await settled_frame()
+	shock.Cover = cover
+	shock.Rim = rim
+	for path in FIRE_PARTS:
+		preview.get_node(path).visible = false
+	var copies := hull_copies(preview)
+	var hull := preview.get_node(HULL_GLOW)
+	hull.set_process(false) # it would show its copies again
+	for copy in copies:
+		copy.visible = false
+	var image_off := await settled_frame()
+	var rows := picture_rows(image_on)
+	var picture_pixels := float((rows.y - rows.x + 1) * image_on.get_width())
+	var on := fire_pixels(image_on, image_off, rows)
+	var c_look := fire_pixels(image_c, image_off, rows)
+	var needed := FIRE_OVER_C * maxf(c_look, FIRE_FLOOR * picture_pixels)
+	save_frames(image_on, image_off, image_c)
+	check(busy_share(image_on) >= BUSY_SHARE and not copies.is_empty() and on > 0 and on >= needed,
+		"test_fire_reads_over_cloud",
+		"fire pixels at %.1f s: %d as keyed, %d with Cover 0 and Rim 0 (C's pure light), %.0f needed (%.0fx that or %.1f %% of the %d-pixel picture)"
+		% [FIRE_AT, on, c_look, needed, FIRE_OVER_C, FIRE_FLOOR * 100.0, picture_pixels])
 	await end_run(preview)
 
 
@@ -122,6 +179,64 @@ func frame_at(preview: Node, time: float) -> Image:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	return root.get_texture().get_image()
+
+
+## Lets a render settle after an edit to the scene (the plasma applies itself in _Process) and reads the window back.
+func settled_frame() -> Image:
+	for i in SETTLE_FRAMES:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	return root.get_texture().get_image()
+
+
+## The hull glow's copies on the Titan's meshes (internal children, so found by walking the tree with them).
+func hull_copies(node: Node) -> Array:
+	var found := []
+	for child in node.get_children(true):
+		if child.name == HULL_COPY:
+			found.append(child)
+		found.append_array(hull_copies(child))
+	return found
+
+
+## The first and last row of the picture: the rows that are not entirely black (the rest are the letterbox bars).
+func picture_rows(image: Image) -> Vector2i:
+	var first := -1
+	var last := -1
+	for y in image.get_height():
+		for x in image.get_width():
+			var c := image.get_pixel(x, y)
+			if c.r8 > 2 or c.g8 > 2 or c.b8 > 2:
+				if first < 0:
+					first = y
+				last = y
+				break
+	return Vector2i(first, last)
+
+
+func is_plasma_cyan(c: Color) -> bool:
+	var hue := c.h * 360.0
+	return hue >= CYAN_HUE_FROM and hue <= CYAN_HUE_TO and c.s >= CYAN_SATURATION and c.v >= CYAN_VALUE
+
+
+## The pixels, inside the picture, that are plasma cyan in `image` and are not once the fire is hidden (`without`).
+func fire_pixels(image: Image, without: Image, rows: Vector2i) -> int:
+	var count := 0
+	for y in range(rows.x, rows.y + 1):
+		for x in image.get_width():
+			if is_plasma_cyan(image.get_pixel(x, y)) and not is_plasma_cyan(without.get_pixel(x, y)):
+				count += 1
+	return count
+
+
+## The three frames of the fire test, for looking at: the scratch folder, when it exists (a checkout without it saves nothing).
+func save_frames(on: Image, off: Image, c_look: Image) -> void:
+	var folder := ProjectSettings.globalize_path("res://").path_join("../" + SCRATCH)
+	if not DirAccess.dir_exists_absolute(folder):
+		return
+	on.save_png(folder.path_join("fire_10s_on.png"))
+	off.save_png(folder.path_join("fire_10s_off.png"))
+	c_look.save_png(folder.path_join("fire_10s_c_look.png"))
 
 
 func end_run(preview: Node) -> void:

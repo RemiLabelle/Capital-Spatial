@@ -1036,9 +1036,10 @@ project through the 1280×720 `SubViewport` camera (Global Constraints' measure 
   into the test as constants, with the command that measured them.
 
 - [ ] **Step 1: Measure the preview.** Cut the preview's frames at 6.0 and 10.0 s from the mp4 (Global Constraints).
-  Count (a) pixels with every channel ≥ 250 at 6.0 s and (b) "plasma cyan" pixels at 10.0 s: hue 175° – 205°,
-  saturation ≥ 0.45, value ≥ 0.6. Write both shares into `eve_entry_look_test.gd` as `PREVIEW_CLIPPED_6S` and
-  `PREVIEW_CYAN_10S`, with a comment giving the frame and the count.
+  Count (a) pixels with every channel ≥ 250 at 6.0 s; write the share into `eve_entry_look_test.gd` as
+  `PREVIEW_CLIPPED_6S`, with a comment giving the frame and the count. (b) The preview's whole-frame "plasma cyan"
+  share at 10.0 s (hue 175° – 205°, saturation ≥ 0.45, value ≥ 0.6) is its open sea (0.167), not its fire, so it is not
+  a constant: the fire test measures the fire alone against C's pure light on the same frame.
 - [ ] **Step 2: Write the failing tests**
   - In `eve_entry_timeline_test.gd`: `test_glow_follows_the_fire`: `CanopyGlow:Glow` stays at its 0 s value until
     `Plasma:Heat` ≥ 0.3.
@@ -1049,7 +1050,10 @@ project through the 1280×720 `SubViewport` camera (Global Constraints' measure 
     differ from the median colour):
     - `test_core_not_clipped`: `PREVIEW_CLIPPED_6S` > 3 % (the design measured 10 – 13 %, so the test proves a
       real change from C), and at 6.0 s at most 3 % of pixels have every channel ≥ 250.
-    - `test_fire_reads_over_cloud`: at 10.0 s the cyan share ≥ 3 × `PREVIEW_CYAN_10S`.
+    - `test_fire_reads_over_cloud`: three renders of the 10.0 s frame: ON (as keyed), OFF (the fire hidden: `visible =
+      false` on BowShock, Wake, Flare, Sparks and HullGlow and its copies on the Titan; CanopyGlow and AlertLamp stay)
+      and C_LOOK (as keyed, `BowShock` `Cover` 0 and `Rim` 0). F(X) = pixels that are plasma cyan in X and not in OFF,
+      inside the picture (between the letterbox bars). F(ON) ≥ 3 × max(F(C_LOOK), 0.001 × the picture's pixels).
     - `test_frozen_moment_is_still`: two renders of 5.0 s, 10 frames apart, equal within 1/255, ocean shown (its
       waves are stopped by `waves_per_hour` 0, Task 5); the astronaut's Head bone pose is equal in both, so his
       clip did not run on after `Pause()`.

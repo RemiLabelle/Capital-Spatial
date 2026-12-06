@@ -82,7 +82,7 @@ public partial class BowShock : PlasmaPart
 
     /// <summary>
     /// How much the fire covers what is behind it: 0 adds its light only (the preview's look, lost over white cloud),
-    /// 1 lays it over what is behind, as far as it glows. The coverage is the glow alone, without the hub's
+    /// 1 lays it over what is behind, as far as it glows. The coverage is the glow (times the shader's cover_gain) alone, without the hub's
     /// Brightness, so while Cover is above 0 the fire fades out through the hub's Heat: a Brightness keyed toward 0
     /// would leave a dark, fire-shaped silhouette covering the scene.
     /// </summary>

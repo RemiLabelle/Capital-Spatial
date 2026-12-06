@@ -59,7 +59,7 @@ shader_parameter/streak_contrast = 1.6
 shader = ExtResource("10_wake_shader")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_flare"]
-render_priority = 3
+render_priority = 0
 shader = ExtResource("12_flare_shader")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sparks"]
