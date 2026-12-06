@@ -18,6 +18,8 @@ const TESTS := [
 ]
 const SCRIPT := "tests/climate_warmup_test.gd"
 const FREEZE := 33.0 # ms: a frame over this is a freeze
+const PLAY_LIMIT := 150.0 # ms: what Play() itself may take. It reads the place on the CPU and is no shader's, so it is not
+# held to FREEZE (it measures 14-70 ms on a first use) but to a generous bound that still catches a real regression.
 const WAVE := "tidal_wave"
 const WAVE_SPAWN := "ClimateSpawn4"
 const STORM := "sandstorm"
@@ -73,12 +75,14 @@ func test_the_first_event_does_not_freeze() -> void:
 	var wave := frames_of(report_of(seen.lines, "WAVE"))
 	var storm := frames_of(report_of(seen.lines, "STORM"))
 	var ok: bool = wave.size() == 4 and storm.size() == 4 and wave[0] == 0 and storm[0] == 0
+	if ok:
+		ok = wave[3] <= PLAY_LIMIT and storm[3] <= PLAY_LIMIT
 	var slow := []
 	for line in seen.lines:
 		if line.begins_with("SLOW"):
 			slow.append(line.strip_edges())
 	check(ok, "test_the_first_event_does_not_freeze", "the wave: %s; the storm: %s%s" % [describe(wave), describe(storm),
-			"" if ok else "; " + ", ".join(slow)])
+			"" if ok else "; Play() may take %.0f ms; %s" % [PLAY_LIMIT, ", ".join(slow)]])
 
 
 ## ClimateWarmup.Shaders is every .gdshader under res://assets/climate/, no more and no fewer.
@@ -135,7 +139,7 @@ func warm_up(surface: Node3D) -> void:
 
 ## Plays the effect and steps it a frame at a time to run time `until`, timing each frame on the wall clock from the one
 ## before, the first from Play()'s return: what freezes it is a shader compiling as the frame is drawn. What Play() itself
-## costs, which reads the place on the CPU and is no shader's, is reported and not held to FREEZE. The line is
+## costs, which reads the place on the CPU and is no shader's, is reported and held to PLAY_LIMIT, not FREEZE. The line is
 ## "<frames over FREEZE ms> <worst ms> <frames> <Play() ms>".
 func watch(effect: Node3D, until: float) -> String:
 	var over := 0
