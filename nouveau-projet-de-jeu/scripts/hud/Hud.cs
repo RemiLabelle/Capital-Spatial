@@ -192,8 +192,12 @@ public partial class Hud : CanvasLayer
     {
         _screen = _screen with { Warping = playing };
         RefreshLayers();
-        if (playing || _pendingToast == null) return;
-        _toast.Show(_pendingToast);
+        if (!playing) ShowPendingToast();
+    }
+
+    void ShowPendingToast()
+    {
+        _toast.Show(_pendingToast); // nothing when none waits
         _pendingToast = null;
     }
 
