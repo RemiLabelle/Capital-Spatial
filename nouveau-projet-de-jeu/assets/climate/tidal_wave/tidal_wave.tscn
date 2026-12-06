@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/climate/TidalWave.cs" id="1_wave"]
+[ext_resource type="Script" path="res://scripts/climate/WarningDisc.cs" id="2_disc"]
+[ext_resource type="Script" path="res://scripts/climate/WaterPatch.cs" id="3_water"]
+
+[node name="TidalWave" type="Node3D"]
+script = ExtResource("1_wave")
+
+[node name="WarningDisc" type="MeshInstance3D" parent="."]
+script = ExtResource("2_disc")
+
+[node name="WaterPatch" type="MeshInstance3D" parent="."]
+script = ExtResource("3_water")

@@ -1,7 +1,8 @@
 extends "res://tests/climate_harness.gd"
 ## Tests of what an effect reads of its place at Play(), on the sandstorm, whose reading is any effect's: the zone's
 ## ground heights, props left out; the side the sea lies on and the shore angle that turns the event frame's +X toward
-## it; the palms in reach; and that an effect with no surface reads nothing, without a word:
+## it; the palms in reach; and that an effect with no surface reads nothing, without a word. The tidal wave, which also
+## reads the shore's patch, shows it under a turned root:
 ## dotnet build "Nouveau projet de jeu.sln"   (Godot runs the built assembly)
 ## godot --path . --resolution 480x270 --fixed-fps 60 -s tests/climate_reading_test.gd
 ## and again with --rendering-driver opengl3_angle. Heights are in metres above the effect's root.
@@ -14,8 +15,16 @@ const TESTS := [
 	"test_the_palms_in_reach_are_found",
 	"test_no_surface_reads_nothing_quietly",
 	"test_props_never_enter_the_map",
+	"test_the_patch_matches_the_ground_under_a_turned_root",
 ]
 const KIND := "sandstorm"
+const WAVE := "tidal_wave"
+## The shore's patch, sent to the wave's water: 120 × 80 cells of 1.25 m, a texel each. PATCH_POINTS seeded cells are
+## checked, under a root turned TURNED_ROOT rad.
+const PATCH_CELLS := Vector2i(120, 80)
+const PATCH_POINTS := 40
+const TURNED_ROOT := 0.3 # rad
+const SEA_TOLERANCE := 1e-4 # m
 const ZONE_CELLS := 36 # along x and along z, of 1 m, centred on the root
 const HALF_ZONE := 17.5 # m: the zone's outermost cell centres stand this far from its root along x and z
 const POINTS := 20
@@ -43,6 +52,7 @@ func _initialize() -> void:
 	await run(test_the_palms_in_reach_are_found)
 	await run(test_no_surface_reads_nothing_quietly)
 	await run(test_props_never_enter_the_map)
+	await run(test_the_patch_matches_the_ground_under_a_turned_root)
 	finish(TESTS)
 
 
@@ -174,6 +184,56 @@ func test_props_never_enter_the_map() -> void:
 	check(absf(read - ground) <= HEIGHT_TOLERANCE and top - ground >= ROCK_HEIGHT, "test_props_never_enter_the_map",
 			"the cell %s under Rock20 reads %.3f m; the ground is at %.3f m, the first thing a ray meets at %.3f m" % [
 			cell, read, ground, top])
+	surface.free()
+
+
+## A wave at Ève's ClimateSpawn4 whose root is turned TURNED_ROOT rad reads the shore's patch in its shore frame, the
+## event frame turned by its shore angle, and sends it to its water as patch_heights, an Rh texture of PATCH_CELLS
+## texels, one a cell of patch_box. At the centres of PATCH_POINTS seeded cells, the height sent matches a ray's hit on
+## the ground body within HEIGHT_TOLERANCE, or is bottomless where the ray meets no ground. The sea_level sent is the
+## Sea's height above the root. Guard: some of the cells lie on the ground and some past its edge.
+func test_the_patch_matches_the_ground_under_a_turned_root() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, WAVE, "ClimateSpawn4")
+	wave.rotate_y(TURNED_ROOT)
+	wave.Play()
+	var patch := wave.get_node_or_null("WaterPatch") as GeometryInstance3D
+	var material: ShaderMaterial = patch.material_override as ShaderMaterial if patch else null
+	var heights: Texture2D = material.get_shader_parameter(&"patch_heights") if material else null
+	if heights == null:
+		check(false, "test_the_patch_matches_the_ground_under_a_turned_root", "the wave's water was sent no patch")
+		surface.free()
+		return
+	var image := heights.get_image()
+	var box: Vector4 = material.get_shader_parameter(&"patch_box")
+	var to_event := Basis(Vector3.UP, wave.ReadingShoreAngle())
+	var random := RandomNumberGenerator.new()
+	random.seed = SEED
+	var worst := 0.0
+	var on_ground := 0
+	var past := 0
+	var not_bottomless := 0
+	for i in PATCH_POINTS:
+		var cell := Vector2i(random.randi_range(0, PATCH_CELLS.x - 1), random.randi_range(0, PATCH_CELLS.y - 1))
+		var shore := Vector2(box.x, box.y) + (Vector2(cell) + Vector2(0.5, 0.5)) * box.z
+		var hit: Variant = ground_hit(wave, wave.to_global(to_event * Vector3(shore.x, 0.0, shore.y)))
+		var read := image.get_pixelv(cell).r
+		if hit == null:
+			past += 1
+			not_bottomless += 0 if read == BOTTOMLESS else 1
+		else:
+			on_ground += 1
+			worst = maxf(worst, absf(read - (hit - wave.global_position.y)))
+	var sea := surface.get_node("Land/Sea") as Node3D
+	var level: float = material.get_shader_parameter(&"sea_level")
+	var level_off := absf(level - (sea.global_position.y - wave.global_position.y))
+	var shaped := image.get_format() == Image.FORMAT_RH and image.get_size() == PATCH_CELLS
+	check(shaped and worst <= HEIGHT_TOLERANCE and not_bottomless == 0 and on_ground > 0 and past > 0
+			and level_off <= SEA_TOLERANCE, "test_the_patch_matches_the_ground_under_a_turned_root",
+			("the patch is %s; %d cells on the ground are off by %.4f m at worst, %d of the %d past its edge are not"
+			+ " bottomless; sea_level %.4f m is off the Sea's by %.6f m") % [
+			"%d × %d Rh texels" % [image.get_width(), image.get_height()] if shaped else "not 120 × 80 Rh texels",
+			on_ground, worst, not_bottomless, past, level, level_off])
 	surface.free()
 
 

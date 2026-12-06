@@ -586,18 +586,6 @@ func shaded_mesh(name: String, code: String) -> MeshInstance3D:
 	return mesh
 
 
-## The share of the pixels whose red, green and blue all lie within `tolerance` 255ths of each other in a and b.
-func share_within(a: Image, b: Image, tolerance: int) -> float:
-	var from := a.get_data()
-	var to := b.get_data()
-	var within := 0
-	for i in range(0, from.size(), 4):
-		if absi(to[i] - from[i]) <= tolerance and absi(to[i + 1] - from[i + 1]) <= tolerance \
-				and absi(to[i + 2] - from[i + 2]) <= tolerance:
-			within += 1
-	return within / (from.size() / 4.0)
-
-
 ## Puts the surface's Eye where the view says: EYE_VIEW as place_eye() does at EYE_AZIMUTH, START_VIEW straight above,
 ## framing x ABOVE_START.
 func aim(effect: Node3D, view: int) -> void:

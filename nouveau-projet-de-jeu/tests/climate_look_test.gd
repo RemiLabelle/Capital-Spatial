@@ -44,10 +44,7 @@ const TOTAL := 33.0 # s: its 10 + 20 + 3
 const WARNING_AT := 5.0 # s: mid-warning, the fill pulsing and the rim bright
 const ABOVE := 80.0 # m: the camera stands this far above the zone's centre, on its +Z side,
 const ABOVE_PITCH := 60.0 # looking down this many degrees at it
-const ALERT := Color(1.0, 0x3b / 255.0, 0x30 / 255.0) # #ff3b30, the disc's red
-const RED_STEP := 0.05 # of RGB distance: a pixel this much closer to ALERT moves toward red
-## A mean approach above this is the disc's: on ANGLE, two shots of one moment (see same_frame) read about 1e-7.
-const SEEN := 1e-5
+const RED_STEP := 0.05 # of RGB distance: a pixel this much closer to ALERT (the harness's) moves toward red
 const SECTORS := 8
 const SECTOR_SHARE := 0.02 # of a footprint sector's pixels, at least, move toward red
 ## Pixels each sector of the zone's footprint holds, at least: the guard that the camera sees the whole zone.
@@ -501,24 +498,6 @@ func top_fifth(image: Image) -> Vector3:
 	return total / (rows * image.get_width() * 255.0)
 
 
-## How much closer to ALERT each pixel came from a to b: its RGB distance to ALERT in a less its distance in b, at
-## most √3 either way.
-func approaches(a: Image, b: Image) -> PackedFloat32Array:
-	var from := a.get_data()
-	var to := b.get_data()
-	var closer := PackedFloat32Array()
-	closer.resize(from.size() / 4)
-	for i in closer.size():
-		closer[i] = alert_distance(from, 4 * i) - alert_distance(to, 4 * i)
-	return closer
-
-
-## The RGB distance to ALERT of the RGBA8 pixel whose red is bytes[at].
-func alert_distance(bytes: PackedByteArray, at: int) -> float:
-	var colour := Vector3(bytes[at], bytes[at + 1], bytes[at + 2]) / 255.0
-	return colour.distance_to(Vector3(ALERT.r, ALERT.g, ALERT.b))
-
-
 ## The frame's mean approach to ALERT from a to b.
 func mean_approach(a: Image, b: Image) -> float:
 	var closer := approaches(a, b)
@@ -542,17 +521,6 @@ func footprint(effect: Node3D, size: Vector2i) -> PackedInt32Array:
 				sector = posmod(floori((atan2(point.z, point.x) + PI) / TAU * SECTORS), SECTORS)
 			sectors[y * size.x + x] = sector
 	return sectors
-
-
-## Where the view ray through the middle of pixel (x, y) of a shot of this size, through the surface's Eye, meets the
-## level `height` m above the effect's root, in the event frame; null when it never does. The window stretches its
-## canvas, so the shot's pixels are scaled to the canvas the camera's rays are cast from.
-func point_at_level(effect: Node3D, pixel: Vector2, size: Vector2i, height := 0.0) -> Variant:
-	var eye: Camera3D = (effect.get_parent() as Node3D).get_node("Eye")
-	var at := (pixel + Vector2(0.5, 0.5)) * root.get_visible_rect().size / Vector2(size)
-	var level := Plane(effect.global_basis.y.normalized(), effect.to_global(Vector3.UP * height))
-	var hit: Variant = level.intersects_ray(eye.project_ray_origin(at), eye.project_ray_normal(at))
-	return effect.to_local(hit) if hit != null else null
 
 
 ## For the SECTORS sectors of a footprint, [how many pixels each holds, how many of those moved toward red], from the

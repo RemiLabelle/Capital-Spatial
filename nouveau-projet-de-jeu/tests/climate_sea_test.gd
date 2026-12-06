@@ -1,18 +1,29 @@
 extends "res://tests/climate_harness.gd"
 ## Tests of Ève's sea as the climate effects use it, at ClimateSpawn4: the sea drawn through sea_look.gdshaderinc is
 ## still the stock sea (tests/fixtures/sea_stock.gdshader, sea.gdshader as it was before the include), and its cut
-## removes the sea inside a turned box, then leaves the stock sea once cleared:
+## removes the sea inside a turned box, then leaves the stock sea once cleared. Then the tidal wave's water, its
+## WaterPatch, which draws in the sea's place inside the cut its SeaCut sets: it takes the sea's look, at rest it is the
+## sea, no seam shows at its edge, it keeps its place among the transparent layers, and the warning disc shows through
+## its flood:
 ## dotnet build "Nouveau projet de jeu.sln"   (Godot runs the built assembly)
 ## godot --path . --resolution 480x270 --fixed-fps 60 -s tests/climate_sea_test.gd
 ## and again with --rendering-driver opengl3_angle. Game time stands still, so the sea's waves hold still.
-## The surface stands at the origin, so the points below are world points. A pixel "does not change" when it is the
-## same byte for byte, or within 1/255 on ANGLE, as same_frame allows.
+## The sea's own tests stand the surface at the origin, so their points are world points; the views and the patch's
+## points are taken in the surface's frame. A pixel "does not change" when it is the same byte for byte, or within
+## 1/255 on ANGLE, as same_frame allows.
+## Each patch test also takes the cut guard (cut_guard()): the water hidden, the cut shows what lies under the sea.
 ## The harness it extends fails a test on what the engine logs, and quits with 1 if a test fails or never reported.
 
 const TESTS := [
 	"test_the_new_sea_draws_the_stock_sea",
 	"test_a_cut_removes_the_sea_inside_its_box",
 	"test_a_cut_set_and_cleared_leaves_the_stock_sea",
+	"test_the_water_takes_the_seas_look",
+	"test_the_patch_at_rest_is_the_sea",
+	"test_no_seam_at_the_patch_edge",
+	"test_a_sprite_in_front_of_the_sea_shows",
+	"test_a_sprite_behind_the_wave_is_hidden",
+	"test_the_disc_shows_through_the_flood",
 ]
 const STOCK := "res://tests/fixtures/sea_stock.gdshader"
 const SEA := "Land/Sea"
@@ -32,12 +43,95 @@ const TURN := 0.6 # rad, Godot's turn about +Y
 const ALONG := 15.0 # m
 const CHANGED := 20 # in 1/255: a pixel the cut shows the ground through moves by more than this
 
+## The tidal wave and its water, whose footprint, in the shore frame (PlaceReading.Patch), runs from 35 m inland to
+## 115 m out to sea and 50 m to each side.
+const KIND := "tidal_wave"
+const PATCH := "WaterPatch"
+const DISC := "WarningDisc"
+const WARNING := 10.0 # s: the wave's warning
+const PATCH_FROM := Vector2(-35.0, -50.0)
+const PATCH_TO := Vector2(115.0, 50.0)
+## The cut guard: with the water hidden and the cut still set, at least this share of the pixels that show the sea's
+## level inside the footprint move by more than CHANGED.
+const CUT_SHARE := 0.02
+## Every value of the sea's look (sea_look.gdshaderinc) off its default, for a Sea of its own: the water must take them.
+const SEA_LOOK := {
+	&"water_color": Color(0.2, 0.6, 0.65), &"grazing_color": Color(0.7, 0.85, 0.9), &"deep_color": Color(0.05, 0.2, 0.4),
+	&"clear_metres": 8.0, &"opacity": 0.6, &"wave_slope": 0.1, &"waves_per_hour": 1200.0, &"sharp_pixels": 10.0,
+}
+## The wave's own eye, which place_eye() puts SHORE_AZIMUTH round its root: on the shore, outside the flood.
+const SHORE_AZIMUTH := -0.8 # rad
+## At rest Ève stands AWAY from the origin, turned AWAY_TURN rad, so that a cut sent in the effect's frame or in the
+## surface's would miss the water and show what lies under the sea. The frame at Play() is then the stock frame within
+## AT_REST per channel on AT_REST_SHARE of its pixels at least. The rest is a thin band where grazing rays from the low
+## eye skim the reef's drop-off, and the 1.25 m height map and the ground's mesh disagree by centimetres on whether a
+## ray meets the reef or goes on into the deep.
+const AWAY := Vector3(300.0, 0.0, -120.0)
+const AWAY_TURN := 0.4
+const AT_REST := 6 # 255ths
+const AT_REST_SHARE := 0.985
+## The seam, from each view at its run time (SEAM_VIEWS): from above at W + 2, and from the shore's eye at W + 4, when
+## no crest stands between it and the edges. Along the footprint's edge, looked at every EDGE_STEP m within SEAM_REACH
+## m of the eye, a place is the pair of pixels SEAM_OFFSET px inside and outside it, where both showed the sea before
+## Play(). The step between them, on its most changed channel, grows from the stock frame's by at most SEAM on
+## SEAM_SHARE of the places at least: the stock frame's own edges, as the reef's drop-off, do not count. From the shore's eye, beyond
+## SEAM_REACH (its own for each view) the 10 m fade of the water's motion is narrower than a pixel, and the ripples' glints end within one.
+## Guard: each view compares at least SEAM_PLACES places.
+const SEAM_VIEWS := {"above": WARNING + 2.0, "low": WARNING + 4.0}
+const SEAM := 6 # 255ths
+const SEAM_SHARE := 0.99
+const SEAM_REACH := {"above": 125.0, "low": 90.0} # m: the high camera stands 94 m from the nearest edges
+const LOW := 35.0 # m: the low camera stands this far above the spawn, on its sea side,
+const LOW_PITCH := 35.0 # looking down this many degrees at it
+const STOCK_EDGE := 20 # 255ths: a step the stock frame already shows this big is an edge of the picture, left out
+const SEAM_OFFSET := 1.5 # px
+const EDGE_STEP := 0.25 # m
+const SEAM_PLACES := 20
+## The sprites: magenta quads drawn at SPRITE_PRIORITY, after the water's 3. In front: SPRITE_SIZE m across, SPRITE_AHEAD
+## m ahead of the eye and SPRITE_ABOVE m above the sea; the pixels whose rays meet it within SPRITE_INNER of its half
+## size are magenta within MAGENTA_TOLERANCE.
+const SPRITE_PRIORITY := 5
+const SPRITE_SIZE := 1.0 # m
+const SPRITE_AHEAD := 5.0 # m
+const SPRITE_ABOVE := 1.0 # m
+const SPRITE_INNER := 0.6
+const MAGENTA_TOLERANCE := 4 # 255ths
+## Behind the wave: at BEHIND_AT the crest stands CREST_HEIGHT m above the sea, CREST_ALONG m out (TidalWaveLook); a
+## sprite BEHIND_SIZE m across stands BEHIND m further out at that height. The eye stands on the beach, BEACH_X m along
+## the shore frame's x, EYE_HEIGHT above the ground, and looks at the sprite. Guard: with the water hidden the sprite
+## moves at least BEHIND_SHOWN pixels.
+const BEHIND_AT := WARNING + 0.5
+const CREST_ALONG := 2.5 # m: 7 − 9 × 0.5
+const CREST_HEIGHT := 8.0 # m
+const BEHIND := 3.0 # m
+const BEHIND_SIZE := 0.5 # m
+const BEACH_X := -6.0 # m
+const BEHIND_SHOWN := 20
+## The disc through the flood: its mean approach to ALERT over the zone's footprint, the pixels whose rays meet the
+## root's level within ZONE_RADIUS of it, is above SEEN at FLOOD_AT and below that at DISC_WARNING_AT.
+const FLOOD_AT := WARNING + 10.0
+const DISC_WARNING_AT := 5.0
+const ZONE_RADIUS := 15.0 # m
+const SPRITE_SHADER := """shader_type spatial;
+render_mode unshaded, fog_disabled, blend_mix, cull_disabled;
+void fragment() {
+	ALBEDO = vec3(1.0, 0.0, 1.0);
+	ALPHA = 1.0;
+}
+"""
+
 
 func _initialize() -> void:
 	begin()
 	await run(test_the_new_sea_draws_the_stock_sea)
 	await run(test_a_cut_removes_the_sea_inside_its_box)
 	await run(test_a_cut_set_and_cleared_leaves_the_stock_sea)
+	await run(test_the_water_takes_the_seas_look)
+	await run(test_the_patch_at_rest_is_the_sea)
+	await run(test_no_seam_at_the_patch_edge)
+	await run(test_a_sprite_in_front_of_the_sea_shows)
+	await run(test_a_sprite_behind_the_wave_is_hidden)
+	await run(test_the_disc_shows_through_the_flood)
 	finish(TESTS)
 
 
@@ -46,15 +140,11 @@ func _initialize() -> void:
 func test_the_new_sea_draws_the_stock_sea() -> void:
 	var surface := await new_surface("eve")
 	var sea: MeshInstance3D = surface.get_node(SEA)
-	var spawn := (surface.get_node(SPAWNS + SPAWN) as Node3D).global_position
-	var views := {
-		"eye": [spawn + Vector3.UP * EYE_HEIGHT, LAGOON],
-		"above": [spawn + Vector3(0.0, ABOVE, ABOVE / tan(deg_to_rad(ABOVE_PITCH))), spawn],
-	}
+	var seen_from := views(surface)
 	var ok := true
 	var seen := []
-	for view: String in views:
-		look(surface, views[view][0], views[view][1])
+	for view: String in seen_from:
+		look(surface, seen_from[view][0], seen_from[view][1])
 		var stock := await stock_shot(sea)
 		var drawn := await settled_shot()
 		var share := sea_share(stock)
@@ -115,6 +205,156 @@ func test_a_cut_set_and_cleared_leaves_the_stock_sea() -> void:
 	surface.free()
 
 
+## The water takes the sea's look from the Sea's material at Play(), so that the Sea's material stays the one place it
+## lives: given a Sea whose own material holds SEA_LOOK, the water's material holds the same values.
+func test_the_water_takes_the_seas_look() -> void:
+	var surface := await new_surface("eve")
+	var sea: MeshInstance3D = surface.get_node(SEA)
+	var own := sea.material_override.duplicate() as ShaderMaterial
+	for key: StringName in SEA_LOOK:
+		own.set_shader_parameter(key, SEA_LOOK[key])
+	sea.material_override = own
+	var wave := new_effect(surface, KIND, SPAWN)
+	wave.Play()
+	var patch := wave.get_node_or_null(PATCH) as GeometryInstance3D
+	var water := patch.material_override as ShaderMaterial if patch else null
+	var wrong := []
+	for key: StringName in SEA_LOOK:
+		var held: Variant = water.get_shader_parameter(key) if water else null
+		if held != SEA_LOOK[key]:
+			wrong.append("%s %s" % [key, held])
+	check(water != null and wrong.is_empty(), "test_the_water_takes_the_seas_look",
+			"the water holds the sea's %d values%s" % [SEA_LOOK.size() - wrong.size(),
+			"" if wrong.is_empty() else "; not %s" % ", ".join(wrong)])
+	surface.free()
+
+
+## At Play() the wave's water lies flat where the sea was, and the sea is cut under it: from the eye, from above and
+## from the shore's eye, at least AT_REST_SHARE of the frame lies within AT_REST per channel of the frame before Play().
+## Ève stands AWAY from the origin, turned, so that a cut sent in any frame but the world's misses the water.
+func test_the_patch_at_rest_is_the_sea() -> void:
+	var surface := await new_surface("eve")
+	surface.transform = Transform3D(Basis(Vector3.UP, AWAY_TURN), AWAY)
+	await physics_frame
+	var wave := new_effect(surface, KIND, SPAWN)
+	var seen_from := wave_views(surface, wave)
+	var stocks := await shots_of(surface, seen_from)
+	wave.Play()
+	var ok := true
+	var seen := []
+	for view: String in seen_from:
+		look(surface, seen_from[view][0], seen_from[view][1])
+		var shot := await settled_shot()
+		var within := share_within(stocks[view], shot, AT_REST)
+		var largest := largest_change(stocks[view], shot)
+		var guard: Array = await cut_guard(surface, wave, stocks[view])
+		ok = ok and within >= AT_REST_SHARE and guard[0]
+		seen.append("%s: at Play() %.2f %% of the frame is within %d/255 of the stock frame, the rest off by %d/255 at most; %s"
+				% [view, within * 100.0, AT_REST, largest, guard[1]])
+	check(ok, "test_the_patch_at_rest_is_the_sea", "; ".join(seen))
+	surface.free()
+
+
+## No seam shows where the water meets the sea, the swell broken over the zone and the ripples at full height: from
+## each of SEAM_VIEWS at its run time, along the footprint's edge within SEAM_REACH of the eye, the step across it grows
+## from the stock frame's by at most SEAM on SEAM_SHARE of the places compared.
+func test_no_seam_at_the_patch_edge() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, KIND, SPAWN)
+	var seen_from := seam_views(surface)
+	var stocks := await shots_of(surface, seen_from)
+	wave.Play()
+	var ok := true
+	var seen := []
+	for view: String in seen_from:
+		go_on(wave, SEAM_VIEWS[view])
+		look(surface, seen_from[view][0], seen_from[view][1])
+		var growths := seam_growths(surface, wave, stocks[view], await settled_shot(), SEAM_REACH[view])
+		var within := 0
+		var worst := 0
+		for growth in growths:
+			within += 1 if growth <= SEAM else 0
+			worst = maxi(worst, growth)
+		var share := within / float(maxi(growths.size(), 1))
+		var guard: Array = await cut_guard(surface, wave, stocks[view])
+		ok = ok and growths.size() >= SEAM_PLACES and share >= SEAM_SHARE and guard[0]
+		seen.append(("%s at %.0f s: across the edge the step grows by at most %d/255 on %d of %d places (%.1f %%), by"
+				+ " %d/255 at worst; %s") % [view, SEAM_VIEWS[view], SEAM, within, growths.size(), share * 100.0, worst,
+				guard[1]])
+	check(ok, "test_no_seam_at_the_patch_edge", "; ".join(seen))
+	surface.free()
+
+
+## A magenta sprite at priority 5, SPRITE_ABOVE m above the sea SPRITE_AHEAD m in front of the eye, covers its pixels
+## at Play(): the water, drawn at priority 3, is drawn before it and does not hide it.
+func test_a_sprite_in_front_of_the_sea_shows() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, KIND, SPAWN)
+	var eye: Array = views(surface)["eye"]
+	look(surface, eye[0], eye[1])
+	var stock := await settled_shot()
+	wave.Play()
+	var ahead: Vector3 = eye[1] - eye[0]
+	ahead = Vector3(ahead.x, 0.0, ahead.z).normalized() * SPRITE_AHEAD
+	var sea_y := (surface.get_node(SEA) as Node3D).global_position.y
+	var sprite := magenta_sprite(surface, Vector3(eye[0].x + ahead.x, sea_y + SPRITE_ABOVE, eye[0].z + ahead.z),
+			SPRITE_SIZE)
+	var covered := sprite_cover(surface, sprite, await settled_shot())
+	sprite.visible = false
+	var guard: Array = await cut_guard(surface, wave, stock)
+	check(covered[1] > 0 and covered[0] == covered[1] and guard[0], "test_a_sprite_in_front_of_the_sea_shows",
+			"%d of the %d pixels inside the sprite are magenta; %s" % [covered[0], covered[1], guard[1]])
+	surface.free()
+
+
+## At BEHIND_AT a magenta sprite BEHIND m behind the crest, at its height, seen from the beach, covers no pixel: the
+## water writes its depth, so the sprite drawn after it is hidden behind the wave's face. Guard: with the water hidden
+## the sprite moves at least BEHIND_SHOWN pixels.
+func test_a_sprite_behind_the_wave_is_hidden() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, KIND, SPAWN)
+	var to_world := Basis(Vector3.UP, wave.ReadingShoreAngle())
+	var beach := wave.to_global(to_world * Vector3(BEACH_X, 0.0, 0.0))
+	var behind := wave.to_global(to_world * Vector3(CREST_ALONG + BEHIND, sea_height(surface, wave) + CREST_HEIGHT,
+			0.0))
+	look(surface, Vector3(beach.x, ground_height(wave, beach) + EYE_HEIGHT, beach.z), behind)
+	var stock := await settled_shot()
+	run_to(wave, BEHIND_AT)
+	var sprite := magenta_sprite(surface, behind, BEHIND_SIZE)
+	var with_sprite := await settled_shot()
+	sprite.visible = false
+	var covered := changed_pixels(await settled_shot(), with_sprite)
+	var guard: Array = await cut_guard(surface, wave, stock)
+	(wave.get_node(PATCH) as Node3D).visible = false
+	sprite.visible = true
+	var bare := changed_pixels(guard[2], await settled_shot())
+	check(covered == 0 and bare >= BEHIND_SHOWN and guard[0], "test_a_sprite_behind_the_wave_is_hidden",
+			"behind the wave the sprite moves %d pixels, %d with the water hidden; %s" % [covered, bare, guard[1]])
+	surface.free()
+
+
+## At FLOOD_AT the warning disc shows faintly through the flood: over the zone its mean approach to ALERT (its frame shown
+## against hidden) is above SEEN, and below its approach at DISC_WARNING_AT, before the wave, when it pulses bright on
+## open ground and sea.
+func test_the_disc_shows_through_the_flood() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, KIND, SPAWN)
+	var above: Array = views(surface)["above"]
+	look(surface, above[0], above[1])
+	var stock := await settled_shot()
+	wave.Play()
+	var warning := await disc_shots(wave, DISC_WARNING_AT)
+	var flood := await disc_shots(wave, FLOOD_AT)
+	var zone := zone_area(wave, stock.get_size())
+	var then := mean_over(approaches(warning[0], warning[1]), zone)
+	var now := mean_over(approaches(flood[0], flood[1]), zone)
+	var guard: Array = await cut_guard(surface, wave, stock)
+	check(not zone.is_empty() and now > SEEN and now < then and guard[0], "test_the_disc_shows_through_the_flood",
+			"over the zone's %d pixels the disc's mean approach to red is %.6f at %.0f s and %.6f at %.0f s; %s" % [
+			zone.size(), then, DISC_WARNING_AT, now, FLOOD_AT, guard[1]])
+	surface.free()
+
+
 ## The frame the stock sea draws through the Eye as it stands: the Sea's own material, values and priority included,
 ## drawn by the fixture's shader. The Sea has its own material back after.
 func stock_shot(sea: MeshInstance3D) -> Image:
@@ -153,3 +393,246 @@ func sea_share(image: Image) -> float:
 		if is_sea(Color8(bytes[i], bytes[i + 1], bytes[i + 2])):
 			count += 1
 	return count / (bytes.size() / 4.0)
+
+
+## The two views of the sea at ClimateSpawn4, taken in the surface's frame so that they see the same sea wherever it
+## stands, by name, each as [where, looking at] in world space: a player's eye on the spawn looking at the lagoon, and a
+## camera ABOVE m over the spawn on its sea side, looking ABOVE_PITCH degrees down at it.
+func views(surface: Node3D) -> Dictionary:
+	var spawn := surface.to_local((surface.get_node(SPAWNS + SPAWN) as Node3D).global_position)
+	return {
+		"eye": [surface.to_global(spawn + Vector3.UP * EYE_HEIGHT), surface.to_global(LAGOON)],
+		"above": [surface.to_global(spawn + Vector3(0.0, ABOVE, ABOVE / tan(deg_to_rad(ABOVE_PITCH)))),
+				surface.to_global(spawn)],
+	}
+
+
+## The views of the wave's water, by name, each as [where, looking at] in world space: those of views(), and "shore",
+## the wave's own eye, where place_eye() puts it SHORE_AZIMUTH round the wave's root, looking as it looks.
+func wave_views(surface: Node3D, wave: Node3D) -> Dictionary:
+	var seen_from := views(surface)
+	place_eye(wave, SHORE_AZIMUTH)
+	seen_from["shore"] = [(surface.get_node("Eye") as Node3D).global_position,
+			wave.global_position + Vector3.UP * LOOK_HEIGHT]
+	return seen_from
+
+
+## The views of the seam test, by name: the high camera of views() and a lower one, LOW m above the spawn on its sea
+## side looking LOW_PITCH degrees down at it, which sees the edges nearer and less slantwise.
+func seam_views(surface: Node3D) -> Dictionary:
+	var spawn := surface.to_local((surface.get_node(SPAWNS + SPAWN) as Node3D).global_position)
+	return {
+		"above": views(surface)["above"],
+		"low": [surface.to_global(spawn + Vector3(0.0, LOW, LOW / tan(deg_to_rad(LOW_PITCH)))), surface.to_global(spawn)],
+	}
+
+
+## A settled shot through each of the views, by name.
+func shots_of(surface: Node3D, seen_from: Dictionary) -> Dictionary:
+	var shots := {}
+	for view: String in seen_from:
+		look(surface, seen_from[view][0], seen_from[view][1])
+		shots[view] = await settled_shot()
+	return shots
+
+
+## The largest change of red, green or blue from a to b over all their pixels, in 255ths.
+func largest_change(a: Image, b: Image) -> int:
+	var from := a.get_data()
+	var to := b.get_data()
+	var largest := 0
+	for at in range(0, from.size(), 4):
+		largest = maxi(largest, maxi(maxi(absi(to[at] - from[at]), absi(to[at + 1] - from[at + 1])),
+				absi(to[at + 2] - from[at + 2])))
+	return largest
+
+
+## How many pixels moved from a to b by more than 1/255 on a channel, which a redrawn frame stays within on ANGLE.
+func changed_pixels(a: Image, b: Image) -> int:
+	var from := a.get_data()
+	var to := b.get_data()
+	var count := 0
+	for at in range(0, from.size(), 4):
+		if absi(to[at] - from[at]) > 1 or absi(to[at + 1] - from[at + 1]) > 1 or absi(to[at + 2] - from[at + 2]) > 1:
+			count += 1
+	return count
+
+
+## The Sea's height above the effect's root, in metres.
+func sea_height(surface: Node3D, effect: Node3D) -> float:
+	return (surface.get_node(SEA) as Node3D).global_position.y - effect.global_position.y
+
+
+## Whether a point of the event frame lies inside the water's footprint, turned by the wave's shore angle.
+func in_footprint(wave: Node3D, event_point: Vector3) -> bool:
+	var shore := Basis(Vector3.UP, wave.ReadingShoreAngle()).inverse() * event_point
+	return shore.x > PATCH_FROM.x and shore.x < PATCH_TO.x and shore.z > PATCH_FROM.y and shore.z < PATCH_TO.y
+
+
+## The pixels of a shot of this size, through the surface's Eye, that show the sea's level inside the water's
+## footprint: the cut's area on the screen, as indices.
+func cut_area(surface: Node3D, wave: Node3D, size: Vector2i) -> PackedInt32Array:
+	var level := sea_height(surface, wave)
+	var area := PackedInt32Array()
+	for y in size.y:
+		for x in size.x:
+			var point: Variant = point_at_level(wave, Vector2(x, y), size, level)
+			if point != null and in_footprint(wave, point):
+				area.append(y * size.x + x)
+	return area
+
+
+## The guard every patch test takes, at the wave's moment and through the eye as it stands: with the WaterPatch hidden
+## and the cut still set, the frame differs from `stock`, the frame before Play() through the same eye, by more than
+## CHANGED on at least CUT_SHARE of the cut's area (cut_area()), and the Sea's cut is not zero. The water is shown again
+## after. [whether it holds, what it saw, the frame with the water hidden].
+func cut_guard(surface: Node3D, wave: Node3D, stock: Image) -> Array:
+	var patch := wave.get_node_or_null(PATCH) as Node3D
+	if patch == null:
+		return [false, "the wave has no %s" % PATCH, stock]
+	var cut_box: Variant = (surface.get_node(SEA) as GeometryInstance3D).get_instance_shader_parameter(&"cut")
+	patch.visible = false
+	var hidden := await settled_shot()
+	patch.visible = true
+	var area := cut_area(surface, wave, stock.get_size())
+	var changed := 0
+	for i in area:
+		changed += 1 if moved(stock, hidden, Vector2i(i % stock.get_width(), i / stock.get_width())) > CHANGED else 0
+	var share := changed / float(maxi(area.size(), 1))
+	var cut_set: bool = cut_box != null and cut_box != Vector4.ZERO
+	var saw := "the Sea's cut is %s; with the water hidden %.0f %% of the cut's %d pixels moved" % [cut_box,
+			share * 100.0, area.size()]
+	return [cut_set and share >= CUT_SHARE, saw, hidden]
+
+
+## Along the water's footprint's edges, at the sea's level, looked at every EDGE_STEP m within SEAM_REACH m of the
+## surface's Eye: at each place where the pixels SEAM_OFFSET px inside and outside the edge on the screen both showed
+## the sea in `stock`, how much the step between them grew from `stock` to `shot` (step_growth()). A place is counted
+## once.
+func seam_growths(surface: Node3D, wave: Node3D, stock: Image, shot: Image, reach: float) -> PackedInt32Array:
+	var eye: Camera3D = surface.get_node("Eye")
+	var to_event := Basis(Vector3.UP, wave.ReadingShoreAngle())
+	var level := sea_height(surface, wave)
+	var to_shot := Vector2(shot.get_size()) / root.get_visible_rect().size
+	var corners := [PATCH_FROM, Vector2(PATCH_TO.x, PATCH_FROM.y), PATCH_TO, Vector2(PATCH_FROM.x, PATCH_TO.y)]
+	var middle := (PATCH_FROM + PATCH_TO) / 2.0
+	var frame := Rect2i(Vector2i.ZERO, shot.get_size())
+	var compared := {}
+	var growths := PackedInt32Array()
+	for side in corners.size():
+		var from: Vector2 = corners[side]
+		var to: Vector2 = corners[(side + 1) % corners.size()]
+		var inward := (to - from).orthogonal().normalized()
+		inward *= signf(inward.dot(middle - from))
+		var steps := ceili(from.distance_to(to) / EDGE_STEP)
+		for i in steps + 1:
+			var on_edge := from.lerp(to, float(i) / steps)
+			var point := wave.to_global(to_event * Vector3(on_edge.x, level, on_edge.y))
+			var inner := wave.to_global(to_event * Vector3(on_edge.x + inward.x, level, on_edge.y + inward.y))
+			if eye.is_position_behind(point) or eye.is_position_behind(inner) \
+					or eye.global_position.distance_to(point) > reach:
+				continue
+			var at := eye.unproject_position(point) * to_shot
+			var way := (eye.unproject_position(inner) * to_shot - at).normalized()
+			var inside := Vector2i((at + way * SEAM_OFFSET).floor())
+			var outside := Vector2i((at - way * SEAM_OFFSET).floor())
+			var place := Vector4i(inside.x, inside.y, outside.x, outside.y)
+			if compared.has(place) or not frame.has_point(inside) or not frame.has_point(outside) \
+					or not is_sea(stock.get_pixelv(inside)) or not is_sea(stock.get_pixelv(outside)) \
+					or step_size(stock, inside, outside) > STOCK_EDGE:
+				continue
+			compared[place] = true
+			growths.append(step_growth(stock, shot, inside, outside))
+	return growths
+
+
+## The step from pixel b to pixel a in `image`: its largest change of red, green or blue, in 255ths.
+func step_size(image: Image, a: Vector2i, b: Vector2i) -> int:
+	var from := image.get_pixelv(b)
+	var to := image.get_pixelv(a)
+	return maxi(absi(to.r8 - from.r8), maxi(absi(to.g8 - from.g8), absi(to.b8 - from.b8)))
+
+
+## How much the step from pixel b to pixel a grew from `before` to `after`, on its most changed channel, in 255ths: an
+## edge `before` already shows there, as the reef's drop-off, does not count.
+func step_growth(before: Image, after: Image, a: Vector2i, b: Vector2i) -> int:
+	var now := [after.get_pixelv(a), after.get_pixelv(b)]
+	var then := [before.get_pixelv(a), before.get_pixelv(b)]
+	return maxi(maxi(absi((now[0].r8 - now[1].r8) - (then[0].r8 - then[1].r8)),
+			absi((now[0].g8 - now[1].g8) - (then[0].g8 - then[1].g8))),
+			absi((now[0].b8 - now[1].b8) - (then[0].b8 - then[1].b8)))
+
+
+## A magenta quad `size` m across at `at`, facing the surface's Eye, drawn at SPRITE_PRIORITY: a sprite's place among
+## the transparent layers. The surface holds it, and frees it.
+func magenta_sprite(surface: Node3D, at: Vector3, size: float) -> MeshInstance3D:
+	var shader := Shader.new()
+	shader.code = SPRITE_SHADER
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.render_priority = SPRITE_PRIORITY
+	var quad := QuadMesh.new()
+	quad.size = Vector2(size, size)
+	var sprite := MeshInstance3D.new()
+	sprite.mesh = quad
+	sprite.material_override = material
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	surface.add_child(sprite)
+	sprite.look_at_from_position(at, (surface.get_node("Eye") as Node3D).global_position)
+	return sprite
+
+
+## The pixels of the shot whose view rays meet the sprite's quad within SPRITE_INNER of its half size, those it surely
+## covers: [how many of them are magenta within MAGENTA_TOLERANCE, how many there are].
+func sprite_cover(surface: Node3D, sprite: MeshInstance3D, shot: Image) -> Array:
+	var eye: Camera3D = surface.get_node("Eye")
+	var half := SPRITE_INNER * (sprite.mesh as QuadMesh).size / 2.0
+	var plane := Plane(sprite.global_basis.z.normalized(), sprite.global_position)
+	var to_canvas := root.get_visible_rect().size / Vector2(shot.get_size())
+	var magenta := 0
+	var inside := 0
+	for y in shot.get_height():
+		for x in shot.get_width():
+			var at := (Vector2(x, y) + Vector2(0.5, 0.5)) * to_canvas
+			var hit: Variant = plane.intersects_ray(eye.project_ray_origin(at), eye.project_ray_normal(at))
+			if hit == null:
+				continue
+			var local := sprite.to_local(hit)
+			if absf(local.x) > half.x or absf(local.y) > half.y:
+				continue
+			inside += 1
+			var colour := shot.get_pixel(x, y)
+			if colour.r8 >= 255 - MAGENTA_TOLERANCE and colour.g8 <= MAGENTA_TOLERANCE \
+					and colour.b8 >= 255 - MAGENTA_TOLERANCE:
+				magenta += 1
+	return [magenta, inside]
+
+
+## The playing wave taken on to run time t and shot with its disc hidden, then shown: [without, with].
+func disc_shots(wave: Node3D, t: float) -> Array:
+	go_on(wave, t)
+	var disc := wave.get_node(DISC) as Node3D
+	disc.visible = false
+	var without := await settled_shot()
+	disc.visible = true
+	return [without, await settled_shot()]
+
+
+## The pixels of a shot of this size, through the surface's Eye, whose view rays meet the root's level within
+## ZONE_RADIUS of the root: the zone's footprint, as indices.
+func zone_area(effect: Node3D, size: Vector2i) -> PackedInt32Array:
+	var zone := PackedInt32Array()
+	for y in size.y:
+		for x in size.x:
+			var point: Variant = point_at_level(effect, Vector2(x, y), size)
+			if point != null and Vector2(point.x, point.z).length() <= ZONE_RADIUS:
+				zone.append(y * size.x + x)
+	return zone
+
+
+## The mean of the values at these indices.
+func mean_over(values: PackedFloat32Array, indices: PackedInt32Array) -> float:
+	var total := 0.0
+	for i in indices:
+		total += values[i]
+	return total / maxi(indices.size(), 1)

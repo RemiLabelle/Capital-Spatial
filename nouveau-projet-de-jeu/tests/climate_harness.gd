@@ -19,6 +19,9 @@ const PHASES := ["Idle", "Warning", "Active", "Dissipating", "Gone"] # ClimatePh
 ## Frames drawn before a settled shot, so that what the renderer spreads over frames catches up: a swapped-in
 ## shader's compile, the shadows, the sky's radiance.
 const SETTLE_FRAMES := 30
+const ALERT := Color(1.0, 0x3b / 255.0, 0x30 / 255.0) # #ff3b30, the warning disc's red
+## A mean approach to ALERT above this is the disc's: on ANGLE, two shots of one moment (see same_frame) read about 1e-7.
+const SEEN := 1e-5
 
 
 ## Stops game time, arms the watchdog (on real time, which still runs) and counts what the engine logs from now on.
@@ -108,6 +111,16 @@ func pixel_over(surface: Node3D, point: Vector3, image: Image) -> Vector2i:
 ## effect's world. With no ground there it logs an error, which fails the calling test, and gives at's own height: a
 ## test placed from a wrong viewpoint fails loudly.
 func ground_height(effect: Node3D, at: Vector3) -> float:
+	var height: Variant = ground_hit(effect, at)
+	if height == null:
+		push_error("ground_height: no ground body under %s" % at)
+		return at.y
+	return height
+
+
+## The height of the ground body under at, through any prop in the way, in the effect's world; null where there is no
+## ground, as past the edge of Ève's.
+func ground_hit(effect: Node3D, at: Vector3) -> Variant:
 	var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP * RAY_REACH, at + Vector3.DOWN * RAY_REACH)
 	var props: Array[RID] = []
 	for tries in 16:
@@ -118,8 +131,7 @@ func ground_height(effect: Node3D, at: Vector3) -> float:
 			return hit.position.y
 		props.append(hit.rid)
 		query.exclude = props
-	push_error("ground_height: no ground body under %s" % at)
-	return at.y
+	return null
 
 
 ## What the effect says from now on, in order: [phase name, its length in s] for each PhaseChanged, then
@@ -250,3 +262,44 @@ func delta(a: Image, b: Image) -> Image:
 	for i in from.size():
 		change[i] = (to[i] - from[i]) / 255.0
 	return Image.create_from_data(a.get_width(), a.get_height(), false, Image.FORMAT_RGBAF, change.to_byte_array())
+
+
+## The share of the pixels whose red, green and blue all lie within `tolerance` 255ths of each other in a and b.
+func share_within(a: Image, b: Image, tolerance: int) -> float:
+	var from := a.get_data()
+	var to := b.get_data()
+	var within := 0
+	for i in range(0, from.size(), 4):
+		if absi(to[i] - from[i]) <= tolerance and absi(to[i + 1] - from[i + 1]) <= tolerance \
+				and absi(to[i + 2] - from[i + 2]) <= tolerance:
+			within += 1
+	return within / (from.size() / 4.0)
+
+
+## How much closer to ALERT each pixel came from a to b: its RGB distance to ALERT in a less its distance in b, at
+## most √3 either way.
+func approaches(a: Image, b: Image) -> PackedFloat32Array:
+	var from := a.get_data()
+	var to := b.get_data()
+	var closer := PackedFloat32Array()
+	closer.resize(from.size() / 4)
+	for i in closer.size():
+		closer[i] = alert_distance(from, 4 * i) - alert_distance(to, 4 * i)
+	return closer
+
+
+## The RGB distance to ALERT of the RGBA8 pixel whose red is bytes[at].
+func alert_distance(bytes: PackedByteArray, at: int) -> float:
+	var colour := Vector3(bytes[at], bytes[at + 1], bytes[at + 2]) / 255.0
+	return colour.distance_to(Vector3(ALERT.r, ALERT.g, ALERT.b))
+
+
+## Where the view ray through the middle of pixel (x, y) of a shot of this size, through the surface's Eye, meets the
+## level `height` m above the effect's root, in the event frame; null when it never does. The window stretches its
+## canvas, so the shot's pixels are scaled to the canvas the camera's rays are cast from.
+func point_at_level(effect: Node3D, pixel: Vector2, size: Vector2i, height := 0.0) -> Variant:
+	var eye: Camera3D = (effect.get_parent() as Node3D).get_node("Eye")
+	var at := (pixel + Vector2(0.5, 0.5)) * root.get_visible_rect().size / Vector2(size)
+	var level := Plane(effect.global_basis.y.normalized(), effect.to_global(Vector3.UP * height))
+	var hit: Variant = level.intersects_ray(eye.project_ray_origin(at), eye.project_ray_normal(at))
+	return effect.to_local(hit) if hit != null else null

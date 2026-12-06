@@ -17,6 +17,7 @@ const TESTS := [
 	"test_no_climate_shader_reads_time_or_depth",
 	"test_a_billow_field_lays_the_previews_icosahedron",
 	"test_a_warning_disc_lays_the_previews_disc",
+	"test_a_water_patch_lays_the_shore_grid",
 	"test_a_sprite_field_sends_its_emitter",
 	"test_shared_uniforms_reach_the_fields",
 	"test_a_read_patch_is_sent",
@@ -76,6 +77,28 @@ const DISC_PRIORITY := 2
 const WALL_SHADER := "sand_wall.gdshader"
 const WALL_BILLOWS := 54
 const UNCLEARED_SHADERS := [DISC_SHADER, WALL_SHADER]
+## The tidal wave's water, drawn on a WaterPatch's own grid laid over PATCH_FOOTPRINT, unturned, at the level 0 m. It
+## draws only inside its patch's box, where the sea is cut: it is valid with PATCH_VALID, a box of 1 m cells over that
+## footprint.
+const PATCH_SHADER := "water_patch.gdshader"
+const WATER_PATCH := "res://scripts/climate/WaterPatch.cs"
+const PATCH_FOOTPRINT := Rect2(-20.0, -20.0, 40.0, 40.0)
+const PATCH_VALID := {&"patch_box": Vector4(-20.0, -20.0, 1.0, 40.0), &"patch_rows": 40.0}
+## A WaterPatch laid over the shore's footprint (PlaceReading.Patch's, in the shore frame), turned by SHORE_TURN, the sea
+## SHORE_LEVEL m above the root. Its grid reaches SKIRT m past the footprint on every side; its lines lie FINE m apart
+## within FINE_REACH m of the root along x and along z, COARSE m beyond, each span split evenly (so a gap is at most its
+## spacing and more than SPLIT_SHARE of it). It is bounded from WATER_REACH.x to WATER_REACH.y m about the sea, and
+## drawn at priority PATCH_PRIORITY.
+const SHORE_FOOTPRINT := Rect2(-35.0, -50.0, 150.0, 100.0)
+const SHORE_TURN := 0.3 # rad
+const SHORE_LEVEL := 0.5 # m
+const SKIRT := 10.0 # m
+const FINE := 1.5 # m
+const COARSE := 4.0 # m
+const FINE_REACH := 25.0 # m
+const SPLIT_SHARE := 0.9
+const WATER_REACH := Vector2(-2.0, 12.0) # m
+const PATCH_PRIORITY := 3
 
 ## One billow lit by the sun overhead, seen from in front of it and from behind.
 const BILLOW_PROBE := "res://tests/climate_billow_probe.gdshader"
@@ -146,6 +169,7 @@ func _initialize() -> void:
 	await run(test_no_climate_shader_reads_time_or_depth)
 	await run(test_a_billow_field_lays_the_previews_icosahedron)
 	await run(test_a_warning_disc_lays_the_previews_disc)
+	await run(test_a_water_patch_lays_the_shore_grid)
 	await run(test_a_sprite_field_sends_its_emitter)
 	await run(test_shared_uniforms_reach_the_fields)
 	await run(test_a_read_patch_is_sent)
@@ -367,6 +391,38 @@ func test_a_warning_disc_lays_the_previews_disc() -> void:
 	disc.free()
 
 
+## A WaterPatch laid over SHORE_FOOTPRINT, turned by SHORE_TURN, stands turned by it about the root's +Y, so that its
+## model frame is the shore frame, and keeps the footprint for the sea's cut. Its mesh is a flat grid in that frame
+## from SKIRT m outside the footprint on every side, its lines spaced as wrong_gaps() checks. Its box holds the grid
+## from WATER_REACH.x to WATER_REACH.y m about the sea. Once ready it draws with water_patch.gdshader at priority
+## PATCH_PRIORITY and casts no shadow.
+func test_a_water_patch_lays_the_shore_grid() -> void:
+	var patch: MeshInstance3D = load(WATER_PATCH).new()
+	patch.Lay(SHORE_FOOTPRINT, SHORE_TURN, SHORE_LEVEL)
+	root.add_child(patch) # its _Ready makes the material
+	var corners: PackedVector3Array = patch.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] if patch.mesh \
+			else PackedVector3Array()
+	var laid := SHORE_FOOTPRINT.grow(SKIRT)
+	var xs := grid_lines(corners, 0)
+	var zs := grid_lines(corners, 2)
+	var off := wrong_gaps(xs, laid.position.x, laid.end.x) + wrong_gaps(zs, laid.position.y, laid.end.y)
+	var flat := Array(corners).all(func(corner: Vector3) -> bool: return corner.y == 0.0)
+	var box := AABB(Vector3(laid.position.x, SHORE_LEVEL + WATER_REACH.x, laid.position.y),
+			Vector3(laid.size.x, WATER_REACH.y - WATER_REACH.x, laid.size.y))
+	var material := patch.material_override as ShaderMaterial
+	var drawn_by: String = material.shader.resource_path.get_file() if material and material.shader else "nothing"
+	var priority := material.render_priority if material else -1
+	var ok: bool = (not corners.is_empty() and corners.size() == xs.size() * zs.size() and flat and off.is_empty()
+			and patch.basis.is_equal_approx(Basis(Vector3.UP, SHORE_TURN)) and patch.Footprint == SHORE_FOOTPRINT
+			and patch.custom_aabb.is_equal_approx(box) and drawn_by == PATCH_SHADER and priority == PATCH_PRIORITY
+			and patch.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	check(ok, "test_a_water_patch_lays_the_shore_grid",
+			("%d corners on %d × %d lines, %s; lines off: %s; basis %s, footprint %s, box %s; drawn by %s at priority %d,"
+			+ " shadow casting %d") % [corners.size(), xs.size(), zs.size(), "flat" if flat else "not flat", off,
+			patch.basis, patch.Footprint, patch.custom_aabb, drawn_by, priority, patch.cast_shadow])
+	patch.free()
+
+
 ## Configure gives a sprite field one instance a slot of its emitter, laid as asked, and a material of its own in its
 ## MaterialOverride: sprite_mix at priority 5, or sprite_add at priority 6 for an additive emitter. The material holds
 ## each emitter value as its uniform, accept_scale and slots among them, and the run lists each of those keys as set
@@ -547,12 +603,18 @@ func real_node(path: String, material: ShaderMaterial) -> GeometryInstance3D:
 		# A WarningDisc makes its own material when it is ready: the test's takes its place then.
 		disc.ready.connect(func() -> void: disc.material_override = material, CONNECT_ONE_SHOT)
 		return disc
+	if path.get_file() == PATCH_SHADER:
+		var patch: MeshInstance3D = load(WATER_PATCH).new()
+		patch.Lay(PATCH_FOOTPRINT, 0.0, 0.0)
+		# A WaterPatch, too, makes its own material when it is ready.
+		patch.ready.connect(func() -> void: patch.material_override = material, CONNECT_ONE_SHOT)
+		return patch
 	return null
 
 
 ## The uniforms the shader at path draws something with: SHARED_VALID, white curves (UNCLEARED for the disc and the
-## wall), and SPRITE_VALID for a sprite field or the wall's table for the wall. A task whose shader needs more adds them
-## here.
+## wall), and SPRITE_VALID for a sprite field, the wall's table for the wall or PATCH_VALID for the water. A task whose
+## shader needs more adds them here.
 func valid_uniforms(path: String) -> Dictionary:
 	var curves := Image.create_empty(4, 2, false, Image.FORMAT_RGBAH)
 	curves.fill(UNCLEARED if UNCLEARED_SHADERS.has(path.get_file()) else Color.WHITE)
@@ -560,6 +622,8 @@ func valid_uniforms(path: String) -> Dictionary:
 	valid[&"curves"] = ImageTexture.create_from_image(curves)
 	if SPRITE_SHADERS.has(path.get_file()):
 		valid.merge(SPRITE_VALID)
+	if path.get_file() == PATCH_SHADER:
+		valid.merge(PATCH_VALID)
 	if path.get_file() == WALL_SHADER:
 		var angles := PackedVector4Array()
 		var looks := PackedVector4Array()
@@ -584,6 +648,36 @@ func laid_as_asked(field: MultiMeshInstance3D, count: int) -> String:
 		return "%d instances (%d moved), box %s, shadow casting %d" % [multimesh.instance_count, moved.size(),
 				multimesh.custom_aabb, field.cast_shadow]
 	return ""
+
+
+## The distinct values of the corners' coordinate `axis` (0 for x, 2 for z), to the millimetre, in order: a grid's lines.
+func grid_lines(corners: PackedVector3Array, axis: int) -> Array:
+	var lines := {}
+	for corner in corners:
+		lines[snappedf(corner[axis], 0.001)] = true
+	var sorted := lines.keys()
+	sorted.sort()
+	return sorted
+
+
+## What is off with grid lines laid from `from` to `to` m, or [] when the first and the last lie there, a line lies at
+## each of ±FINE_REACH between them, and each gap is at most its spacing and more than SPLIT_SHARE of it: FINE within
+## FINE_REACH of the root, COARSE beyond.
+func wrong_gaps(lines: Array, from: float, to: float) -> Array:
+	if lines.is_empty():
+		return ["no lines"]
+	var wrong := []
+	if not is_equal_approx(lines.front(), from) or not is_equal_approx(lines.back(), to):
+		wrong.append("from %.3f to %.3f, not %.1f to %.1f" % [lines.front(), lines.back(), from, to])
+	for reach: float in [-FINE_REACH, FINE_REACH]:
+		if from < reach and reach < to and not lines.any(func(line: float) -> bool: return is_equal_approx(line, reach)):
+			wrong.append("no line at %.1f" % reach)
+	for i in range(1, lines.size()):
+		var gap: float = lines[i] - lines[i - 1]
+		var spacing := FINE if absf((lines[i] + lines[i - 1]) / 2.0) < FINE_REACH else COARSE
+		if gap > spacing + 1e-3 or gap <= SPLIT_SHARE * spacing:
+			wrong.append("%.3f to %.3f" % [lines[i - 1], lines[i]])
+	return wrong
 
 
 func declared_uniforms(shader: Shader) -> Array:
