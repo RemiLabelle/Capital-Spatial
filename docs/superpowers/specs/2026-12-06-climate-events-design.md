@@ -7,7 +7,8 @@ outside them (see "Changes outside the effects"):
 - a spawn marker for the eruption on Adam;
 - two checks in `surface_scenes_test.gd`;
 - the model's unit-test projects.
-Status: the looks and the build approaches were picked in the conversation. This document awaits approval.
+Status: the looks and the build approaches were picked in the conversation. The user approved this document
+on 2026-12-06, with its calls and its three open assumptions.
 
 ## Why
 
