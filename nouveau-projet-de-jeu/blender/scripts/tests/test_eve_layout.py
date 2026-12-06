@@ -8,8 +8,9 @@ import unittest
 from settlement_kit.model import Planet
 from settlement_kit.palette import Slot
 from surfaces.eve import LAYOUT, PASS_WIDTH, PASSES
-from surfaces.layout import (PAD_MARGIN, PLAY_HALF, RESOURCES, SCATTER_CLEAR, Pad, blender_xy, ground_height,
-                             ground_of)
+from surfaces.layout import PAD_MARGIN, PLAY_HALF, RESOURCES, SCATTER_CLEAR, ground_height
+from surfaces.scatter import disc
+from tests.layout_promises import LayoutPromises, heading, named, over, scenery, segment_distance, steps
 
 ISLAND_CENTRE = (-17.0, 5.0)
 GRAPHITE_ISLAND, COBALT_ISLAND = (38.0, -42.0), (38.0, 40.0)
@@ -23,10 +24,15 @@ TERRACE, SMALL_TERRACE = 1.5, 1.2
 PORT_WIDTH, PORT_LENGTH = 6.0, 10.0
 PORT_BLEND = 2.0  # the ground round a port meets its lot within this
 SCATTER = {"Palm": "palm_eve", "Bush": "bush_eve", "Coral": "coral_eve", "Rock": "rock_eve", "Sign": "neon_sign"}
-SOLID = {"palm_eve", "coral_eve", "rock_eve", "neon_sign"}
+# The solid props, and the most the mesh under each one's footprint rises or falls: 0.4 m under a coral on the reef's
+# top, so its whole head breaks the surface.
+SOLID = {"palm_eve": 0.6, "coral_eve": 0.4, "rock_eve": 0.6, "neon_sign": 0.6}
 # The radius round a solid prop its ground is sampled over: half the sign's 4 m and half the rock's 3 m lot; a palm's
 # trunk and a coral's head stand within 1 m.
 FOOTPRINT = {"Palm": 1.0, "Coral": 1.0, "Rock": 1.5, "Sign": 2.0}
+# Corals stand on the reef's edge on purpose: its top is under 3 m wide and its outer wall falls 11.7 m, and nobody
+# walks there.
+BY_DROPS = {"coral_eve"}
 
 
 def height(p):
@@ -37,34 +43,10 @@ def mesh(p):
     return ground_height(LAYOUT, p)
 
 
-def steps(a, b, step):
-    """a, a + step, ... b, both ends included."""
-    return [a + k * step for k in range(round((b - a) / step) + 1)]
-
-
-def over(centre, size, margin, step):
-    """Points every `step` over a lot grown by `margin` on each side, its edges included."""
-    xs = steps(centre[0] - size[0] / 2 - margin, centre[0] + size[0] / 2 + margin, step)
-    zs = steps(centre[1] - size[1] / 2 - margin, centre[1] + size[1] / 2 + margin, step)
-    return [(x, z) for x in xs for z in zs]
-
-
-def disc(centre, radius, step=0.25):
-    """Points every `step` within `radius` of centre, centre included."""
-    k = round(radius / step)
-    return [(centre[0] + i * step, centre[1] + j * step) for i in range(-k, k + 1) for j in range(-k, k + 1)
-            if i * i + j * j <= k * k]
-
-
 def along(a, b, step):
     """Points every `step` or less on the segment from a to b, both ends included."""
     n = max(1, math.ceil(math.dist(a, b) / step))
     return [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n + 1)]
-
-
-def heading(degrees):
-    """The Godot (x, z) a yaw in degrees turns +Z to."""
-    return math.sin(math.radians(degrees)), math.cos(math.radians(degrees))
 
 
 def bearing(a, b):
@@ -74,12 +56,6 @@ def bearing(a, b):
 
 def turn_between(a, b):
     return abs((a - b + 180.0) % 360.0 - 180.0)
-
-
-def segment_distance(p, a, b):
-    ex, ez = b[0] - a[0], b[1] - a[1]
-    t = max(0.0, min(1.0, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ez) / (ex * ex + ez * ez)))
-    return math.dist(p, (a[0] + ex * t, a[1] + ez * t))
 
 
 def port_frame(site, p):
@@ -102,22 +78,19 @@ def port_points(site, alongs):
             for a in alongs for c in steps(-PORT_WIDTH / 2, PORT_WIDTH / 2, 0.5)]
 
 
-def scenery():
-    return [piece for piece in LAYOUT.pieces if piece.parent == "Scenery"]
-
-
 def on_a_small_island(p):
     return any(math.dist(p, centre) < 22.0 for centre in SMALL_ISLANDS)
 
 
-def named(name):
-    found = [thing for thing in LAYOUT.pieces + LAYOUT.spots if thing.name == name]
-    if len(found) != 1:
-        raise AssertionError(f"{len(found)} things named {name}")
-    return found[0]
+class EveLayoutTest(LayoutPromises, unittest.TestCase):
+    LAYOUT = LAYOUT
+    PADS = 10
+    SCATTER = SCATTER
+    SOLID = SOLID
+    FOOTPRINT = FOOTPRINT
+    BY_DROPS = BY_DROPS
+    SIGNS = 2
 
-
-class EveLayoutTest(unittest.TestCase):
     def test_the_layout_is_eve_s(self):
         self.assertEqual((LAYOUT.planet, LAYOUT.sea_level, LAYOUT.plain, LAYOUT.play_bottom, LAYOUT.play_top),
                          (Planet.EVE, 0.0, None, -20.0, 40.0))
@@ -125,44 +98,18 @@ class EveLayoutTest(unittest.TestCase):
         self.assertEqual((grid.half, grid.step, grid.floor, grid.jitter), (100.0, 2.5, -30.0, 0.75))
 
     def test_the_runway_fronts_the_island_s_interior(self):
-        runway = named("Runway")
+        runway = named(LAYOUT, "Runway")
         self.assertEqual((runway.asset, runway.parent), ("runway_eve", ""))
-        self.assertLessEqual(math.dist(runway.at, (-20.0, 0.0)), 2.0)
+        self.assert_on_its_pad(runway, (-20.0, 0.0), (14.0, 8.0), TERRACE)
         self.assertEqual(runway.yaw % 180.0, 0.0, "the runway lies along X")
         front = heading(runway.yaw)
         inward = (ISLAND_CENTRE[0] - runway.at[0], ISLAND_CENTRE[1] - runway.at[1])
         self.assertGreater(front[0] * inward[0] + front[1] * inward[1], 0.0)
-        self.assertIn(Pad(runway.at, (14.0, 8.0), TERRACE), LAYOUT.pads)
 
     def test_the_start_house_spot_is_a_5_by_5_pad(self):
-        house = named("StartHouse")
+        house = named(LAYOUT, "StartHouse")
         self.assertEqual(house.parent, "")
-        self.assertLessEqual(math.dist(house.at, (2.0, 12.0)), 2.0)
-        self.assertIn(Pad(house.at, (5.0, 5.0), TERRACE), LAYOUT.pads)
-
-    def test_every_pad_is_level_over_its_lot_and_margin(self):
-        self.assertEqual(len(LAYOUT.pads), 10)
-        for pad in LAYOUT.pads:
-            with self.subTest(pad=pad):
-                off = [(p, height(p)) for p in over(pad.centre, pad.size, PAD_MARGIN, 0.5) if height(p) != pad.level]
-                self.assertEqual(off[:3], [])
-
-    def test_the_mesh_is_level_under_every_pad(self):
-        ground = ground_of(LAYOUT)
-        grid = ground.grid
-        n = grid.n
-        for pad in LAYOUT.pads:
-            west, east = pad.centre[0] - pad.size[0] / 2 - 1.0, pad.centre[0] + pad.size[0] / 2 + 1.0
-            north, south = pad.centre[1] - pad.size[1] / 2 - 1.0, pad.centre[1] + pad.size[1] / 2 + 1.0
-            (x0, y0), (x1, y1) = blender_xy((west, south)), blender_xy((east, north))
-            cells = [(i, j) for j in range(n) for i in range(n)
-                     if -grid.half + i * grid.step <= x1 and -grid.half + (i + 1) * grid.step >= x0
-                     and -grid.half + j * grid.step <= y1 and -grid.half + (j + 1) * grid.step >= y0]
-            with self.subTest(pad=pad):
-                self.assertGreaterEqual(len(cells), 4)
-                corners = {(j + b) * (n + 1) + i + a for i, j in cells for a in (0, 1) for b in (0, 1)}
-                for k in corners:
-                    self.assertAlmostEqual(ground.tops[k][2], pad.level, delta=1e-9)
+        self.assert_on_its_pad(house, (2.0, 12.0), (5.0, 5.0), TERRACE)
 
     def test_pads_stand_at_least_0_4_m_above_the_sea(self):
         for pad in LAYOUT.pads:
@@ -175,9 +122,8 @@ class EveLayoutTest(unittest.TestCase):
         for piece in found:
             with self.subTest(deposit=piece.name):
                 self.assertEqual(piece.asset, piece.resource.asset)
-                self.assertLessEqual(math.dist(piece.at, FIGURE_1_DEPOSITS[piece.name]), 2.0)
                 level = SMALL_TERRACE if on_a_small_island(piece.at) else TERRACE
-                self.assertIn(Pad(piece.at, (4.0, 4.0), level), LAYOUT.pads)
+                self.assert_on_its_pad(piece, FIGURE_1_DEPOSITS[piece.name], (4.0, 4.0), level)
 
     def test_deep_water_separates_the_small_islands(self):
         for small in SMALL_ISLANDS:
@@ -212,8 +158,8 @@ class EveLayoutTest(unittest.TestCase):
         self.assertEqual(len(small_pads), 4)
         for pad in small_pads:
             radius = math.hypot(pad.size[0] / 2 + PAD_MARGIN, pad.size[1] / 2 + PAD_MARGIN)
-            round_pad = [p for p in disc(pad.centre, radius, 0.5) if math.dist(p, pad.centre) <= radius
-                         and not any(by_a_port(site, p) for site in LAYOUT.port_sites)]
+            round_pad = [p for p in disc(pad.centre, radius)
+                         if not any(by_a_port(site, p) for site in LAYOUT.port_sites)]
             off = [p for p in round_pad if abs(height(p) - SMALL_TERRACE) > 1e-9]
             with self.subTest(pad=pad.centre):
                 self.assertEqual(off, [], "the terrace is not round round this pad")
@@ -310,16 +256,8 @@ class EveLayoutTest(unittest.TestCase):
         places = corners + [thing.at for thing in LAYOUT.pieces + LAYOUT.spots]
         self.assertEqual([p for p in places if max(map(abs, p)) > PLAY_HALF], [])
 
-    def test_the_scatter_is_eve_s(self):
-        pieces = scenery()
-        self.assertEqual({piece.name.rstrip("0123456789") for piece in pieces}, set(SCATTER))
-        for piece in pieces:
-            self.assertEqual(piece.asset, SCATTER[piece.name.rstrip("0123456789")])
-        names = [thing.name for thing in LAYOUT.pieces + LAYOUT.spots]
-        self.assertEqual(len(names), len(set(names)))
-
     def test_the_scatter_keeps_clear_of_pads_ports_and_passes(self):
-        for piece in scenery():
+        for piece in scenery(LAYOUT):
             with self.subTest(piece=piece.name):
                 self.assertFalse(any(pad.holds(piece.at, SCATTER_CLEAR) for pad in LAYOUT.pads))
                 for site in LAYOUT.port_sites:
@@ -329,20 +267,8 @@ class EveLayoutTest(unittest.TestCase):
                 for gap in PASSES:
                     self.assertGreater(segment_distance(piece.at, gap.start, gap.end), PASS_WIDTH / 2 + SCATTER_CLEAR)
 
-    def test_the_signs_face_the_runway(self):
-        """A sign's front, its +Z, turns to the runway's centre."""
-        runway = named("Runway").at
-        signs = [piece for piece in scenery() if piece.asset == "neon_sign"]
-        self.assertEqual(len(signs), 2)
-        for sign in signs:
-            with self.subTest(sign=sign.name):
-                to_runway = (runway[0] - sign.at[0], runway[1] - sign.at[1])
-                front = heading(sign.yaw)
-                self.assertAlmostEqual((front[0] * to_runway[0] + front[1] * to_runway[1]) / math.hypot(*to_runway),
-                                       1.0, places=9)
-
     def test_each_prop_stands_where_it_belongs(self):
-        for piece in scenery():
+        for piece in scenery(LAYOUT):
             with self.subTest(piece=piece.name):
                 ground = height(piece.at)
                 if piece.asset == "coral_eve":
@@ -353,44 +279,12 @@ class EveLayoutTest(unittest.TestCase):
 
     def test_every_coral_breaks_the_surface(self):
         """The mesh a coral stands on is just under the sea, so its head breaks the surface."""
-        corals = [piece for piece in scenery() if piece.asset == "coral_eve"]
+        corals = [piece for piece in scenery(LAYOUT) if piece.asset == "coral_eve"]
         self.assertTrue(corals)
         for piece in corals:
             with self.subTest(piece=piece.name):
                 self.assertGreaterEqual(mesh(piece.at), -0.6)
                 self.assertLessEqual(mesh(piece.at), -0.2)
-
-    def test_solid_props_stand_on_gentle_mesh(self):
-        """The mesh under a solid prop's footprint spans at most 0.6 m, and 0.4 m under a coral on the reef's top."""
-        solid = [piece for piece in scenery() if piece.asset in SOLID]
-        self.assertGreater(len(solid), 20)
-        for piece in solid:
-            ys = [mesh(p) for p in disc(piece.at, FOOTPRINT[piece.name.rstrip("0123456789")])]
-            with self.subTest(piece=piece.name):
-                self.assertLessEqual(max(ys) - min(ys), 0.4 if piece.asset == "coral_eve" else 0.6)
-
-    def test_no_prop_stands_by_a_drop(self):
-        """No mesh within 3 m of a prop lies more than 1.5 m below the prop's own: not the shore of an island's
-        terrace, nor the reef's wall. Corals stand on the reef's edge on purpose: its top is under 3 m wide and its
-        outer wall falls 11.7 m, and nobody walks there."""
-        props = [piece for piece in scenery() if piece.asset != "coral_eve"]
-        self.assertGreater(len(props), 20)
-        for piece in props:
-            drop = mesh(piece.at) - min(mesh(p) for p in disc(piece.at, 3.0))
-            with self.subTest(piece=piece.name):
-                self.assertLessEqual(drop, 1.5)
-
-    def test_solid_props_keep_to_the_edges_of_open_ground(self):
-        solid = [piece for piece in scenery() if piece.asset in SOLID]
-        self.assertGreater(len(solid), 20)
-        for piece in solid:
-            around = [(piece.at[0] + r * math.cos(math.radians(a)), piece.at[1] + r * math.sin(math.radians(a)))
-                      for r in steps(0.0, 6.0, 1.0) for a in range(0, 360, 10)]
-            with self.subTest(piece=piece.name):
-                self.assertFalse(all(LAYOUT.open_ground(p) for p in around))
-
-    def test_at_most_200_instances(self):
-        self.assertLessEqual(1 + len(LAYOUT.pieces), 200)
 
     def test_the_reef_breaks_the_lagoon_from_the_ocean(self):
         checked = 0

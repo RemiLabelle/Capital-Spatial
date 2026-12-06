@@ -8,8 +8,8 @@ import unittest
 from settlement_kit.model import Planet
 from settlement_kit.palette import Slot
 from surfaces.adam import LAYOUT
-from surfaces.layout import (PAD_MARGIN, PLAY_HALF, RESOURCES, SCATTER_CLEAR, Pad, blender_xy, ground_height,
-                             ground_of)
+from surfaces.layout import PAD_MARGIN, PLAY_HALF, RESOURCES, SCATTER_CLEAR, ground_height
+from tests.layout_promises import LayoutPromises, heading, kind, named, over, scenery, segment_distance, steps
 
 TOP, REG, SALAR, CANYON_FLOOR = 0.0, -1.5, -2.5, -6.5
 PLATEAU_CENTRE, PLATEAU_SIZE = (0.0, 15.0), (30.0, 20.0)
@@ -27,7 +27,9 @@ FIGURE_1_DEPOSITS = {
 DEPOSIT_LEVELS = {"Iron": REG, "Oil": REG, "Phosphate": CANYON_FLOOR, "Lithium": SALAR}
 FIGURE_1_SPAWNS = ((-25.0, -21.0), (-35.0, 15.0), (31.0, 10.0), (5.0, 45.0))
 SCATTER = {"Rock": "rock_adam", "Spire": "spire_adam", "Shrub": "dry_shrub_adam", "Sign": "neon_sign"}
-SOLID = {"rock_adam", "spire_adam", "neon_sign"}
+# The solid props, and the most the mesh under each one's footprint rises or falls: a sign's 4 m stand off the
+# plateau's side.
+SOLID = {"rock_adam": 0.6, "spire_adam": 0.6, "neon_sign": 0.6}
 # The radius round a solid prop its ground is sampled over: half the sign's 4 m, the spire's 4 m and the rock's 3 m
 # lot.
 FOOTPRINT = {"Rock": 1.5, "Spire": 2.0, "Sign": 2.0}
@@ -43,39 +45,9 @@ def mesh(p):
     return ground_height(LAYOUT, p)
 
 
-def steps(a, b, step):
-    """a, a + step, ... b, both ends included."""
-    return [a + k * step for k in range(round((b - a) / step) + 1)]
-
-
-def over(centre, size, margin, step):
-    """Points every `step` over a lot grown by `margin` on each side, its edges included."""
-    xs = steps(centre[0] - size[0] / 2 - margin, centre[0] + size[0] / 2 + margin, step)
-    zs = steps(centre[1] - size[1] / 2 - margin, centre[1] + size[1] / 2 + margin, step)
-    return [(x, z) for x in xs for z in zs]
-
-
-def disc(centre, radius, step=0.25):
-    """Points every `step` within `radius` of centre, centre included."""
-    k = round(radius / step)
-    return [(centre[0] + i * step, centre[1] + j * step) for i in range(-k, k + 1) for j in range(-k, k + 1)
-            if i * i + j * j <= k * k]
-
-
-def heading(degrees):
-    """The Godot (x, z) a yaw in degrees turns +Z to."""
-    return math.sin(math.radians(degrees)), math.cos(math.radians(degrees))
-
-
 def rectangle_distance(p, centre, size):
     dx, dz = abs(p[0] - centre[0]) - size[0] / 2, abs(p[1] - centre[1]) - size[1] / 2
     return math.hypot(max(dx, 0.0), max(dz, 0.0)) + min(max(dx, dz), 0.0)
-
-
-def segment_distance(p, a, b):
-    ex, ez = b[0] - a[0], b[1] - a[1]
-    t = max(0.0, min(1.0, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ez) / (ex * ex + ez * ez)))
-    return math.dist(p, (a[0] + ex * t, a[1] + ez * t))
 
 
 def course_distance(p):
@@ -157,18 +129,15 @@ def in_the_salar(p, centre, shrink=0.0):
     return ((p[0] - centre[0]) / rx) ** 2 + ((p[1] - centre[1]) / rz) ** 2 <= 1.0
 
 
-def scenery():
-    return [piece for piece in LAYOUT.pieces if piece.parent == "Scenery"]
+class AdamLayoutTest(LayoutPromises, unittest.TestCase):
+    LAYOUT = LAYOUT
+    PADS = 11
+    SCATTER = SCATTER
+    SOLID = SOLID
+    FOOTPRINT = FOOTPRINT
+    BY_DROPS = set()
+    SIGNS = 3
 
-
-def named(name):
-    found = [thing for thing in LAYOUT.pieces + LAYOUT.spots if thing.name == name]
-    if len(found) != 1:
-        raise AssertionError(f"{len(found)} things named {name}")
-    return found[0]
-
-
-class AdamLayoutTest(unittest.TestCase):
     def test_the_layout_is_adam_s(self):
         self.assertEqual((LAYOUT.planet, LAYOUT.sea_level, LAYOUT.play_bottom, LAYOUT.play_top),
                          (Planet.ADAM, None, -8.0, 52.0))
@@ -177,54 +146,27 @@ class AdamLayoutTest(unittest.TestCase):
         self.assertEqual(LAYOUT.port_sites, ())
 
     def test_the_runway_lies_on_the_plateau_facing_south(self):
-        runway = named("Runway")
+        runway = named(LAYOUT, "Runway")
         self.assertEqual((runway.asset, runway.parent), ("runway_adam", ""))
-        self.assertLessEqual(math.dist(runway.at, (-5.0, 14.0)), 2.0)
+        self.assert_on_its_pad(runway, (-5.0, 14.0), (14.0, 8.0), TOP)
         self.assertAlmostEqual(heading(runway.yaw)[1], 1.0, places=9, msg="its front faces south, along X")
-        self.assertIn(Pad(runway.at, (14.0, 8.0), TOP), LAYOUT.pads)
 
     def test_the_supply_drop_stands_on_the_plateau(self):
-        drop = named("SupplyDrop")
+        drop = named(LAYOUT, "SupplyDrop")
         self.assertEqual((drop.asset, drop.parent), ("supply_drop_adam", ""))
-        self.assertLessEqual(math.dist(drop.at, (8.0, 14.0)), 2.0)
-        self.assertIn(Pad(drop.at, (3.0, 3.0), TOP), LAYOUT.pads)
+        self.assert_on_its_pad(drop, (8.0, 14.0), (3.0, 3.0), TOP)
 
     def test_the_salt_flat_lies_at_the_salar_s_centre(self):
-        flat = named("SaltFlat")
+        flat = named(LAYOUT, "SaltFlat")
         self.assertEqual((flat.asset, flat.parent), ("salt_flat_adam", ""))
         self.assertLessEqual(math.dist(flat.at, (42.0, -10.0)), 2.0)
         self.assertEqual(flat.yaw % 180.0, 0.0, "its 32 m lie along X, as the salar's")
 
     def test_the_volcano_stands_north(self):
-        volcano = named("Volcano")
+        volcano = named(LAYOUT, "Volcano")
         self.assertEqual((volcano.asset, volcano.parent), ("volcano_adam", ""))
-        self.assertLessEqual(math.dist(volcano.at, VOLCANO_AT), 2.0)
+        self.assert_on_its_pad(volcano, VOLCANO_AT, VOLCANO_LOT, REG)
         self.assertAlmostEqual(heading(volcano.yaw)[1], 1.0, places=9, msg="its lava faces south, to the player")
-        self.assertIn(Pad(volcano.at, VOLCANO_LOT, REG), LAYOUT.pads)
-
-    def test_every_pad_is_level_over_its_lot_and_margin(self):
-        self.assertEqual(len(LAYOUT.pads), 11)
-        for pad in LAYOUT.pads:
-            with self.subTest(pad=pad):
-                off = [(p, height(p)) for p in over(pad.centre, pad.size, PAD_MARGIN, 0.5) if height(p) != pad.level]
-                self.assertEqual(off[:3], [])
-
-    def test_the_mesh_is_level_under_every_pad(self):
-        ground = ground_of(LAYOUT)
-        grid = ground.grid
-        n = grid.n
-        for pad in LAYOUT.pads:
-            west, east = pad.centre[0] - pad.size[0] / 2 - 1.0, pad.centre[0] + pad.size[0] / 2 + 1.0
-            north, south = pad.centre[1] - pad.size[1] / 2 - 1.0, pad.centre[1] + pad.size[1] / 2 + 1.0
-            (x0, y0), (x1, y1) = blender_xy((west, south)), blender_xy((east, north))
-            cells = [(i, j) for j in range(n) for i in range(n)
-                     if -grid.half + i * grid.step <= x1 and -grid.half + (i + 1) * grid.step >= x0
-                     and -grid.half + j * grid.step <= y1 and -grid.half + (j + 1) * grid.step >= y0]
-            with self.subTest(pad=pad):
-                self.assertGreaterEqual(len(cells), 4)
-                corners = {(j + b) * (n + 1) + i + a for i, j in cells for a in (0, 1) for b in (0, 1)}
-                for k in corners:
-                    self.assertAlmostEqual(ground.tops[k][2], pad.level, delta=1e-9)
 
     def test_the_deposits_are_the_gdd_s(self):
         found = [piece for piece in LAYOUT.pieces if piece.parent == "Deposits"]
@@ -233,9 +175,7 @@ class AdamLayoutTest(unittest.TestCase):
         for piece in found:
             with self.subTest(deposit=piece.name):
                 self.assertEqual(piece.asset, piece.resource.asset)
-                self.assertLessEqual(math.dist(piece.at, FIGURE_1_DEPOSITS[piece.name]), 2.0)
-                level = DEPOSIT_LEVELS[piece.name.rstrip("0123456789")]
-                self.assertIn(Pad(piece.at, (4.0, 4.0), level), LAYOUT.pads)
+                self.assert_on_its_pad(piece, FIGURE_1_DEPOSITS[piece.name], (4.0, 4.0), DEPOSIT_LEVELS[kind(piece)])
 
     def test_the_crevasse_drops_below_the_play_area(self):
         """From 61 to 67 m out, past the play area's edge at 60, the ground is below the play area's bottom, on
@@ -285,7 +225,7 @@ class AdamLayoutTest(unittest.TestCase):
         self.assertGreater(max(rolling) - min(rolling), 1.0)
 
     def test_the_salar_and_canyon_floor_are_level(self):
-        centre = named("SaltFlat").at
+        centre = named(LAYOUT, "SaltFlat").at
         salar = [p for p in over(centre, SALAR_SIZE, 0.0, 0.5) if in_the_salar(p, centre)]
         self.assertGreater(len(salar), 1900)
         self.assertEqual([(p, height(p)) for p in salar if height(p) != SALAR][:3], [])
@@ -294,7 +234,7 @@ class AdamLayoutTest(unittest.TestCase):
         self.assertEqual([(p, height(p)) for p in floor if height(p) != CANYON_FLOOR][:3], [])
 
     def test_the_salar_and_canyon_floor_are_level_on_the_mesh(self):
-        centre = named("SaltFlat").at
+        centre = named(LAYOUT, "SaltFlat").at
         salar = [p for p in over(centre, SALAR_SIZE, 0.0, 0.5) if in_the_salar(p, centre, shrink=4.0)]
         floor = [p for p in on_the_course(0.0, 0.5) if edge(p) <= 57.0]
         for name, points, level in (("salar", salar, SALAR), ("canyon", floor, CANYON_FLOOR)):
@@ -387,33 +327,13 @@ class AdamLayoutTest(unittest.TestCase):
         places = corners + [thing.at for thing in LAYOUT.pieces + LAYOUT.spots]
         self.assertEqual([p for p in places if edge(p) > PLAY_HALF], [])
 
-    def test_the_scatter_is_adam_s(self):
-        pieces = scenery()
-        self.assertEqual({piece.name.rstrip("0123456789") for piece in pieces}, set(SCATTER))
-        for piece in pieces:
-            self.assertEqual(piece.asset, SCATTER[piece.name.rstrip("0123456789")])
-        names = [thing.name for thing in LAYOUT.pieces + LAYOUT.spots]
-        self.assertEqual(len(names), len(set(names)))
-
     def test_the_scatter_keeps_clear_of_the_pads(self):
-        for piece in scenery():
+        for piece in scenery(LAYOUT):
             with self.subTest(piece=piece.name):
                 self.assertFalse(any(pad.holds(piece.at, SCATTER_CLEAR) for pad in LAYOUT.pads))
 
-    def test_the_signs_face_the_runway(self):
-        """A sign's front, its +Z, turns to the runway's centre."""
-        runway = named("Runway").at
-        signs = [piece for piece in scenery() if piece.asset == "neon_sign"]
-        self.assertEqual(len(signs), 3)
-        for sign in signs:
-            to_runway = (runway[0] - sign.at[0], runway[1] - sign.at[1])
-            front = heading(sign.yaw)
-            with self.subTest(sign=sign.name):
-                self.assertAlmostEqual((front[0] * to_runway[0] + front[1] * to_runway[1]) / math.hypot(*to_runway),
-                                       1.0, places=9)
-
     def test_each_prop_stands_where_it_belongs(self):
-        for piece in scenery():
+        for piece in scenery(LAYOUT):
             with self.subTest(piece=piece.name):
                 ground = height(piece.at)
                 self.assertLess(edge(piece.at), 58.0, "off the crevasse's cliff")
@@ -425,29 +345,10 @@ class AdamLayoutTest(unittest.TestCase):
                 self.assertGreaterEqual(ground, REG, "on the dunes: not in the salar, the canyon or the crevasse")
                 self.assertFalse(LAYOUT.open_ground(piece.at), "on the dunes, off the open level ground")
 
-    def test_solid_props_stand_on_gentle_mesh(self):
-        """The mesh under a solid prop's footprint spans at most 0.6 m: a sign's 4 m stand off the plateau's side."""
-        solid = [piece for piece in scenery() if piece.asset in SOLID]
-        self.assertGreater(len(solid), 20)
-        for piece in solid:
-            ys = [mesh(p) for p in disc(piece.at, FOOTPRINT[piece.name.rstrip("0123456789")])]
-            with self.subTest(piece=piece.name):
-                self.assertLessEqual(max(ys) - min(ys), 0.6)
-
-    def test_no_prop_stands_by_a_drop(self):
-        """No mesh within 3 m of a prop lies more than 1.5 m below the prop's own: not the crevasse's cliff, nor the
-        canyon's rim."""
-        props = scenery()
-        self.assertGreater(len(props), 20)
-        for piece in props:
-            drop = mesh(piece.at) - min(mesh(p) for p in disc(piece.at, 3.0))
-            with self.subTest(piece=piece.name):
-                self.assertLessEqual(drop, 1.5)
-
     def test_every_shrub_stands_at_the_bottom_of_a_trough(self):
         """On the mesh, along the line north and south through a shrub: a crest on each side stands at least 0.5 m
         above it, and it stands within a tenth of the trough's depth above the lowest ground between those crests."""
-        shrubs = [piece for piece in scenery() if piece.asset == "dry_shrub_adam"]
+        shrubs = [piece for piece in scenery(LAYOUT) if piece.asset == "dry_shrub_adam"]
         self.assertGreater(len(shrubs), 10)
         for piece in shrubs:
             x, z = piece.at
@@ -460,22 +361,10 @@ class AdamLayoutTest(unittest.TestCase):
                 self.assertGreaterEqual(min(crests) - ground, 0.5, "a crest higher on each side")
                 self.assertLessEqual(ground - bottom, AT_THE_BOTTOM * (max(crests) - bottom), "at the bottom")
 
-    def test_solid_props_keep_to_the_edges_of_open_ground(self):
-        solid = [piece for piece in scenery() if piece.asset in SOLID]
-        self.assertGreater(len(solid), 20)
-        for piece in solid:
-            around = [(piece.at[0] + r * math.cos(math.radians(a)), piece.at[1] + r * math.sin(math.radians(a)))
-                      for r in steps(0.0, 6.0, 1.0) for a in range(0, 360, 10)]
-            with self.subTest(piece=piece.name):
-                self.assertFalse(all(LAYOUT.open_ground(p) for p in around))
-
-    def test_at_most_200_instances(self):
-        self.assertLessEqual(1 + len(LAYOUT.pieces), 200)
-
     def test_paint_follows_the_ground(self):
         paint = LAYOUT.paint
         reg = (20.0, 40.0)
-        salar = named("SaltFlat").at
+        salar = named(LAYOUT, "SaltFlat").at
         self.assertEqual(paint(reg, REG, 0.0), Slot.SAND)
         self.assertEqual(paint(salar, SALAR, 0.0), Slot.SALT)
         margin = (53.0, -2.0)  # Lithium2's margin: level with the salar, past the salt flat's ellipse
