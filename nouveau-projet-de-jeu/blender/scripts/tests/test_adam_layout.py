@@ -459,10 +459,12 @@ class AdamLayoutTest(LayoutPromises, unittest.TestCase):
         reg = (20.0, 40.0)
         salar = named(LAYOUT, "SaltFlat").at
         self.assertEqual(paint(reg, REG, 0.0), Slot.SAND)
-        self.assertEqual(paint(salar, SALAR, 0.0), Slot.SALT)
         margin = (53.0, -2.0)  # Lithium2's margin: level with the salar, past the salt flat's ellipse
         self.assertEqual(height(margin), SALAR, "level with the salar")
-        self.assertNotEqual(paint(margin, SALAR, 0.0), Slot.SALT, "salt only inside the salar's ellipse")
+        for p in (salar, margin):
+            with self.subTest(p=p):
+                self.assertEqual(paint(p, SALAR, 0.0), Slot.DUNE,
+                                 "the salar's floor is the dunes' sand, as its rim: the salt flat model is its white")
         self.assertEqual(paint((-90.0, 0.0), 1.0, 10.0), Slot.DUNE)
         self.assertEqual(paint((-50.0, -40.0), 1.0, 10.0), Slot.DUNE)
         self.assertEqual(paint(PLATEAU_CENTRE, TOP, 0.0), Slot.SAND,

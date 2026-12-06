@@ -271,8 +271,6 @@ def _plateau_side(p: Point) -> Slot:
 
 
 def _out_of_the_canyon(p: Point, y: float) -> Slot:
-    if ellipse(p, SALAR_CENTRE, SALAR_RADII) <= 0.0 and y <= SALAR + 0.25:  # not the pads' margins joined to it
-        return Slot.SALT
     if _plateau_footprint(p) <= 0.5 and REG + 0.05 < y < TOP - 0.05:
         return _plateau_side(p)
     return Slot.SAND if _reg(p) <= 0.5 else Slot.DUNE
@@ -281,7 +279,8 @@ def _out_of_the_canyon(p: Point, y: float) -> Slot:
 def paint(p: Point, y: float, slope: float) -> Slot:
     """The ground's colour. The plateau's sides are DARK_ROCK; its top, as its ramps, is the reg's packed SAND, so
     behind the runway the top reads as ground, not as a dark wall. The canyon's floor and its "sand ramp" are the
-    dunes' ochre sand, DUNE."""
+    dunes' ochre sand, DUNE. So is the salar's floor, as its rim: the salt flat model lies white over the salar's
+    ellipse, and a face of salt straddling the ellipse's edge would poke out past the model as a white shard."""
     if _in_the_crevasse(p, y, slope):
         return Slot.DARK_ROCK
     canyon = _canyon(p)[0]

@@ -3,8 +3,9 @@ import unittest
 
 from models import ground
 from settlement_kit.model import Collision, Folder, Planet, Setting
+from settlement_kit.palette import Slot
 from surfaces import adam, eve
-from surfaces.layout import ground_of
+from surfaces.layout import godot_xz, ground_of
 
 LAYOUTS = {Planet.EVE: eve.LAYOUT, Planet.ADAM: adam.LAYOUT}
 
@@ -33,6 +34,19 @@ class GroundModelTest(unittest.TestCase):
             with self.subTest(model=model.name):
                 (part,) = model.parts
                 self.assertGreater(len(set(part.slots)), 1)
+
+    def test_no_face_painted_salt_reaches_past_the_salt_flat(self):
+        """The salt flat model lies white over the salar's ellipse. A ground face painted SALT with a corner past it
+        shows as a white shard on the rim round the model, which the player crosses to Lithium2."""
+        (part,) = ground.ground_model(Planet.ADAM, adam.LAYOUT).parts
+        (cx, cz), (rx, rz) = adam.SALAR_CENTRE, adam.SALAR_RADII
+
+        def in_the_ellipse(k):
+            x, z = godot_xz(*part.verts[k][:2])
+            return ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2 <= 1.0
+        shards = [face for face, slot in zip(part.faces, part.slots)
+                  if slot is Slot.SALT and not all(map(in_the_ellipse, face))]
+        self.assertEqual(shards, [])
 
 
 if __name__ == "__main__":
