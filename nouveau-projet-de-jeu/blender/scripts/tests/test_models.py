@@ -21,6 +21,7 @@ PLANETS = {
     "neon_sign": {None}, "iron_deposit": {None}, "oil_deposit": {None}, "graphite_deposit": {None},
     "cobalt_deposit": {None}, "phosphate_deposit": {None}, "lithium_deposit": {None},
     "iron_drop": {None}, "plastic_drop": {None},
+    "oil_icon": {None}, "graphite_icon": {None}, "cobalt_icon": {None}, "phosphate_icon": {None}, "lithium_icon": {None},
 }
 
 
