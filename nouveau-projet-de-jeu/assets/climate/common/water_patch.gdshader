@@ -26,10 +26,16 @@ const float LIFT_FROM = 0.2; // m above the sea where the lift starts: the rippl
 const float LIFT_RISE = 1.0; // m more, above which the water has its whole turquoise lift
 const float FACE_ALPHA = 0.8; // the preview's water's alpha: the least a lifted face shows
 const float BOTTOMLESS_THROUGH = 1000.0; // m of water looked through where the map has no ground
-// The march along the view ray: MARCH_STEPS steps of MARCH_STEP m, 40 m in all. Through that much water the sea is
-// already 99.9 % its deep colour.
+// The march along the view ray, at most MARCH_STEPS steps and MARCH_REACH m: through that much water the sea is
+// already 98 % its deep colour, and a ray that goes on that far is taken for the bottomless deep. A step is
+// MARCH_SHARE of the ray's height over the ground, at least MARCH_STEP m and at most MARCH_LONGEST m: fine where the
+// ground is near, which is where its depth shows, coarse over deep water. (Stopping where the ray leaves the map's
+// box breaks the sea's seam with the patch, and skipping the march over deep water gained nothing: climate_sea_test.)
 const float MARCH_STEP = 0.25; // m
-const int MARCH_STEPS = 160;
+const float MARCH_SHARE = 0.5;
+const float MARCH_LONGEST = 6.0; // m
+const float MARCH_REACH = 24.0; // m
+const int MARCH_STEPS = 64;
 
 varying vec2 place; // the world's x, z, as in sea.gdshader: the sea's waves lie in the world
 varying vec2 shore; // the shore frame's x, z: the grid's own
@@ -49,7 +55,11 @@ float water_through_along(vec3 from, vec3 way) {
 		return 0.0;
 	}
 	for (int i = 0; i < MARCH_STEPS; i++) {
-		float next = travelled + MARCH_STEP;
+		float stride = clamp(above * MARCH_SHARE, MARCH_STEP, MARCH_LONGEST);
+		float next = travelled + stride;
+		if (next > MARCH_REACH) {
+			return BOTTOMLESS_THROUGH;
+		}
 		vec3 at = from + way * next;
 		float ground = grid_height(patch_heights, patch_box, patch_rows, at.xz);
 		if (ground <= CLIMATE_BOTTOMLESS) {
@@ -57,7 +67,7 @@ float water_through_along(vec3 from, vec3 way) {
 		}
 		float now = at.y - ground;
 		if (now <= 0.0) {
-			return travelled + MARCH_STEP * above / max(above - now, 1e-4);
+			return travelled + stride * above / max(above - now, 1e-4);
 		}
 		above = now;
 		travelled = next;
