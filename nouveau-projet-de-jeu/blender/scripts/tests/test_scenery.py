@@ -219,6 +219,18 @@ class VolcanoTest(unittest.TestCase):
         self.assertEqual([c for c in out if c[1] >= 0.0][:3], [])
         self.assertLess(min(z for _, _, z in out), model.bounds[1][2] / 4, "down to the foot")
 
+    def test_its_lava_flows_wind_a_little_as_they_run_down(self):
+        """As the planet model's, not straight down from above: seen from above, each flow turns one way, then the
+        other, round the axis, by a few degrees, and stays within a gully of where it left the rim."""
+        for flow in named(only(volcano), "Flow"):
+            sections = [flow.verts[k:k + 4] for k in range(0, len(flow.verts), 4)]
+            angles = [math.degrees(math.atan2(sum(v[1] for v in s), sum(v[0] for v in s))) for s in sections]
+            turns = [b - a for a, b in zip(angles, angles[1:])]
+            with self.subTest(flow=flow.name):
+                self.assertTrue(any(a * b < 0.0 for a, b in zip(turns, turns[1:])), f"it never turns back: {turns}")
+                self.assertGreaterEqual(max(angles) - min(angles), 3.0)
+                self.assertLessEqual(max(abs(a - angles[0]) for a in angles), 2 * 360.0 / volcano.SIDES)
+
     def test_its_crater_sinks_below_its_rim(self):
         model = only(volcano)
         by_the_axis = [z for part in model.parts for x, y, z in part.verts if math.hypot(x, y) < 1.0]
