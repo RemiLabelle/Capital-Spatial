@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Generic;
 using CapitalSpatial.Climate.Model;
 using Godot;
 
@@ -35,13 +36,29 @@ public partial class TidalWave : ClimateEffect
 
     /// <summary>
     /// Lays the water over the shore the run read and, on a surface with a Sea, returns the cut that takes the sea away
-    /// under it. With no WaterPatch in the scene it changes nothing but the sky, which the base tints.
+    /// under it. The palms in reach lean landward as the wave breaks (<see cref="PalmBend"/>). With no WaterPatch and no
+    /// palms it changes nothing but the sky, which the base tints.
     /// </summary>
     protected override IEffectPart[] Begin(EffectRun run)
     {
-        if (GetNodeOrNull<WaterPatch>(PatchPath) is not { } patch) return [];
-        patch.Build(run.Place);
-        return run.Place.Sea is { } sea ? [new SeaCut(run, sea, patch)] : [];
+        var parts = new List<IEffectPart>();
+        if (GetNodeOrNull<WaterPatch>(PatchPath) is { } patch)
+        {
+            patch.Build(run.Place);
+            if (run.Place.Sea is { } sea) parts.Add(new SeaCut(run, sea, patch));
+        }
+        if (run.Place.Palms.Length > 0) parts.Add(LeaningPalms(run));
+        return parts.ToArray();
+    }
+
+    // The palms in reach, leaning landward as the wave breaks: TidalWaveLook.PalmLean metres per metre of height along the
+    // seaward direction in the world, which is the shore frame's +X turned by the root's basis, taken once.
+    PalmBend LeaningPalms(EffectRun run)
+    {
+        var seaward = GlobalBasis * new Vector3(run.Place.Seaward.X, 0f, run.Place.Seaward.Y);
+        var seawardWorld = new Vector2(seaward.X, seaward.Z).Normalized();
+        return new PalmBend(run.Place.Palms,
+            (_, t) => (float)TidalWaveLook.PalmLean(run.Timeline, t) * seawardWorld);
     }
 
     /// <summary>Sends the water the crest, the draw-back, the flood and Build at run time <paramref name="t"/>.</summary>

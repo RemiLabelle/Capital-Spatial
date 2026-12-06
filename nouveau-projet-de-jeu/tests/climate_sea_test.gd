@@ -4,7 +4,8 @@ extends "res://tests/climate_harness.gd"
 ## removes the sea inside a turned box, then leaves the stock sea once cleared. Then the tidal wave's water, its
 ## WaterPatch, which draws in the sea's place inside the cut its SeaCut sets: it takes the sea's look, at rest it is the
 ## sea, no seam shows at its edge, it keeps its place among the transparent layers, and the warning disc shows through
-## its flood:
+## its flood. Last the palms: the wave's bend material at lean 0 draws them as the stock material does, a lean tilts a
+## palm's crown landward and not its base, and Gone gives every palm its material back:
 ## dotnet build "Nouveau projet de jeu.sln"   (Godot runs the built assembly)
 ## godot --path . --resolution 480x270 --fixed-fps 60 -s tests/climate_sea_test.gd
 ## and again with --rendering-driver opengl3_angle. Game time stands still, so the sea's waves hold still.
@@ -25,6 +26,10 @@ const TESTS := [
 	"test_a_sprite_behind_the_wave_is_hidden",
 	"test_the_disc_shows_through_the_flood",
 	"test_the_sea_draws_back_below_its_level",
+	"test_a_still_bend_is_the_stock_palm",
+	"test_a_lean_tilts_the_crown_landward",
+	"test_gone_gives_the_palms_back_their_material",
+	"test_a_wave_with_no_palms_bends_nothing",
 ]
 const STOCK := "res://tests/fixtures/sea_stock.gdshader"
 const SEA := "Land/Sea"
@@ -130,6 +135,30 @@ const DRAWN_DEEPER := 1.0 # m
 const DRAWN_FROM := 3
 const DRAWN_TO := 14
 const DRAWN_HEIGHT := 30.0 # m
+## The palms. Still: all 45 palms of the scenery wear the wave's bend material at lean 0, and from each of PALM_AZIMUTHS
+## (place_eye()) the frame is the stock frame. Guard: with the palms hidden, at least PALMS_SEEN pixels move, so palms
+## and their shadows are in the frame.
+const PALM := "res://assets/surface/palm/palm_eve.tscn"
+const PALM_MESH := "PalmEve"
+const SCENERY := "Land/Scenery"
+const LEAN := &"lean"
+const PALM_AZIMUTHS := [-0.8, 0.8]
+const PALMS_SEEN := 300
+## Leaning: at LEAN_AT the wave's lean is LEAN_PEAK m (0.3 × Build 1, landward). A palm alone in the frame, its shadow off
+## and the rest of the world as the run left it, is seen from PALM_SIDE m to the side of the shore's axis, level with
+## its middle, and its pixels are those that differ from the frame with it hidden by more than PALM_PIXEL. The crown is
+## the top CROWN_SHARE of its rows, as they are standing still, and the base its lowest BASE_ROWS. The crown's pixels
+## move toward the land by at least CROWN_MOVES px on the screen; the base's by less than BASE_STILL.
+const LEAN_AT := WARNING + 1.4
+const LEAN_PEAK := 0.3
+const PALM_SIDE := 18.0 # m
+const PALM_MIDDLE := 3.5 # m above the palm's origin
+const PALM_PIXEL := 20 # 255ths
+const PALM_PIXELS := 200
+const CROWN_SHARE := 0.25
+const BASE_ROWS := 3
+const CROWN_MOVES := 8.0 # px
+const BASE_STILL := 2.0 # px
 const SPRITE_SHADER := """shader_type spatial;
 render_mode unshaded, fog_disabled, blend_mix, cull_disabled;
 void fragment() {
@@ -151,6 +180,10 @@ func _initialize() -> void:
 	await run(test_a_sprite_behind_the_wave_is_hidden)
 	await run(test_the_disc_shows_through_the_flood)
 	await run(test_the_sea_draws_back_below_its_level)
+	await run(test_a_still_bend_is_the_stock_palm)
+	await run(test_a_lean_tilts_the_crown_landward)
+	await run(test_gone_gives_the_palms_back_their_material)
+	await run(test_a_wave_with_no_palms_bends_nothing)
 	finish(TESTS)
 
 
@@ -412,6 +445,191 @@ func test_the_sea_draws_back_below_its_level() -> void:
 			"the sprite %.1f m under the sea: %d of %d pixels magenta at Play(), %d of %d at %.0f s; %s" % [DRAWN_BELOW,
 			control[0], control[1], drawn[0], drawn[1], DRAW_BACK_AT, guard[1]])
 	surface.free()
+
+
+## The palms of the scenery, all 45, with the bend material the wave puts on those in its reach at lean 0 (its lean at the
+## start and the end of a run): from each of PALM_AZIMUTHS the frame is the stock frame, shadows included. The material
+## is the one the wave built and took off again at Gone, so that it is what the C# part wires up that is tested.
+## Guard: with the palms hidden at least PALMS_SEEN pixels move, from each view.
+func test_a_still_bend_is_the_stock_palm() -> void:
+	var surface := await new_surface("eve")
+	var palms := scenery_palms(surface)
+	var wave := new_effect(surface, KIND, SPAWN)
+	var stock := await palm_shots(wave)
+	show_palms(palms, false)
+	var bare := await palm_shots(wave)
+	show_palms(palms, true)
+	var bend: Material = await bend_material(wave)
+	for palm in palms:
+		palm.material_override = bend
+	var bent := await palm_shots(wave)
+	var ok := palms.size() == 45 and bend is ShaderMaterial
+	var seen := []
+	for i in PALM_AZIMUTHS.size():
+		var shown := changed_pixels(stock[i], bare[i])
+		var same := same_frame(stock[i], bent[i])
+		ok = ok and shown >= PALMS_SEEN and same
+		seen.append("from azimuth %.1f the palms move %d pixels, and the bent frame is %s the stock frame" % [
+				PALM_AZIMUTHS[i], shown, "the same as" if same else "not"])
+	check(ok, "test_a_still_bend_is_the_stock_palm", "%d palms: %s" % [palms.size(), "; ".join(seen)])
+	surface.free()
+
+
+## At LEAN_AT the wave leans a palm by 0.3 × the seaward direction in the world, landward, which is (0, −0.3) at the
+## spawn, and the palm's own lean is what the run sent. A palm alone in the frame, seen from the side, then has its crown
+## moved toward the land on the screen while its base stays where it was.
+func test_a_lean_tilts_the_crown_landward() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, KIND, SPAWN)
+	var seaward: Vector3 = wave.global_basis * Vector3(wave.ReadingSeaward().x, 0.0, wave.ReadingSeaward().y)
+	var sea := Vector2(seaward.x, seaward.z).normalized()
+	var palm := nearest_palm(wave)
+	var at := palm.global_position + Vector3.UP * PALM_MIDDLE
+	var side := Vector3(-sea.y, 0.0, sea.x)
+	wave.Play()
+	hide(wave, [PATCH, DISC])
+	for other: MeshInstance3D in wave.ReadingPalms():
+		other.visible = other == palm
+	palm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	look(surface, at + side * PALM_SIDE, at)
+	var still := await settled_shot()
+	palm.set_instance_shader_parameter(LEAN, -LEAN_PEAK * sea)
+	var leaned := await settled_shot()
+	palm.visible = false
+	var bare := await settled_shot()
+	var landward := signf(pixel_over(surface, at - Vector3(sea.x, 0.0, sea.y), still).x - pixel_over(surface, at, still).x)
+	var from := palm_pixels(still, bare)
+	var after := palm_pixels(leaned, bare)
+	var top := 1000000.0
+	var bottom := -1.0
+	for pixel in from:
+		top = minf(top, pixel.y)
+		bottom = maxf(bottom, pixel.y)
+	var crown_to := top + CROWN_SHARE * (bottom - top)
+	var base_from := bottom - BASE_ROWS + 1.0
+	var crown := (mean_x(after, top, crown_to) - mean_x(from, top, crown_to)) * landward
+	var base := absf(mean_x(after, base_from, bottom) - mean_x(from, base_from, bottom))
+	palm.set_instance_shader_parameter(LEAN, Vector2(7.0, 7.0)) # so that it is the run that sets it
+	go_on(wave, LEAN_AT)
+	var held: Variant = palm.get_instance_shader_parameter(LEAN)
+	var expected := -LEAN_PEAK * sea
+	var sent := false
+	for entry: Array in wave.SentUniforms():
+		sent = sent or (entry.size() == 3 and entry[0] == LEAN and entry[1] == palm and entry[2] == "instance")
+	check(from.size() >= PALM_PIXELS and crown >= CROWN_MOVES and base < BASE_STILL and sent
+			and held is Vector2 and (held - expected).length() < 1e-4, "test_a_lean_tilts_the_crown_landward",
+			"the palm's %d pixels: the crown moves %.1f px landward, the base %.1f px; at %.1f s its lean is %s (%s meant), %s" % [
+			from.size(), crown, base, LEAN_AT, held, expected, "noted as an instance uniform" if sent else "not noted"])
+	surface.free()
+
+
+## After a whole run, every palm of the scenery has the material override it had before: the bend material was on those
+## in the wave's reach during the run, and on no other.
+func test_gone_gives_the_palms_back_their_material() -> void:
+	var surface := await new_surface("eve")
+	var palms := scenery_palms(surface)
+	var before := []
+	for palm in palms:
+		before.append(palm.material_override)
+	var wave := new_effect(surface, KIND, SPAWN)
+	wave.Play()
+	var bent := 0
+	for palm in palms:
+		bent += 1 if palm.material_override != null else 0
+	var reach: int = wave.ReadingPalms().size()
+	go_on(wave, wave.WarningSeconds + wave.ActiveSeconds + wave.DissipationSeconds)
+	wave.Advance(1e-6)
+	var back := 0
+	for i in palms.size():
+		back += 1 if palms[i].material_override == before[i] else 0
+	check(reach > 0 and bent == reach and back == palms.size(), "test_gone_gives_the_palms_back_their_material",
+			"%d palms in reach, %d bent during the run, %d of %d with their material back" % [reach, bent, back, palms.size()])
+	surface.free()
+
+
+## With no palm in the scenery the wave still plays to its end, and sets no lean on anything.
+func test_a_wave_with_no_palms_bends_nothing() -> void:
+	var surface := await new_surface("eve")
+	for palm in scenery_palms(surface):
+		palm.get_parent().free()
+	var wave := new_effect(surface, KIND, SPAWN)
+	wave.Play()
+	go_on(wave, wave.WarningSeconds + wave.ActiveSeconds + wave.DissipationSeconds)
+	wave.Advance(1e-6)
+	var leans := 0
+	for entry: Array in wave.SentUniforms():
+		leans += 1 if entry[0] == LEAN else 0
+	check(wave.ReadingPalms().is_empty() and leans == 0 and not wave.IsPlaying(), "test_a_wave_with_no_palms_bends_nothing",
+			"%d palms in reach, %d lean keys set, the run %s" % [wave.ReadingPalms().size(), leans,
+			"is over" if not wave.IsPlaying() else "still plays"])
+	surface.free()
+
+
+## The MeshInstance3D of every palm of the surface's scenery.
+func scenery_palms(surface: Node3D) -> Array[MeshInstance3D]:
+	var palms: Array[MeshInstance3D] = []
+	for child in surface.get_node(SCENERY).get_children():
+		if child.scene_file_path == PALM:
+			palms.append(child.get_node(PALM_MESH))
+	return palms
+
+
+func show_palms(palms: Array[MeshInstance3D], shown: bool) -> void:
+	for palm in palms:
+		palm.visible = shown
+
+
+## A settled shot from each of PALM_AZIMUTHS round the wave's root, in that order.
+func palm_shots(wave: Node3D) -> Array:
+	var shots := []
+	for azimuth: float in PALM_AZIMUTHS:
+		place_eye(wave, azimuth)
+		shots.append(await settled_shot())
+	return shots
+
+
+## The material the wave gave its first palm in reach, kept after the whole run: at Gone the palm has its own again.
+func bend_material(wave: Node3D) -> Material:
+	wave.Play()
+	var palms: Array = wave.ReadingPalms()
+	var bend: Material = palms[0].material_override if not palms.is_empty() else null
+	go_on(wave, wave.WarningSeconds + wave.ActiveSeconds + wave.DissipationSeconds)
+	wave.Advance(1e-6)
+	return bend
+
+
+## The palm in the wave's reach nearest its root.
+func nearest_palm(wave: Node3D) -> MeshInstance3D:
+	var nearest: MeshInstance3D = null
+	for palm: MeshInstance3D in wave.ReadingPalms():
+		if nearest == null or palm.global_position.distance_to(wave.global_position) \
+				< nearest.global_position.distance_to(wave.global_position):
+			nearest = palm
+	return nearest
+
+
+## The pixels (x, y) of `shot` that differ from `bare` by more than PALM_PIXEL on a channel: what the palm adds to it.
+func palm_pixels(shot: Image, bare: Image) -> PackedVector2Array:
+	var from := bare.get_data()
+	var to := shot.get_data()
+	var width := shot.get_width()
+	var found := PackedVector2Array()
+	for at in range(0, from.size(), 4):
+		if maxi(maxi(absi(to[at] - from[at]), absi(to[at + 1] - from[at + 1])), absi(to[at + 2] - from[at + 2])) \
+				> PALM_PIXEL:
+			found.append(Vector2((at / 4) % width, (at / 4) / width))
+	return found
+
+
+## The mean x of the pixels whose row lies from `top` to `bottom`; NAN where there are none.
+func mean_x(pixels: PackedVector2Array, top: float, bottom: float) -> float:
+	var total := 0.0
+	var count := 0
+	for pixel in pixels:
+		if pixel.y >= top and pixel.y <= bottom:
+			total += pixel.x
+			count += 1
+	return total / count if count > 0 else NAN
 
 
 ## The frame the stock sea draws through the Eye as it stands: the Sea's own material, values and priority included,
