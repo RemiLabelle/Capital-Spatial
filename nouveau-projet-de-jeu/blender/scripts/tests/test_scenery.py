@@ -180,14 +180,15 @@ class SaltFlatTest(unittest.TestCase):
         self.assertLessEqual(top, 0.03)
         self.assertLess(top, VEIN_THICKNESS)
 
-    def test_cream_cracks_part_the_salt_plates(self):
-        """Seen from above along a line across the flat: mostly salt, crossed by many cracks."""
+    def test_sand_cracks_part_the_salt_plates(self):
+        """Seen from above along a line across the flat: mostly salt, crossed by many cracks of the reg's sand,
+        darker than the cream ones, which did not show in the glare."""
         model = only(salt_flat)
         rx = adam.SALAR_RADII[0]
         seen = [top_slot(model, -rx + 0.5 + 0.05 * k, 0.3) for k in range(round((2 * rx - 1.0) / 0.05) + 1)]
-        self.assertEqual(set(seen), {Slot.SALT, Slot.CREAM})
+        self.assertEqual(set(seen), {Slot.SALT, Slot.SAND})
         self.assertGreaterEqual(seen.count(Slot.SALT) / len(seen), 0.8)
-        self.assertGreaterEqual(sum(a is Slot.SALT and b is Slot.CREAM for a, b in zip(seen, seen[1:])), 8)
+        self.assertGreaterEqual(sum(a is Slot.SALT and b is Slot.SAND for a, b in zip(seen, seen[1:])), 8)
 
 
 class SupplyDropTest(unittest.TestCase):
@@ -236,7 +237,7 @@ class PaintTest(unittest.TestCase):
             "NeonSign": {Slot.WHITE, Slot.STEEL, Slot.CYAN, Slot.CYAN_GLOW},
             "SpireAdam": {Slot.BRICK, Slot.CREAM, Slot.DARK_ROCK},
             "DryShrubAdam": {Slot.DRY_PLANT},
-            "SaltFlatAdam": {Slot.SALT, Slot.CREAM},
+            "SaltFlatAdam": {Slot.SALT, Slot.SAND},
             "SupplyDropAdam": {Slot.WHITE, Slot.CYAN, Slot.CYAN_GLOW, Slot.STEEL},
             "VolcanoAdam": {Slot.ASH, Slot.DARK_ROCK, Slot.LAVA},
         }

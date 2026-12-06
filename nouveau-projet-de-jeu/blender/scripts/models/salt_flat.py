@@ -1,11 +1,11 @@
 """Salar: the salt crust of Adam's salt flat, laid on the salar's level floor at its centre.
 
-A cream floor fills the salar's ellipse, and on it lie polygonal plates of white salt, as the crust of a dry salt
-lake breaks. The plates are the cells round a jittered triangular lattice of centres, each corner drawn back toward
-its centre, so a cream crack parts every plate from its neighbours; near the rim they are cut along the ellipse. The
-floor and the plates follow the ellipse, not a rectangle: outside it the salar's rim rises over the salt. The plates
-stand 0.03 m high, under the 0.05 m veins of the lithium deposits on the salt. Nothing collides: the build ray and
-the colonists meet the ground under it.
+A floor of the reg's sand fills the salar's ellipse, and on it lie polygonal plates of white salt, as the crust of a
+dry salt lake breaks. The plates are the cells round a jittered triangular lattice of centres, each corner drawn back
+toward its centre, so a crack of sand parts every plate from its neighbours (cream ones did not show in the glare);
+near the rim they are cut along the ellipse. The floor and the plates follow the ellipse, not a rectangle: outside it
+the salar's rim rises over the salt. The plates stand 0.03 m high, under the 0.05 m veins of the lithium deposits on
+the salt. Nothing collides: the build ray and the colonists meet the ground under it.
 """
 from __future__ import annotations
 
@@ -102,5 +102,5 @@ def plates() -> list[Part]:
 
 
 def variants() -> list[Model]:
-    floor = extrude("Floor", ellipse(RADII), 0.0, FLOOR_TOP, Slot.CREAM)
+    floor = extrude("Floor", ellipse(RADII), 0.0, FLOOR_TOP, Slot.SAND)
     return [Model(ASSET, Planet.ADAM, tuple([floor] + plates()))]
