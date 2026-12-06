@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/space/titan/titan_pilot.tscn" id="1_pilot"]
+
+[node name="TitanPilotControls" instance=ExtResource("1_pilot")]
+editor_description = "titan_pilot.tscn with his hands reaching the Titan's controls: at Brace 1 his right wrist is on the Throttle's grip and his left on the front end of the left armrest. Place it as titan_pilot.tscn: its origin is his seat, at (-0.62, 1.695, -2.0) in the Titan's frame. The marks are in the seat's frame: the Throttle is at (-0.19, 1.73, -2.10) in the Titan's frame (the Titan's Model/Throttle), the armrest's end at (-0.96, 1.78, -1.97)."
+
+[node name="LeftHandBrace" parent="Marks" index="5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.34, 0.085, 0.03)
+
+[node name="RightHandBrace" parent="Marks" index="6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.43, 0.035, -0.1)
