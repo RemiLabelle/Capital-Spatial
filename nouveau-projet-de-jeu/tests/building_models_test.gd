@@ -44,6 +44,7 @@ const ASSETS := [
 	{"name": "dry_shrub", "folder": "surface", "lot": Vector2(1.5, 1.5), "height": 1.0, "lowest": -0.15, "triangles": 500, "markers": [], "planets": ["adam"], "collision": "none"},
 	{"name": "salt_flat", "folder": "surface", "lot": Vector2(32, 20), "height": 0.03, "lowest": 0.0, "triangles": 3000, "markers": [], "planets": ["adam"], "collision": "none"},
 	{"name": "supply_drop", "folder": "surface", "lot": Vector2(3, 3), "height": 2.5, "lowest": 0.0, "triangles": 800, "markers": [], "planets": ["adam"], "collision": "boxes"},
+	{"name": "repair_kit", "folder": "pickups", "lot": Vector2(0.8, 0.45), "height": 0.55, "lowest": 0.0, "triangles": 400, "markers": [], "planets": [""], "collision": "none"},
 	{"name": "volcano", "folder": "surface", "lot": Vector2(30, 30), "height": 21.0, "lowest": 0.0, "triangles": 4000, "markers": [], "planets": ["adam"], "collision": "mesh"},
 ]
 const VEHICLES := ["port_boat", "hangar_shuttle", "cargo_capsule"]

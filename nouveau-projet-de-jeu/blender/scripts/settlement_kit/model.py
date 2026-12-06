@@ -17,6 +17,7 @@ class Folder(Enum):
     BUILDINGS = "buildings"
     VEHICLES = "vehicles"
     SURFACE = "surface"
+    PICKUPS = "pickups"
 
 
 class Planet(Enum):
