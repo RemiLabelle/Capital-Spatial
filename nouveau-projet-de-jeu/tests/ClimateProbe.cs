@@ -21,6 +21,8 @@ public partial class ClimateProbe : ClimateEffect
 
     protected override EventTimeline Defaults => new(1.0, 1.0, 1.0);
 
+    protected override double Ambient => 1.0;
+
     protected override IEffectPart[] Begin(EffectRun run)
     {
         var mesh = GetNode<GeometryInstance3D>(MeshPath);

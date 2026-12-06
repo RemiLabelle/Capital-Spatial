@@ -35,6 +35,10 @@ const OTHER_SHADER := """shader_type spatial;
 uniform float probe_other;
 void fragment() { ALBEDO = vec3(probe_other); }
 """
+## The keys every run sends through SendToAll, once at Play() or each frame, but the patch's, which only a run that
+## read its place's patch sends. The probe's shaders declare none of them.
+const SHARED_KEYS := [&"run_time", &"light", &"curves", &"total", &"phase_times", &"zone_heights", &"zone_box",
+		&"zone_rows", &"shore_angle", &"sea_level", &"sun_dir", &"ambient"]
 const SPAWN := "ClimateSpawn3"
 ## What one sandstorm says from Play() to Gone: each phase with its length in s, then Finished.
 const ONE_RUN := [["Warning", 10.0], ["Active", 20.0], ["Dissipating", 3.0], ["Gone", 0.0], ["Finished"]]
@@ -195,7 +199,8 @@ func test_the_durations_revert_to_the_storms_own() -> void:
 
 ## SentUniforms() lists each key a run sent through SendToAll with the number of materials it reached, then each key
 ## set on one node with that node and where it was set: "material" for a Configure's, "instance" for an instance
-## uniform. Each key also holds the value sent.
+## uniform. Each key also holds the value sent. The shared keys are listed too, as reaching no material, so that a key
+## nothing declares shows.
 func test_sent_uniforms_name_each_key_and_its_target() -> void:
 	var probe: Node3D = load(PROBE).new()
 	var mesh := shaded_mesh("Mesh", PROBE_SHADER)
@@ -204,11 +209,15 @@ func test_sent_uniforms_name_each_key_and_its_target() -> void:
 	root.add_child(probe)
 	run_to(probe, 0.5)
 	var sent: Array = probe.SentUniforms()
+	var own := sent.filter(func(entry: Array) -> bool: return not SHARED_KEYS.has(entry[0]))
+	var shared := sent.filter(func(entry: Array) -> bool: return SHARED_KEYS.has(entry[0]))
 	var wanted := [[&"probe_sent", 1], [&"probe_configured", mesh, "material"], [&"probe_instance", mesh, "instance"]]
 	var held := [mesh.material_override.get_shader_parameter(&"probe_sent"),
 			mesh.material_override.get_shader_parameter(&"probe_configured"),
 			mesh.get_instance_shader_parameter(&"probe_instance")]
-	check(sent.size() == wanted.size() and wanted.all(func(entry: Array) -> bool: return sent.has(entry))
+	check(own.size() == wanted.size() and wanted.all(func(entry: Array) -> bool: return own.has(entry))
+			and shared.size() == SHARED_KEYS.size()
+			and shared.all(func(entry: Array) -> bool: return entry == [entry[0], 0])
 			and held == [probe.RunTime, 0.5, 0.25], "test_sent_uniforms_name_each_key_and_its_target",
 			"sent %s; probe_sent, probe_configured and probe_instance hold %s at run time %s"
 			% [sent, held, probe.RunTime])

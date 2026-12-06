@@ -7,8 +7,8 @@ namespace CapitalSpatial.Climate;
 
 /// <summary>
 /// What one run of an effect keeps from <see cref="ClimateEffect.Play"/> to its end: its durations, the reading of its
-/// place, and the keys the effect and its parts set on single nodes, which <see cref="ClimateEffect.SentUniforms"/>
-/// lists for tests.
+/// place, its curves, and the keys the effect and its parts set on single nodes, which
+/// <see cref="ClimateEffect.SentUniforms"/> lists for tests.
 /// </summary>
 public sealed class EffectRun
 {
@@ -21,11 +21,12 @@ public sealed class EffectRun
     // Each key set on one node this run, with the node and where; a key set again each frame is kept once.
     readonly HashSet<(StringName Key, GeometryInstance3D Target, string Where)> _setOnNodes = new();
 
-    /// <summary>A run of these durations, in this place.</summary>
-    public EffectRun(EventTimeline timeline, PlaceReading place)
+    /// <summary>A run of these durations, in this place, whose shaders read these curves.</summary>
+    public EffectRun(EventTimeline timeline, PlaceReading place, ImageTexture curves)
     {
         Timeline = timeline;
         Place = place;
+        Curves = curves;
     }
 
     /// <summary>
@@ -35,6 +36,12 @@ public sealed class EffectRun
 
     /// <summary>The place as read once at <see cref="ClimateEffect.Play"/>: the picture follows it for the whole run.</summary>
     public PlaceReading Place { get; }
+
+    /// <summary>
+    /// The run's curves (<see cref="CurveTable"/>) as the texture its shaders read them from
+    /// (<see cref="CurveTexture"/>): any envelope at any moment of the run, such as a particle's birth.
+    /// </summary>
+    public ImageTexture Curves { get; }
 
     /// <summary>
     /// Notes that a Configure set <paramref name="key"/> on <paramref name="target"/>'s material, so that a test can

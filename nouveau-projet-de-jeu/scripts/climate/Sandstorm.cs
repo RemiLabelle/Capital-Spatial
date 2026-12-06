@@ -14,4 +14,6 @@ public partial class Sandstorm : ClimateEffect
     protected override EventTimeline Defaults => SandstormLook.Durations;
 
     protected override MoodLook? Mood => SandstormLook.Mood;
+
+    protected override double Ambient => SandstormLook.Ambient;
 }

@@ -13,6 +13,9 @@ namespace CapitalSpatial.Climate;
 /// <see cref="_Process"/> moves the clock, so the node's process mode is honoured; tests move it by
 /// <see cref="Advance"/>. A subclass gives its durations in its constructor (<see cref="UseDefaults"/>) and wires
 /// its run in <see cref="Begin"/> and <see cref="OnFrame"/>.
+/// The shaders of its nodes (their MaterialOverride) get the run's shared uniforms, those of climate_place.gdshaderinc
+/// and climate_light.gdshaderinc: once at <see cref="Play"/>, and run_time and light each frame of the run. From Gone
+/// on it sends nothing.
 /// </summary>
 [Tool]
 public abstract partial class ClimateEffect : Node3D
@@ -42,9 +45,33 @@ public abstract partial class ClimateEffect : Node3D
     const string FoundSun = "sun";
     const string FoundSea = "sea";
 
+    // Toward the sun, in the root's frame, when the place has no Sun: where the preview's Adam has it.
+    static readonly Vector3 PreviewSun = new Vector3(0.5f, 0.75f, 0.4f).Normalized();
+
+    // The shared uniforms' keys, as climate_place.gdshaderinc and climate_light.gdshaderinc declare them.
+    static class Uniform
+    {
+        internal static readonly StringName RunTime = "run_time";
+        internal static readonly StringName Light = "light";
+        internal static readonly StringName Curves = "curves";
+        internal static readonly StringName Total = "total";
+        internal static readonly StringName PhaseTimes = "phase_times";
+        internal static readonly StringName ZoneHeights = "zone_heights";
+        internal static readonly StringName ZoneBox = "zone_box";
+        internal static readonly StringName ZoneRows = "zone_rows";
+        internal static readonly StringName PatchHeights = "patch_heights";
+        internal static readonly StringName PatchBox = "patch_box";
+        internal static readonly StringName PatchRows = "patch_rows";
+        internal static readonly StringName ShoreAngle = "shore_angle";
+        internal static readonly StringName SeaLevel = "sea_level";
+        internal static readonly StringName SunDir = "sun_dir";
+        internal static readonly StringName Ambient = "ambient";
+    }
+
     double _clock;
     double _playedAt = double.PositiveInfinity;
     EffectRun? _run;
+    SkyTint? _tint; // the run's, when it tints the sky
     IEffectPart[] _parts = [];
     // The ShaderMaterials of the effect's nodes, each with the uniforms its shader declares, and how many of them
     // each key sent through SendToAll reached.
@@ -56,6 +83,12 @@ public abstract partial class ClimateEffect : Node3D
 
     /// <summary>The event's own durations, which <see cref="UseDefaults"/> gives the exports.</summary>
     protected abstract EventTimeline Defaults { get; }
+
+    /// <summary>
+    /// The share of its colour a face of the event's meshes keeps when turned from the sun: its look's Ambient, sent as
+    /// ambient.
+    /// </summary>
+    protected abstract double Ambient { get; }
 
     /// <summary>What the event needs read of its place besides the zone round its root.</summary>
     protected virtual ReadingNeeds Needs => new(Patch: false);
@@ -81,17 +114,22 @@ public abstract partial class ClimateEffect : Node3D
     public override void _ExitTree() => Restore();
 
     /// <summary>
-    /// Starts a run with the durations set now, reading its place once (<see cref="PlaceReading"/>) before the run is
-    /// wired. It does nothing outside the tree or while a run plays; after Gone it plays again.
+    /// Starts a run with the durations set now, reading its place once (<see cref="PlaceReading"/>) and sampling its
+    /// curves before the run is wired, then sends its shaders what holds for the whole run. It does nothing outside the
+    /// tree or while a run plays; after Gone it plays again.
     /// </summary>
     public void Play()
     {
         if (!IsInsideTree() || IsPlaying()) return;
-        _run = new EffectRun(new EventTimeline(WarningSeconds, ActiveSeconds, DissipationSeconds), ReadPlace());
-        _parts = Mood is { } mood && _run.Place.Environment is { } environment
-            ? [new SkyTint(environment, _run.Place.Sun, mood), .. Begin(_run)]
-            : Begin(_run);
-        CollectMaterials();
+        var timeline = new EventTimeline(WarningSeconds, ActiveSeconds, DissipationSeconds);
+        _run = new EffectRun(timeline, ReadPlace(),
+            CurveTexture.From(CurveTable.Sample(timeline, t => ExtraCurves(timeline, t))));
+        _tint = Mood is { } mood && _run.Place.Environment is { } environment
+            ? new SkyTint(environment, _run.Place.Sun, mood)
+            : null;
+        _parts = _tint is null ? Begin(_run) : [_tint, .. Begin(_run)];
+        CollectMaterials(_run);
+        SendOnce(_run);
         _playedAt = _clock;
         Frame(_run, double.NegativeInfinity); // from before the run, so that it enters the warning
     }
@@ -125,14 +163,20 @@ public abstract partial class ClimateEffect : Node3D
 
     /// <summary>
     /// Wires a run at <see cref="Play"/>: configures the effect's own nodes, noting each key a Configure sets through
-    /// <see cref="EffectRun.RecordConfigured"/>, and returns the parts of the world it changes besides the sky, which
-    /// the base tints from <see cref="Mood"/>. The run updates each part each frame and puts them back at Gone, the
-    /// last one first.
+    /// <see cref="EffectRun.RecordConfigured"/> (a <see cref="ClimateField"/>'s are noted for it), and returns the parts
+    /// of the world it changes besides the sky, which the base tints from <see cref="Mood"/>. The run updates each part
+    /// each frame and puts them back at Gone, the last one first.
     /// </summary>
     protected virtual IEffectPart[] Begin(EffectRun run) => [];
 
-    /// <summary>Sends the event's own uniforms for run time <paramref name="t"/>, each frame of a run.</summary>
+    /// <summary>Sends the event's own uniforms for run time <paramref name="t"/>, each frame of a run until Gone.</summary>
     protected virtual void OnFrame(EffectRun run, double t) { }
+
+    /// <summary>
+    /// The event's own curves at run time <paramref name="t"/>, which row 1 of the run's curve table holds for its
+    /// shaders: zeros unless the event has some.
+    /// </summary>
+    protected virtual (double, double, double, double) ExtraCurves(EventTimeline timeline, double t) => default;
 
     /// <summary>
     /// Sets <paramref name="key"/> on every material of the effect whose shader declares it, and counts how many
@@ -164,6 +208,12 @@ public abstract partial class ClimateEffect : Node3D
             sent.Add(new Godot.Collections.Array { key, target, where });
         return sent;
     }
+
+    /// <summary>
+    /// For tests: the current or last run's curves (<see cref="EffectRun.Curves"/>); null before the first
+    /// <see cref="Play"/>.
+    /// </summary>
+    public ImageTexture? RunCurves() => _run?.Curves;
 
     /// <summary>
     /// For tests: the zone's ground height at (x, z) of the event frame, in metres above the root. This accessor and
@@ -239,14 +289,21 @@ public abstract partial class ClimateEffect : Node3D
 
     static Variant OrNull(GodotObject? found) => found is { } node ? (Variant)node : default;
 
-    // The run at RunTime, after its last frame at `before`: it drives the event, shows the root only during the
-    // run and puts the world back at Gone, then says each phase it entered.
+    // The run at RunTime, after its last frame at `before`: during the run it drives the event, the light sent last so
+    // that it is the tint's for this frame; it shows the root only during the run and puts the world back at Gone, then
+    // says each phase it entered. From Gone on it sends nothing: a gone effect left in the tree costs nothing.
     void Frame(EffectRun run, double before)
     {
         double t = RunTime;
-        OnFrame(run, t);
-        foreach (var part in _parts) part.Update(run, t);
-        Visible = IsOn(run.Timeline.PhaseAt(t));
+        bool on = IsOn(run.Timeline.PhaseAt(t));
+        if (on)
+        {
+            SendToAll(Uniform.RunTime, t);
+            OnFrame(run, t);
+            foreach (var part in _parts) part.Update(run, t);
+            SendToAll(Uniform.Light, _tint?.Light ?? 1.0);
+        }
+        Visible = on;
         if (run.Timeline.Entered(before, t) is not (var first, var last)) return;
         if (last == ClimatePhase.Gone) Restore();
         for (var phase = first; phase <= last; phase++)
@@ -261,20 +318,55 @@ public abstract partial class ClimateEffect : Node3D
         _parts = [];
     }
 
-    // The ShaderMaterial override of every GeometryInstance3D under the root, each once.
-    void CollectMaterials()
+    // What holds for the whole run, sent once at Play(): the curves and durations, the ground's grids (the patch's only
+    // when it was read), the shore's turn, the sea's level, the sun's direction and the event's ambient.
+    void SendOnce(EffectRun run)
+    {
+        var timeline = run.Timeline;
+        var place = run.Place;
+        SendToAll(Uniform.Curves, run.Curves);
+        SendToAll(Uniform.Total, timeline.Total);
+        SendToAll(Uniform.PhaseTimes,
+            new Vector3((float)timeline.Warning, (float)timeline.Active, (float)timeline.Dissipation));
+        SendGrid(Uniform.ZoneHeights, Uniform.ZoneBox, Uniform.ZoneRows, place.Zone, place.ZoneTexture);
+        if (place.Patch is { } patch && place.PatchTexture is { } patchTexture)
+            SendGrid(Uniform.PatchHeights, Uniform.PatchBox, Uniform.PatchRows, patch, patchTexture);
+        SendToAll(Uniform.ShoreAngle, place.ShoreAngle);
+        SendToAll(Uniform.SeaLevel, place.SeaLevel);
+        SendToAll(Uniform.SunDir, TowardSun(place.Sun));
+        SendToAll(Uniform.Ambient, Ambient);
+    }
+
+    // A height grid as climate_place.gdshaderinc reads it: its texture, its box (min x, min z, step, columns), its rows.
+    void SendGrid(StringName heights, StringName box, StringName rows, HeightGrid grid, ImageTexture texture)
+    {
+        SendToAll(heights, texture);
+        SendToAll(box, new Vector4((float)grid.MinX, (float)grid.MinZ, (float)grid.Step, grid.Columns));
+        SendToAll(rows, (float)grid.Rows);
+    }
+
+    // The way toward the Sun in the root's frame, of length 1. A DirectionalLight3D shines along its −Z, so the Sun lies
+    // along its +Z.
+    Vector3 TowardSun(DirectionalLight3D? sun) =>
+        sun is null ? PreviewSun : (GlobalBasis.Inverse() * sun.GlobalBasis.Z).Normalized();
+
+    // The ShaderMaterial override of every GeometryInstance3D under the root, each once, and the keys each field's
+    // Configure set, noted in the run.
+    void CollectMaterials(EffectRun run)
     {
         _materials.Clear();
         _reached.Clear();
-        Collect(this);
+        Collect(this, run);
     }
 
-    void Collect(Node node)
+    void Collect(Node node, EffectRun run)
     {
         if (node is GeometryInstance3D { MaterialOverride: ShaderMaterial { Shader: { } shader } material }
             && !_materials.Exists(known => known.Material == material))
             _materials.Add((material, Uniforms(shader)));
-        foreach (var child in node.GetChildren()) Collect(child);
+        if (node is ClimateField field)
+            foreach (var key in field.ConfiguredKeys) run.RecordConfigured(field, key);
+        foreach (var child in node.GetChildren()) Collect(child, run);
     }
 
     static HashSet<StringName> Uniforms(Shader shader)
