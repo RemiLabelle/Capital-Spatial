@@ -21,7 +21,6 @@ const SEA_HUES := Vector2(160.0, 210.0) # degrees: from the lagoon's turquoise t
 const SEA_SHARE := 0.3 # of a stock frame's pixels, at least, have a sea hue
 const ABOVE := 80.0 # m: the high camera stands this far above the spawn, on its sea side,
 const ABOVE_PITCH := 60.0 # looking down this many degrees at it
-const SETTLE_FRAMES := 30 # frames drawn before a shot, so a swapped-in shader is compiled and the shadows catch up
 const LAGOON := Vector3(-18.71, 0.0, 43.17) # the lagoon 10 m out from the spawn, 1.1 m deep
 const CUT_EYE := Vector3(-18.71, 20.0, 23.17) # looks at LAGOON over the beach
 const BOX_CUT := Vector4(-18.71, 43.17, 10.0, 10.0) # centred on LAGOON, square, not turned
@@ -141,12 +140,6 @@ func look(surface: Node3D, at: Vector3, target: Vector3) -> void:
 func cut(sea: MeshInstance3D, box: Vector4, angle: float) -> void:
 	sea.set_instance_shader_parameter(&"cut", box)
 	sea.set_instance_shader_parameter(&"cut_angle", angle)
-
-
-## The picture once SETTLE_FRAMES frames have been drawn since the last change.
-func settled_shot() -> Image:
-	await settle(SETTLE_FRAMES)
-	return await shot()
 
 
 ## The pixel of a shot that the point is drawn at, seen through the surface's Eye. The window stretches its canvas

@@ -36,7 +36,6 @@ uniform float probe_other;
 void fragment() { ALBEDO = vec3(probe_other); }
 """
 const SPAWN := "ClimateSpawn3"
-const PHASES := ["Idle", "Warning", "Active", "Dissipating", "Gone"] # ClimatePhase, which reaches GDScript as an int
 ## What one sandstorm says from Play() to Gone: each phase with its length in s, then Finished.
 const ONE_RUN := [["Warning", 10.0], ["Active", 20.0], ["Dissipating", 3.0], ["Gone", 0.0], ["Finished"]]
 const TOTAL := 33.0 # s: the sandstorm's 10 + 20 + 3
@@ -247,12 +246,3 @@ func shaded_mesh(name: String, code: String) -> MeshInstance3D:
 	mesh.mesh = BoxMesh.new()
 	mesh.material_override = material
 	return mesh
-
-
-## What the effect says from now on, in order: [phase name, its length in s] for each PhaseChanged, then
-## ["Finished"] for Finished.
-func listen(effect: Node3D) -> Array:
-	var heard := []
-	effect.PhaseChanged.connect(func(phase: int, seconds: float): heard.append([PHASES[phase], seconds]))
-	effect.Finished.connect(func(): heard.append(["Finished"]))
-	return heard

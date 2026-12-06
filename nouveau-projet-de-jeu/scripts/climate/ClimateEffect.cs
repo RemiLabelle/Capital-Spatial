@@ -60,6 +60,12 @@ public abstract partial class ClimateEffect : Node3D
     /// <summary>What the event needs read of its place besides the zone round its root.</summary>
     protected virtual ReadingNeeds Needs => new(Patch: false);
 
+    /// <summary>
+    /// How the event tints its planet's sky, fog and light, or null for not at all. The base tints them through a
+    /// <see cref="SkyTint"/>, the run's first part, when its place has an Environment.
+    /// </summary>
+    protected virtual MoodLook? Mood => null;
+
     public override void _Ready()
     {
         if (!Engine.IsEditorHint()) Visible = IsPlaying();
@@ -71,6 +77,9 @@ public abstract partial class ClimateEffect : Node3D
         if (!Engine.IsEditorHint()) Advance(delta);
     }
 
+    // Leaving the tree mid-run, freed or not, puts the world back as Gone would. Only a playing run has parts.
+    public override void _ExitTree() => Restore();
+
     /// <summary>
     /// Starts a run with the durations set now, reading its place once (<see cref="PlaceReading"/>) before the run is
     /// wired. It does nothing outside the tree or while a run plays; after Gone it plays again.
@@ -79,7 +88,9 @@ public abstract partial class ClimateEffect : Node3D
     {
         if (!IsInsideTree() || IsPlaying()) return;
         _run = new EffectRun(new EventTimeline(WarningSeconds, ActiveSeconds, DissipationSeconds), ReadPlace());
-        _parts = Begin(_run);
+        _parts = Mood is { } mood && _run.Place.Environment is { } environment
+            ? [new SkyTint(environment, _run.Place.Sun, mood), .. Begin(_run)]
+            : Begin(_run);
         CollectMaterials();
         _playedAt = _clock;
         Frame(_run, double.NegativeInfinity); // from before the run, so that it enters the warning
@@ -114,8 +125,9 @@ public abstract partial class ClimateEffect : Node3D
 
     /// <summary>
     /// Wires a run at <see cref="Play"/>: configures the effect's own nodes, noting each key a Configure sets through
-    /// <see cref="EffectRun.RecordConfigured"/>, and returns the parts of the world it changes, which the run updates
-    /// each frame and puts back at Gone, the last one first.
+    /// <see cref="EffectRun.RecordConfigured"/>, and returns the parts of the world it changes besides the sky, which
+    /// the base tints from <see cref="Mood"/>. The run updates each part each frame and puts them back at Gone, the
+    /// last one first.
     /// </summary>
     protected virtual IEffectPart[] Begin(EffectRun run) => [];
 

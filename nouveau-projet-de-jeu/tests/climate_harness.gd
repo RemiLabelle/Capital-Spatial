@@ -15,6 +15,10 @@ const EYE_HEIGHT := 1.7 # m above the ground, or above the sea where the ground 
 const LOOK_HEIGHT := 6.5 # m above the effect's root
 const EYE_FOV := 65.9 # degrees, vertical
 const RAY_REACH := 500.0 # m above and below the eye that a ray looks for the ground
+const PHASES := ["Idle", "Warning", "Active", "Dissipating", "Gone"] # ClimatePhase, which reaches GDScript as an int
+## Frames drawn before a settled shot, so that what the renderer spreads over frames catches up: a swapped-in
+## shader's compile, the shadows, the sky's radiance.
+const SETTLE_FRAMES := 30
 
 
 ## Stops game time, arms the watchdog (on real time, which still runs) and counts what the engine logs from now on.
@@ -86,6 +90,15 @@ func ground_height(effect: Node3D, at: Vector3) -> float:
 	return at.y
 
 
+## What the effect says from now on, in order: [phase name, its length in s] for each PhaseChanged, then
+## ["Finished"] for Finished.
+func listen(effect: Node3D) -> Array:
+	var heard := []
+	effect.PhaseChanged.connect(func(phase: int, seconds: float): heard.append([PHASES[phase], seconds]))
+	effect.Finished.connect(func(): heard.append(["Finished"]))
+	return heard
+
+
 ## Plays the effect and takes it to run time t.
 func run_to(effect: Node3D, t: float) -> void:
 	effect.Play()
@@ -119,6 +132,12 @@ func shot() -> Image:
 	var image := root.get_texture().get_image()
 	image.convert(Image.FORMAT_RGBA8)
 	return image
+
+
+## The picture once SETTLE_FRAMES frames have been drawn since the last change.
+func settled_shot() -> Image:
+	await settle(SETTLE_FRAMES)
+	return await shot()
 
 
 ## The same picture: byte for byte on native GL. On ANGLE a radiance re-bake differs from the load-time bake by
