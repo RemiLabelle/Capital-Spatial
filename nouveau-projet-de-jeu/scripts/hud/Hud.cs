@@ -42,6 +42,7 @@ public partial class Hud : CanvasLayer
     Planet _lost = Planet.Adam;
     OpenPanel _panel;
     Input.MouseModeEnum? _mouseBefore;
+    Toast _pendingToast; // a toast that came during the warp, shown once it ends
 
     // Parts
     readonly Control _frame = Holder("Frame");
@@ -51,6 +52,7 @@ public partial class Hud : CanvasLayer
     readonly TopBarControl _topBar = new();
     readonly ObjectiveCardControl _objectiveCard = new();
     readonly ToolTagControl _toolTag = new();
+    readonly Control _toasts = Holder("Toasts");
     readonly ToastControl _toast = new();
     readonly PromptControl _prompt = new();
     readonly Control _build = Holder("Build");
@@ -112,7 +114,7 @@ public partial class Hud : CanvasLayer
         AddChild(_frame);
         _frame.AddChild(_space);
         _frame.AddChild(_colony);
-        foreach (var part in new Control[] { _banner, _topBar, _objectiveCard, _toolTag, _toast, _prompt, _build, _ringLayer, _crosshair })
+        foreach (var part in new Control[] { _banner, _topBar, _objectiveCard, _toolTag, _prompt, _build, _ringLayer, _crosshair })
             _colony.AddChild(part);
         _build.AddChild(_hotbar);
         _build.AddChild(_reason);
@@ -121,6 +123,9 @@ public partial class Hud : CanvasLayer
         _frame.AddChild(_dim);
         _tablet.ZIndex = 2;
         _frame.AddChild(_tablet);
+        _toasts.ZIndex = 2;
+        _toasts.AddChild(_toast);
+        _frame.AddChild(_toasts);
         _bars.ZIndex = 3;
         _frame.AddChild(_bars);
     }
@@ -187,6 +192,17 @@ public partial class Hud : CanvasLayer
     {
         _screen = _screen with { Warping = playing };
         RefreshLayers();
+        if (playing || _pendingToast == null) return;
+        _toast.Show(_pendingToast);
+        _pendingToast = null;
+    }
+
+    /// <summary>Toasts show wherever the player is; one that comes during the warp waits for its end.</summary>
+    void ShowToast(Toast toast)
+    {
+        if (toast == null) return;
+        if (_screen.Warping) _pendingToast = toast;
+        else _toast.Show(toast);
     }
 
     void OnSaveStatus(SaveStatus status)
@@ -195,7 +211,7 @@ public partial class Hud : CanvasLayer
         if (_screen.Tablet == TabletKind.MainMenu) RefreshTablet();
     }
 
-    void OnSaveFailed() => _toast.Show(Toasts.SaveFailed);
+    void OnSaveFailed() => ShowToast(Toasts.SaveFailed);
     void OnBattery(int seconds, int population, int buildings) => _report = new MissionReport(seconds, population, buildings);
     void OnColonyLost(Planet planet) => _lost = planet;
 
@@ -226,8 +242,8 @@ public partial class Hud : CanvasLayer
         _space.ShowObjective(_objective);
     }
 
-    void OnMaterials(int iron, int plastic) => _toast.Show(Toasts.Materials(iron, plastic));
-    void OnRepairKit() => _toast.Show(Toasts.RepairKit);
+    void OnMaterials(int iron, int plastic) => ShowToast(Toasts.Materials(iron, plastic));
+    void OnRepairKit() => ShowToast(Toasts.RepairKit);
 
     // Climate events
 
@@ -329,8 +345,11 @@ public partial class Hud : CanvasLayer
         RefreshTablet();
     }
 
-    /// <summary>cancel_action (right click) or pause_game closes a config panel.</summary>
-    public override void _UnhandledInput(InputEvent input)
+    /// <summary>
+    /// cancel_action (right click) or pause_game closes a config panel. Read before the GUI: the dim and the tablet
+    /// would otherwise take the right click.
+    /// </summary>
+    public override void _Input(InputEvent input)
     {
         if (_screen.Tablet != TabletKind.Panel) return;
         if (!input.IsActionPressed(Actions.CancelAction) && !input.IsActionPressed(Actions.PauseGame)) return;
@@ -370,6 +389,7 @@ public partial class Hud : CanvasLayer
         _ringLayer.Visible = Has(Model.Layer.Ring);
         _topBar.ZIndex = Has(Model.Layer.TopBarAboveDim) ? 1 : 0;
         _bars.Visible = Has(Model.Layer.CinematicBars);
+        _toasts.Visible = Has(Model.Layer.Toasts);
         ShowDim(Has(Model.Layer.Dim), Has(Model.Layer.WarmDim) ? HudStyle.WarmDim : HudStyle.Dim);
         ReleaseMouse(Has(Model.Layer.Tablet));
         RefreshTablet();
@@ -394,6 +414,12 @@ public partial class Hud : CanvasLayer
     }
 
     void RefreshTablet()
+    {
+        if (_screen.Layers.HasFlag(Model.Layer.Tablet)) ShowTablet();
+        else _tablet.Close(); // the warp hides it too
+    }
+
+    void ShowTablet()
     {
         switch (_screen.Tablet)
         {

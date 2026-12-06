@@ -21,21 +21,49 @@ public static class Widgets
         return tile;
     }
 
-    /// <summary>A key cap: border in the text colour, radius 4. Large: 26 high, 13 px; small: 20 high, 11 px.</summary>
-    public static PanelContainer KeyCap(string label, Color color, bool small = false)
+    /// <summary>
+    /// A key cap: border in the text colour, radius 4. Large: 26 high, 13 px; small: 20 high, 11 px. A Visière cap, with
+    /// no panel behind it, gets the outline on its label and a dark 1 px edge round its stroke.
+    /// </summary>
+    public static Control KeyCap(string label, Color color, bool small = false, bool visiere = false)
     {
-        var box = new StyleBoxFlat { DrawCenter = false, BorderColor = color };
-        box.SetBorderWidthAll(small ? 1 : 2);
-        box.SetCornerRadiusAll(4);
-        box.ContentMarginLeft = box.ContentMarginRight = small ? 5 : 7;
-        box.ContentMarginTop = box.ContentMarginBottom = 0;
-        var text = HudStyle.Text(label, Face.Mono600, small ? 11 : 13, color);
+        var size = small ? SmallCap : LargeCap;
+        var text = HudStyle.Text(label, Face.Mono600, size.Font, color);
         text.HorizontalAlignment = HorizontalAlignment.Center;
         text.VerticalAlignment = VerticalAlignment.Center;
-        var cap = HudStyle.Panel(box, text);
-        cap.CustomMinimumSize = small ? new Vector2(0, 20) : new Vector2(26, 26);
+        var cap = HudStyle.Panel(CapBox(color, size.Padding), text);
+        cap.CustomMinimumSize = size.Minimum;
         cap.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        return cap;
+        if (!visiere) return cap;
+        HudStyle.Visiere(text);
+        return Edged(cap);
+    }
+
+    readonly record struct CapSize(int Font, float Padding, Vector2 Minimum);
+
+    static readonly CapSize LargeCap = new(13, 7, new Vector2(26, 26));
+    static readonly CapSize SmallCap = new(11, 5, new Vector2(0, 20));
+
+    static StyleBoxFlat CapBox(Color color, float padding)
+    {
+        var box = new StyleBoxFlat { DrawCenter = false, BorderColor = color };
+        box.SetBorderWidthAll(2); // the design's 1.5 px
+        box.SetCornerRadiusAll(4);
+        box.ContentMarginLeft = box.ContentMarginRight = padding;
+        box.ContentMarginTop = box.ContentMarginBottom = 0;
+        return box;
+    }
+
+    static PanelContainer Edged(Control cap)
+    {
+        var edge = new StyleBoxFlat { DrawCenter = false, BorderColor = HudStyle.Outline };
+        edge.SetBorderWidthAll(1);
+        edge.SetContentMarginAll(0); // the dark edge sits right against the cap's own stroke
+        edge.SetCornerRadiusAll(5);
+        edge.SetExpandMarginAll(1);
+        var edged = HudStyle.Panel(edge, cap);
+        edged.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        return edged;
     }
 
     /// <summary>A hint line (« [Tab] construire · Molette : … ») in one face; caps take the text's colour.</summary>
@@ -45,7 +73,7 @@ public static class Widgets
         var row = HudStyle.Row(6);
         foreach (var part in parts)
         {
-            if (part.IsCap) row.AddChild(KeyCap(part.Text, color, small: !largeCaps));
+            if (part.IsCap) row.AddChild(KeyCap(part.Text, color, small: !largeCaps, visiere));
             else
             {
                 var label = HudStyle.Text(part.Text, face, size, color);

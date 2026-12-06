@@ -21,7 +21,7 @@ public partial class PlanetTag : VBoxContainer
         AddThemeConstantOverride("separation", 1);
         _colonists.Modulate = new Color(1, 1, 1, 0.8f);
         var promptText = HudStyle.Visiere(HudStyle.Text(Prompts.EnterAtmosphere.Words, Face.Barlow600, 22, HudStyle.Neon));
-        var cap = Widgets.KeyCap(Bindings.Of(Prompts.EnterAtmosphere.Action)?.Label ?? "", HudStyle.Neon);
+        var cap = Widgets.KeyCap(Bindings.Of(Prompts.EnterAtmosphere.Action)?.Label ?? "", HudStyle.Neon, visiere: true);
         _prompt = HudStyle.Row(8, cap, promptText);
         AddChild(_name);
         AddChild(_line);

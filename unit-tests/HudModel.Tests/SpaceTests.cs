@@ -90,9 +90,14 @@ public class SpaceTests
     [Fact]
     public void AnAlertTakesTheMiddleLine()
     {
-        var tag = PlanetTags.For(Planet.Adam, 188, 12, true, Storm(EventPhase.Warning), new Population(5, 8));
+        var tag = PlanetTags.For(Planet.Adam, 188, 12, false, Storm(EventPhase.Warning), new Population(5, 8));
         Assert.Equal((TagLine.Alert, "Tempête de sable · 8 s"), (tag.Kind, tag.Line));
     }
+
+    [Fact]
+    public void InsideThePlanetsAreaThePromptStaysThroughAnAlert() =>
+        Assert.Equal(TagLine.Prompt,
+            PlanetTags.For(Planet.Adam, 40, 12, true, Storm(EventPhase.Active), new Population(5, 8)).Kind);
 
     [Fact]
     public void AnUncolonisedPlanetShowsNoColonists() =>

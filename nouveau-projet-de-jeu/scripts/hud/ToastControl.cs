@@ -1,3 +1,4 @@
+using System.Linq;
 using CapitalSpatial.Hud.Model;
 using Godot;
 
@@ -12,7 +13,7 @@ public partial class ToastControl : PanelContainer
     public const float Bottom = 96;
     const float Left = 18, Rise = 10, InSeconds = 0.24f, OutSeconds = 0.48f, Lifetime = 2.4f;
 
-    readonly HBoxContainer _row = HudStyle.Row(8);
+    readonly HBoxContainer _row = HudStyle.Row(14); // between parts: 8 and the 6 before a second tile
     Tween _tween;
 
     public ToastControl()
@@ -32,19 +33,19 @@ public partial class ToastControl : PanelContainer
     {
         if (toast == null) return;
         HudStyle.Clear(_row);
-        if (toast.Failure) _row.AddChild(HudStyle.CentredBlock(HudStyle.Alert, 10, 10));
-        for (int i = 0; i < toast.Parts.Count; i++) AddPart(toast.Parts[i], first: i == 0);
+        _row.AddChild(Part(toast.Parts[0], toast.Failure));
+        foreach (var part in toast.Parts.Skip(1)) _row.AddChild(Part(part, failure: false));
         Play();
     }
 
-    void AddPart(ToastPart part, bool first)
+    /// <summary>A small tile, if any (a red square for a failure), and the words, 8 apart.</summary>
+    static HBoxContainer Part(ToastPart part, bool failure)
     {
-        if (part.Kind is { } kind)
-        {
-            if (!first) _row.AddChild(HudStyle.Block(Colors.Transparent, 0, 0)); // the 6 px before a second tile
-            _row.AddChild(Widgets.Tile(kind, small: true));
-        }
-        _row.AddChild(HudStyle.Text(part.Text, Face.Barlow600, 19, HudStyle.White));
+        var row = HudStyle.Row(8);
+        if (failure) row.AddChild(HudStyle.CentredBlock(HudStyle.Alert, 10, 10));
+        if (part.Kind is { } kind) row.AddChild(Widgets.Tile(kind, small: true));
+        row.AddChild(HudStyle.Text(part.Text, Face.Barlow600, 19, HudStyle.White));
+        return row;
     }
 
     void Play()
@@ -52,11 +53,11 @@ public partial class ToastControl : PanelContainer
         _tween?.Kill();
         Visible = true;
         Modulate = new Color(1, 1, 1, 0);
-        float top = -Bottom - GetCombinedMinimumSize().Y;
-        OffsetTop = top + Rise;
+        OffsetTop = OffsetBottom = -Bottom + Rise;
         _tween = CreateTween().SetParallel();
         _tween.TweenProperty(this, "modulate:a", 1f, InSeconds);
-        _tween.TweenProperty(this, "offset_top", top, InSeconds).SetEase(Tween.EaseType.Out);
+        _tween.TweenProperty(this, "offset_bottom", -Bottom, InSeconds).SetEase(Tween.EaseType.Out);
+        _tween.TweenProperty(this, "offset_top", -Bottom, InSeconds).SetEase(Tween.EaseType.Out);
         _tween.Chain().TweenProperty(this, "modulate:a", 0f, OutSeconds).SetDelay(Lifetime - InSeconds - OutSeconds);
         _tween.Chain().TweenCallback(Callable.From(() => Visible = false));
     }

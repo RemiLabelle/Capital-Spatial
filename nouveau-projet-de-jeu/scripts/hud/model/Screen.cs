@@ -29,6 +29,7 @@ public enum Layer
     Tablet = 128,
     TopBarAboveDim = 256, // a panel leaves the stocks readable
     CinematicBars = 512,
+    Toasts = 1024, // everywhere but the cinematic: a failed save must show wherever it happens
 }
 
 /// <summary>Which HUD shows when (design handoff 2), from the game state, the tool held, an open panel and the warp.</summary>
@@ -57,10 +58,10 @@ public sealed record Screen(Stage Stage, Overlay Overlay, Tool Tool, bool Warpin
 
     Layer StageLayers => Stage switch
     {
-        Stage.Space => Layer.Space,
+        Stage.Space => Layer.Space | Layer.Toasts,
         Stage.Cinematic => Layer.CinematicBars,
-        Stage.Planet => Layer.Colony | ToolLayers,
-        _ => Layer.None,
+        Stage.Planet => Layer.Colony | ToolLayers | Layer.Toasts,
+        _ => Layer.Toasts,
     };
 
     Layer ToolLayers => Tool switch

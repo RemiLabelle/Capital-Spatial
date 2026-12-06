@@ -1,5 +1,8 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
 
 namespace CapitalSpatial.Hud.Model;
 
@@ -71,6 +74,38 @@ public static class Brackets
     static float Clamp(float start, float size, float screen) => Math.Clamp(start, Margin, Math.Max(Margin, screen - Margin - size));
 }
 
+/// <summary>A sphere's outline as an eye sees it, in 3D: where the lines of sight just touch the sphere.</summary>
+public static class Silhouette
+{
+    /// <summary><paramref name="count"/> points round the circle of contact; none from inside the sphere.</summary>
+    public static IReadOnlyList<Vector3> Of(Vector3 eye, Vector3 centre, float radius, int count)
+    {
+        var toCentre = centre - eye;
+        float distance = toCentre.Length();
+        if (distance <= radius) return Array.Empty<Vector3>();
+        var axis = toCentre / distance;
+        var ring = eye + axis * (distance - radius * radius / distance);
+        float ringRadius = radius * MathF.Sqrt(distance * distance - radius * radius) / distance;
+        var (side, up) = Perpendiculars(axis);
+        return Enumerable.Range(0, count).Select(i =>
+        {
+            float angle = 2 * MathF.PI * i / count;
+            return ring + ringRadius * (MathF.Cos(angle) * side + MathF.Sin(angle) * up);
+        }).ToList();
+    }
+
+    /// <summary>Two unit vectors at right angles to each other and to <paramref name="axis"/> (a unit vector), with no
+    /// branch on its direction (Duff et al., « Building an Orthonormal Basis, Revisited », 2017).</summary>
+    static (Vector3, Vector3) Perpendiculars(Vector3 axis)
+    {
+        float sign = MathF.CopySign(1f, axis.Z);
+        float a = -1f / (sign + axis.Z);
+        float b = axis.X * axis.Y * a;
+        return (new Vector3(1f + sign * axis.X * axis.X * a, sign * b, -sign * axis.X),
+            new Vector3(b, sign + axis.Y * axis.Y * a, -axis.Y));
+    }
+}
+
 /// <summary>What a planet tag's middle line holds.</summary>
 public enum TagLine { Arrival, Prompt, Alert }
 
@@ -83,12 +118,10 @@ public static class PlanetTags
     public static PlanetTagView For(Planet planet, float distance, float speed, bool shipInside, ClimateAlert? alert,
         Population population)
     {
-        var (line, kind) = Brackets.Look(shipInside, alert) switch
-        {
-            BracketLook.Alert => (alert!.SpaceLine, TagLine.Alert),
-            BracketLook.Selected => (Prompts.EnterAtmosphere.Words, TagLine.Prompt),
-            _ => (Arrival.Line(distance, speed), TagLine.Arrival),
-        };
+        // Inside the area the prompt stays even through an alert (GDD 5.1); the bracket still turns red.
+        var (line, kind) = shipInside ? (Prompts.EnterAtmosphere.Words, TagLine.Prompt)
+            : alert is { Threatens: true } ? (alert.SpaceLine, TagLine.Alert)
+            : (Arrival.Line(distance, speed), TagLine.Arrival);
         string? colonists = population.Places > 0 ? $"{population.Present}/{population.Places} colons" : null;
         return new(Planets.Of(planet).Caps, line, kind, colonists);
     }

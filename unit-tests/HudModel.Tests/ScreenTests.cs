@@ -5,7 +5,7 @@ public class ScreenTests
     [Fact]
     public void TheGameStartsOnTheMainMenuTabletOverADim()
     {
-        Assert.Equal(Layer.Dim | Layer.Tablet, Screen.Start.Layers);
+        Assert.Equal(Layer.Dim | Layer.Tablet | Layer.Toasts, Screen.Start.Layers);
         Assert.Equal(TabletKind.MainMenu, Screen.Start.Tablet);
     }
 
@@ -13,12 +13,12 @@ public class ScreenTests
     public void ACinematicShowsOnlyItsBars() => Assert.Equal(Layer.CinematicBars, On(GameState.Cinematic).Layers);
 
     [Fact]
-    public void SpaceShowsOnlyTheSpaceflightHud() => Assert.Equal(Layer.Space, On(GameState.Space).Layers);
+    public void SpaceShowsTheSpaceflightHudAndToasts() => Assert.Equal(Layer.Space | Layer.Toasts, On(GameState.Space).Layers);
 
     [Theory]
-    [InlineData(Tool.None, Layer.Colony | Layer.ToolTag)]
-    [InlineData(Tool.Build, Layer.Colony | Layer.Build)]
-    [InlineData(Tool.Ray, Layer.Colony | Layer.ToolTag | Layer.Ring)]
+    [InlineData(Tool.None, Layer.Colony | Layer.ToolTag | Layer.Toasts)]
+    [InlineData(Tool.Build, Layer.Colony | Layer.Build | Layer.Toasts)]
+    [InlineData(Tool.Ray, Layer.Colony | Layer.ToolTag | Layer.Ring | Layer.Toasts)]
     public void OnAPlanetTheToolDecidesTheRest(Tool tool, Layer layers) =>
         Assert.Equal(layers, On(GameState.Planet, tool).Layers);
 
@@ -26,25 +26,25 @@ public class ScreenTests
     public void APanelDimsTheWorldButKeepsTheTopBarAbove()
     {
         var screen = On(GameState.Planet).WithPanel(true);
-        Assert.Equal(Layer.Colony | Layer.ToolTag | Layer.Dim | Layer.Tablet | Layer.TopBarAboveDim, screen.Layers);
+        Assert.Equal(Layer.Colony | Layer.ToolTag | Layer.Toasts | Layer.Dim | Layer.Tablet | Layer.TopBarAboveDim, screen.Layers);
         Assert.Equal(TabletKind.Panel, screen.Tablet);
-        Assert.Equal(Layer.Colony | Layer.ToolTag, screen.WithPanel(false).Layers);
+        Assert.Equal(Layer.Colony | Layer.ToolTag | Layer.Toasts, screen.WithPanel(false).Layers);
     }
 
     [Fact]
     public void PauseCoversWhateverWasOnScreen()
     {
         var paused = On(GameState.Space).After(GameState.Paused);
-        Assert.Equal(Layer.Space | Layer.Dim | Layer.Tablet, paused.Layers);
+        Assert.Equal(Layer.Space | Layer.Toasts | Layer.Dim | Layer.Tablet, paused.Layers);
         Assert.Equal(TabletKind.Pause, paused.Tablet);
-        Assert.Equal(Layer.Space, paused.After(GameState.Space).Layers);
+        Assert.Equal(Layer.Space | Layer.Toasts, paused.After(GameState.Space).Layers);
     }
 
     [Fact]
     public void DefeatUsesTheWarmerDim()
     {
         var lost = On(GameState.Planet).After(GameState.Defeat);
-        Assert.Equal((TabletKind.Defeat, Layer.Colony | Layer.ToolTag | Layer.Dim | Layer.WarmDim | Layer.Tablet),
+        Assert.Equal((TabletKind.Defeat, Layer.Colony | Layer.ToolTag | Layer.Toasts | Layer.Dim | Layer.WarmDim | Layer.Tablet),
             (lost.Tablet, lost.Layers));
         Assert.Equal(TabletKind.Victory, On(GameState.Planet).After(GameState.Victory).Tablet);
         Assert.False(On(GameState.Planet).After(GameState.Victory).Layers.HasFlag(Layer.WarmDim));

@@ -127,11 +127,11 @@ public class TabletTests
     [Theory]
     [InlineData(SaveStatus.Readable, false, MenuChoice.NewGame, true, null)]
     [InlineData(SaveStatus.None, false, MenuChoice.NewGame, false, MenuChoice.NewGame)]
-    [InlineData(SaveStatus.Unreadable, false, MenuChoice.NewGame, false, MenuChoice.NewGame)]
+    [InlineData(SaveStatus.Unreadable, false, MenuChoice.NewGame, true, null)]
     [InlineData(SaveStatus.Readable, true, MenuChoice.ConfirmNewGame, false, MenuChoice.NewGame)]
     [InlineData(SaveStatus.Readable, true, MenuChoice.CancelNewGame, false, null)]
     [InlineData(SaveStatus.Readable, false, MenuChoice.Continue, false, MenuChoice.Continue)]
-    public void ANewGameOverASaveAsksFirst(SaveStatus save, bool confirming, MenuChoice pressed, bool nowConfirming,
+    public void ANewGameOverAnySaveAsksFirst(SaveStatus save, bool confirming, MenuChoice pressed, bool nowConfirming,
         MenuChoice? chosen) =>
         Assert.Equal((nowConfirming, chosen), Menus.Press(save, confirming, pressed));
 

@@ -17,6 +17,7 @@ public partial class TopBarControl : PanelContainer
     readonly HBoxContainer _row = HudStyle.Row(Gap);
     readonly Dictionary<ResourceKind, Label> _numbers = new();
     readonly Dictionary<ResourceKind, int> _shown = new();
+    readonly Dictionary<Label, Tween> _flashes = new();
     Label _capacity, _present, _places;
     string _layout = "";
 
@@ -90,7 +91,15 @@ public partial class TopBarControl : PanelContainer
         _shown[item.Kind] = item.Amount;
         label.Text = item.Amount.ToString();
         if (changed) Flash(label, rest);
-        else label.AddThemeColorOverride("font_color", rest);
+        else Settle(label, rest);
+    }
+
+    /// <summary>A number that did not change takes its colour at once, ending any flash that would paint over it.</summary>
+    void Settle(Label label, Color rest)
+    {
+        if (_flashes.Remove(label, out var flash)) flash.Kill();
+        label.Scale = Vector2.One;
+        label.AddThemeColorOverride("font_color", rest);
     }
 
     void SetFlashing(Label label, string text)
@@ -103,8 +112,9 @@ public partial class TopBarControl : PanelContainer
     /// <summary>« Changed number »: scale 1.3 → 1, colour neon → its own, 700 ms, ease-out.</summary>
     void Flash(Label label, Color rest)
     {
+        if (_flashes.Remove(label, out var running)) running.Kill();
         label.PivotOffset = label.Size / 2;
-        var tween = label.CreateTween().SetParallel().SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
+        var tween = _flashes[label] = label.CreateTween().SetParallel().SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
         tween.TweenProperty(label, "scale", Vector2.One, FlashSeconds).From(Vector2.One * 1.3f);
         tween.TweenProperty(label, "theme_override_colors/font_color", rest, FlashSeconds).From(HudStyle.Neon);
     }

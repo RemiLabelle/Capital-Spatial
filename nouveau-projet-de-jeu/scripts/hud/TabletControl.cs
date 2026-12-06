@@ -163,14 +163,14 @@ public partial class TabletControl : Control
 
     static PanelContainer PreviewSection(Preview preview)
     {
-        var (line, note) = preview switch
+        var (line, note, gap) = preview switch // the boards space the dock's preview 6 apart, the refinery's 8
         {
-            DockPreview dock => (DockLine(dock), dock.Note),
-            RecipePreview recipe => (RecipeLine(recipe), recipe.Note),
+            DockPreview dock => (DockLine(dock), dock.Note, 6),
+            RecipePreview recipe => (RecipeLine(recipe), recipe.Note, 8),
             _ => throw new ArgumentOutOfRangeException(nameof(preview)),
         };
         return HudStyle.Panel(Widgets.Section(14, 10, 10),
-            HudStyle.Column(8, Widgets.TabLabel("Aperçu"), line, Small(note, HudStyle.Ink2, wrap: true)));
+            HudStyle.Column(gap, Widgets.TabLabel("Aperçu"), line, Small(note, HudStyle.Ink2, wrap: true)));
     }
 
     static HBoxContainer DockLine(DockPreview dock) => HudStyle.Row(10, Body(dock.From), Widgets.Tile(dock.Kind),
@@ -181,7 +181,7 @@ public partial class TabletControl : Control
         var row = HudStyle.Row(12);
         for (int i = 0; i < recipe.Inputs.Count; i++)
         {
-            if (i > 0) row.AddChild(Body("+"));
+            if (i > 0) row.AddChild(Plus());
             var input = recipe.Inputs[i];
             row.AddChild(HudStyle.Column(2, Amount(input.Need),
                 Small(input.Stock, input.Enough ? HudStyle.OkInk : HudStyle.AlertInk)));
@@ -189,6 +189,16 @@ public partial class TabletControl : Control
         row.AddChild(new ArrowControl());
         row.AddChild(Amount(recipe.Output));
         return row;
+    }
+
+    /// <summary>« + » level with the tiles, not with the stock lines under them.</summary>
+    static Label Plus()
+    {
+        var plus = Body("+");
+        plus.CustomMinimumSize = new Vector2(0, 26);
+        plus.VerticalAlignment = VerticalAlignment.Center;
+        plus.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        return plus;
     }
 
     static HBoxContainer Amount(Quantity quantity)
@@ -225,7 +235,7 @@ public partial class TabletControl : Control
         grid.AddThemeConstantOverride("v_separation", 4);
         foreach (var stat in view.Stats)
         {
-            var label = Body(stat.Label, HudStyle.Ink2);
+            var label = HudStyle.Text(stat.Label, Face.Sans400, 14, HudStyle.Ink2);
             label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             var value = HudStyle.Text(stat.Value, Face.Sans600, 14, HudStyle.Ink);
             value.HorizontalAlignment = HorizontalAlignment.Right;

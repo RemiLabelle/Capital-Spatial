@@ -166,12 +166,12 @@ public static class Menus
 
     /// <summary>
     /// What pressing a main-menu button does: whether the menu now asks for confirmation, and the choice to send to the
-    /// game, if any. A new game over a readable save asks first.
+    /// game, if any. A new game over a save, readable or not, asks first (GDD 5.5).
     /// </summary>
     public static (bool Confirming, MenuChoice? Chosen) Press(SaveStatus save, bool confirming, MenuChoice pressed) =>
         pressed switch
         {
-            MenuChoice.NewGame when save == SaveStatus.Readable => (true, null),
+            MenuChoice.NewGame when save != SaveStatus.None => (true, null),
             MenuChoice.ConfirmNewGame => (false, MenuChoice.NewGame),
             MenuChoice.CancelNewGame => (false, null),
             _ => (confirming, pressed),

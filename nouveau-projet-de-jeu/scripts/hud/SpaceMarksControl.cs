@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using CapitalSpatial.Hud.Model;
 using Godot;
 
@@ -11,6 +12,8 @@ namespace CapitalSpatial.Hud;
 public partial class SpaceMarksControl : Control
 {
     const float ArcRadius = 118, BlinkSeconds = 0.5f;
+    const float BehindSize = 40; // a planet behind the camera: a small bracket on the edge of its side
+    const int OutlinePoints = 16;
     static readonly Vector2 SpeedOffset = new(126, 30); // the speed number, from the ship: at the arc's right end
 
     sealed class Tracked
@@ -27,7 +30,7 @@ public partial class SpaceMarksControl : Control
     readonly Label _objective = HudStyle.Visiere(HudStyle.Text("", Face.Barlow600, 18, HudStyle.White));
     readonly Label _objectiveCount = HudStyle.Visiere(HudStyle.Text("", Face.Barlow600, 18, HudStyle.Neon));
     readonly Label _speed = HudStyle.Visiere(HudStyle.Text("0", Face.Barlow600, 40, HudStyle.White));
-    readonly HBoxContainer _speedRow;
+    readonly Label _unit = HudStyle.Visiere(HudStyle.Text("m/s", Face.Barlow500, 15, HudStyle.White));
     Camera3D _camera;
     Node3D _ship;
     Vector2 _shipAt;
@@ -45,10 +48,8 @@ public partial class SpaceMarksControl : Control
         var objective = HudStyle.Row(5, _objective, _objectiveCount);
         objective.Position = new Vector2(28, 24);
         AddChild(objective);
-        var unit = HudStyle.Visiere(HudStyle.Text("m/s", Face.Barlow500, 15, HudStyle.White));
-        unit.SizeFlagsVertical = SizeFlags.ShrinkEnd;
-        _speedRow = HudStyle.Row(5, _speed, unit);
-        AddChild(_speedRow);
+        AddChild(_speed);
+        AddChild(_unit);
         foreach (var planet in new[] { Planet.Eve, Planet.Adam })
         {
             var tag = new PlanetTag();
@@ -85,9 +86,12 @@ public partial class SpaceMarksControl : Control
         _clock += delta;
         if (!IsVisibleInTree() || !IsInstanceValid(_camera) || !IsInstanceValid(_ship)) return;
         var toLocal = GetGlobalTransform().AffineInverse();
-        _shipAt = toLocal * Project(_ship.GlobalPosition);
+        _shipAt = toLocal * _camera.UnprojectPosition(_ship.GlobalPosition);
         _speed.Text = SpeedArc.Label(_speedValue);
-        _speedRow.Position = _shipAt + SpeedOffset;
+        _speed.Position = _shipAt + SpeedOffset;
+        // « m/s » 5 px after the number, on its baseline
+        float baseline = HudStyle.Font(Face.Barlow600).GetAscent(40) - HudStyle.Font(Face.Barlow500).GetAscent(15);
+        _unit.Position = _speed.Position + new Vector2(_speed.GetCombinedMinimumSize().X + 5, baseline);
         foreach (var (planet, tracked) in _planets) Place(planet, tracked, toLocal);
         QueueRedraw();
     }
@@ -96,11 +100,7 @@ public partial class SpaceMarksControl : Control
     {
         if (!IsInstanceValid(tracked.Node)) return;
         var centre = tracked.Node.GlobalPosition;
-        var middle = toLocal * Project(centre);
-        var edge = toLocal * Project(centre + _camera.GlobalBasis.X * tracked.Radius);
-        float radius = Mathf.Max(middle.DistanceTo(edge), 4);
-        var bounds = new Box(middle.X - radius, middle.Y - radius, 2 * radius, 2 * radius);
-        tracked.Bracket = Brackets.Around(bounds, Size.X, Size.Y);
+        tracked.Bracket = Brackets.Around(Bounds(centre, tracked.Radius, toLocal), Size.X, Size.Y);
         Alerts.TryGetValue(planet, out var alert);
         bool inside = _inside.Contains(planet);
         tracked.Look = Brackets.Look(inside, alert);
@@ -111,13 +111,35 @@ public partial class SpaceMarksControl : Control
         tracked.Tag.Position = new Vector2(x, y);
     }
 
-    /// <summary>Where a point shows on screen; a point behind the camera is pushed far out on the opposite side.</summary>
-    Vector2 Project(Vector3 point)
+    /// <summary>The planet's bounds on screen: the box round its outline (the circle where the camera's sight lines
+    /// touch it). From inside the sphere it fills the view; behind the camera, see <see cref="Behind"/>.</summary>
+    Box Bounds(Vector3 centre, float radius, Transform2D toLocal)
     {
-        var screen = _camera.UnprojectPosition(point);
-        if (!_camera.IsPositionBehind(point)) return screen;
-        var middle = GetViewportRect().Size / 2;
-        return middle + (middle - screen).Normalized() * 100000;
+        if (_camera.IsPositionBehind(centre)) return Behind(centre);
+        var outline = Silhouette.Of(Numeric(_camera.GlobalPosition), Numeric(centre), radius, OutlinePoints)
+            .Select(p => new Vector3(p.X, p.Y, p.Z)).Where(p => !_camera.IsPositionBehind(p))
+            .Select(p => toLocal * _camera.UnprojectPosition(p)).ToList();
+        if (outline.Count == 0) return new Box(0, 0, Size.X, Size.Y);
+        float left = outline.Min(p => p.X), top = outline.Min(p => p.Y);
+        return new Box(left, top, outline.Max(p => p.X) - left, outline.Max(p => p.Y) - top);
+    }
+
+    /// <summary>A planet behind the camera: a small box far out on its side, which the clamp puts on that edge.</summary>
+    Box Behind(Vector3 centre)
+    {
+        var local = _camera.GlobalTransform.AffineInverse() * centre; // camera space: x right, y up
+        var side = new Vector2(local.X, -local.Y);
+        var far = Size / 2 + (side == Vector2.Zero ? Vector2.Down : side.Normalized()) * 100000;
+        return new Box(far.X - BehindSize / 2, far.Y - BehindSize / 2, BehindSize, BehindSize);
+    }
+
+    static System.Numerics.Vector3 Numeric(Vector3 v) => new(v.X, v.Y, v.Z);
+
+    /// <summary>Where a planet's bracket stands this frame, in the reference frame.</summary>
+    public Rect2 BracketOf(Planet planet)
+    {
+        var box = _planets[planet].Bracket;
+        return new Rect2(box.X, box.Y, box.Width, box.Height);
     }
 
     public override void _Draw()

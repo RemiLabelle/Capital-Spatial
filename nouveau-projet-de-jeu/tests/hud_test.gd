@@ -36,6 +36,12 @@ const TESTS := [
 	"test_capacity_colonists_and_objective_follow_their_signals",
 	"test_a_tool_change_alone_updates_the_tag_and_crosshair",
 	"test_a_hud_out_of_the_tree_stops_listening_and_resumes",
+	"test_a_right_click_closes_a_panel_and_picks_nothing",
+	"test_toasts_show_in_space_and_wait_for_the_warp",
+	"test_the_tablet_hides_while_the_warp_plays",
+	"test_a_toast_rises_into_place",
+	"test_a_planet_behind_the_camera_keeps_a_small_bracket_on_its_side",
+	"test_a_full_stock_stays_amber_after_a_flash",
 ]
 
 # Enum values of scripts/hud/model, as the signals carry them.
@@ -96,8 +102,10 @@ func _run() -> void:
 func test_the_game_opens_on_the_main_menu_with_continue_off() -> void:
 	var h := await make_hud()
 	var shown := seen(h.hud)
-	check(shown.has("Capital Spatial") and shown.has("Nouvelle partie") and button(h.hud, "Continuer").disabled,
-		"test_the_game_opens_on_the_main_menu_with_continue_off", " | ".join(shown))
+	var dim: ColorRect = h.hud.find_child("Dim", true, false)
+	check(shown.has("Capital Spatial") and shown.has("Nouvelle partie") and button(h.hud, "Continuer").disabled
+		and dim.is_visible_in_tree() and dim.modulate.a < 1.0,
+		"test_the_game_opens_on_the_main_menu_with_continue_off", "dim %s; %s" % [dim.modulate.a, " | ".join(shown)])
 	drop(h)
 
 
@@ -348,10 +356,7 @@ func test_a_click_picks_an_option() -> void:
 	land(h, EVE)
 	h.feed.emit_signal("DockOpened", EVE, -1, true)
 	await create_timer(0.3).timeout # the tablet has slid in
-	var cobalt: Control = null
-	for label in h.hud.find_children("*", "Label", true, false):
-		if label.text == "Cobalt":
-			cobalt = label.get_parent().get_parent().get_parent()
+	var cobalt := card_named(h.hud, "Cobalt")
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
@@ -575,7 +580,116 @@ func test_a_hud_out_of_the_tree_stops_listening_and_resumes() -> void:
 	drop(h)
 
 
+func test_a_right_click_closes_a_panel_and_picks_nothing() -> void:
+	var h := await make_hud()
+	var sent := []
+	var closed := []
+	h.hud.connect("DockResourceChosen", func(resource): sent.append(resource))
+	h.hud.connect("PanelClosed", func(): closed.append(true))
+	land(h, EVE)
+	h.feed.emit_signal("DockOpened", EVE, -1, true)
+	await create_timer(0.3).timeout
+	var card := card_named(h.hud, "Fer")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.pressed = true
+	click.position = card.get_global_rect().get_center()
+	root.push_input(click, true)
+	await process_frame
+	check(closed == [true] and sent.is_empty() and not seen(h.hud).has("Quai de livraison"),
+		"test_a_right_click_closes_a_panel_and_picks_nothing", "closed %s, sent %s" % [closed, sent])
+	drop(h)
+
+
+func test_toasts_show_in_space_and_wait_for_the_warp() -> void:
+	var h := await make_hud()
+	h.feed.emit_signal("GameStateChanged", SPACE)
+	h.feed.emit_signal("SaveFailed")
+	var in_space := seen(h.hud).has("Progression non enregistrée")
+	await create_timer(2.5).timeout
+	h.feed.emit_signal("WarpChanged", true)
+	h.feed.emit_signal("SaveFailed")
+	var during := seen(h.hud).has("Progression non enregistrée")
+	h.feed.emit_signal("WarpChanged", false)
+	var after := seen(h.hud).has("Progression non enregistrée")
+	check(in_space and not during and after, "test_toasts_show_in_space_and_wait_for_the_warp",
+		"space %s, during %s, after %s" % [in_space, during, after])
+	drop(h)
+
+
+func test_the_tablet_hides_while_the_warp_plays() -> void:
+	var h := await make_hud()
+	land(h, EVE)
+	h.feed.emit_signal("DockOpened", EVE, -1, true)
+	h.feed.emit_signal("WarpChanged", true)
+	var during := seen(h.hud)
+	h.feed.emit_signal("WarpChanged", false)
+	check(during.is_empty() and seen(h.hud).has("Quai de livraison"), "test_the_tablet_hides_while_the_warp_plays",
+		" | ".join(during))
+	drop(h)
+
+
+func test_a_toast_rises_into_place() -> void:
+	var h := await make_hud()
+	land(h, EVE)
+	h.feed.emit_signal("RepairKitCollected")
+	var toast: Control = h.hud.find_child("Toast", true, false)
+	await process_frame
+	var start := toast.get_global_rect().end.y
+	await create_timer(0.3).timeout
+	var risen := start - toast.get_global_rect().end.y
+	var scale := minf(root.get_visible_rect().size.x / 1280.0, root.get_visible_rect().size.y / 720.0)
+	check(risen > 5.0 * scale and risen <= 10.0 * scale + 0.01, "test_a_toast_rises_into_place",
+		"rose %s px at scale %s" % [risen, scale])
+	drop(h)
+
+
+func test_a_planet_behind_the_camera_keeps_a_small_bracket_on_its_side() -> void:
+	var h := await make_hud()
+	var world := Node3D.new()
+	root.add_child(world)
+	var camera := Camera3D.new()
+	world.add_child(camera)
+	camera.make_current()
+	h.feed.emit_signal("SpaceViewChanged", camera, placed(world, Vector3(0, -2, -8)),
+		placed(world, Vector3(80, 0, 60)), 30.0, placed(world, Vector3(0, 10, -200)), 20.0)
+	h.feed.emit_signal("GameStateChanged", SPACE)
+	await process_frame
+	await process_frame
+	var marks: Control = h.hud.find_child("SpaceHud", true, false)
+	var bracket: Rect2 = marks.BracketOf(EVE)
+	check(bracket.size.x < 200.0 and bracket.get_center().x > marks.size.x / 2,
+		"test_a_planet_behind_the_camera_keeps_a_small_bracket_on_its_side", "bracket %s in %s" % [bracket, marks.size])
+	world.free()
+	drop(h)
+
+
+func test_a_full_stock_stays_amber_after_a_flash() -> void:
+	var h := await make_hud()
+	land(h, ADAM)
+	h.feed.emit_signal("CapacityChanged", ADAM, 200)
+	h.feed.emit_signal("ResourceChanged", ADAM, LI, 150)
+	await process_frame
+	h.feed.emit_signal("ResourceChanged", ADAM, LI, 100) # flashes back to white over 700 ms...
+	h.feed.emit_signal("CapacityChanged", ADAM, 100) # ...but it is now full
+	await create_timer(0.9).timeout
+	var number: Label = null
+	for label in h.hud.find_children("*", "Label", true, false):
+		if label.text == "100" and label.get_parent().get_child(0) is PanelContainer:
+			number = label
+	var color: Color = number.get_theme_color("font_color")
+	check(color.is_equal_approx(Color("#FFB347")), "test_a_full_stock_stays_amber_after_a_flash", "colour %s" % color)
+	drop(h)
+
+
 # Helpers
+
+func card_named(node: Node, title: String) -> Control:
+	for label in node.find_children("*", "Label", true, false):
+		if label.text == title:
+			return label.get_parent().get_parent().get_parent()
+	return null
+
 
 ## Counts the pause_game presses that reach it: the ones nothing before it handled.
 class PauseListener extends Node:
