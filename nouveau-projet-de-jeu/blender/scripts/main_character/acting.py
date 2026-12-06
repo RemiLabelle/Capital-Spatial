@@ -35,6 +35,7 @@ import acting_checks  # noqa: E402
 import acting_registry as registry  # noqa: E402
 import checks  # noqa: E402
 import clips  # noqa: E402
+import walk  # noqa: E402
 
 MANAGER_BLEND = PROJECT / "blender" / "manager.blend"
 DRIVER_BLEND = PROJECT / "blender" / "taxi_driver.blend"
@@ -49,6 +50,8 @@ BASE_CLIP = "Idle-loop"  # the pose every clip starts from, its first frame
 SIDES = {"Left": 1.0, "Right": -1.0}
 FORWARD = Vector((0.0, -1.0, 0.0))
 UP = Vector((0.0, 0.0, 1.0))
+# the way each palm faces, in the Hand bone's own coordinates (as Rig.measure_palm takes it)
+PALM_NORMAL = {"Left": Vector((-1.0, 0.0, 0.0)), "Right": Vector((1.0, 0.0, 0.0))}
 
 
 def rotation(pitch=0.0, yaw=0.0, roll=0.0):
@@ -75,10 +78,12 @@ def segment_distance(p, a, b):
 class Rig:
     """One character's armature and body, posed top down: torso, head, shoulders, arms (solved), fingers, face."""
 
-    def __init__(self, arm, body):
+    def __init__(self, arm, body, palm=True):
         self.arm, self.body = arm, body
         self.pose = arm.pose.bones
         self.skin = None
+        self.walk = None  # the character's own Walk, sampled, for the clips made from it (see WalkSource)
+        self.talk = None  # the Talk clip's face, sampled (see talking_face)
         self.solved = {}
         self.layer = bpy.context.view_layer
         rest = {b.name: b.matrix_local.copy() for b in arm.data.bones}
@@ -107,7 +112,7 @@ class Rig:
             lower = rest[side + "LowerArm"].to_3x3() @ Vector((0, 1, 0))
             axis = lower.cross(FORWARD).normalized()
             self.hinge[side] = {bone: rest[side + bone].to_3x3().transposed() @ axis for bone in ("UpperArm", "LowerArm")}
-        self.palm = {side: self.measure_palm(side) for side in SIDES}
+        self.palm = {side: self.measure_palm(side) for side in SIDES} if palm else {}
 
     def measure_palm(self, side):
         """The palm's middle and the direction it faces, in the Hand bone's own coordinates, from the mesh."""
@@ -169,6 +174,98 @@ class Rig:
             pb = self.pose[side + bone]
             pb.matrix = Matrix.Translation(pb.matrix.translation) @ self.idle_world[side + bone].to_3x3().to_4x4()
             self.update()
+
+    def hips(self, shift=(0.0, 0.0, 0.0), pitch=0.0, yaw=0.0, roll=0.0):
+        """Move the hips by `shift` (m) and turn them about their own head by a world rotation (everything below and above
+        follows: plant_feet puts the feet back)."""
+        pb = self.pose["Hips"]
+        m = pb.matrix
+        pb.matrix = Matrix.Translation(m.translation + Vector(shift)) @ rotation(pitch, yaw, roll) @ m.to_3x3().to_4x4()
+        self.update()
+
+    def plant_feet(self):
+        """Put both feet back where Idle has them, flat, however the hips have moved: the legs are solved by IK onto the
+        ankles' places (as walk.py solves its walk), then fixed as ordinary bone rotations; no constraint is left."""
+        cons = []
+        for side in SIDES:
+            e = bpy.data.objects.new("PlantTarget" + side, None)
+            bpy.context.scene.collection.objects.link(e)
+            e.location = self.idle_world[side + "Foot"].translation
+            c = self.pose[side + "LowerLeg"].constraints.new('IK')
+            c.target, c.chain_count, c.use_tail = e, 2, True
+            cons.append((side, e, c))
+        self.update()
+        legs = {side: [self.pose[side + b].matrix.copy() for b in ("UpperLeg", "LowerLeg")] for side in SIDES}
+        for side, e, c in cons:
+            self.pose[side + "LowerLeg"].constraints.remove(c)
+            bpy.data.objects.remove(e)
+        for side in SIDES:
+            upper, lower, foot = (self.pose[side + b] for b in ("UpperLeg", "LowerLeg", "Foot"))
+            upper.matrix = legs[side][0]
+            self.update()
+            lower.matrix = legs[side][1]
+            self.update()
+            foot.matrix = Matrix.Translation(lower.tail) @ self.idle_world[side + "Foot"].to_3x3().to_4x4()
+            self.update()
+
+    # -- the clips made from his Walk -------------------------------------------------------------------------
+
+    def from_walk(self, frame):
+        """Every bone as the character's own Walk has it at this frame of its cycle (the face as in Idle)."""
+        self.cycle = frame
+        for pb in self.pose:
+            loc, quat, euler = self.walk.frames[frame][pb.name]
+            pb.location, pb.rotation_quaternion, pb.rotation_euler = loc, quat, euler
+        for pb in self.pose:
+            if pb.name.startswith("Ctrl"):
+                loc, quat, euler, scale = self.base[pb.name]
+                pb.location, pb.rotation_quaternion, pb.rotation_euler = loc, quat, euler
+        self.update()
+
+    def swing(self, side, k):
+        """The arm's swing at k times its Walk's, in the plane he walks in: each arm bone's pitch (the angle of its line in the
+        side view) is brought to k of the way from its Walk's mean to what his Walk has at this frame, and everything else
+        about the arm (how far out it is, its twist, the elbow's bend) stays as his Walk has it."""
+        for bone in ("UpperArm", "LowerArm"):
+            pb = self.pose[side + bone]
+            line = pb.tail - pb.head
+            mean = self.walk.pitch_mean[side + bone]
+            goal = mean + k * (self.walk.pitch[self.cycle][side + bone] - mean)
+            self.turn(side + bone, Matrix.Rotation(goal - math.atan2(line.z, line.y), 4, 'X'))
+
+    def tuck(self, side, degrees):
+        """The upper arm (the whole arm with it) turned towards the body about his front axis."""
+        self.turn(side + "UpperArm", rotation(roll=SIDES[side] * degrees))
+
+    def roll_to(self, side, target, amount):
+        """The forearm rolled about its own axis, `amount` of the way (0 to 1) that turns the palm to face `target`."""
+        low = self.pose[side + "LowerArm"]
+        axis = (low.tail - low.head).normalized()
+        normal = self.pose[side + "Hand"].matrix.to_3x3() @ PALM_NORMAL[side]
+        a = (normal - axis * normal.dot(axis)).normalized()
+        b = (Vector(target) - axis * Vector(target).dot(axis)).normalized()
+        angle = math.atan2(axis.dot(a.cross(b)), a.dot(b))
+        self.turn(side + "LowerArm", Matrix.Rotation(angle * amount, 4, axis))
+
+    def gesture(self, side, g, forward=18.0, out=8.0, flex=55.0, palm=70.0):
+        """The hand's measured gesture at strength g (0 to 1): the upper arm forward and a little out, the elbow bent, the
+        palm turning up and the fingers opening."""
+        if g <= 0.0:
+            return
+        self.turn(side + "UpperArm", rotation(pitch=-forward * g, roll=-SIDES[side] * out * g))
+        self.turn(side + "LowerArm", rotation(pitch=-flex * g))
+        self.roll_to(side, UP, g * palm / 90.0)
+        self.fingers_towards(side, FINGER_SHAPES["open"], g)
+
+    def fingers_towards(self, side, shape, amount):
+        """The fingers `amount` of the way from where they are to a shape."""
+        sign = SIDES[side]
+        for name, angles in shape.items():
+            pb = self.pose[side + name]
+            ax, ay, az = angles
+            goal = Euler((math.radians(ax), math.radians(ay * sign), math.radians(az * sign)), 'XYZ').to_quaternion()
+            pb.rotation_quaternion = pb.rotation_quaternion.slerp(goal, amount)
+        self.update()
 
     def hand_matrix(self, side, f, n):
         """The Hand bone's world rotation with its fingers along f and its palm facing n (made square to f)."""
@@ -379,6 +476,10 @@ class Hands:
 #   fL=shape, fR=shape        a finger shape: a name of FINGER_SHAPES or a dict, None for Idle's
 #   face={handle: (x, y[, rotation z])}   added to Idle's
 #   mark="draw"               a pose marker at this key
+#   hips=dict(shift, pitch, yaw, roll)  the hips moved and turned, plant=True then puts the feet back where Idle has them
+#   walk=n                    every bone as his own Walk has it at frame n of its cycle, instead of as in Idle (the clips
+#                             made from his Walk): swing={side: k} scales an arm's swing, tuck={side: deg} brings an upper
+#                             arm in, lift={side: g} makes the hand's gesture at strength g
 
 def arm_target(rig, side, arm):
     """The wrist for an arm dict: from its `wrist`, its `palm` point (the palm's surface), or its `grip` point (the
@@ -419,6 +520,17 @@ def resolve(value, rig):
 def pose_key(rig, key):
     """Pose the rig as one key says, from Idle's first frame, and return the bones' values to key."""
     rig.reset()
+    walking = "walk" in key
+    if walking:
+        rig.from_walk(key["walk"])
+    if "hips" in key:
+        rig.hips(**key["hips"])
+        if key.get("plant"):
+            rig.plant_feet()
+    for side, k in key.get("swing", {}).items():
+        rig.swing(side, k)
+    for side, degrees in key.get("tuck", {}).items():
+        rig.tuck(side, degrees)
     if "torso" in key:
         rig.torso(*key["torso"])
     if "shrug" in key:
@@ -434,16 +546,19 @@ def pose_key(rig, key):
         shape = FINGER_SHAPES[shape] if isinstance(shape, str) else shape
         if shape:
             rig.fingers(side, shape)
+    for side, g in key.get("lift", {}).items():
+        rig.gesture(side, g, out=GESTURE_OUT)
     report = {}
     for side in SIDES:
         arm = key.get(side[0])
         if arm is None:
-            rig.hold_idle(side)
+            if not walking:
+                rig.hold_idle(side)
             continue
         arm = {k: resolve(v, rig) for k, v in arm.items()}
         report[side] = place_arm(rig, side, arm)
     if "face" in key:
-        rig.face(key["face"])
+        rig.face(resolve(key["face"], rig))
     return rig.capture(), report
 
 
@@ -452,10 +567,8 @@ def key_clip(rig, name, keys):
     as clips.install makes them. Returns the action and the reach shortfalls (m) found."""
     arm = rig.arm
     ad = arm.animation_data
-    for old in [t for t in ad.nla_tracks if t.name == name]:
-        ad.nla_tracks.remove(old)
-    if name in bpy.data.actions:
-        bpy.data.actions.remove(bpy.data.actions[name])
+    action = registry.BY_NAME[name].action
+    forget(arm, action)
     frames = [round(k["t"] * FPS) for k in keys]
     assert frames == sorted(set(frames)), f"{name}: keys out of order {frames}"
     assert frames[0] == 0 and frames[-1] == round(registry.BY_NAME[name].length * FPS), f"{name}: runs {frames[0]}..{frames[-1]}"
@@ -464,7 +577,11 @@ def key_clip(rig, name, keys):
         values, report = pose_key(rig, k)
         poses.append(values)
         shortfalls += [(k["t"], side, s) for side, s in report.items() if s > 0.001]
-    act = bpy.data.actions.new(name)
+    if registry.BY_NAME[name].loop:  # the last key must be the first, or the loop jumps
+        worst = max(abs(a - b) for pb in rig.pose for a, b in zip((*poses[0][pb.name][0], *poses[0][pb.name][1], *poses[0][pb.name][2]),
+                                                                  (*poses[-1][pb.name][0], *poses[-1][pb.name][1], *poses[-1][pb.name][2])))
+        assert worst < 1e-4, f"{name}: its last key is not its first (they differ by {worst:.4f})"
+    act = bpy.data.actions.new(action)
     slot = act.slots.new('OBJECT', arm.name)
     ad.action, ad.action_slot = act, slot
     previous = {}
@@ -484,8 +601,33 @@ def key_clip(rig, name, keys):
             act.pose_markers.new(k["mark"]).frame = frame
     ad.action = None
     rig.reset()
-    clips.install(arm, [name])
+    clips.install(arm, [action])
     return act, shortfalls
+
+
+def forget(arm, action):
+    """Remove an action of this name, and its NLA track, if the file has them (a clip keyed again replaces its old self)."""
+    ad = arm.animation_data
+    for old in [t for t in ad.nla_tracks if t.name == action]:
+        ad.nla_tracks.remove(old)
+    if action in bpy.data.actions:
+        bpy.data.actions.remove(bpy.data.actions[action])
+
+
+def install_made(rig, act, name):
+    """Take an action made elsewhere (by walk.make_walk) as the clip `name`: it replaces the clip's old self and is
+    installed the way key_clip's actions are."""
+    spec = registry.BY_NAME[name]
+    forget(rig.arm, spec.action)
+    act.name = spec.action
+    for layer in act.layers:  # make_walk keys every bone's scale, the face handles' too: they stay at 1 and name nothing
+        for strip in layer.strips:
+            for bag in strip.channelbags:
+                for fc in [fc for fc in bag.fcurves if fc.data_path.startswith('pose.bones["Ctrl') and fc.data_path.endswith(".scale")]:
+                    bag.fcurves.remove(fc)
+    assert round(act.frame_range[1]) == round(spec.length * FPS), f"{name}: runs to {act.frame_range[1]}"
+    clips.install(rig.arm, [spec.action])
+    return act
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -693,16 +835,405 @@ def accept():
     ]
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Task 7b. The clips made from his Walk: its legs, hips and feet are the character's own Walk's (so his feet land where
+# his Walk's do), and only what is above the waist is new.
+
+def smooth(x):
+    """0 to 1 over x in 0..1, slow at both ends."""
+    x = max(0.0, min(1.0, x))
+    return x * x * (3.0 - 2.0 * x)
+
+
+def bump(x):
+    """0 to 1 and back to 0 over x in 0..1 (a sine squared), slow at both ends."""
+    return math.sin(math.pi * x) ** 2 if 0.0 <= x <= 1.0 else 0.0
+
+
+class WalkSource:
+    """The character's own Walk, sampled at each frame of its cycle (every bone's values), and each arm bone's pitch
+    (the angle of its line in the side view) at each frame and on average, which the arms' swing is scaled about."""
+
+    def __init__(self, rig):
+        self.frames = acting_checks.play(rig.arm, acting_checks.WALK_ACTION, range(registry.WALK_FRAMES), lambda f: rig.capture())
+        arms = [side + bone for side in SIDES for bone in ("UpperArm", "LowerArm")]
+
+        def pitches(f):
+            lines = {name: rig.pose[name].tail - rig.pose[name].head for name in arms}
+            return {name: math.atan2(line.z, line.y) for name, line in lines.items()}
+
+        self.pitch = acting_checks.play(rig.arm, acting_checks.WALK_ACTION, range(registry.WALK_FRAMES), pitches)
+        self.pitch_mean = {name: sum(row[name] for row in self.pitch.values()) / len(self.pitch) for name in arms}
+
+
+def talking_face(rig, frame):
+    """The Talk clip's face at this frame of a two-cycle loop: its own first 64 frames, the last ones fading back to its
+    first frame so that the loop closes (a mix of two values the clip reaches stays inside the range it reaches)."""
+    if rig.talk is None:
+        rig.talk = acting_checks.play(
+            rig.arm, "Talk-loop", range(2 * registry.WALK_FRAMES + 1),
+            lambda f: {pb.name: (pb.location.x, pb.location.y, pb.rotation_euler.z) for pb in rig.pose if pb.name.startswith("Ctrl")})
+    w = smooth((frame - 50) / 14.0)
+    a, b = rig.talk[frame], rig.talk[0]
+    return {h: tuple(x * (1.0 - w) + y * w for x, y in zip(a[h], b[h])) for h in a}
+
+
+def listening_face(frame):
+    """Attentive: the brows a little up, the mouth's corners a little up, one slow blink."""
+    lid = -0.03 * bump((frame - 38) / 9.0)
+    return {"CtrlBrowLeft": (0, 0.006), "CtrlBrowRight": (0, 0.006), "CtrlMouthLeft": (0, 0.003),
+            "CtrlMouthRight": (0, 0.003), "CtrlLidLeft": (0, lid), "CtrlLidRight": (0, lid)}
+
+
+TURN = dict(torso=9.0, head=8.0, eyes=5.0)  # degrees the upper body, the head (on it) and the eyes (on it) turn toward the partner
+GESTURE_OUT = 20.0  # degrees the gesturing upper arm goes out as it comes forward
+TUCK = -4.0  # degrees the arm on the partner's side is held out from his body (negative: out)
+HEAD_PITCH = 0.0  # degrees added to the walkers' head pitch (negative: up)
+
+
+def walking(partner, talking):
+    """WalkTalk / WalkListen with the partner on this side ("Left" or "Right"): two cycles of his Walk in place. The head
+    turns 17 degrees toward the partner (9 of them his upper body's, 8 his head's own) and his eyes a little more. Talking: the face of Talk, one measured gesture of the
+    hand on the far side from the partner (the other arm swings small and close to his body), a small nod on the beat.
+    Listening: an attentive face, one slow blink, one small nod (3.5 degrees), both arms in a reduced swing."""
+    outer = "Right" if partner == "Left" else "Left"
+    toward = SIDES[partner]  # +1 turning to his left
+    cycle = registry.WALK_FRAMES
+    keys = []
+    for f in range(2 * cycle + 1):
+        phase = f / (2.0 * cycle)
+        if talking:
+            gesture = 0.85 * (smooth((f - 4) / 14.0) - smooth((f - 38) / 16.0)) + 0.15 * bump((f - 26) / 8.0)
+            pitch = 0.5 + 1.2 * math.sin(4.0 * math.pi * phase + 0.6) - 1.2 * math.sin(0.6)
+            key = dict(swing={partner: 0.3, outer: 0.55 * (1.0 - gesture)}, tuck={partner: TUCK},
+                       head=(pitch + HEAD_PITCH, TURN['head'] * toward, 0), face=lambda rig, f=f: talking_face(rig, f))
+        else:
+            gesture = 0.0
+            key = dict(swing={partner: 0.5, outer: 0.5}, tuck={partner: TUCK},
+                       head=(3.5 * bump((f - 18) / 16.0) + HEAD_PITCH, TURN['head'] * toward, 0), face=listening_face(f))
+        if gesture > 0.0:
+            key["lift"] = {outer: gesture}
+        keys.append(dict(key, t=f / FPS, walk=f % cycle, torso=(0.0, TURN['torso'] * toward, 0.0),
+                         eyes=(0.0, TURN['eyes'] * toward)))
+    return keys
+
+
+def walk_talk_left():
+    return walking("Left", True)
+
+
+def walk_talk_right():
+    return walking("Right", True)
+
+
+def walk_listen_left():
+    return walking("Left", False)
+
+
+def walk_listen_right():
+    return walking("Right", False)
+
+
+def record_at(arm, action, frame):
+    """{bone: (pose matrix, basis matrix)} at one frame of an action played alone."""
+    ad = arm.animation_data
+    ad.action, ad.action_slot = action, action.slots[0]
+    bpy.context.scene.frame_set(frame)
+    out = {pb.name: (pb.matrix.copy(), pb.matrix_basis.copy()) for pb in arm.pose.bones}
+    ad.action = None
+    return out
+
+
+def solved_clip(rig, name, style, planner):
+    """A clip made by walk.make_walk from the character's own Walk: legs solved by IK onto foot paths the planner works
+    out, so a foot is either planted or in the air."""
+    arm = rig.arm
+    act, worst = walk.make_walk(arm, bpy.data.actions[acting_checks.WALK_ACTION], name + ".made", style, planner)
+    if worst > walk.MAX_REACH_ERROR:
+        raise RuntimeError(f"{name}: a foot misses its target by {worst * 1000:.1f} mm (limit {walk.MAX_REACH_ERROR * 1000:.0f})")
+    rig.reset()
+    print(f"SOLVED {name}: legs reach within {worst * 1000:.2f} mm")
+    return install_made(rig, act, name)
+
+
+# Board: the Walk cycle on a 10 degree slope up. The feet rise as they go forward and are pitched to the slope, the stride
+# is 75 % of his Walk's, the chest leans 8 degrees forward on average (his Walk's own lean included) and the hips sit a
+# little lower, the knees a little more bent. Everything else stays as his Walk has it (his arms swing as his own does).
+SLOPE = 10.0  # degrees
+BOARD = dict(stride=0.75, slope=SLOPE, crouch=0.03, sway=1.0, hip_yaw=1.0, hip_roll=1.0, bob=1.0, swing=1.0, arm_out=4.0,
+             elbow=0.0, weave=1.0)
+BOARD_LEAN = 8.0  # degrees: the chest's mean lean forward
+
+
+def board_planner(arm, rec, s):
+    """restyle's plan for his Walk made over, with the parts of the style that his Walk already has kept neutral."""
+    rest = {b.name: b.matrix_local.copy() for b in arm.data.bones}
+    frames = sorted(rec)
+    hips = [walk.euler_delta(rec[f]["Hips"][0], rest["Hips"]) for f in frames]
+    chest = [walk.euler_delta(rec[f]["UpperChest"][0], rest["UpperChest"]) for f in frames]
+    spread = sum(h.z * h.z for h in hips)
+    counter = -sum(c.z * h.z for c, h in zip(chest, hips)) / spread if spread > 1e-12 else 0.0  # the chest's turn per hips'
+    mean_x = sum(abs(rec[f][side + "Foot"][0].translation.x) for f in frames for side in SIDES) / (2 * len(frames))
+    lean = BOARD_LEAN - math.degrees(sum(c.x for c in chest) / len(chest))
+    style = dict(s, shoulders=5.0 * counter, width=mean_x, lean=lean)
+    return rec, walk.restyle(arm, rec, style)
+
+
+def board():
+    return lambda rig: solved_clip(rig, "Board", dict(walk.STEADY, **BOARD), board_planner)
+
+
+# StopTurn: the last two steps of a walk into a stop, the body turning 90 degrees toward the partner. The root travels
+# STOP_SPEED m/s until STOP_SLOW_FROM s, then slows to a stop at STOP_SLOW_FROM + STOP_SLOW_FOR s (stop_distance gives the
+# distance it has gone at any time: the planted feet are fixed in the world, so the cutscene must move the root so). The
+# foot that was behind swings first and lands at 0.45 s (A), the other lifts at 0.50 s and lands beside it at 0.95 s (B), A
+# is lifted at 1.03 s and set down again, turned, at 1.30 s. The hips are turned from 0.38 to 1.08 s (the second step); the head
+# is 0.06 s ahead. At the end the hips are turned a full 90 degrees about the vertical with the feet side by side
+# in his turned stance, which is Idle's turned the same: the cutscene turns the root by the same 90 degrees after it.
+STOP_SPEED = 1.65  # m/s: stop_distance's default; the clips use the speed measured from his Walk (stance_speed, 1.47 m/s)
+STOP_SLOW_FROM, STOP_SLOW_FOR = 0.15, 0.75  # s
+STOP_STEP_A, STOP_STEP_B = 0.45, 0.95  # s: A (the foot that was behind) and B (the other) land
+STOP_B_LIFT, STOP_A_LIFT, STOP_A_DOWN = 0.50, 1.03, 1.30  # s
+STOP_HIPS_FROM, STOP_HIPS_FOR = 0.38, 0.70  # s: the hips' turn
+STOP_ARMS_OUT = 10.0  # degrees: the arms go out a little more as they come from his Walk's swing to hanging, and back in
+STOP_FRAMES = 48
+
+
+def stop_distance(t, speed=STOP_SPEED):
+    """How far the root has gone by time t (m)."""
+    steps, d = 600, 0.0
+    for i in range(int(t * steps)):
+        u = (i + 0.5) / steps
+        d += speed * (1.0 - smooth((u - STOP_SLOW_FROM) / STOP_SLOW_FOR)) / steps
+    return d
+
+
+def stance_speed(rec, side, start):
+    """The speed (m/s) the planted foot goes back at, over the ground, in his Walk: from its frame `start`, where it has just
+    planted in front of him, to where it lifts (the last frame it stays at its lowest, within 12 mm)."""
+    n = registry.WALK_FRAMES
+    zs = [rec[f][side + "Foot"][0].translation.z for f in range(n)]
+    ys = [rec[f][side + "Foot"][0].translation.y for f in range(n)]
+    low = min(zs) + 0.012
+    last = zs.index(min(zs))
+    while zs[(last + 1) % n] <= low:
+        last += 1
+    return (ys[last % n] - ys[start]) / (((last - start) % n) / FPS)
+
+
+def stop_turn_planner(turn):
+    """The plan for StopTurnLeft / StopTurnRight (see the comment above)."""
+    sign = SIDES[turn]  # +1 turns to his left
+    first = "Right" if turn == "Left" else "Left"  # the foot behind at the start: A
+    planted = "Left" if turn == "Left" else "Right"  # the foot in front at the start: B
+    start = 0 if turn == "Left" else registry.WALK_FRAMES // 2  # the frame of his Walk the clip takes up from
+
+    def planner(arm, rec, s):
+        rest = {b.name: b.matrix_local.copy() for b in arm.data.bones}
+        idle = record_at(arm, bpy.data.actions[BASE_CLIP], 0)
+        speed = stance_speed(rec, planted, start)
+        travel = lambda t: stop_distance(t, speed)
+        end = travel(STOP_FRAMES / FPS)
+        quarter = Matrix.Rotation(sign * math.pi / 2, 3, 'Z')
+        flat = {side: idle[side + "Foot"][0].to_quaternion() for side in SIDES}
+        # where each foot ends, in the world (q ahead, u to his left; the root starts at the origin heading ahead)
+        final = {}
+        for side in SIDES:
+            local = quarter @ idle[side + "Foot"][0].translation
+            final[side] = Vector((end - local.y, local.x, idle[side + "Foot"][0].translation.z))
+        walk_at = {side: rec[start][side + "Foot"][0] for side in SIDES}
+        world = {side: Vector((-walk_at[side].translation.y, walk_at[side].translation.x, walk_at[side].translation.z))
+                 for side in SIDES}  # at t = 0 the root is at the origin
+
+        def turned(side, yaw):
+            return Matrix.Rotation(yaw, 3, 'Z').to_quaternion() @ flat[side]
+
+        def foot(side, t):
+            """(world position, orientation) of a foot at time t."""
+            if side == first:
+                a_yaw = sign * math.radians(45.0)
+                if t < STOP_STEP_A:
+                    k = t / STOP_STEP_A
+                    h = smooth(k)
+                    p = world[side].lerp(final[side], h)
+                    p.z = world[side].z + (final[side].z - world[side].z) * h + 0.12 * math.sin(math.pi * k)
+                    return p, walk_at[side].to_quaternion().slerp(turned(side, a_yaw), h)
+                if t < STOP_A_LIFT:
+                    return final[side].copy(), turned(side, a_yaw)
+                if t < STOP_A_DOWN:
+                    k = (t - STOP_A_LIFT) / (STOP_A_DOWN - STOP_A_LIFT)
+                    p = final[side].copy()
+                    p.z += 0.035 * math.sin(math.pi * k)
+                    return p, turned(side, a_yaw).slerp(turned(side, sign * math.pi / 2), smooth(k))
+                return final[side].copy(), turned(side, sign * math.pi / 2)
+            flat_z = idle[side + "Foot"][0].translation.z
+            toe = lambda heel: Quaternion((1.0, 0.0, 0.0), math.radians(25.0) * heel)  # the heel up, the toes down
+            heel_at = lambda when: smooth((travel(when) - world[side].x - 0.28) / 0.12)  # the heel rises as he goes on over it
+            if t < STOP_B_LIFT:  # planted: the foot flattens, then the heel rises
+                h = smooth(t / 0.25)
+                p = world[side].copy()
+                p.z = world[side].z + (flat_z - world[side].z) * h + 0.075 * heel_at(t)
+                return p, toe(heel_at(t)) @ walk_at[side].to_quaternion().slerp(flat[side], h)
+            if t < STOP_STEP_B:
+                k = (t - STOP_B_LIFT) / (STOP_STEP_B - STOP_B_LIFT)
+                h = smooth(k)
+                heel = heel_at(STOP_B_LIFT)
+                p = Vector((world[side].x, world[side].y, 0.0)).lerp(Vector((final[side].x, final[side].y, 0.0)), h)
+                p.z = flat_z + 0.075 * heel * (1.0 - h) + 0.12 * math.sin(math.pi * k)
+                return p, (toe(heel) @ flat[side]).slerp(turned(side, sign * math.pi / 2), h)
+            return final[side].copy(), turned(side, sign * math.pi / 2)
+
+        out_rec, plan = {}, {}
+        for f in range(STOP_FRAMES + 1):
+            t = f / FPS
+            fw = (start + f) % registry.WALK_FRAMES
+            r = rec[fw]
+            w_body = smooth((t - 0.55) / 0.9)
+            w_arm = smooth((t - 0.40) / 0.9)
+            yaw = sign * math.pi / 2 * smooth((t - STOP_HIPS_FROM) / STOP_HIPS_FOR)
+            head_yaw = sign * math.pi / 2 * smooth((t + 0.06 - STOP_HIPS_FROM) / STOP_HIPS_FOR)
+            lead = head_yaw - yaw
+            mixed, new = {}, {}
+            for name in r:
+                w = w_arm if name.endswith(("UpperArm", "LowerArm")) else w_body
+                mixed[name] = (r[name][0].lerp(idle[name][0], w), idle[name][1] if name.startswith("Ctrl") else r[name][1].lerp(idle[name][1], w))
+            hips = mixed["Hips"][0]
+            dip = Vector((0.0, 0.0, -0.025 * bump((t - 0.30) / 1.0)))  # the knees give a little as he brakes
+            new["Hips"] = Matrix.Translation(hips.translation + dip) @ Matrix.Rotation(yaw, 4, 'Z') @ hips.to_3x3().to_4x4()
+            for b in walk.SPINE + ("Neck", "Head"):
+                extra = lead if b == "Head" else (0.65 * lead if b == "Neck" else 0.3 * lead)
+                new[b] = Matrix.Rotation(yaw + extra, 4, 'Z') @ mixed[b][0].to_3x3().to_4x4()
+            for side in SIDES:
+                b = side + "UpperArm"
+                new[b + ":basis"] = r[b][1].to_quaternion().slerp(idle[b][1].to_quaternion(), w_arm)
+                new[b + ":out"] = Matrix.Rotation(-SIDES[side] * math.radians(STOP_ARMS_OUT) * min(1.0, 4.0 * w_arm * (1.0 - w_arm) + 0.5 * (1.0 - w_arm)), 4, 'Y')
+                new[side + "LowerArm:bend"] = Matrix.Identity(4)
+                p, q = foot(side, t)
+                new[side + "Foot:target"] = Vector((p.y, travel(t) - p.x, p.z))
+                new[side + "Foot:rot"] = q.to_matrix().to_4x4()
+            out_rec[f] = mixed
+            plan[f] = new
+        return out_rec, plan
+
+    return planner
+
+
+def stop_turn_left():
+    return lambda rig: solved_clip(rig, "StopTurnLeft", dict(walk.STEADY), stop_turn_planner("Left"))
+
+
+def stop_turn_right():
+    return lambda rig: solved_clip(rig, "StopTurnRight", dict(walk.STEADY), stop_turn_planner("Right"))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# LeanWait and WatchGo.
+
+def lean_wait():
+    """The driver, by his taxi, waiting: his weight on his left leg (the hips over it, the right knee soft, the feet where
+    Idle has them), his shoulders tilted the other way; about once a loop his right hand goes out, open, palm up, toward
+    the fare, and comes back. He starts and ends in Idle's pose."""
+    shifted = dict(hips=dict(shift=(0.035, 0.0, -0.008), roll=-3.0, yaw=-4.0), plant=True, torso=(0.0, 3.0, 2.0),
+                   head=(0.0, 4.0, -1.0))
+    offer = dict(palm=V(-0.22, -0.32, 1.02), f=(0.1, -1.0, 0.1), n=UP, pole=V(-0.4, 0.8, -0.6))
+    friendly = {"CtrlBrowLeft": (0, 0.005), "CtrlBrowRight": (0, 0.005), "CtrlMouthLeft": (0, 0.003),
+                "CtrlMouthRight": (0, 0.003)}
+    return [
+        dict(t=0.0),
+        dict(t=0.8, **shifted),
+        dict(t=1.5, **shifted),
+        dict(t=1.9, **shifted, R=dict(offer, palm=V(-0.21, -0.22, 0.99)), fR="soft"),
+        dict(t=2.4, **dict(shifted, head=(1.0, 5.0, -1.0)), R=offer, fR="open", face=friendly),
+        dict(t=2.9, **dict(shifted, head=(1.0, 5.0, -1.0)), R=offer, fR="open", face=friendly),
+        dict(t=3.3, **shifted, R=dict(offer, palm=V(-0.21, -0.22, 0.99)), fR="soft"),
+        dict(t=3.6, **shifted),
+        dict(t=4.0),
+    ]
+
+
+def torso_axes(rig):
+    """The rotation of his torso's lower bone from rest to its pose (the way his back faces, with the hips and the spine's
+    turn in it)."""
+    pb = rig.pose["Spine"]
+    return pb.matrix.to_3x3() @ pb.bone.matrix_local.to_3x3().inverted()
+
+
+def back_of_jacket(x, z):
+    """A point of his back, at height z and x across it, in whatever way his torso is turned: a ray from behind."""
+    def point(rig):
+        pb = rig.pose["Spine"]
+        axes = torso_axes(rig)
+        inside = pb.head + axes @ Vector((x, 0.0, z - pb.bone.head_local.z))
+        return rig.skin.hit(inside + axes @ BACK * 0.9, axes @ FRONT)
+    return point
+
+
+CLASP_X = 0.11  # m: how far from the middle of his back each hand lies
+CLASP = (0.0, 0.0, 0.0)  # m: and the right hand's offset from there, in his torso's axes (across, back, up)
+PASS = (0.30, 0.18, 0.93)  # m: where a wrist is (across, behind, up) as the hands go behind him or come back
+
+
+def watch_go():
+    """The manager: standing, hands clasped behind his back (the left hand on the small of his back, the right over it), a
+    quarter turn to the left of his head and upper body by 1.0 s (the hips 18 degrees, the spine 54, the head 18 of its own; his
+    feet stay where they are), held with a breath and a slow blink, the turn back over the last 0.8 s with his hands coming
+    back to his sides."""
+    axes = lambda rig: torso_axes(rig)
+    behind = dict(
+        L=dict(palm=back_of_jacket(CLASP_X, 1.03), f=lambda r: axes(r) @ V(-0.9, 0.0, -0.4), n=lambda r: axes(r) @ FRONT,
+               pole=lambda r: axes(r) @ V(0.9, 0.5, 0.0), cloth=lambda r: axes(r) @ BACK),
+        R=dict(palm=lambda r: back_of_jacket(-CLASP_X, 1.03)(r) + axes(r) @ V(*CLASP),
+               f=lambda r: axes(r) @ V(0.9, 0.0, -0.3), n=lambda r: axes(r) @ FRONT,
+               pole=lambda r: axes(r) @ V(-0.9, 0.5, 0.0), cloth=lambda r: axes(r) @ BACK, gap=0.05),
+        fL="soft", fR="soft")
+    passing = dict(
+        L=dict(wrist=V(PASS[0], PASS[1], PASS[2]), f=(0.0, 0.3, -1.0), n=(-1.0, 0.0, 0.0), pole=V(0.7, 0.6, -0.2)),
+        R=dict(wrist=V(-PASS[0] + 0.02, PASS[1] - 0.05, PASS[2]), f=(0.0, 0.3, -1.0), n=(1.0, 0.0, 0.0), pole=V(-0.7, 0.6, -0.2)))
+
+    wide = dict(
+        L=dict(wrist=V(0.30, 0.04, 0.90), f=(0.0, 0.2, -1.0), n=(-1.0, 0.0, 0.0), pole=V(0.9, 0.3, -0.2)),
+        R=dict(wrist=V(-0.30, 0.04, 0.90), f=(0.0, 0.2, -1.0), n=(1.0, 0.0, 0.0), pole=V(-0.9, 0.3, -0.2)))
+
+    def turned(k, **more):
+        return dict(hips=dict(yaw=18.0 * k), plant=True, torso=(0.0, 50.0 * k, 0.0), head=(-6.0 * k, 12.0 * k, 0.0),
+                    eyes=(0.0, 8.0 * k), **more)
+
+    held = turned(1.0, **behind)
+    breath = lambda k: dict(held, torso=(-0.9 * k, 54.0, 0.0), shrug=(0.5 * k, 0.5 * k))
+    slow = {"CtrlLidLeft": (0, -0.016), "CtrlLidRight": (0, -0.016)}
+    shut = {"CtrlLidLeft": (0, -0.03), "CtrlLidRight": (0, -0.03)}
+    return [
+        dict(t=0.0),
+        dict(t=0.25, **turned(0.2, **wide)),
+        dict(t=0.5, **turned(0.4, **passing)),
+        dict(t=1.0, **held),
+        dict(t=1.7, **breath(1.0)),
+        dict(t=2.4, **breath(0.0)),
+        dict(t=3.0, **breath(0.6), face=slow),
+        dict(t=3.2, **breath(0.8), face=shut),
+        dict(t=3.5, **breath(1.0), face=slow),
+        dict(t=3.8, **breath(1.0)),
+        dict(t=4.5, **breath(0.0)),
+        dict(t=5.2, **held),
+        dict(t=5.6, **turned(0.45, **passing)),
+        dict(t=5.8, **turned(0.22, **wide)),
+        dict(t=6.0),
+    ]
+
+
+
 BUILDERS = {c.name: globals()[c.builder] for c in registry.CLIPS}  # a clip's keys come from its registry entry's builder
 
 
-def new_rig(arm=None, body=None):
-    """A rig on the open file's armature (or the one given), with the hand meshes its clips measure against."""
+def new_rig(arm=None, body=None, hands=True):
+    """A rig on the open file's armature (or the one given), with the hand meshes its clips measure against (`hands` False
+    for the clips made from his Walk, which place no hand)."""
     arm = arm or next(o for o in bpy.data.objects if o.type == 'ARMATURE')
     body = body or bpy.data.objects["Body"]
     assert bpy.context.scene.render.fps == FPS, "the clips are keyed at the existing actions' frame rate"
-    rig = Rig(arm, body)
-    rig.hands = Hands(rig)
+    rig = Rig(arm, body, palm=hands)
+    if hands:
+        rig.hands = Hands(rig)
     rig.skin = None
     return rig
 
@@ -724,14 +1255,29 @@ def key_clips(rig, names, skins):
     made = {}
     for name in names:
         spec = registry.BY_NAME[name]
-        rig.skin = Skin(rig, skins[spec.skin])
-        act, short = key_clip(rig, name, BUILDERS[name]())
+        if spec.from_walk and rig.walk is None:
+            rig.walk = WalkSource(rig)  # his own Walk, as it is in this file now
+            talking_face(rig, 0)  # plays the Talk clip once, which leaves the armature at rest: before any pose is made, not in one
+        rig.skin = None if spec.from_walk else Skin(rig, skins[spec.skin])
+        keys = BUILDERS[name]()
+        if callable(keys):  # a clip solved from his Walk by walk.make_walk, not keyed pose by pose
+            act, short = keys(rig), []
+        else:
+            act, short = key_clip(rig, name, keys)
         made[name] = act
         found = {m.name: m.frame for m in act.pose_markers}
         assert found == spec.marks, f"{name}: markers {found}, registry {spec.marks}"
         reach = ' reach short ' + str([(round(t, 2), s, round(m * 1000, 1)) for t, s, m in short]) if short else ''
         print(f"KEYED {name}: {act.frame_range[1] / FPS:.2f} s, {key_count(act)} curves{reach}")
     return made
+
+
+def make_walk_clips(arm, body):
+    """The clips made from the character's own Walk, made again from the Walk this file has now (build.py calls it after it
+    has made the hero's own walk, so that his feet in them are his Walk's, not the manager's)."""
+    rig = new_rig(arm, body, hands=False)
+    names = [c.name for c in registry.CLIPS if c.from_walk]
+    return key_clips(rig, names, {})
 
 
 def save(path):
@@ -755,7 +1301,7 @@ def main(argv):
         raise SystemExit("open blender/manager.blend")
     rig = new_rig()
     names = args.only.split(",") if args.only else registry.names()
-    key_clips(rig, names, skins_for(rig, names))
+    key_clips(rig, names, skins_for(rig, [n for n in names if not registry.BY_NAME[n].from_walk]))
     if not args.no_save:
         save(MANAGER_BLEND)
         for character, path in CHARACTER_BLEND.items():

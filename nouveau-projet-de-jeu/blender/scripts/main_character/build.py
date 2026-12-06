@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent.parent.parent
 sys.path.insert(0, str(HERE))
 
+import acting  # noqa: E402
 import acting_checks  # noqa: E402
 import bpy  # noqa: E402
 import checks  # noqa: E402
@@ -61,6 +62,8 @@ def main(argv):
 
     # his own walk first, so an outfit file's copy of it is compared with this one, not with the manager's
     walk.install_walk(arm, dict(walk.STEADY, **outfits.WALK[args.outfit]))
+    # the clips that are made from his Walk, made again from this one (his feet in them are his Walk's, not the manager's)
+    acting.make_walk_clips(arm, body)
     outputs = [PROJECT / "blender" / f"main_character_{o}.blend" for o in sorted(outfits.OUTFITS)]
     extra, warnings = clips.gather(outputs, own=PROJECT / "blender" / f"main_character_{args.outfit}.blend")
     clips.install(arm, extra)

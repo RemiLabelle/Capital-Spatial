@@ -20,6 +20,7 @@ sys.path.insert(0, str(HERE))
 
 import acting  # noqa: E402
 import acting_checks  # noqa: E402
+import acting_registry as registry  # noqa: E402
 import bpy  # noqa: E402
 import clips  # noqa: E402
 import export  # noqa: E402
@@ -28,6 +29,9 @@ MANAGER = PROJECT / "blender" / "manager.blend"
 CAST = {"manager": (MANAGER, PROJECT / "assets" / "characters" / "manager" / "manager.glb"),
         "driver": (PROJECT / "blender" / "taxi_driver.blend",
                    PROJECT / "assets" / "characters" / "taxi_driver" / "taxi_driver.glb")}
+HERO = PROJECT / "blender" / "main_character_business.blend"  # read for the walkers' check only, never saved
+# The walkers' pairs: the hero's clip with the manager's (the hero's partner is on his right, the manager's on his left)
+WALKERS = (("WalkTalkRight", "WalkListenLeft"), ("WalkListenRight", "WalkTalkLeft"), ("WalkListenRight", "WalkListenLeft"))
 # What the two were exported with by hand: morph normals, and the vertex colours that the materials name (floats).
 AS_EXPORTED = dict(export_morph_normal=True, export_vertex_color="MATERIAL")
 TOLERANCE = 0.005  # metres: the driver's arms and shoulders may differ from the manager's by this much
@@ -69,14 +73,28 @@ def open_character(name):
 
 def check(name, run_checks):
     """The acting checks of one character, before anything is exported: returns his `give` snapshot for the pair
-    check (and, when run_checks, first the character's own checks, which stop the build on a failure)."""
+    check, and the manager's walkers (placed WALKER_DISTANCE from the hero, on his left) for the walkers' check (and,
+    when run_checks, first the character's own checks, which stop the build on a failure)."""
     arm, body, face = open_character(name)
     if run_checks:
         failures, report = acting_checks.run(arm, body, face, name)
         print("\n".join(report))
         if failures:
             raise SystemExit(f"ACTING CHECKS FAILED for {name}, {len(failures)}, e.g. " + "; ".join(failures[:8]))
-    return acting_checks.snapshot(arm, body, name, acting.GRIP_LOCAL)
+    snap = {"give": acting_checks.snapshot(arm, body, name, acting.GRIP_LOCAL)}
+    if name == "manager":
+        snap["walkers"] = acting_checks.walker_snapshot(arm, body, sorted({m for _, m in WALKERS}),
+                                                        (-registry.WALKER_DISTANCE, 0.0, 0.0))
+    return snap
+
+
+def hero_walkers():
+    """The hero's walkers (WalkTalkRight, WalkListenRight) at the origin, from the .blend that build.py made."""
+    if not HERO.exists():
+        raise SystemExit(f"{HERO.name} is not built: run build.py business first")
+    bpy.ops.wm.open_mainfile(filepath=str(HERO))
+    arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+    return acting_checks.walker_snapshot(arm, bpy.data.objects["Body"], sorted({h for h, _ in WALKERS}))
 
 
 def build(name, out):
@@ -104,10 +122,13 @@ def main(argv):
     if len(names) < len(CAST):
         print(f"PAIR check used the other character's .blend as it is ({', '.join(sorted(set(CAST) - set(names)))}):"
               " his own checks and export were not asked for")
-    failures, lines = acting_checks.pair_check(snapshots["manager"], snapshots["driver"])
+    failures, lines = acting_checks.pair_check(snapshots["manager"]["give"], snapshots["driver"]["give"])
     print("\n".join(lines))
+    bad, lines = acting_checks.walkers_check(hero_walkers(), snapshots["manager"]["walkers"], WALKERS)
+    print("\n".join(lines))
+    failures += bad
     if failures:
-        raise SystemExit("ACTING CHECKS FAILED for the pair: " + "; ".join(failures))
+        raise SystemExit("ACTING CHECKS FAILED for the pair: " + "; ".join(failures[:8]))
     shapes = {name: build(name, args.out) for name in names}
     if len(shapes) == 2:
         worst = max(abs(shapes["driver"][k] - shapes["manager"][k]) for k in shapes["manager"])

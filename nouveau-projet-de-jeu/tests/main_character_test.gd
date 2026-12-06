@@ -11,8 +11,12 @@ const MODELS := {
 	"astronaut": "res://assets/characters/main_character/main_character_astronaut.tscn",
 }
 const CLIPS := ["Idle", "Walk", "Talk", "TalkHappy", "TalkAngry", "TalkSad", "Happy", "Angry", "Sad", "Surprised"]
-## The opening's acting clips: each plays once, so none loops.
-const ONE_SHOT_CLIPS := ["PocketSearch", "Caught", "Unimpressed", "PayBill", "TakeBill", "Ask", "Hesitate", "Accept"]
+## The opening's acting clips that play once, so none loops.
+const ONE_SHOT_CLIPS := ["PocketSearch", "Caught", "Unimpressed", "PayBill", "TakeBill", "Ask", "Hesitate", "Accept",
+		"WatchGo", "StopTurnLeft", "StopTurnRight"]
+## The opening's acting clips that loop (named "<Clip>-loop" in Blender): the driver's wait, the four walks with a partner
+## (Left or Right is the side the partner is on) and the astronaut's boarding steps.
+const LOOPING_ACTING_CLIPS := ["LeanWait", "WalkTalkLeft", "WalkTalkRight", "WalkListenLeft", "WalkListenRight", "Board"]
 const SHARED_MATERIALS := [
 	"res://assets/characters/character_eye_material.tres",
 	"res://assets/characters/character_gloss_material.tres",
@@ -90,7 +94,7 @@ func test_bones_match_manager(outfit: String, skeleton: Skeleton3D, reference: S
 func test_clips_loop(outfit: String, player: AnimationPlayer) -> void:
 	var missing: Array[String] = []
 	var not_looping: Array[String] = []
-	for clip in CLIPS:
+	for clip in CLIPS + LOOPING_ACTING_CLIPS:
 		if not player.has_animation(clip):
 			missing.append(clip)
 		elif player.get_animation(clip).loop_mode != Animation.LOOP_LINEAR:

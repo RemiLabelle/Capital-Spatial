@@ -25,6 +25,8 @@ STEADY = dict(
     lean=-2.0,       # deg the chest leans forward (negative: up and back)
     toe_out=6.0,     # deg the toes point out
     weave=0.25,      # how much of his feet's weaving in and out is kept
+    slope=0.0,       # deg of upward slope the feet walk on: they rise as they go forward (Board), flat and toes up by it
+    crouch=0.0,      # m the hips are lowered (the knees bend a little more: on a slope the back foot is further below)
 )
 MAX_REACH_ERROR = 0.002  # m a foot may miss its target by (the legs cannot reach further)
 SIDES = {"Left": 1.0, "Right": -1.0}
@@ -90,7 +92,8 @@ def restyle(arm, rec, s):
         m = r["Hips"][0]
         e = euler_delta(m, rest["Hips"])
         loc = m.translation - rest["Hips"].translation
-        loc = Vector((loc.x * s["sway"], loc.y, (m.translation.z - zmin) * s["bob"] + zmin - rest["Hips"].translation.z))
+        loc = Vector((loc.x * s["sway"], loc.y, (m.translation.z - zmin) * s["bob"] + zmin - rest["Hips"].translation.z
+                      - s["crouch"]))
         hips_rot = from_delta((e.x + math.radians(s["lean"]) * 0.3, e.y * s["hip_roll"], e.z * s["hip_yaw"]),
                               rest["Hips"])
         new["Hips"] = Matrix.Translation(rest["Hips"].translation + loc) @ hips_rot
@@ -121,9 +124,11 @@ def restyle(arm, rec, s):
             m = r[side + "Foot"][0]
             p = m.translation
             x = sign * s["width"] + (p.x - sign * mean_x[side]) * s["weave"]
-            new[side + "Foot:target"] = Vector((x, p.y * s["stride"], p.z))
+            y = p.y * s["stride"]
+            new[side + "Foot:target"] = Vector((x, y, p.z - y * math.tan(math.radians(s["slope"]))))  # forward is -y
             e = euler_delta(m, rest[side + "Foot"])
-            new[side + "Foot:rot"] = from_delta((e.x, 0.0, sign * math.radians(s["toe_out"])), rest[side + "Foot"])
+            new[side + "Foot:rot"] = from_delta((e.x - math.radians(s["slope"]), 0.0, sign * math.radians(s["toe_out"])),
+                                                rest[side + "Foot"])
         out[f] = new
     return out
 
@@ -149,12 +154,17 @@ def install_walk(arm, style=STEADY):
     return act
 
 
-def make_walk(arm, source, name, style):
+def make_walk(arm, source, name, style, planner=None):
     """A new action `name` made from `source` in the given style (a dict like STEADY). Returns it, and the largest
-    distance (m) between a foot and its target, i.e. how well the legs reached."""
+    distance (m) between a foot and its target, i.e. how well the legs reached. `planner(arm, rec, style)`, when given,
+    returns (rec, plan) for the frames of the new action in place of restyle's (rec: the pose each frame starts from, as
+    `record` makes it; plan: what restyle returns), for the clips that follow Walk's legs but are not its cycle."""
     s = style
     rec = record(arm, source)
-    plan = restyle(arm, rec, s)
+    if planner is None:
+        plan = restyle(arm, rec, s)
+    else:
+        rec, plan = planner(arm, rec, s)
     bones = sorted(arm.pose.bones, key=lambda pb: depth(pb.bone))
     layer = bpy.context.view_layer
     empties, cons = {}, []

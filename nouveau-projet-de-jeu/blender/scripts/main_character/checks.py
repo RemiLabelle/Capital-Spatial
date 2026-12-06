@@ -56,6 +56,7 @@ def posed_frames(arm, clip_names=None, step=1):
             act = bpy.data.actions[name]
             ad.action = act
             ad.action_slot = act.slots[0]
+            scene.frame_set(int(act.frame_range[0]) + 1)  # Blender does not evaluate a new action at the frame it is already on
             for frame in range(int(act.frame_range[0]), int(act.frame_range[1]) + 1, step):
                 scene.frame_set(frame)
                 yield name, frame, deform_matrices(arm)
@@ -73,13 +74,14 @@ def skinned(part, mats):
     return [sum((mats[b] @ q * w for b, w in wts.items()), Vector()) for q, wts in zip(part.co, part.weights)]
 
 
-def face_clear(arm, face, parts, step=1):
-    """Lines "clip frame shape part" for every pose where a face triangle crosses a part's triangle."""
+def face_clear(arm, face, parts, step=1, clip_names=None):
+    """Lines "clip frame shape part" for every pose where a face triangle crosses a part's triangle (of every clip, or of
+    the named ones)."""
     tris = [list(p.vertices) for p in face.data.polygons]
     tris = [[t[0], t[i], t[i + 1]] for t in tris for i in range(1, len(t) - 1)]
     states, basis = face_states(face)
     failures = []
-    for name, frame, mats in posed_frames(arm, step=step):
+    for name, frame, mats in posed_frames(arm, clip_names, step):
         head_inv = mats["Head"].inverted()
         own = clip_expression(face, basis)
         for part in parts:

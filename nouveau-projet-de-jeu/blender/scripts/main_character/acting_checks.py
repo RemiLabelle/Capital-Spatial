@@ -13,7 +13,14 @@ What is checked (the clips and who plays them are in acting_registry.py):
     (torso, head, thighs, the other arm), see crossings; the face, in the clip's own expression and with each shape
     alone, crosses nothing of the neck and upper chest or of the hands (face_crossings). A clip he only carries is
     not crossing-checked, and the report says so (the COVERAGE line);
+  - a clip that carries `walk_feet` in the registry (WalkTalk, WalkListen): at each frame at which a foot is in contact in
+    his Walk, cycle after cycle, the foot is within FEET_TOLERANCE (5 mm) of where Walk has it (feet_check);
+  - the driver's LeanWait: placed as taxi.tscn puts the taxi, his whole body keeps LEAN_CLEARANCE (3 cm) from the car's
+    body at every sampled frame (taxi_check);
   - `run` raises when a clip he plays is not in his file.
+`walkers_check` (called by build_cast.py, which has both files) stands the hero and the manager WALKER_DISTANCE apart, side
+by side, in each pair of WalkTalk / WalkListen clips and in every step phase of each other: no triangle of one's inner arm
+(the side the partner is on) crosses the other's body.
 `pair_check` stages the manager's and the driver's halves of the hand-over STAGE_DISTANCE apart facing each other and
 tries both right hands' grip points against the meeting point (and so each other) and the two bodies against each other.
 All of the functions take clip names, so a later clip is an entry in the registry and nothing here.
@@ -270,6 +277,209 @@ def face_crossings(arm, face, body_parts, clip_names, step=1):
             if n > allowed.get(part, 0)]
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Feet: a walking clip's feet are Walk's.
+
+FEET_TOLERANCE = 0.005  # m: a foot of WalkTalk or WalkListen is this near Walk's at each contact
+CONTACT_SLACK = 0.005  # m: a foot is in contact while its ankle is within this of the lowest it reaches in Walk
+WALK_ACTION = "Walk-loop"
+SIDES = ("Left", "Right")
+
+
+def play(arm, action_name, frames, sample):
+    """{frame: sample(frame)} with the action played alone (the muted NLA tracks stay as they were; the armature is
+    back at rest afterwards)."""
+    act = bpy.data.actions[action_name]
+    ad = arm.animation_data
+    saved = [(t, t.mute) for t in ad.nla_tracks]
+    for t, _ in saved:
+        t.mute = True
+    out = {}
+    try:
+        ad.action, ad.action_slot = act, act.slots[0]
+        bpy.context.scene.frame_set(int(act.frame_range[0]) + 1)  # a new action is not evaluated at the frame the scene is on
+        for f in frames:
+            bpy.context.scene.frame_set(f)
+            out[f] = sample(f)
+    finally:
+        ad.action = None
+        for t, m in saved:
+            t.mute = m
+        for pb in arm.pose.bones:
+            pb.location, pb.rotation_quaternion, pb.rotation_euler, pb.scale = (0, 0, 0), (1, 0, 0, 0), (0, 0, 0), (1, 1, 1)
+        bpy.context.scene.frame_set(0)
+    return out
+
+
+def foot_series(arm, action_name, frames):
+    """{frame: {side: the ankle's position in the armature's space}}."""
+    return play(arm, action_name, frames, lambda f: {s: arm.pose.bones[s + "Foot"].head.copy() for s in SIDES})
+
+
+def contact_frames(walk):
+    """{side: the frames of Walk's cycle at which that foot is in contact with the ground}: its ankle at the lowest
+    it reaches (within CONTACT_SLACK)."""
+    cycle = registry.WALK_FRAMES
+    out = {}
+    for side in SIDES:
+        low = min(walk[f][side].z for f in range(cycle))
+        out[side] = [f for f in range(cycle) if walk[f][side].z <= low + CONTACT_SLACK]
+    return out
+
+
+def feet_check(arm, clip_names, shift=None):
+    """(failures, lines): in each clip, at each frame at which a foot is in contact in Walk (cycle after cycle), the
+    foot is within FEET_TOLERANCE of where Walk has it. `shift` {clip: (side, offset)} moves a clip's foot first, to show
+    the check can fail."""
+    cycle = registry.WALK_FRAMES
+    walk = foot_series(arm, WALK_ACTION, range(cycle + 1))
+    contacts = contact_frames(walk)
+    failures, lines = [], []
+    for clip in clip_names:
+        act = action_of(clip)
+        if act is None:
+            failures.append(f"{clip} missing")
+            continue
+        last = int(act.frame_range[1])
+        got = foot_series(arm, act.name, range(last + 1))
+        worst = {side: 0.0 for side in SIDES}
+        for side in SIDES:
+            for f in range(last + 1):
+                if f % cycle not in contacts[side]:
+                    continue
+                here = got[f][side] + (Vector(shift[clip][1]) if shift and shift.get(clip, (None,))[0] == side else Vector())
+                d = (here - walk[f % cycle][side]).length
+                worst[side] = max(worst[side], d)
+                if d > FEET_TOLERANCE:
+                    failures.append(f"feet {clip} frame {f} {side} foot {d * 1000:.1f} mm from Walk's (limit "
+                                    f"{FEET_TOLERANCE * 1000:.0f})")
+        lines.append(f"FEET {clip}: at {sum(len(v) for v in contacts.values()) * (last // cycle)} contacts, left foot "
+                     f"{worst['Left'] * 1000:.2f} mm, right foot {worst['Right'] * 1000:.2f} mm from Walk's")
+    return failures, lines
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Two walkers side by side: the inner arms never cross (the partner's body, or his arm).
+
+WALKER_PHASES = range(0, 2 * registry.WALK_FRAMES, 8)  # his steps, any quarter cycle apart from the other's
+WALKER_STEP = 2  # frames
+
+
+def walker_inner(clip):
+    """The side the partner is on (the inner arm's side), from the clip's name."""
+    return "Left" if clip.endswith("Left") else "Right"
+
+
+def walker_snapshot(arm, body, clip_names, shift=(0.0, 0.0, 0.0)):
+    """What the walkers check needs of one walker: for each clip, {frame: (a BVH of his inner arm (hand, forearm and upper
+    arm on the partner's side), a BVH of his whole body)} in the pose, moved by `shift` (his place beside the other)."""
+    parts = regions(body)
+    whole = BodyPart(body, "body", lambda bones: True)
+    move = Matrix.Translation(shift)
+    out = {}
+    for clip in clip_names:
+        side = walker_inner(clip)
+        inner = parts["hand" + side].tris + parts["forearm" + side].tris + parts["upper" + side].tris
+        frames = {}
+        for name, frame, mats in checks.posed_frames(arm, {clip}, WALKER_STEP):
+            verts = [move @ v for v in checks.skinned(whole, mats)]
+            frames[frame] = (BVHTree.FromPolygons(verts, inner), BVHTree.FromPolygons(verts, whole.tris))
+        out[clip] = frames
+    return out
+
+
+def walkers_check(hero, manager, combos, apart=None):
+    """(failures, lines): the hero (partner on his right) and the manager (partner on his left), side by side, tried in
+    each pair of clips of `combos` ((hero's clip, manager's clip)), the manager's steps from 0 to a cycle and a half
+    later than the hero's by quarter cycles: no triangle of one's inner arm crosses the other's body. The snapshots are
+    each taken in his own place (hero at the origin, manager at -WALKER_DISTANCE along x; `apart` was the distance they
+    were taken at, for the line)."""
+    failures, lines = [], []
+    for hero_clip, manager_clip in combos:
+        crossed, tried = 0, 0
+        for phase in WALKER_PHASES:
+            for frame, (h_inner, h_all) in sorted(hero[hero_clip].items()):
+                other = manager[manager_clip].get((frame + phase) % (2 * registry.WALK_FRAMES))
+                if other is None:
+                    continue
+                m_inner, m_all = other
+                tried += 1
+                n = len(h_inner.overlap(m_all)) + len(m_inner.overlap(h_all))
+                if n:
+                    crossed += 1
+                    failures.append(f"walkers {hero_clip}+{manager_clip} manager {phase} frames later, frame {frame}: "
+                                    f"{n} triangle pairs of an inner arm cross the other's body")
+        lines.append(f"WALKERS {registry.WALKER_DISTANCE if apart is None else apart:.2f} m apart, {hero_clip} + {manager_clip}: "
+                     f"{tried} poses, {crossed} with an inner arm crossing the other's body")
+    return failures, lines
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# The driver by his taxi.
+
+CAR = HERE.parent.parent.parent / "assets" / "flying_cars" / "high_tech_car.glb"
+_car = {}
+
+
+def car_body():
+    """A BVH of the high-tech car's body as Godot has it (taxi.tscn puts the Car at the taxi's origin), in the taxi's own
+    frame in Blender's axes: nose toward +Y, kerb-side flank at +X. Imported and removed again, as the props task does."""
+    if "bvh" not in _car:
+        before = {k: set(getattr(bpy.data, k)) for k in ("objects", "meshes", "materials", "images", "cameras", "lights")}
+        bpy.ops.import_scene.gltf(filepath=str(CAR))
+        imported = [o for o in bpy.data.objects if o not in before["objects"]]
+        verts, faces = [], []
+        for obj in imported:
+            if obj.type != 'MESH':
+                continue
+            first = len(verts)
+            verts += [obj.matrix_world @ v.co for v in obj.data.vertices]
+            obj.data.calc_loop_triangles()
+            faces += [tuple(first + i for i in t.vertices) for t in obj.data.loop_triangles]
+        for kind in ("objects", "meshes", "materials", "images", "cameras", "lights"):
+            for block in [b for b in getattr(bpy.data, kind) if b not in before[kind]]:
+                getattr(bpy.data, kind).remove(block)
+        _car["bvh"] = BVHTree.FromPolygons(verts, faces)
+    return _car["bvh"]
+
+
+def lean_placement(from_flank=None, turn=None):
+    """(the driver's place in the taxi's frame, and where the car's kerb-side flank is, x): he stands from_flank from the
+    kerb-side flank (the car's widest point on the line LEAN_ALONG along it: the hull flares out below the roof, so that is
+    its sill, not what a hand meets at the chest), LEAN_ALONG along the car, facing away from it turned `turn` degrees
+    toward the tail. His own frame faces -Y, so facing +X is a quarter turn about up."""
+    from_flank = registry.LEAN_FROM_FLANK if from_flank is None else from_flank
+    turn = registry.LEAN_TURN if turn is None else turn
+    hits = [car_body().ray_cast(Vector((4.0, registry.LEAN_ALONG, z / 20.0)), Vector((-1.0, 0.0, 0.0))) for z in range(1, 25)]
+    hits = [h[0].x for h in hits if h[0] is not None]
+    if not hits:
+        raise RuntimeError("the car's flank is not where the driver is staged")
+    flank = max(hits)
+    return (Matrix.Translation((flank + from_flank, registry.LEAN_ALONG, 0.0)) @ Matrix.Rotation(math.radians(90.0 - turn), 4, 'Z'),
+            flank)
+
+
+def taxi_check(arm, body, clip_names=("LeanWait",), step=2, from_flank=None):
+    """(failures, lines): the driver, placed as lean_placement says, keeps registry.LEAN_CLEARANCE from the car's body at
+    every sampled frame of his clip (his whole body, every vertex)."""
+    place, flank = lean_placement(from_flank)
+    car = car_body()
+    whole = BodyPart(body, "body", lambda bones: True)
+    failures, lines = [], []
+    for clip in clip_names:
+        nearest, at = 9.0, None
+        for name, frame, mats in checks.posed_frames(arm, {clip}, step):
+            for v in checks.skinned(whole, mats):
+                d = car.find_nearest(place @ v)[3]
+                if d < nearest:
+                    nearest, at = d, (frame, tuple(round(c, 3) for c in v))
+        lines.append(f"TAXI {clip}: the car's flank at x {flank:.3f}, driver {from_flank or registry.LEAN_FROM_FLANK:.2f} m "
+                     f"out from it: nearest part of his body {nearest * 1000:.0f} mm from the car (limit "
+                     f"{registry.LEAN_CLEARANCE * 1000:.0f})")
+        if nearest < registry.LEAN_CLEARANCE:
+            failures.append(f"taxi {clip} frame {at[0]} a part of him at {at[1]} is {nearest * 1000:.0f} mm from the car")
+    return failures, lines
+
 
 def run(arm, body, face, who, clip_names=None, cross_clips=None, step=1, face_step=3):
     """All the single-character checks of one character. Returns (failures, report lines).
@@ -301,6 +511,16 @@ def run(arm, body, face, who, clip_names=None, cross_clips=None, step=1, face_st
         bad = face_crossings(arm, face, parts, crossed, face_step)
         failures += [f"face {line}" for line in bad]
         report.append(f"FACE {who}: {len(crossed)} clips, {len(bad)} crossings")
+    walking = [c for c in carried if c in registry.walk_matched()]
+    if walking:
+        bad, lines = feet_check(arm, walking)
+        failures += bad
+        report += lines
+    lean = [c for c in crossed if c == "LeanWait"]
+    if lean:
+        bad, lines = taxi_check(arm, body, lean)
+        failures += bad
+        report += lines
     skipped = [c for c in carried if c not in crossed]
     report.append(f"COVERAGE {who}: handles and head pitch on {len(carried)} carried clips; "
                   f"crossings checked on {', '.join(crossed) or 'none'}; "
