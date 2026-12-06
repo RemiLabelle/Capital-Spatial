@@ -276,7 +276,7 @@ def paint(p: Point, y: float, slope: float) -> Slot:
         return BANDS[int((y - CANYON_FLOOR) // BAND) % len(BANDS)]
     if canyon <= 0.0:
         return Slot.DUNE
-    if _salar(p) <= 0.0 and y <= SALAR + 0.25:
+    if ellipse(p, SALAR_CENTRE, SALAR_RADII) <= 0.0 and y <= SALAR + 0.25:  # not the pads' margins joined to it
         return Slot.SALT
     if _plateau_footprint(p) <= 0.5 and REG + 0.05 < y < TOP - 0.05:
         on_ramp = any(ramp.footprint(p) <= 0.0 for ramp in RAMPS) and _top(p) > 0.0
