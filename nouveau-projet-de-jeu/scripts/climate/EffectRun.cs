@@ -6,8 +6,9 @@ using Godot;
 namespace CapitalSpatial.Climate;
 
 /// <summary>
-/// What one run of an effect keeps from <see cref="ClimateEffect.Play"/> to its end: its durations, and the keys the
-/// effect and its parts set on single nodes, which <see cref="ClimateEffect.SentUniforms"/> lists for tests.
+/// What one run of an effect keeps from <see cref="ClimateEffect.Play"/> to its end: its durations, the reading of its
+/// place, and the keys the effect and its parts set on single nodes, which <see cref="ClimateEffect.SentUniforms"/>
+/// lists for tests.
 /// </summary>
 public sealed class EffectRun
 {
@@ -20,13 +21,20 @@ public sealed class EffectRun
     // Each key set on one node this run, with the node and where; a key set again each frame is kept once.
     readonly HashSet<(StringName Key, GeometryInstance3D Target, string Where)> _setOnNodes = new();
 
-    /// <summary>A run of these durations.</summary>
-    public EffectRun(EventTimeline timeline) => Timeline = timeline;
+    /// <summary>A run of these durations, in this place.</summary>
+    public EffectRun(EventTimeline timeline, PlaceReading place)
+    {
+        Timeline = timeline;
+        Place = place;
+    }
 
     /// <summary>
     /// The durations copied at <see cref="ClimateEffect.Play"/>, so that editing the effect mid-run changes nothing.
     /// </summary>
     public EventTimeline Timeline { get; }
+
+    /// <summary>The place as read once at <see cref="ClimateEffect.Play"/>: the picture follows it for the whole run.</summary>
+    public PlaceReading Place { get; }
 
     /// <summary>
     /// Notes that a Configure set <paramref name="key"/> on <paramref name="target"/>'s material, so that a test can

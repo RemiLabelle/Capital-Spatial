@@ -1,0 +1,195 @@
+extends "res://tests/climate_harness.gd"
+## Tests of what an effect reads of its place at Play(), on the sandstorm, whose reading is any effect's: the zone's
+## ground heights, props left out; the side the sea lies on and the shore angle that turns the event frame's +X toward
+## it; the palms in reach; and that an effect with no surface reads nothing, without a word:
+## dotnet build "Nouveau projet de jeu.sln"   (Godot runs the built assembly)
+## godot --path . --resolution 480x270 --fixed-fps 60 -s tests/climate_reading_test.gd
+## and again with --rendering-driver opengl3_angle. Heights are in metres above the effect's root.
+## The harness it extends fails a test on what the engine logs, and quits with 1 if a test fails or never reported.
+
+const TESTS := [
+	"test_zone_heights_match_the_ground",
+	"test_the_sea_lies_south_of_eve_spawn_4",
+	"test_the_shore_angle_turns_x_seaward",
+	"test_the_palms_in_reach_are_found",
+	"test_no_surface_reads_nothing_quietly",
+	"test_props_never_enter_the_map",
+]
+const KIND := "sandstorm"
+const ZONE_CELLS := 36 # along x and along z, of 1 m, centred on the root
+const HALF_ZONE := 17.5 # m: the zone's outermost cell centres stand this far from its root along x and z
+const POINTS := 20
+const SEED := 20261206
+const HEIGHT_TOLERANCE := 0.05 # m
+const RELIEF := 0.5 # m: the dune's points span at least this much height, so that a flat reading cannot pass
+const SEA_SIDE := 25.0 # degrees
+const TURN_TOLERANCE := 1e-4
+const EVE_SPAWNS := ["ClimateSpawn1", "ClimateSpawn2", "ClimateSpawn3", "ClimateSpawn4", "ClimateSpawn5",
+		"ClimateSpawn6"]
+const PALM := "res://assets/surface/palm/palm_eve.tscn"
+const PALM_MESH := "PalmEve"
+const REACH := 30.0 # m from the effect's root to a palm's origin
+const BOTTOMLESS := -1000.0 # m: a cell no ground covers
+const FOUND := ["environment", "sun", "sea"]
+const ROCK := "Land/Scenery/Rock20"
+const ROCK_HEIGHT := 0.3 # m: the rock's top stands at least this far above the ground under its cell
+
+
+func _initialize() -> void:
+	begin()
+	await run(test_zone_heights_match_the_ground)
+	await run(test_the_sea_lies_south_of_eve_spawn_4)
+	await run(test_the_shore_angle_turns_x_seaward)
+	await run(test_the_palms_in_reach_are_found)
+	await run(test_no_surface_reads_nothing_quietly)
+	await run(test_props_never_enter_the_map)
+	finish(TESTS)
+
+
+## At the centres of POINTS seeded cells of the zone round a dune, the height read matches a ray's hit on the ground
+## body. The centres are where the reading samples the ground: between them its bilinear lookup cuts across the dune's
+## creases by up to 0.07 m (measured), which is the 1 m grid's resolution, not an error of the reading.
+## Guard: the points span at least RELIEF of height.
+func test_zone_heights_match_the_ground() -> void:
+	var surface := await new_surface("adam")
+	var storm := new_effect(surface, KIND, "ClimateSpawn1")
+	storm.Play()
+	var random := RandomNumberGenerator.new()
+	random.seed = SEED
+	var worst := 0.0
+	var lowest := INF
+	var highest := -INF
+	for i in POINTS:
+		var cell := Vector2i(random.randi_range(0, ZONE_CELLS - 1), random.randi_range(0, ZONE_CELLS - 1))
+		var point := Vector2(cell) - Vector2.ONE * HALF_ZONE
+		var ground := ground_under(storm, point)
+		worst = maxf(worst, absf(storm.ReadingHeightAt(point) - ground))
+		lowest = minf(lowest, ground)
+		highest = maxf(highest, ground)
+	check(worst <= HEIGHT_TOLERANCE and highest - lowest >= RELIEF, "test_zone_heights_match_the_ground",
+			"%d cell centres spanning %.2f m of ground: the reading is off by %.4f m at worst" % [POINTS,
+			highest - lowest, worst])
+	surface.free()
+
+
+## On Ève the sea lies south of ClimateSpawn4, on the lagoon's side, and north of ClimateSpawn1.
+func test_the_sea_lies_south_of_eve_spawn_4() -> void:
+	var surface := await new_surface("eve")
+	var sides := {"ClimateSpawn4": Vector2(0.0, 1.0), "ClimateSpawn1": Vector2(0.0, -1.0)}
+	var ok := true
+	var seen := []
+	for spawn: String in sides:
+		var storm := new_effect(surface, KIND, spawn)
+		storm.Play()
+		var seaward: Vector2 = storm.ReadingSeaward()
+		var off := rad_to_deg(absf(seaward.angle_to(sides[spawn])))
+		ok = ok and is_equal_approx(seaward.length(), 1.0) and off <= SEA_SIDE
+		seen.append("%s: seaward %s, %.1f degrees off %s" % [spawn, seaward, off, sides[spawn]])
+	check(ok, "test_the_sea_lies_south_of_eve_spawn_4", "; ".join(seen))
+	surface.free()
+
+
+## At every Ève spawn the shore angle turns the event frame's +X onto the seaward vector, before Play() (where the
+## harness's place_eye reads it) and after, alike.
+func test_the_shore_angle_turns_x_seaward() -> void:
+	var surface := await new_surface("eve")
+	var ok := true
+	var seen := []
+	for spawn: String in EVE_SPAWNS:
+		var storm := new_effect(surface, KIND, spawn)
+		var before: float = storm.ReadingShoreAngle()
+		storm.Play()
+		var angle: float = storm.ReadingShoreAngle()
+		var seaward: Vector2 = storm.ReadingSeaward()
+		var turned := Basis(Vector3.UP, angle) * Vector3.RIGHT
+		var miss := turned.distance_to(Vector3(seaward.x, 0.0, seaward.y))
+		ok = ok and miss <= TURN_TOLERANCE and before == angle
+		seen.append("%s: %.4f rad (%.4f before Play()) turns +X to %s, %.6f from seaward %s" % [spawn, angle, before,
+				turned, miss, seaward])
+	check(ok, "test_the_shore_angle_turns_x_seaward", "; ".join(seen))
+	surface.free()
+
+
+## At Ève's ClimateSpawn4 the palms read are the PalmEve meshes of every palm in the surface within REACH of the root.
+## Guard: some palms are in reach, and some are not.
+func test_the_palms_in_reach_are_found() -> void:
+	var surface := await new_surface("eve")
+	var storm := new_effect(surface, KIND, "ClimateSpawn4")
+	storm.Play()
+	var found: Array = storm.ReadingPalms()
+	var palms := surface.find_children("*", "", true, false).filter(
+			func(node: Node) -> bool: return node.scene_file_path == PALM)
+	var near := palms.filter(
+			func(palm: Node3D) -> bool: return palm.global_position.distance_to(storm.global_position) <= REACH)
+	var wanted := near.map(func(palm: Node) -> Node: return palm.get_node(PALM_MESH))
+	var same := found.size() == wanted.size() and wanted.all(func(mesh: Node) -> bool: return found.has(mesh))
+	check(same and not wanted.is_empty() and wanted.size() < palms.size(), "test_the_palms_in_reach_are_found",
+			"read %s; %d of the %d palms stand in reach: %s" % [names(found), wanted.size(), palms.size(),
+			names(wanted)])
+	surface.free()
+
+
+## An effect under a bare Node3D finds no surface: its zone is bottomless, it finds no Environment, Sun, Sea or palm,
+## the sea lies on +X, and nothing is logged. Guard: under Ève's surface the same effect finds the surface's own.
+func test_no_surface_reads_nothing_quietly() -> void:
+	var surface := await new_surface("eve")
+	var held := new_effect(surface, KIND, "ClimateSpawn4")
+	held.Play()
+	var own := [surface.get_node("Environment"), surface.get_node("Sun"), surface.get_node("Land/Sea")]
+	var found_there: Dictionary = held.ReadingFound()
+	var guard := FOUND.map(func(key: String) -> Variant: return found_there.get(key)) == own
+	surface.free()
+	var bare := Node3D.new()
+	root.add_child(bare)
+	var storm: Node3D = load(EFFECT % [KIND, KIND]).instantiate()
+	storm.process_mode = Node.PROCESS_MODE_DISABLED
+	bare.add_child(storm)
+	storm.Play()
+	var corners := [Vector2.ZERO, Vector2(-HALF_ZONE, -HALF_ZONE), Vector2(HALF_ZONE, -HALF_ZONE),
+			Vector2(-HALF_ZONE, HALF_ZONE), Vector2(HALF_ZONE, HALF_ZONE)]
+	var heights := corners.map(func(point: Vector2) -> float: return storm.ReadingHeightAt(point))
+	var found: Dictionary = storm.ReadingFound()
+	var palms: Array = storm.ReadingPalms()
+	var seaward: Vector2 = storm.ReadingSeaward()
+	var nothing := found.size() == FOUND.size() and FOUND.all(
+			func(key: String) -> bool: return found.has(key) and found[key] == null)
+	check(guard and heights.all(func(height: float) -> bool: return height == BOTTOMLESS) and nothing
+			and palms.is_empty() and seaward == Vector2(1.0, 0.0), "test_no_surface_reads_nothing_quietly",
+			"under Ève it found %s; under a bare Node3D: heights %s, found %s, palms %s, seaward %s" % [
+			"its own Environment, Sun and Sea" if guard else "%s" % found_there, heights, found, palms, seaward])
+	bare.free()
+
+
+## At Adam's ClimateSpawn3 the cell under Rock20 reads the ground's height, not the rock's.
+## Guard: a ray from above meets the rock at least ROCK_HEIGHT above the ground there.
+func test_props_never_enter_the_map() -> void:
+	var surface := await new_surface("adam")
+	var storm := new_effect(surface, KIND, "ClimateSpawn3")
+	storm.Play()
+	var rock := storm.to_local((surface.get_node(ROCK) as Node3D).global_position)
+	var cell := Vector2(floorf(rock.x) + 0.5, floorf(rock.z) + 0.5)
+	var ground := ground_under(storm, cell)
+	var top := first_hit_under(storm, cell)
+	var read: float = storm.ReadingHeightAt(cell)
+	check(absf(read - ground) <= HEIGHT_TOLERANCE and top - ground >= ROCK_HEIGHT, "test_props_never_enter_the_map",
+			"the cell %s under Rock20 reads %.3f m; the ground is at %.3f m, the first thing a ray meets at %.3f m" % [
+			cell, read, ground, top])
+	surface.free()
+
+
+## The ground body's height under the event-frame point, through any prop, above the effect's root.
+func ground_under(effect: Node3D, point: Vector2) -> float:
+	return ground_height(effect, effect.to_global(Vector3(point.x, 0.0, point.y))) - effect.global_position.y
+
+
+## The height of the first thing a ray from above meets at the event-frame point, above the effect's root.
+func first_hit_under(effect: Node3D, point: Vector2) -> float:
+	var at := effect.to_global(Vector3(point.x, 0.0, point.y))
+	var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP * RAY_REACH, at + Vector3.DOWN * RAY_REACH)
+	var hit := effect.get_world_3d().direct_space_state.intersect_ray(query)
+	return (-INF if hit.is_empty() else hit.position.y) - effect.global_position.y
+
+
+## The names of the nodes' parents: Palm1, Palm2...
+func names(nodes: Array) -> Array:
+	return nodes.map(func(node: Node) -> String: return node.get_parent().name)

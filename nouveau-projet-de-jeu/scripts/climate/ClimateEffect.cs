@@ -1,5 +1,6 @@
 #nullable enable
 using System.Collections.Generic;
+using System.Diagnostics;
 using CapitalSpatial.Climate.Model;
 using Godot;
 
@@ -36,6 +37,11 @@ public abstract partial class ClimateEffect : Node3D
     /// <summary>The surface whose ground, sky and sea the effect plays on.</summary>
     [Export] public Node3D? Surface { get; set; }
 
+    // ReadingFound's keys.
+    const string FoundEnvironment = "environment";
+    const string FoundSun = "sun";
+    const string FoundSea = "sea";
+
     double _clock;
     double _playedAt = double.PositiveInfinity;
     EffectRun? _run;
@@ -66,13 +72,13 @@ public abstract partial class ClimateEffect : Node3D
     }
 
     /// <summary>
-    /// Starts a run with the durations set now. It does nothing outside the tree or while a run plays; after Gone it
-    /// plays again.
+    /// Starts a run with the durations set now, reading its place once (<see cref="PlaceReading"/>) before the run is
+    /// wired. It does nothing outside the tree or while a run plays; after Gone it plays again.
     /// </summary>
     public void Play()
     {
         if (!IsInsideTree() || IsPlaying()) return;
-        _run = new EffectRun(new EventTimeline(WarningSeconds, ActiveSeconds, DissipationSeconds));
+        _run = new EffectRun(new EventTimeline(WarningSeconds, ActiveSeconds, DissipationSeconds), ReadPlace());
         _parts = Begin(_run);
         CollectMaterials();
         _playedAt = _clock;
@@ -81,6 +87,22 @@ public abstract partial class ClimateEffect : Node3D
 
     /// <summary>True from <see cref="Play"/> until the run reaches Gone.</summary>
     public bool IsPlaying() => _run is not null && IsOn(_run.Timeline.PhaseAt(RunTime));
+
+    /// <summary>
+    /// The surface whose place <see cref="Play"/> reads: <see cref="Surface"/>, else the nearest ancestor with a
+    /// WorldEnvironment child named Environment; null when there is none.
+    /// </summary>
+    public Node3D? FindSurface()
+    {
+        if (Surface is not null) return Surface;
+        for (var node = GetParent(); node is not null; node = node.GetParent())
+        {
+            if (node is Node3D surface
+                && surface.GetNodeOrNull<WorldEnvironment>(PlaceReading.EnvironmentPath) is not null)
+                return surface;
+        }
+        return null;
+    }
 
     /// <summary>Moves the clock on by <paramref name="seconds"/> and shows the run at its new time.</summary>
     public void Advance(double seconds)
@@ -132,6 +154,37 @@ public abstract partial class ClimateEffect : Node3D
     }
 
     /// <summary>
+    /// For tests: the zone's ground height at (x, z) of the event frame, in metres above the root. This accessor and
+    /// the four below read the current or last run's reading or, before the first <see cref="Play"/>, the one it
+    /// would make now.
+    /// </summary>
+    public float ReadingHeightAt(Vector2 eventXZ) => (float)Reading().Zone.Sample(eventXZ.X, eventXZ.Y);
+
+    /// <summary>For tests: the reading's <see cref="PlaceReading.Seaward"/>.</summary>
+    public Vector2 ReadingSeaward() => Reading().Seaward;
+
+    /// <summary>For tests: the reading's <see cref="PlaceReading.ShoreAngle"/>.</summary>
+    public float ReadingShoreAngle() => Reading().ShoreAngle;
+
+    /// <summary>For tests: the reading's <see cref="PlaceReading.Palms"/>.</summary>
+    public Godot.Collections.Array<MeshInstance3D> ReadingPalms() => new(Reading().Palms);
+
+    /// <summary>
+    /// For tests: the Environment, Sun and Sea the reading found, under the keys environment, sun and sea; each null
+    /// when missing.
+    /// </summary>
+    public Godot.Collections.Dictionary ReadingFound()
+    {
+        var place = Reading();
+        return new Godot.Collections.Dictionary
+        {
+            [FoundEnvironment] = OrNull(place.Environment),
+            [FoundSun] = OrNull(place.Sun),
+            [FoundSea] = OrNull(place.Sea),
+        };
+    }
+
+    /// <summary>
     /// Gives the durations the event's <see cref="Defaults"/>: a subclass calls it in its constructor. Godot's own
     /// default for a duration is this class's 0 s, below what the Inspector allows, so every duration is saved; the
     /// Inspector reverts each one to the event's value.
@@ -157,6 +210,22 @@ public abstract partial class ClimateEffect : Node3D
 
     static bool IsOn(ClimatePhase phase) =>
         phase is ClimatePhase.Warning or ClimatePhase.Active or ClimatePhase.Dissipating;
+
+    // The place read for a run; in verbose mode it prints how long the reading took.
+    PlaceReading ReadPlace()
+    {
+        long start = Stopwatch.GetTimestamp();
+        var place = PlaceReading.Read(this, FindSurface(), Needs);
+        if (OS.IsStdOutVerbose())
+            GD.Print($"{Name}: read its place in {Stopwatch.GetElapsedTime(start).TotalMilliseconds:F2} ms");
+        return place;
+    }
+
+    // The reading of the current or last run or, before the first Play(), the one Play() would make now, so that a
+    // test can place its eye by the shore before the run.
+    PlaceReading Reading() => _run?.Place ?? PlaceReading.Read(this, FindSurface(), Needs);
+
+    static Variant OrNull(GodotObject? found) => found is { } node ? (Variant)node : default;
 
     // The run at RunTime, after its last frame at `before`: it drives the event, shows the root only during the
     // run and puts the world back at Gone, then says each phase it entered.
