@@ -71,6 +71,14 @@ public class MoodTests
         Assert.Equal(1.0, e.Light, Tol);
     }
 
+    [Fact]
+    public void Light_dims_with_the_tint_the_strength_and_the_build()
+    {
+        var look = new MoodLook(new(1, 0, 0), 0.5, 0.25, 0.0, 0.1, 0.2, 0.3, 0.005);
+        // k = 0.5 * 1 + 0.25 * 0.5 = 0.625; light = 1 - 0.1 * 0.625 - 0.2 * 0.5 - 0.3 * 1
+        Assert.Equal(0.5375, Moods.Frame(look, Adam, 1, 0.5).Light, Tol);
+    }
+
     [Theory]
     [InlineData(0.3, 0.7)]
     [InlineData(1.0, 1.0)]

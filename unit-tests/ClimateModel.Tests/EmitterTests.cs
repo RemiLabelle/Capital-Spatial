@@ -46,6 +46,7 @@ public class EmitterTests
         Assert.True(TidalWaveLook.Spray.VelocityX.Max < 0);
         Assert.True(TidalWaveLook.Mist.VelocityX.Max < 0);
         Assert.Equal(-14, TidalWaveLook.Spray.Gravity);
+        Assert.Equal(new Span(-13, -8), TidalWaveLook.Spray.VelocityX);
         Assert.Equal(new Span(-1.5, 1.5), SandstormLook.Haze.VelocityZ);
         Assert.Equal(new Span(-1, 1), SandstormLook.Grit.VelocityY);
         Assert.Equal(new Span(-2.5, 2.5), SandstormLook.Grit.VelocityZ);

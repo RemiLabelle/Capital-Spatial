@@ -15,34 +15,61 @@ public static class HeightRaster
     public static void Rasterise(ReadOnlySpan<float> faces, HeightGrid grid)
     {
         for (int i = 0; i + 8 < faces.Length; i += 9)
+            Triangle(faces.Slice(i, 9), grid);
+    }
+
+    private static void Triangle(ReadOnlySpan<float> t, HeightGrid grid)
+    {
+        var tri = new Corners(t);
+        // An edge-on triangle (Det 0) needs no guard: its weights are infinite or NaN, so no centre passes
+        // TryHeight, and a NaN height never beats a stored one.
+        var (c0, c1) = Cells(Math.Min(tri.Ax, Math.Min(tri.Bx, tri.Cx)), Math.Max(tri.Ax, Math.Max(tri.Bx, tri.Cx)), grid.MinX, grid.Step, grid.Columns);
+        var (r0, r1) = Cells(Math.Min(tri.Az, Math.Min(tri.Bz, tri.Cz)), Math.Max(tri.Az, Math.Max(tri.Bz, tri.Cz)), grid.MinZ, grid.Step, grid.Rows);
+
+        for (int r = r0; r <= r1; r++)
         {
-            double ax = faces[i], ay = faces[i + 1], az = faces[i + 2];
-            double bx = faces[i + 3], by = faces[i + 4], bz = faces[i + 5];
-            double cx = faces[i + 6], cy = faces[i + 7], cz = faces[i + 8];
-
-            double det = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
-            if (Math.Abs(det) < 1e-12) continue; // edge-on in x/z: covers no centre
-
-            int c0 = Math.Max(0, (int)Math.Ceiling((Math.Min(ax, Math.Min(bx, cx)) - grid.MinX) / grid.Step - 0.5 - Edge));
-            int c1 = Math.Min(grid.Columns - 1, (int)Math.Floor((Math.Max(ax, Math.Max(bx, cx)) - grid.MinX) / grid.Step - 0.5 + Edge));
-            int r0 = Math.Max(0, (int)Math.Ceiling((Math.Min(az, Math.Min(bz, cz)) - grid.MinZ) / grid.Step - 0.5 - Edge));
-            int r1 = Math.Min(grid.Rows - 1, (int)Math.Floor((Math.Max(az, Math.Max(bz, cz)) - grid.MinZ) / grid.Step - 0.5 + Edge));
-
-            for (int r = r0; r <= r1; r++)
+            double pz = grid.CellZ(r);
+            for (int c = c0; c <= c1; c++)
             {
-                double pz = grid.CellZ(r);
-                for (int c = c0; c <= c1; c++)
-                {
-                    double px = grid.CellX(c);
-                    double wa = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) / det;
-                    double wb = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) / det;
-                    double wc = 1.0 - wa - wb;
-                    if (wa < -Edge || wb < -Edge || wc < -Edge) continue;
-                    float y = (float)(wa * ay + wb * by + wc * cy);
-                    int k = r * grid.Columns + c;
-                    if (y > grid.Heights[k]) grid.Heights[k] = y;
-                }
+                if (!tri.TryHeight(grid.CellX(c), pz, out float y)) continue;
+                int k = r * grid.Columns + c;
+                if (y > grid.Heights[k]) grid.Heights[k] = y;
             }
         }
+    }
+
+    /// <summary>One triangle's corners, with the determinant that turns a point into barycentric weights.</summary>
+    private readonly struct Corners
+    {
+        public readonly double Ax, Ay, Az, Bx, By, Bz, Cx, Cy, Cz, Det;
+
+        public Corners(ReadOnlySpan<float> t)
+        {
+            Ax = t[0]; Ay = t[1]; Az = t[2];
+            Bx = t[3]; By = t[4]; Bz = t[5];
+            Cx = t[6]; Cy = t[7]; Cz = t[8];
+            Det = (Bz - Cz) * (Ax - Cx) + (Cx - Bx) * (Az - Cz);
+        }
+
+        /// <summary>The triangle's height above (px, pz), or false when the point is outside it.</summary>
+        public bool TryHeight(double px, double pz, out float y)
+        {
+            double wa = ((Bz - Cz) * (px - Cx) + (Cx - Bx) * (pz - Cz)) / Det;
+            double wb = ((Cz - Az) * (px - Cx) + (Ax - Cx) * (pz - Cz)) / Det;
+            double wc = 1.0 - wa - wb;
+            y = (float)(wa * Ay + wb * By + wc * Cy);
+            return !(wa < -Edge || wb < -Edge || wc < -Edge);
+        }
+    }
+
+    /// <summary>
+    /// The cells that may have their centre in [lo, hi], clamped to the grid: it can include one cell too many
+    /// at each end, which <see cref="Corners.TryHeight"/> then rejects.
+    /// </summary>
+    private static (int First, int Last) Cells(double lo, double hi, double origin, double step, int count)
+    {
+        int first = Math.Max(0, (int)Math.Floor((lo - origin) / step - 0.5));
+        int last = Math.Min(count - 1, (int)Math.Ceiling((hi - origin) / step - 0.5));
+        return (first, last);
     }
 }

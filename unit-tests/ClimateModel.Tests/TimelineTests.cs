@@ -164,11 +164,20 @@ public class EaseTests
     }
 
     [Fact]
+    public void Smooth_with_equal_edges_is_a_step()
+    {
+        Assert.Equal(1.0, Ease.Smooth(1, 1, 1));
+        Assert.Equal(1.0, Ease.Smooth(1, 1, 2));
+        Assert.Equal(0.0, Ease.Smooth(1, 1, 0.5));
+    }
+
+    [Fact]
     public void Lerp_and_Clamp01_behave()
     {
         Assert.Equal(15.0, Ease.Lerp(10, 20, 0.5));
         Assert.Equal(0.0, Ease.Clamp01(-3));
         Assert.Equal(1.0, Ease.Clamp01(3));
         Assert.Equal(0.25, Ease.Clamp01(0.25));
+        Assert.Equal(0.0, Ease.Clamp01(double.NaN));
     }
 }

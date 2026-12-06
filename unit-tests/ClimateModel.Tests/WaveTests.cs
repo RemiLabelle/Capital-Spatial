@@ -71,6 +71,32 @@ public class WaveTests
     }
 
     [Fact]
+    public void Crash_window_edges_belong_to_the_outside()
+    {
+        // 0.6 - 1 and 4.3 - 1 are exactly -0.4 and 3.3 in floating point (the subtraction is exact)
+        var tl = new EventTimeline(1, 15, 3);
+        Assert.Equal(0.0, TidalWaveLook.CrashWindow(tl, 0.6));
+        Assert.Equal(0.0, TidalWaveLook.CrashWindow(tl, 4.3));
+        Assert.Equal(1.0, TidalWaveLook.CrashWindow(tl, 0.61));
+        Assert.Equal(1.0, TidalWaveLook.CrashWindow(tl, 4.29));
+    }
+
+    [Fact]
+    public void A_short_warning_starts_the_run_inland_at_its_end()
+    {
+        var tl = new EventTimeline(2, 15, 3);
+        Assert.Equal(7.0, TidalWaveLook.CrestAlong(tl, 2.0), Tol);
+        Assert.Equal(7.36854, TidalWaveLook.CrestHeight(tl, 3.0), 1e-4);
+    }
+
+    [Fact]
+    public void A_warning_between_3_and_3_5_s_breaks_the_crest_at_its_end()
+    {
+        var tl = new EventTimeline(3.2, 5, 1);
+        Assert.Equal(8.0, TidalWaveLook.CrestHeight(tl, 3.2), Tol);
+    }
+
+    [Fact]
     public void Palms_lean_landward_once()
     {
         Assert.Equal(-0.3, TidalWaveLook.PalmLean(Wave, 11.4), Tol);

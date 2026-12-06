@@ -1,11 +1,12 @@
 #nullable enable
+using System;
 namespace CapitalSpatial.Climate.Model;
 
 /// <summary>Small easing helpers shared by the climate effects.</summary>
 public static class Ease
 {
     /// <summary>Clamps <paramref name="x"/> to [0, 1]; NaN gives 0.</summary>
-    public static double Clamp01(double x) => !(x > 0.0) ? 0.0 : x >= 1.0 ? 1.0 : x;
+    public static double Clamp01(double x) => double.IsNaN(x) ? 0.0 : Math.Clamp(x, 0.0, 1.0);
 
     /// <summary>
     /// Smoothstep from <paramref name="from"/> to <paramref name="to"/>: 0 at <paramref name="from"/>, 1 at

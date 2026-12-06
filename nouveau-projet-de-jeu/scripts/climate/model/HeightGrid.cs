@@ -44,8 +44,8 @@ public sealed class HeightGrid
     {
         double gx = Math.Clamp((x - MinX) / Step - 0.5, 0.0, Columns - 1);
         double gz = Math.Clamp((z - MinZ) / Step - 0.5, 0.0, Rows - 1);
-        int c0 = Math.Min((int)gx, Columns - 1);
-        int r0 = Math.Min((int)gz, Rows - 1);
+        int c0 = (int)gx;
+        int r0 = (int)gz;
         int c1 = Math.Min(c0 + 1, Columns - 1);
         int r1 = Math.Min(r0 + 1, Rows - 1);
         double fx = gx - c0;
