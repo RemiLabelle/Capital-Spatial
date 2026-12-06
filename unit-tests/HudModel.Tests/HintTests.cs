@@ -35,6 +35,9 @@ public class HintTests
         Assert.Equal(label, Binding.Mouse(button).Label);
 
     [Fact]
+    public void EachHotbarSlotHasItsAction() => Assert.Equal("build_slot_3", Actions.BuildSlot(3));
+
+    [Fact]
     public void WithNoToolTheTagTeachesBuildingAndTheRay()
     {
         var tag = ToolTags.For(Tool.None)!;

@@ -57,20 +57,20 @@ public static class TopBar
     }
 }
 
-/// <summary>One line of a cost or a recovery: a small tile and its number.</summary>
-public sealed record CostPart(ResourceKind Kind, int Amount);
+/// <summary>An amount of one resource: a line of a cost, a recovery or a recipe; a small tile and its number.</summary>
+public sealed record Quantity(ResourceKind Kind, int Amount);
 
 public static class Costs
 {
     /// <summary>Iron then plastic, leaving out what is zero.</summary>
-    public static IReadOnlyList<CostPart> Parts(Cost cost) =>
-        new[] { new CostPart(ResourceKind.Fe, cost.Iron), new CostPart(ResourceKind.Pl, cost.Plastic) }
+    public static IReadOnlyList<Quantity> Parts(Cost cost) =>
+        new[] { new Quantity(ResourceKind.Fe, cost.Iron), new Quantity(ResourceKind.Pl, cost.Plastic) }
             .Where(p => p.Amount > 0).ToList();
 }
 
 /// <param name="Number">1 to 8: the slot's position, and the N of its build_slot_N action.</param>
 /// <param name="Affordable">The planet can pay; if not, the slot shows at 62 % with its cost in alert red.</param>
-public sealed record Slot(int Number, BuildingKind Kind, string Name, IReadOnlyList<CostPart> Cost, bool Affordable,
+public sealed record Slot(int Number, BuildingKind Kind, string Name, IReadOnlyList<Quantity> Cost, bool Affordable,
     bool Selected)
 {
     /// <summary>The cost written out, as an unaffordable slot shows it: « Fe 60 · Pl 30 ».</summary>
@@ -90,7 +90,7 @@ public static class Hotbar
 /// <param name="Fraction">PV ÷ maximum: how much of the ring is drawn.</param>
 /// <param name="Recovery">Half the building's cost: what it leaves on the ground when destroyed.</param>
 /// <param name="Destroyed">At 0 PV: the recovery line adds « au sol ».</param>
-public sealed record RingView(string Name, string Health, double Fraction, IReadOnlyList<CostPart> Recovery, bool Destroyed);
+public sealed record RingView(string Name, string Health, double Fraction, IReadOnlyList<Quantity> Recovery, bool Destroyed);
 
 public static class Rings
 {
@@ -98,7 +98,7 @@ public static class Rings
     {
         var info = Buildings.Of(target.Kind);
         bool destroyed = target.Hp <= 0;
-        double fraction = target.MaxHp <= 0 ? 0.0 : Math.Clamp((double)target.Hp / target.MaxHp, 0.0, 1.0);
+        double fraction = Math.Clamp((double)target.Hp / target.MaxHp, 0.0, 1.0);
         return new(info.Name.ToUpperInvariant(), destroyed ? "DÉTRUIT" : $"{target.Hp} / {target.MaxHp} PV", fraction,
             Costs.Parts(info.Cost.Half), destroyed);
     }

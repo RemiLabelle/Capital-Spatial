@@ -69,6 +69,15 @@ public class AlertTests
             (banner.Style, banner.Pulses, banner.Title, banner.Line, banner.Bar));
     }
 
+    [Theory]
+    [InlineData(EventPhase.Active, "en cours · fin dans 8 s")]
+    [InlineData(EventPhase.Dissipating, "se dissipe · kit de réparation au centre de la zone")]
+    public void ARemoteEventKeepsTheGlassNoticeThroughItsPhases(EventPhase phase, string line)
+    {
+        var banner = Banners.For(Planet.Eve, On(Storm(phase, 10, 2)))!;
+        Assert.Equal((BannerStyle.Notice, false, line), (banner.Style, banner.Pulses, banner.Line));
+    }
+
     [Fact]
     public void TheLocalEventTakesTheBannerWhenBothPlanetsHaveOne()
     {

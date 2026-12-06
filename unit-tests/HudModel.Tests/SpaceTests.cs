@@ -66,6 +66,10 @@ public class SpaceTests
         Assert.Equal((936f, 284f), Brackets.TagAt(new Box(936, 126, 148, 148), 160, 60, W, H));
 
     [Fact]
+    public void ATagThatJustFitsStaysRight() =>
+        Assert.Equal((1012f, 100f), Brackets.TagAt(new Box(800, 100, 200, 200), 240, 60, W, H));
+
+    [Fact]
     public void ATagNeverLeavesTheScreen() =>
         Assert.Equal((1092f, 632f), Brackets.TagAt(new Box(1144, 600, 108, 108), 160, 60, W, H));
 

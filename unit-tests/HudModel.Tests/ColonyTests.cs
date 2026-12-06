@@ -43,8 +43,8 @@ public class ColonyTests
         var slots = Hotbar.For(Planet.Adam, EveStocks, 3);
         Assert.Equal(Enumerable.Range(1, 8), slots.Select(s => s.Number));
         Assert.Equal("Hangar", slots[6].Name);
-        Assert.Equal(new[] { new CostPart(Fe, 20), new CostPart(Pl, 10) }, slots[0].Cost);
-        Assert.Equal(new[] { new CostPart(Fe, 30) }, slots[1].Cost);
+        Assert.Equal(new[] { new Quantity(Fe, 20), new Quantity(Pl, 10) }, slots[0].Cost);
+        Assert.Equal(new[] { new Quantity(Fe, 30) }, slots[1].Cost);
     }
 
     [Fact]
@@ -60,6 +60,10 @@ public class ColonyTests
     }
 
     [Fact]
+    public void IronAloneDoesNotPayForABuildingThatNeedsPlastic() =>
+        Assert.False(Hotbar.For(Planet.Eve, Stocks.Empty.With(Planet.Eve, Fe, 500).With(Planet.Eve, Pl, 9), 1)[0].Affordable);
+
+    [Fact]
     public void AnUnaffordableCostReadsAsText() =>
         Assert.Equal("Fe 60 · Pl 30", Hotbar.For(Planet.Adam, Stocks.Empty, 1)[4].CostText);
 
@@ -69,7 +73,7 @@ public class ColonyTests
         var ring = Rings.For(new BuildingAimed(BuildingKind.Extractor, 85, 120));
         Assert.Equal(("EXTRACTEUR", "85 / 120 PV", false), (ring.Name, ring.Health, ring.Destroyed));
         Assert.Equal(85.0 / 120, ring.Fraction, 3);
-        Assert.Equal(new[] { new CostPart(Fe, 12), new CostPart(Pl, 2) }, ring.Recovery);
+        Assert.Equal(new[] { new Quantity(Fe, 12), new Quantity(Pl, 2) }, ring.Recovery);
     }
 
     [Fact]
@@ -77,7 +81,7 @@ public class ColonyTests
     {
         var ring = Rings.For(new BuildingAimed(BuildingKind.Storage, 0, 200));
         Assert.Equal(("RÉSERVE", "DÉTRUIT", true, 0.0), (ring.Name, ring.Health, ring.Destroyed, ring.Fraction));
-        Assert.Equal(new[] { new CostPart(Fe, 15) }, ring.Recovery);
+        Assert.Equal(new[] { new Quantity(Fe, 15) }, ring.Recovery);
     }
 
     [Fact]

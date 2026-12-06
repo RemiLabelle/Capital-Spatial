@@ -144,20 +144,25 @@ public sealed record NothingAimed : Aim;
 
 public sealed record ShipAimed : Aim;
 
+/// <param name="MaxHp">Above 0: checked where the aim enters the HUD.</param>
 public sealed record BuildingAimed(BuildingKind Kind, int Hp, int MaxHp) : Aim;
 
 public static class Prompts
 {
+    static readonly Dictionary<BuildingKind, string> Configure = new()
+    {
+        [BuildingKind.DeliveryDock] = "Configurer le quai de livraison",
+        [BuildingKind.Refinery] = "Configurer la raffinerie",
+        [BuildingKind.ResearchCentre] = "Configurer le centre de recherche",
+    };
+
     /// <summary>The prompt for what is aimed at: one at a time, none while the ray is out (its ring shows instead).</summary>
     public static Hint? For(Aim aim, Tool tool)
     {
-        if (tool == Tool.Ray) return null;
-        var words = aim switch
+        string? words = tool == Tool.Ray ? null : aim switch
         {
             ShipAimed => "Décoller",
-            BuildingAimed { Kind: BuildingKind.DeliveryDock } => "Configurer le quai de livraison",
-            BuildingAimed { Kind: BuildingKind.Refinery } => "Configurer la raffinerie",
-            BuildingAimed { Kind: BuildingKind.ResearchCentre } => "Configurer le centre de recherche",
+            BuildingAimed building => Configure.GetValueOrDefault(building.Kind),
             _ => null,
         };
         return words is null ? null : new Hint(Actions.Interact, words);
