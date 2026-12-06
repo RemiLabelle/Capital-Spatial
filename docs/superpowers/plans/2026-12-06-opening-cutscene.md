@@ -158,7 +158,9 @@ Test `tests/opening_parts_test.gd`.
 - `taxi.tscn`: root Node3D `Taxi`; child `Car` (`high_tech_car.tscn`, paint not overridden), `Markings`, and
   `DriverSeat` with the seven `SeatedPose` marks for the kerb-side front seat (start from the preview: car-local
   seat (0.42, ·, −0.45)). Nose −Z as the car.
-- `launch_pad.tscn`: root Node3D, deck top at y = 0, 12.5 m radius, lit ring, Neon mark, city palette.
+- `launch_pad.tscn`: root Node3D, deck top at y = 0, 12.5 m radius, lit ring, Neon mark, city palette; a raised
+  deck: a closed skirt reaches 9.5 m below the top (the roof under it is stepped, see Findings) with a few pylons
+  or braces so it reads as built on the roof.
 
 - [ ] **Step 1: Failing tests:** `bill_size_and_origin`; `taxi_markings_hug_the_body` (every marking vertex is
   2 to 5 mm from the nearest car-body triangle; markings exist on both flanks, the rear and the roof);
