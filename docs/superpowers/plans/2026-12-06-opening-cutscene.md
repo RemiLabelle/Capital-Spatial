@@ -438,4 +438,21 @@ for 2.0 s; `arrival` tone; letterbox 1 → 0 over the last 1.0 s. The last keys 
 
 ## Findings
 
-(Task 1 writes its three results here.)
+- (a) PASS. An animation-playback track on a second AnimationPlayer keying `gear_down` at 0 and `hatch_open` at 1.5333 s
+  (gear_down's length) chains the Titan's two clips with no rest-pose frame between them. Stepped frame by frame at
+  60 fps (219 frames): `LandingGear` goes from y 0.56 down to 0.0004 and never rises again, it stays at its end pose
+  across the boundary, and `Hatch` starts turning at frame 94 (boundary about frame 92). Checked with a throwaway
+  scene script on the Titan model (`assets/space/titan/titan.glb`, AnimationPlayer at `AnimationPlayer`) run on real
+  frames; `seek()` on the director does not apply the sub-player until its next processed frame.
+- (b) The roof is stepped: y 93.4 to 101.9 under a 12 m disc at (196, -366) (113 samples, 1 m grid, centre y 101.69,
+  median 99.5; levels 83.6, 89.0, 93.4, 96.9, 99.5 around it). Ruling: raised deck, top y = 102.2, closed skirt 9.5 m
+  deep; neon_city.tscn is not edited and the pad stays at (196, -366). The best flat centre found (spread 0.000 over
+  a 12 m disc) is y 89.0 at about (171, -373), 26 m away; the 93.4 terrace east of the pad is too small. Measured from
+  the mesh triangles of `oublix_archive.glb` placed at (186, 0, -352) with identity rotation (top-most triangle
+  height per grid point, no physics).
+- (c) PASS. A `WarpView` in the tree, `warp.play()`, hidden mid-run for 30 frames, shown again, then `warp.play()`
+  again: it keeps running and draws everywhere. After the run finishes, hide, show and `warp.play()` again plays and
+  draws. The engine logged no errors or warnings, frees included. Checked in a windowed run
+  (`--resolution 480x270 --fixed-fps 60`) with a throwaway script on the warp test harness.
+- `game_flow_test` and the frame-stepping tests need `--fixed-fps 60`. The CPU skinning helpers `skinning()` and
+  `skin()` live inside `tests/seated_pose_test.gd`, and there is no shader warm-up class in `scripts/cutscenes`.
