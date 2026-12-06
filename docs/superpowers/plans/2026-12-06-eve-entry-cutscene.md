@@ -64,8 +64,14 @@ Jolt; GDScript `SceneTree` tests with small C# helpers; ffmpeg for sounds and re
     `GD.Seed`, `GD.Randf`, `GD.Randi`, `GD.RandRange` (except the slide's line in `AudioPlayerPool`), `Time.Get*` or
     `DateTime` in `scripts/cutscenes`.
   - Outside a run nothing of the cutscene processes. Components under `Stage` are covered by its disabled process.
-    `Camera` and `Overlay`, outside `Stage`, have no clock: their setters call `SetProcess(true)` when they store a
-    new value, and `_Process` calls `SetProcess(false)` after applying.
+    `Camera` and `Overlay`, outside `Stage`, have no clock. During a run they process every frame: in the game they
+    subscribe to `GameManager.Instance.StateChanged` in `_EnterTree` (unsubscribe in `_ExitTree`) and call
+    `SetProcess(true)` on `Cutscene`, which `PlayOpening` raises before `Play`, so both are in the frame's process
+    list before the timeline's first write. Outside a run their setters call `SetProcess(true)` when they store a
+    new value, and `_Process` calls `SetProcess(false)` after applying only when no run is on
+    (`!IsInstanceValid(GameManager.Instance) || GameManager.Instance.State != GameState.Cutscene`). Why: Godot fixes
+    a frame's process list before the pass, so a node switched on by a keyed setter during the Timeline's step
+    first runs on the next frame; toggling per value would apply the camera and overlay on alternate frames only.
   - No light under `Stage` is shown or hidden during a run, and no omni or spot light casts shadows: lights fade by
     energy only. Which light types are present picks the shader variants, and a variant first drawn mid-run
     stalls that frame (see "Engine facts").
@@ -150,7 +156,11 @@ EveEntry                      CutsceneController   (assets/cutscenes/eve_entry/e
     animation-playback track. After `stop()`, reading `current_animation_position` logs an error; after a natural
     finish it reads the length. The `ToSignal(…AnimationFinished)` continuation runs inside the signal emission.
     `mixer_applied` fires once per frame after the keys are written. Bezier tracks on `Node:Vector3Prop:x` and
-    `Animation.value_track_interpolate` work on C# exports.
+    `Animation.value_track_interpolate` work on C# exports. SceneTree processes a copy of the process list taken
+    before the frame: a node switched on by `SetProcess(true)` during the Timeline's step first runs next frame.
+  - *Headless.* `RenderingServer.frame_post_draw` never fires and `Engine.get_frames_drawn()` stays 0;
+    `DisplayServer.get_name()` is `"headless"`. Await `frame_post_draw` only in windowed tests.
+    `PROJECTION_MATRIX[1][1]` is negative under Compatibility (-cot(fov/2)): take its `abs()` before flooring it.
   - *Editor.* `reset_on_save` applies RESET through the C# setters before writing and restores the scrubbed values
     after; internal children are not saved; a duplicated material leaves its saved template alone; a second save is
     byte-identical to the first. The first save of a hand-written scene rewrites bookkeeping only: the header's
@@ -388,14 +398,20 @@ public static class CutsceneTiming
 
   Its four `ColorRect`s (Flash, TopBar, BottomBar, Black; drawn in that order, `MouseFilter = Ignore`) are internal
   children. A rect whose amount is 0 is hidden. In the game it subscribes to `GameManager.Instance.StateChanged`
-  in `_EnterTree` and unsubscribes in `_ExitTree`; on `Gameplay` it calls `Clear()`. It processes only on frames
-  after a setter stored a new value (Global Constraints, "Frame order and time").
+  in `_EnterTree` and unsubscribes in `_ExitTree`; on `Cutscene` it calls `SetProcess(true)` and keeps processing
+  for the whole run; on `Gameplay` it calls `Clear()` (it is still processing that frame, so the cleared values
+  apply). Outside a run it processes only on frames after a setter stored a new value (Global Constraints, "Frame
+  order and time"; the class comment gives that section's reason in one sentence).
 
 - [ ] **Step 1: Write the failing tests**
   - `test_position_reads_the_timeline`: `Position(null)` = 0; an `AnimationPlayer` with nothing assigned → 0 and
     nothing logged; with `assigned_animation` set and `seek(2.0, true)` → 2.0.
-  - `test_overlay_idle_does_not_process`: after one frame with no setter called, `is_processing()` is false; after
-    `Fade = 0.5`, one frame applies it and processing is off again.
+  - `test_overlay_idle_does_not_process` (in `Gameplay`): after one frame with no setter called, `is_processing()`
+    is false; after `Fade = 0.5`, one frame applies it and processing is off again.
+  - `test_overlay_applies_every_frame_in_a_run`: `SetState(1)`; a sibling `AnimationPlayer` at priority 0, on its
+    own Idle clock (not Manual), ramps `Fade` 0 → 1 over 30 frames; after each frame the black rect's alpha equals
+    `Fade` (±1e-6) and `is_processing()` is true. Then `SetState(0)`: one frame later all values are 0, the rects
+    hidden and `is_processing()` false.
   - `test_bars_frame_239`: `BarShare(16/9, 2.39)` = 0.1281 ± 1e-4; 16:10 → 0.1653; 4:3 → 0.2211; 21:9 → 0.0119;
     32:9 → 0; a 1×1 window (aspect 1) → 0.2908; never negative.
   - `test_overlay_maps_values` (the overlay inside a 1152×648 `SubViewport`, whose visible rect is asserted first):
@@ -436,7 +452,10 @@ public static class CutsceneTiming
 
   Look-at with up = Y (Back when the view is within 1e-3 of vertical), then `Basis.RotatedLocal(Vector3.Back,
   DegToRad(Roll))`; the shake as `ShakeCamera.Place` computes it, with every time term replaced by `ShakePhase`, from
-  its own `FastNoiseLite` (seed 11), scaled by `Shake * Shake`.
+  its own `FastNoiseLite` (seed 11), scaled by `Shake * Shake`. Processing follows Global Constraints, "Frame order
+  and time": in the game it subscribes to `GameManager.Instance.StateChanged` in `_EnterTree` (unsubscribes in
+  `_ExitTree`), processes for the whole run from `Cutscene`, and outside a run only on frames after a setter stored
+  a new value.
 
 - [ ] **Step 1: Write the failing tests**
   - `test_camera_looks_at_target`: Eye (1, 2, 3), Target (1, 2, 10) → `Transform.Origin == Eye`, `-Basis.Z` ≈ (0, 0, 1).
@@ -449,6 +468,9 @@ public static class CutsceneTiming
     positions within 1e-3 m.
   - `test_camera_straight_down_is_finite`: Eye (0, 10, 0), Target (0, 0, 0) → no NaN in `Shot()`.
   - `test_camera_idle_does_not_process`: as `test_overlay_idle_does_not_process`, with `Eye`.
+  - `test_camera_applies_every_frame_in_a_run`: as `test_overlay_applies_every_frame_in_a_run`, with a sibling
+    `AnimationPlayer` moving `Eye` over 30 frames: after each frame `Transform` equals `Shot()` for that frame's `Eye`
+    (±1e-5) and `is_processing()` is true; after `SetState(0)` and one frame, `is_processing()` is false.
 - [ ] **Step 2: Run and see them fail.**
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run and see them pass.**
@@ -706,7 +728,8 @@ public abstract partial class PlasmaPart : Node3D
 - `HeadFlare : PlasmaPart` — `Size` (share of the screen height), `Near`, `Far` (m), `Material`. Shader:
   `P/stage/plasma_flare.gdshader` with its pull kept (the quad moves up to 12 m toward the camera,
   `pull = min(12, d / 2)`), sized by the depth it is drawn at: `quad_view = view_centre + toward_camera * pull`,
-  half-size = `Size * (-quad_view.z) / PROJECTION_MATRIX[1][1]`, so `Size` is a share of the screen height
+  half-size = `Size * (-quad_view.z) / max(abs(PROJECTION_MATRIX[1][1]), 1e-4)` (the `abs()` because that entry is
+  negative under Compatibility, see Engine facts; a one-line comment in the shader says so), so `Size` is a share of the screen height
   (the preview's formula with `flare_size = Size * tan(fov / 2)`).
 - `PlasmaSparks : PlasmaPart` — `Amount` (0..1), `Count` 180, `Lifetime` 1.2 s, `SpeedMin` 30 / `SpeedMax` 80 m/s,
   `Spread` 3°, `Seed` 99, `Material`. A `MultiMeshInstance3D` of `Count` quads; the shader places spark `i` from
@@ -726,7 +749,8 @@ public abstract partial class PlasmaPart : Node3D
   - `test_sparks_have_no_simulation`: no `CPUParticles3D` or `GPUParticles3D` under `Plasma`.
   - `test_sparks_use_real_seconds`: at timeline 2.0 with `Look.FlickerSpeed` 1.3 and then 2, the sparks'
     `fx_seconds` is 2.0 both times; `plasma_sparks.gdshader` never reads `fx_time`.
-  - `test_flare_keeps_the_pull`: `head_flare.gdshader` contains `min(12` and divides by `PROJECTION_MATRIX[1][1]`
+  - `test_flare_keeps_the_pull`: `head_flare.gdshader`, spaces removed, contains `min(12` and divides by
+    `max(abs(PROJECTION_MATRIX[1][1])`, never by a bare `PROJECTION_MATRIX[1][1]`
     (text scan; the size on screen is checked against the preview in Task 19).
 - [ ] **Step 2–4:** fail, implement, pass.
 - [ ] **Step 5: Commit** — "Add the plasma's wake, nose flare and stateless sparks".
@@ -813,10 +837,14 @@ public abstract partial class PlasmaPart : Node3D
 
 **Porting `opening`.** Write a throwaway converter (outside the repo) that reads `P/concept_c/concept_c.tscn`'s
 animation and writes the new one. Every key time snaps to the 1/30 s grid by `floor(t × 30 + 0.5 − 1e-3) / 30`:
-half frames round down, so a sound or an effect never comes later than in C. When two keys of one track (merged
-tracks included) land on the same frame, they become one key whose value is sampled from C's original tracks at
-the snapped time (C's 1 ms pairs at 10.619/10.62 become a step from 10.6 to 10.6333, under full white; Whiteout's
-10.45 and WhiteTint's 10.47 keys become one `Flash` key).
+half frames round down, so a sound or an effect never comes later than in C. C's hair pairs (two keys of one
+track under 1/30 s apart: the 10.619/10.62 pairs on Heat, FlareSize, BrightnessBoost, ContactLight, Trail, Sparks,
+CockpitGlow, CabinLights, Alert and Buffet, tracks 26 and 29 – 37) do not merge: the earlier key goes to
+`floor(t × 30) / 30` (10.619 → 10.6) and the later to the formula's frame (10.62 → 10.6333), each keeping its own C
+value, so Heat steps 1.0 → 0 between 10.6 and 10.6333, under full white. Any other collision (two keys of one
+track, merged tracks included, still on the same frame) becomes one key whose value is sampled from C's original
+tracks at the snapped time. Whiteout's 10.45 and WhiteTint's 10.47 snap to 10.4333 and 10.4667 and stay two `Flash`
+keys.
 
 | Preview track (`tracks/N` in `concept_c.tscn`'s `opening`) | New track | Conversion |
 | --- | --- | --- |
@@ -844,7 +872,11 @@ the snapped time (C's 1 ms pairs at 10.619/10.62 become a step from 10.6 to 10.6
 | audio BigBoom, Alarm, Whoosh, Crackle (49–52) | `Sound/Boom`, `Sound/Alarm`, `Sound/Whoosh`, `Sound/Crackle` | as are |
 
   A value track whose keys all hold its RESET value is dropped (C has 12 constant single-key tracks); a track
-  holding one value that differs from RESET (`Overlay:Letterbox` 1 from 0 s) stays as one key at 0.
+  holding one value that differs from RESET (`Overlay:Letterbox` 1 from 0 s) stays as one key at 0. This applies to
+  value tracks in continuous or capture update mode; a discrete track's key is an event (a one-shot's `playing`
+  false at 15.2 is allowed and needs no RESET track).
+  `CutscenePreview` is run by no test and scored at 0 % coverage in Task 20: keep each of its methods at cyclomatic
+  complexity ≤ 2 (split the warm-up wait, the argument check and the quit into small methods).
 
   `RESET` holds the idle state: `Stage` hidden and Disabled, every loop stopped at -60 dB, `Overlay` Flash alpha 0,
   Fade 0, Letterbox 0, `Heat` 0, every plasma amount 0, `Glow` 0, `Rim` 0, `CabinLights` 1, `Buffet` 0, `Brace` 0,
@@ -879,8 +911,13 @@ the snapped time (C's 1 ms pairs at 10.619/10.62 become a step from 10.6 to 10.6
       `ShakePhase(15.2) − ShakePhase(11.8)` = 27.2 ± 0.02 (the hold at 8/s after C's last key).
     - `test_brace_is_eased`: Brace at 3.0 s is 0.5 ± 0.02 and at 2.8 s ≤ 0.2.
     - `test_steps_under_the_white`: wherever two consecutive keys of a `Stage/…` or `Camera:…` track are one frame
-      apart, the flash alpha is ≥ 0.95 at both keys.
-    - `test_no_constant_tracks`: no value track's keys all equal its RESET value.
+      apart, the flash alpha is ≥ 0.95 at both keys. For the hair-pair tracks (`Plasma:Heat`, `Plasma:Brightness`,
+      `ContactLight:light_energy`, `Wake:Trail`, `Sparks:Amount`, `CanopyGlow:Glow`, `CanopyGlow:CabinLights`,
+      `AlertLamp:Alert`, `Body:Buffet`; not `Flare:Size`, which is sampled): the key at 10.6 equals C's value at
+      10.619 and the key at 10.6333 C's value at 10.62 (±1e-4), with no key between C's previous key and 10.6
+      (so `Heat` is 1.0 at 10.6 and 0 at 10.6333).
+    - `test_no_constant_tracks`: no value track in continuous or capture update mode has keys that all equal its
+      RESET value.
     - `test_no_light_toggles`: no track writes `visible`, `shadow_enabled` or `sky_mode` on a light, or
       `fog_enabled` anywhere (Global Constraints, "Frame order and time").
   - In `tests/game_flow_test.gd`, with the real scene inside a stub host (WorldEnvironment with
@@ -940,8 +977,10 @@ project through the 1280×720 `SubViewport` camera (Global Constraints' measure 
     at every 1/60 s sample the approach speed stays between 0.5× and 1.5× its mean over that span (no stop, no
     surge); from 0.6 to 3.3 s the distance never increases and `fov` never increases. Print the worst sample.
   - `test_eye_acceleration`: under 60 m/s² everywhere except 3.3 – 3.9 s.
-  - `test_no_rubber_band`: from 6.8 to 10.4 s, the eye's distance to the ship rises to one farthest point and never
-    rises again after it (one pull-out, no second one).
+  - `test_no_rubber_band`: from 6.8 to 10.4 s, take the eye's distance d to the ship at every 1/60 s sample. It
+    rises to one farthest point and never rises again after it (one pull-out, no second one), and its second
+    difference `(d[i+1] − 2·d[i] + d[i−1]) × 3600` stays ≥ −60 m/s² everywhere (no out-then-in turnaround sharper
+    than 60 m/s²; C's is about −362 m/s² at 8.98 s). Print the worst sample.
   - `test_roll_rate`: `Roll` changes under 0.5° per 1/60 s.
   - `test_shake_quiet_on_his_face`: `Shake` ≤ 0.1 from 0 to 3.3 s.
   - `test_feet_hidden`: at every sample the two foot marks (global positions) are outside the frame or behind the
@@ -949,7 +988,8 @@ project through the 1280×720 `SubViewport` camera (Global Constraints' measure 
 - [ ] **Step 2: Run and see `test_face_in_sight`, `test_push_in_is_steady`, `test_eye_acceleration` and
   `test_no_rubber_band` fail.**
 - [ ] **Step 3: Rekey** `Camera:Eye`, `Target`, `fov`, `Roll` (keep cubic value tracks; add or move keys; switch a
-  stretch to Bezier only if keys cannot hold it). Keep every beat's framing: compare with frames cut from the
+  property to Bezier only if keys cannot hold it, and then the whole track, one Bezier track per component, with
+  the test sampler reading it through `Animation.bezier_track_interpolate`). Keep every beat's framing: compare with frames cut from the
   preview mp4 with `$FF` at the same times. Do not rekey the camera to hide his feet. If `test_feet_hidden` fails
   after this step, stop and ask the user with the moments it printed: the design's answer is a faceted footrest
   modelled in `titan.blend`, and the Titan's model source is not in the repo (see the header).
@@ -996,8 +1036,9 @@ project through the 1280×720 `SubViewport` camera (Global Constraints' measure 
 - [ ] **Step 2: Write the failing tests**
   - In `eve_entry_timeline_test.gd`: `test_glow_follows_the_fire`: `CanopyGlow:Glow` stays at its 0 s value until
     `Plasma:Heat` ≥ 0.3.
-  - In `eve_entry_look_test.gd` (the preview scene, `Timeline.Seek(t, true)` then `Pause()`, so the pilot's clip
-    is posed too; 480×270; read back with `get_texture().get_image()`, whose pixels are value × 255; shares, not
+  - In `eve_entry_look_test.gd` (the preview scene; first wait one frame at a time until the run has started —
+    `Timeline.is_playing()` with `current_animation == "opening"` — so it works whether the preview plays at once or
+    after Task 16's warm-up; then `Timeline.Seek(t, true)` and `Pause()`, so the pilot's clip is posed too; 480×270; read back with `get_texture().get_image()`, whose pixels are value × 255; shares, not
     counts, so the preview's 1280×720 frames compare; a frame first asserted non-trivial: at least 5 % of pixels
     differ from the median colour):
     - `test_core_not_clipped`: `PREVIEW_CLIPPED_6S` > 3 % (the design measured 10 – 13 %, so the test proves a
@@ -1078,12 +1119,15 @@ project through the 1280×720 `SubViewport` camera (Global Constraints' measure 
 **Files:**
 - Create: `scripts/cutscenes/CutsceneWarmup.cs`, `tests/eve_entry_warmup_test.gd` (rendered),
   `tests/run_eve_entry_warmup_test.sh`
-- Modify: `eve_entry.tscn` (the `Warmup` node), `tests/eve_entry_parts_test.gd`, `tests/game_flow_test.gd`
+- Modify: `eve_entry.tscn` (the `Warmup` node), `tests/eve_entry_parts_test.gd`, `tests/game_flow_test.gd`,
+  `tests/eve_entry_look_test.gd` (only if it needs the warm-up wait; it already waits for the run to start)
 
 **Interfaces:**
 - `CutsceneWarmup : Node` [GlobalClass] — `[Export] Node3D Stage`, `[Export] Camera3D Camera`,
-  `[Export] Vector3 DrawPoint` (ship space, m; default the face point (-0.62, 2.38, -1.95), inside every cutscene
-  light's range), `[Signal] WarmedUp`, `bool Done`, `Material[] Gather()`.
+  `[Export] Vector3 DrawPoint` (ship space, m; default the face point (-0.62, 2.38, -1.95), inside every light the
+  cutscene adds and at least one of the Titan's cabin lights, so on layers 1 and 20 alike; no point can be inside
+  both the Titan's CorridorLight and DashboardLight, and light counts do not pick variants),
+  `[Signal] WarmedUp`, `bool Done`, `Material[] Gather()`.
 - What it does, in the game only (in the editor `Done` is true at once):
   1. Waits for its parent's `ready`, so every internal child exists.
   2. `Gather()`: every distinct material under `Stage`, internal children included
@@ -1094,17 +1138,30 @@ project through the 1280×720 `SubViewport` camera (Global Constraints' measure 
   4. Under `Stage/Ship`, at `DrawPoint`, one 0.01 m `QuadMesh` per material on layer 1 and one on layer 20, shadow
      casting on; a material drawn by a `MultiMeshInstance3D` is drawn on a one-instance `MultiMesh` instead
      (instancing is its own variant), with `custom_aabb` set.
-  5. Awaits `RenderingServer.FramePostDraw`, then frees the quads, hides `Stage`, makes the camera that was current
-     before current again (if still valid), sets `Done` and emits `WarmedUp`.
+  5. Awaits `RenderingServer.FramePostDraw` — or, when `DisplayServer.GetName() == "headless"`, one
+     `GetTree().ProcessFrame`, since a headless run never draws and `FramePostDraw` never fires (Engine facts; say
+     so in the class comment) — then, if still valid, frees the quads, hides `Stage`, makes the camera that was
+     current before current again (if still valid), sets `Done` and emits `WarmedUp`.
 - Hosting rule, added to the design's "As built" (Task 19): the warm-up compiles the variants for the light types
   present at load. A host light of another type (a spot light, a shadowed omni) that is on during the warm-up but
   hidden during the run leaves the run's variants cold, so the host hides its lights for the warm-up frame too.
 
 - [ ] **Step 1: Write the failing tests**
-  - `test_warmup_gathers_every_material` (parts test): after the warm-up, the set `Gather()` returned equals the set
-    of materials drawn by any `GeometryInstance3D` under `Stage` at 1.0, 6.8, 10.5 and 13.0 s (seeked).
+  - Every test that adds the real `eve_entry.tscn` (here and Task 10's real-scene tests in `game_flow_test.gd`,
+    `test_inert_until_played` included) awaits the scene's `Warmup.WarmedUp` (or reads `Done` if it already
+    finished) before its checks or `probe.Play`; the one exception is `test_freed_on_the_warmup_frame`.
+  - `test_warmup_gathers_every_material` (parts test): after `WarmedUp`, seek to 1.0, 6.8, 10.5 and 13.0 s; every
+    material drawn at those moments by a `GeometryInstance3D` under `Stage` that is visible in the tree
+    (`MaterialOverride`, else the surface override material, else the mesh's surface material) is in the set
+    `Gather()` returned; every gathered material drawn at none of the four moments belongs only to instances hidden
+    at all four (Land's `Sea` with `sea_material.tres`), so an unexplained extra still fails. `Gather()` keeps hidden
+    instances.
   - `test_draw_point_in_every_light` (parts test): `DrawPoint` (in world space) is within `omni_range` of every
-    `OmniLight3D` under `Stage`, and within `spot_range` and the cone of every `SpotLight3D`.
+    `OmniLight3D` under `Stage` whose owner is not the `Titan` (titan.glb) instance — ContactLight, HullLight,
+    KeyLight, FillLight, AlertLamp's `Lamp` — and within `spot_range` and the cone of every such `SpotLight3D`;
+    and within `omni_range` of at least one of the Titan's own cabin lights. A comment says why the Titan's lights
+    are treated apart (CorridorLight's and DashboardLight's ranges do not overlap; variants depend on light type,
+    not count).
   - `test_warmup_restores` (game_flow test): with a host camera current, after `WarmedUp`: the host camera is current
     again, `Stage` hidden and not processing, no quad left under `Stage`; then `test_inert_until_played` passes.
   - `test_freed_on_the_warmup_frame` (game_flow test): free the scene on its first frame → nothing logged, state
@@ -1118,7 +1175,8 @@ project through the 1280×720 `SubViewport` camera (Global Constraints' measure 
     user dir with `--rendering-driver opengl3_angle`; deletes the user dirs and the copy. The GPU driver's own cache
     is left alone, as the design says: on NVIDIA GL that cache makes the GL run nearly warm, so ANGLE is the run
     that proves a cold start; the script's header says so.
-- [ ] **Step 2–4:** fail, implement, pass on both drivers.
+- [ ] **Step 2–4:** fail, implement, pass on both drivers. Then re-run `tests/eve_entry_look_test.gd` on GL and
+  ANGLE and every headless test file of Tasks 1 – 15: all pass with the warm-up in place.
 - [ ] **Step 5: Commit** — "Warm the cutscene's shaders up when it loads, so the first run never hitches".
 
 ### Task 17: Editing in Godot without touching the file
@@ -1129,8 +1187,15 @@ project through the 1280×720 `SubViewport` camera (Global Constraints' measure 
   names its folder, so its saved files can be read)
 - Modify: the four scenes (their canonical form), any component whose editor path dirties a file
 
-- [ ] **Step 1: Write the test** — in the headless editor (`OutputLog` as in `city_editor_test.gd`, which leaves out
-  the dummy renderer's errors): open `eve_entry.tscn`; set `Timeline.assigned_animation = "opening"`, then
+- [ ] **Step 1: Write the test** — the one exception to Global Constraints "Test files": it does not extend
+  `tests/cutscene_harness.gd` (whose logger would fail every check after a headless save's dummy-renderer error)
+  and follows `tests/city_editor_test.gd` instead: extends `SceneTree`, quits with 1 when not run in the editor,
+  arms a 300 s watchdog, awaits the editor being ready, adds its own `OutputLog` (warnings and errors from
+  `servers/rendering/dummy/` left out), opens scenes with `EditorInterface.open_scene_from_path`, prints the repo's
+  `PASS  name  (detail)` / `FAIL  name  (detail)` from its own `check()` (failing on `ok` false or an error logged
+  since the last check), fails every name in `const TESTS` that never reported, and quits with 1 on any failure.
+  `tests/logged_errors.gd` and `tests/cutscene_harness.gd` are not changed for it. In the headless editor: open
+  `eve_entry.tscn`; set `Timeline.assigned_animation = "opening"`, then
   `seek(t, true)` at 0.5, 3.5, 6.8, 10.5, 13.0 s (letting 3 frames pass at each) and check that every kind of
   component applied: the camera's `Transform` changed; `World.Basis == WorldBasis()` and
   `Ground.Position == GroundPosition()`; a shell visible at 6.8; the Overlay's internal rects match its values (the
@@ -1157,15 +1222,22 @@ project through the 1280×720 `SubViewport` camera (Global Constraints' measure 
     `t<seconds>.png` at the window's size.
   - `eve_entry_cost.gd` (`sea_cost.gd`'s pattern, vsync off): at each proof moment, the median GPU time of 120
     frames (`viewport_get_measured_render_time_gpu`, zero readings left out; on ANGLE it always reads 0, so it is
-    reported as unavailable) and the median frame time.
+    reported as unavailable) and the median frame time. Then a whole-run pass: with every shader already compiled,
+    vsync off and `Engine.max_fps` 0, play `opening` once from 0 s to the end, record every frame's wall time
+    (`Time.get_ticks_usec` difference between process frames), leave the first frame out, and print the frame
+    count, p100, p99 and every frame over 16.7 ms with its run time.
   - `render_eve_entry.sh <godot> <ffmpeg> <out.mp4>`: Movie Maker (`--write-movie`, `--fixed-fps 60`,
     `--resolution 1280x720`) on `eve_entry_preview.tscn -- --quit-after-finished`, then ffmpeg to H.264 (crf 18) with
     AAC sound.
-- [ ] **Step 2: Measure** at `--resolution 1920x1080`: every moment ≤ 8.3 ms GPU on GL; on ANGLE every frame of the
-  whole run under 16.7 ms, the run's first frame excepted. If a moment is over, the cheapest fixes in order: an
-  opaque material for the far sea, fewer deck clouds beyond the fog, lower puff detail. If the ANGLE run still has
-  frames over 16.7 ms, record its p100 and p99 in "As built" (Task 19) as a deviation from Goal 11. Write the
-  numbers into the commit body.
+- [ ] **Step 2: Measure** at `--resolution 1920x1080`: every moment ≤ 8.3 ms GPU on GL; on ANGLE
+  (`--rendering-driver opengl3_angle`, the whole-run pass) every frame of the whole run under 16.7 ms, the run's
+  first frame excepted. If a moment is over, the cheapest fixes in order: an opaque material for the far sea, fewer
+  deck clouds beyond the fog, lower puff detail; a fix's files (`ocean.tres` or a new far-sea material,
+  `flight_world.tscn`, `CloudDeck.cs`, `cloud_puff.tres` or `cloud_puff.gdshader`) join this task's files, and
+  before committing re-run `tests/eve_entry_parts_test.gd`, `tests/eve_entry_timeline_test.gd`,
+  `tests/eve_entry_look_test.gd` on GL and ANGLE, and `tests/run_eve_entry_editor_test.sh`, with their PASS counts in
+  the commit body. If the ANGLE run still has frames over 16.7 ms, record its p100 and p99 in "As built" (Task 19)
+  as a deviation from Goal 11. Write the numbers into the commit body.
 - [ ] **Step 3: Commit** — "Add the cutscene's still, cost and mp4 tools; measure it at 1080p".
 
 ### Task 19: Proof against the preview, and "As built"
@@ -1203,16 +1275,21 @@ Steps 1 – 3 run from `unit-tests/` in the worktree: the tools resolve `HudMode
   `res://tests/hud_test.gd`), and `crap.py` a repeatable `--namespace <prefix>` option (default `CapitalSpatial.Hud.`):
   a class is kept if its name starts with any given prefix, and `CapitalSpatial.Hud.Model.` stays excluded. With
   several `--test`s, crap.py runs coverlet once per test and scores each method by its best coverage across the
-  runs, so a method is judged on all the given tests together. The HUD's commands keep working unchanged (run them
-  once).
+  runs, so a method is judged on all the given tests together. When `--test` names anything other than the default
+  `res://tests/hud_test.gd`, both tools put `--fixed-fps 60` before `-s` in their Godot command line (crap.py
+  inside coverlet's `--targetargs`, godot_mutants.py in `passes`), the command the new tests' `##` headers give; the
+  default HUD command stays unchanged. The HUD's commands keep working unchanged (run them once).
 - [ ] **Step 2:** `py -3.12 tools/crap.py --godot "$G" --test res://tests/game_flow_test.gd --test
-  res://tests/eve_entry_parts_test.gd --test res://tests/eve_entry_timeline_test.gd --namespace CapitalSpatial.Audio.
+  res://tests/eve_entry_parts_test.gd --test res://tests/eve_entry_timeline_test.gd --test
+  res://tests/seated_pose_test.gd --namespace CapitalSpatial.Audio.
   --namespace CapitalSpatial.Game. --namespace CapitalSpatial.Cutscenes.`: no new function over the HUD build's CRAP
   threshold (a narrower prefix than `CapitalSpatial.` keeps the HUD's Godot-side classes, which these tests never
   run, out of the score).
   `py -3.12 tools/dry.py ../nouveau-projet-de-jeu/scripts/cutscenes ../nouveau-projet-de-jeu/scripts/audio ../nouveau-projet-de-jeu/scripts/game`:
   no clone the HUD build would not accept.
-- [ ] **Step 3:** `py -3.12 tools/godot_mutants.py --godot "$G" --test <each test> <files>` over the controller,
+- [ ] **Step 3:** First run each `--test` once through godot_mutants.py's command with no mutation, and fix any
+  failure (a failing or timed-out baseline makes every mutant look killed). Then
+  `py -3.12 tools/godot_mutants.py --godot "$G" --test <each test> <files>` over the controller,
   overlay, camera, world and the plasma hub; every surviving mutant is killed by a new assertion or written down as
   equivalent in the design's "As built".
 - [ ] **Step 4:** Diff each slide class against its slide (normalised whitespace): only the spec's deviations remain.
