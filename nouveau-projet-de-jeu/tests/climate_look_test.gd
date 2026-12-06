@@ -1,14 +1,19 @@
 extends "res://tests/climate_harness.gd"
 ## Tests of how the climate effects look. Each measures one part's own contribution: the moment shot with the part
-## shown and again with it hidden, every other child of the effect hidden in both. Here the warning disc, on the
-## sandstorm at Adam's ClimateSpawn1, seen from ABOVE m over the zone's centre, looking ABOVE_PITCH degrees down at it;
-## and the disc's height function, drawn by a probe (tests/climate_disc_probe.gdshader) against the run's reading:
+## shown and again with it hidden, every other child of the effect hidden in both, or shot against the frame before
+## Play(). Here the sandstorm at Adam's ClimateSpawn1: its warning disc, seen from ABOVE m over the zone's centre,
+## looking ABOVE_PITCH degrees down at it, and the disc's height function, drawn by a probe
+## (tests/climate_disc_probe.gdshader) against the run's reading; its wall of sand, seen from straight above; its sky,
+## from the eye; its haze and grit, from ABOVE; and its colours, from the eye:
 ## dotnet build "Nouveau projet de jeu.sln"   (Godot runs the built assembly)
 ## godot --path . --resolution 480x270 --fixed-fps 60 -s tests/climate_look_test.gd
 ## and again with --rendering-driver opengl3_angle.
 ## A pixel's approach to alert red is how much closer its colour came to ALERT, in RGB distance from 0 to 1, when the
 ## disc was shown; it moves toward red when that is at least RED_STEP. Adam's fogged sand is already as red as the alert
 ## red, so a rise of red alone cannot tell the disc. A frame's mean approach is that of its pixels.
+## A sand pixel differs from the frame before Play() by more than SAND_STEP on a channel, and its colour lies in the
+## sand window: a hue within SAND_HUES and a saturation within SAND_SATURATIONS. The wall runs from #cf9654 (32°, 0.59)
+## to #f1d89a (43°, 0.36), and its light and emissive share scale its colour without turning it.
 ## The harness it extends fails a test on what the engine logs, and quits with 1 if a test fails or never reported.
 
 const TESTS := [
@@ -17,11 +22,19 @@ const TESTS := [
 	"test_the_disc_fades_out",
 	"test_the_disc_follows_the_ground_and_sea",
 	"test_two_discs_lie_on_their_own_ground",
+	"test_the_wall_closes_round_the_zone",
+	"test_the_wall_starts_far_upwind",
+	"test_the_sky_turns_ochre",
+	"test_the_haze_and_grit_wait_for_the_storm",
+	"test_only_the_disc_is_red",
 ]
 const KIND := "sandstorm"
 const SPAWN := "ClimateSpawn1"
 const OTHER_SPAWN := "ClimateSpawn3" # a second storm's, on the same surface
 const DISC := "WarningDisc"
+const WALL := "Wall"
+const HAZE := "Haze"
+const GRIT := "Grit"
 const DISC_PROBE := "res://tests/climate_disc_probe.gdshader"
 const WARNING := 10.0 # s: the sandstorm's warning
 const ACTIVE := 20.0 # s: its active phase
@@ -46,6 +59,49 @@ const LIFT := 0.13 # m: the disc lies this far above the ground or the sea
 const PROBE_PLACES := [["adam", "ClimateSpawn1"], ["eve", "ClimateSpawn4"]]
 const RELIEF := 0.5 # m: Adam's points span at least this much height, so that a flat place cannot pass
 
+## The sand window.
+const SAND_STEP := 20 # 255ths: a sand pixel moved more than this on a channel
+const SAND_HUES := Vector2(25.0, 45.0) # degrees
+const SAND_SATURATIONS := Vector2(0.25, 0.65)
+## The wall closed: at CLOSED_AT, from STRAIGHT_ABOVE m over the zone's centre looking straight down, each of SECTORS
+## sectors round the centre holds sand in the band of the screen within WALL_BAND of the wall's screen radius: that of
+## a point WALL_RADIUS m from the centre and WALL_HEIGHT m up.
+const CLOSED_AT := 10.0 # s: the end of the warning
+const STRAIGHT_ABOVE := 80.0 # m
+const WALL_RADIUS := 15.5 # m: the middle of the ring's 14-17 m
+const WALL_HEIGHT := 6.0 # m: about the middle of the billows' heights, 1.7 to 10.7 m
+const WALL_BAND := 0.25 # of the wall's screen radius, either way
+const WALL_SHARE := 0.25 # of a sector's band, at least, is sand
+## The wall rolling in: at ROLLING_AT, seen from straight above with the shot's width framing x FRAMED_X of the event
+## frame, some sand lies more than UPWIND m upwind and none within ZONE_CLEAR m of the zone's edge. The eye stands as
+## high as that frame asks, about 52 m: from 150 m up all of Adam lies past its fog's end, 140 m, and the shot is one
+## flat fog colour.
+const ROLLING_AT := 2.0 # s
+const FRAMED_X := Vector2(-100.0, 20.0) # m
+const UPWIND := 70.0 # m along −x
+const ZONE_CLEAR := 20.0 # m
+## The sky: at SKY_AT the top fifth of the eye's frame moves toward OCHRE by at least SKY_SHARE of the mood's sky-top
+## share, K = 0.12 × Build + 0.42 × Strength = 0.54 (both 1). Guard: the frame's top fifth lies at least SKY_FAR from
+## OCHRE before Play().
+const SKY_AT := WARNING + 10.0
+const OCHRE := Color("#d9a968")
+const K := 0.54
+const SKY_SHARE := 0.3
+const SKY_FAR := 0.1 # of RGB distance
+## The eye of the sky and colour tests stands downwind, on the event frame's +X, and looks upwind, the way the wall
+## comes.
+const EYE_AZIMUTH := PI / 2.0
+## Haze and grit: none in the warning, at QUIET_AT; at SKY_AT they change at least HAZE_SHARE of the zone's footprint by
+## more than a least significant bit.
+const QUIET_AT := 5.0 # s
+const HAZE_SHARE := 0.05
+## Red: at RED_TIMES no pixel the storm changed, its disc hidden, has a hue within RED_HUE degrees of ALERT's with a
+## saturation above RED_SATURATION. Guard: each of those frames moved at least CHANGED_SHARE of its pixels.
+const RED_TIMES := [5.0, 10.0, 20.0, 31.0]
+const RED_HUE := 10.0 # degrees
+const RED_SATURATION := 0.5
+const CHANGED_SHARE := 0.01
+
 
 func _initialize() -> void:
 	begin()
@@ -54,6 +110,11 @@ func _initialize() -> void:
 	await run(test_the_disc_fades_out)
 	await run(test_the_disc_follows_the_ground_and_sea)
 	await run(test_two_discs_lie_on_their_own_ground)
+	await run(test_the_wall_closes_round_the_zone)
+	await run(test_the_wall_starts_far_upwind)
+	await run(test_the_sky_turns_ochre)
+	await run(test_the_haze_and_grit_wait_for_the_storm)
+	await run(test_only_the_disc_is_red)
 	finish(TESTS)
 
 
@@ -65,7 +126,7 @@ func test_the_disc_warns_in_red() -> void:
 	var storm := new_effect(surface, KIND, SPAWN)
 	look_down_at(storm)
 	storm.Play()
-	var shots := await disc_shots(storm, WARNING_AT)
+	var shots := await part_shots(storm, [DISC], WARNING_AT)
 	if shots.is_empty():
 		check(false, "test_the_disc_warns_in_red", "the sandstorm has no %s" % DISC)
 		surface.free()
@@ -89,8 +150,8 @@ func test_the_disc_settles_when_active() -> void:
 	var storm := new_effect(surface, KIND, SPAWN)
 	look_down_at(storm)
 	storm.Play()
-	var warning_shots := await disc_shots(storm, WARNING_AT)
-	var active_shots := await disc_shots(storm, WARNING + 2.0)
+	var warning_shots := await part_shots(storm, [DISC], WARNING_AT)
+	var active_shots := await part_shots(storm, [DISC], WARNING + 2.0)
 	if warning_shots.is_empty():
 		check(false, "test_the_disc_settles_when_active", "the sandstorm has no %s" % DISC)
 		surface.free()
@@ -110,8 +171,8 @@ func test_the_disc_fades_out() -> void:
 	look_down_at(storm)
 	storm.Play()
 	var fading_at := WARNING + ACTIVE + 0.5
-	var fading_shots := await disc_shots(storm, fading_at)
-	var ending_shots := await disc_shots(storm, TOTAL - 0.05)
+	var fading_shots := await part_shots(storm, [DISC], fading_at)
+	var ending_shots := await part_shots(storm, [DISC], TOTAL - 0.05)
 	if fading_shots.is_empty():
 		check(false, "test_the_disc_fades_out", "the sandstorm has no %s" % DISC)
 		surface.free()
@@ -182,25 +243,219 @@ func test_two_discs_lie_on_their_own_ground() -> void:
 	surface.free()
 
 
+## At the end of the warning the wall has closed round the zone: seen from STRAIGHT_ABOVE m, with every other child of
+## the storm hidden, each of SECTORS sectors round the centre has sand on at least WALL_SHARE of its pixels in the band
+## within WALL_BAND of the wall's screen radius. Guard: each sector's band holds at least SECTOR_PIXELS pixels.
+func test_the_wall_closes_round_the_zone() -> void:
+	var surface := await new_surface("adam")
+	var storm := new_effect(surface, KIND, SPAWN)
+	look_straight_down(storm, STRAIGHT_ABOVE)
+	var before := await settled_shot()
+	show_only(storm, [WALL])
+	run_to(storm, CLOSED_AT)
+	var closed := await settled_shot()
+	var sand := sand_mask(before, closed)
+	var centre := Vector2(pixel_over(surface, storm.to_global(Vector3.UP * WALL_HEIGHT), closed))
+	var on_wall := storm.to_global(Vector3(WALL_RADIUS, WALL_HEIGHT, 0.0))
+	var radius := Vector2(pixel_over(surface, on_wall, closed)).distance_to(centre)
+	var held := []
+	held.resize(SECTORS)
+	held.fill(0)
+	var sandy := held.duplicate()
+	for y in closed.get_height():
+		for x in closed.get_width():
+			var off := Vector2(x, y) + Vector2(0.5, 0.5) - centre
+			if absf(off.length() - radius) > WALL_BAND * radius:
+				continue
+			var sector := posmod(floori((off.angle() + PI) / TAU * SECTORS), SECTORS)
+			held[sector] += 1
+			sandy[sector] += sand[y * closed.get_width() + x]
+	var shares := range(SECTORS).map(func(sector: int) -> float: return sandy[sector] / float(maxi(held[sector], 1)))
+	var seen := held.all(func(count: int) -> bool: return count >= SECTOR_PIXELS)
+	var closed_round := shares.all(func(share: float) -> bool: return share >= WALL_SHARE)
+	check(seen and closed_round, "test_the_wall_closes_round_the_zone",
+			"at %.0f s the band round %.0f px holds %s pixels a sector, of which %s are sand" % [CLOSED_AT, radius,
+			held, ", ".join(shares.map(func(share: float) -> String: return "%.0f %%" % (share * 100.0)))])
+	surface.free()
+
+
+## Two seconds in, the wall is still far upwind: seen from straight above, framing x FRAMED_X, with every other child of
+## the storm hidden, no sand pixel lies within ZONE_CLEAR m of the zone's edge. Guard: some lies more than UPWIND m
+## upwind. A pixel lies where its view ray meets the level WALL_HEIGHT m above the root, the billows' middle height.
+func test_the_wall_starts_far_upwind() -> void:
+	var surface := await new_surface("adam")
+	var storm := new_effect(surface, KIND, SPAWN)
+	var height := frame_from_above(storm, FRAMED_X.x, FRAMED_X.y)
+	var before := await settled_shot()
+	show_only(storm, [WALL])
+	run_to(storm, ROLLING_AT)
+	var rolling := await settled_shot()
+	var sand := sand_mask(before, rolling)
+	var far := 0
+	var near := 0
+	var nearest := INF
+	for i in sand.size():
+		if sand[i] == 0:
+			continue
+		var point: Variant = point_at_level(storm, Vector2(i % rolling.get_width(), i / rolling.get_width()),
+				rolling.get_size(), WALL_HEIGHT)
+		if point == null:
+			continue
+		var from_centre := Vector2(point.x, point.z).length()
+		nearest = minf(nearest, from_centre)
+		far += 1 if point.x < -UPWIND else 0
+		near += 1 if from_centre < ZONE_RADIUS + ZONE_CLEAR else 0
+	check(far > 0 and near == 0, "test_the_wall_starts_far_upwind",
+			("from %.0f m up, at %.0f s %d sand pixels lie more than %.0f m upwind and %d within %.0f m of the"
+			+ " zone; the nearest %.1f m from its centre") % [height, ROLLING_AT, far, UPWIND, near, ZONE_CLEAR,
+			nearest])
+	surface.free()
+
+
+## At SKY_AT, every child of the storm hidden, the mean colour of the top fifth of the eye's frame has moved toward
+## OCHRE by at least SKY_SHARE of K from the frame before Play(): the share of the way it moved is its move along the
+## line to OCHRE over that line's length. Guard: before Play() it lay at least SKY_FAR from OCHRE.
+func test_the_sky_turns_ochre() -> void:
+	var surface := await new_surface("adam")
+	var storm := new_effect(surface, KIND, SPAWN)
+	place_eye(storm, EYE_AZIMUTH)
+	var before := top_fifth(await settled_shot())
+	show_only(storm, [])
+	run_to(storm, SKY_AT)
+	var tinted := top_fifth(await settled_shot())
+	var ochre := Vector3(OCHRE.r, OCHRE.g, OCHRE.b)
+	var way := ochre - before
+	var share := (tinted - before).dot(way) / maxf(way.length_squared(), 1e-9)
+	check(way.length() >= SKY_FAR and share >= SKY_SHARE * K, "test_the_sky_turns_ochre",
+			"the top fifth went from %s to %s, %.0f %% of the way to ochre (at least %.0f %% wanted)"
+			% [before, tinted, share * 100.0, SKY_SHARE * K * 100.0])
+	surface.free()
+
+
+## The haze and the grit wait for the storm: at QUIET_AT, in the warning, the frame with them is the frame without them;
+## at SKY_AT they change at least HAZE_SHARE of the zone's footprint by more than a least significant bit. Every other
+## child of the storm is hidden.
+func test_the_haze_and_grit_wait_for_the_storm() -> void:
+	var surface := await new_surface("adam")
+	var storm := new_effect(surface, KIND, SPAWN)
+	look_down_at(storm)
+	storm.Play()
+	var quiet := await part_shots(storm, [HAZE, GRIT], QUIET_AT)
+	var storming := await part_shots(storm, [HAZE, GRIT], SKY_AT)
+	if quiet.is_empty():
+		check(false, "test_the_haze_and_grit_wait_for_the_storm", "the sandstorm has no %s or no %s" % [HAZE, GRIT])
+		surface.free()
+		return
+	var waited := same_frame(quiet[0], quiet[1])
+	var zone := footprint(storm, storming[0].get_size())
+	var held := 0
+	var changed := 0
+	var hidden: PackedByteArray = storming[0].get_data()
+	var shown: PackedByteArray = storming[1].get_data()
+	for i in zone.size():
+		if zone[i] < 0:
+			continue
+		held += 1
+		changed += 1 if moved_by(hidden, shown, 4 * i) > 1 else 0
+	var share := changed / float(maxi(held, 1))
+	check(waited and share >= HAZE_SHARE, "test_the_haze_and_grit_wait_for_the_storm",
+			("at %.0f s the frame with them is %s the frame without; at %.0f s they change %.1f %% of the zone's %d"
+			+ " pixels") % [QUIET_AT, "the same as" if waited else "not", SKY_AT, share * 100.0, held])
+	surface.free()
+
+
+## With its disc hidden, no pixel the storm changes at RED_TIMES has a hue within RED_HUE degrees of ALERT's with a
+## saturation above RED_SATURATION: red is the disc's alone. Guard: each frame changed at least CHANGED_SHARE of its
+## pixels from the one before Play().
+func test_only_the_disc_is_red() -> void:
+	var surface := await new_surface("adam")
+	var storm := new_effect(surface, KIND, SPAWN)
+	place_eye(storm, EYE_AZIMUTH)
+	var before := await settled_shot()
+	var from := before.get_data()
+	if storm.has_node(DISC):
+		hide(storm, [DISC])
+	storm.Play()
+	var ok := true
+	var seen := []
+	for t: float in RED_TIMES:
+		go_on(storm, t)
+		var to := (await settled_shot()).get_data()
+		var changed := 0
+		var red := 0
+		for at in range(0, to.size(), 4):
+			if moved_by(from, to, at) <= 1:
+				continue
+			changed += 1
+			var colour := Color8(to[at], to[at + 1], to[at + 2])
+			var off := absf(fposmod(colour.h - ALERT.h + 0.5, 1.0) - 0.5) * 360.0
+			red += 1 if off <= RED_HUE and colour.s > RED_SATURATION else 0
+		var share := changed / (to.size() / 4.0)
+		ok = ok and red == 0 and share >= CHANGED_SHARE
+		seen.append("%.0f s: %d red of %.1f %% changed" % [t, red, share * 100.0])
+	check(ok, "test_only_the_disc_is_red", "; ".join(seen))
+	surface.free()
+
+
 ## Puts the surface's Eye ABOVE m over the effect's root, on its +Z side, looking ABOVE_PITCH degrees down at it.
 func look_down_at(effect: Node3D) -> void:
 	var centre := effect.global_position
 	look(effect.get_parent() as Node3D, centre + Vector3(0.0, ABOVE, ABOVE / tan(deg_to_rad(ABOVE_PITCH))), centre)
 
 
-## The playing effect taken on to run time t and shot twice, with its disc hidden then shown, every other child of
-## the effect hidden: [without, with]. Empty when the effect has no disc.
-func disc_shots(effect: Node3D, t: float) -> Array:
-	var disc := effect.get_node_or_null(DISC) as Node3D
-	if disc == null:
-		return []
+## Hides every child of the effect but those named.
+func show_only(effect: Node3D, kept: Array) -> void:
 	hide(effect, effect.get_children().map(func(child: Node) -> String: return child.name).filter(
-			func(name: String) -> bool: return name != DISC))
+			func(name: String) -> bool: return not kept.has(name)))
+
+
+## The playing effect taken on to run time t and shot twice, with the parts named hidden then shown, every other child
+## of the effect hidden: [without, with]. Empty when the effect lacks one of them.
+func part_shots(effect: Node3D, parts: Array, t: float) -> Array:
+	if not parts.all(func(part: String) -> bool: return effect.has_node(part)):
+		return []
+	show_only(effect, parts)
 	go_on(effect, t)
-	disc.visible = false
+	for part: String in parts:
+		(effect.get_node(part) as Node3D).visible = false
 	var without := await settled_shot()
-	disc.visible = true
+	for part: String in parts:
+		(effect.get_node(part) as Node3D).visible = true
 	return [without, await settled_shot()]
+
+
+## Which pixels of `after` are sand, one byte a pixel, 1 for sand: those that moved from `before` by more than
+## SAND_STEP on a channel and whose colour lies in the sand window.
+func sand_mask(before: Image, after: Image) -> PackedByteArray:
+	var from := before.get_data()
+	var to := after.get_data()
+	var sand := PackedByteArray()
+	sand.resize(from.size() / 4)
+	for i in sand.size():
+		var at := 4 * i
+		if moved_by(from, to, at) <= SAND_STEP:
+			continue
+		var colour := Color8(to[at], to[at + 1], to[at + 2])
+		var hue := colour.h * 360.0
+		if hue >= SAND_HUES.x and hue <= SAND_HUES.y and colour.s >= SAND_SATURATIONS.x \
+				and colour.s <= SAND_SATURATIONS.y:
+			sand[i] = 1
+	return sand
+
+
+## How far, in 255ths, the RGBA8 pixel whose red is at byte `at` moved from `from` to `to` on its most moved channel.
+func moved_by(from: PackedByteArray, to: PackedByteArray, at: int) -> int:
+	return maxi(maxi(absi(to[at] - from[at]), absi(to[at + 1] - from[at + 1])), absi(to[at + 2] - from[at + 2]))
+
+
+## The mean colour of the top fifth of the image's rows.
+func top_fifth(image: Image) -> Vector3:
+	var data := image.get_data()
+	var rows := image.get_height() / 5
+	var total := Vector3.ZERO
+	for at in range(0, rows * image.get_width() * 4, 4):
+		total += Vector3(data[at], data[at + 1], data[at + 2])
+	return total / (rows * image.get_width() * 255.0)
 
 
 ## How much closer to ALERT each pixel came from a to b: its RGB distance to ALERT in a less its distance in b, at
@@ -231,26 +486,30 @@ func mean_approach(a: Image, b: Image) -> float:
 
 
 ## For each pixel of a shot of this size through the surface's Eye, the sector of the zone's footprint it shows: where
-## its view ray meets the root's level, when that lies within ZONE_RADIUS of the root, the sector of that point, from
-## 0 to SECTORS − 1, turning from the event frame's −X through −Z; −1 elsewhere. The window stretches its canvas, so
-## the shot's pixels are scaled to the canvas the camera's rays are cast from.
+## its view ray meets the root's level (point_at_level), when that lies within ZONE_RADIUS of the root, the sector of
+## that point, from 0 to SECTORS − 1, turning from the event frame's −X through −Z; −1 elsewhere.
 func footprint(effect: Node3D, size: Vector2i) -> PackedInt32Array:
-	var eye: Camera3D = (effect.get_parent() as Node3D).get_node("Eye")
-	var to_canvas := root.get_visible_rect().size / Vector2(size)
-	var level := Plane(Vector3.UP, effect.global_position)
 	var sectors := PackedInt32Array()
 	sectors.resize(size.x * size.y)
 	for y in size.y:
 		for x in size.x:
-			var at := (Vector2(x, y) + Vector2(0.5, 0.5)) * to_canvas
-			var hit: Variant = level.intersects_ray(eye.project_ray_origin(at), eye.project_ray_normal(at))
+			var point: Variant = point_at_level(effect, Vector2(x, y), size)
 			var sector := -1
-			if hit != null:
-				var point := effect.to_local(hit)
-				if Vector2(point.x, point.z).length() <= ZONE_RADIUS:
-					sector = posmod(floori((atan2(point.z, point.x) + PI) / TAU * SECTORS), SECTORS)
+			if point != null and Vector2(point.x, point.z).length() <= ZONE_RADIUS:
+				sector = posmod(floori((atan2(point.z, point.x) + PI) / TAU * SECTORS), SECTORS)
 			sectors[y * size.x + x] = sector
 	return sectors
+
+
+## Where the view ray through the middle of pixel (x, y) of a shot of this size, through the surface's Eye, meets the
+## level `height` m above the effect's root, in the event frame; null when it never does. The window stretches its
+## canvas, so the shot's pixels are scaled to the canvas the camera's rays are cast from.
+func point_at_level(effect: Node3D, pixel: Vector2, size: Vector2i, height := 0.0) -> Variant:
+	var eye: Camera3D = (effect.get_parent() as Node3D).get_node("Eye")
+	var at := (pixel + Vector2(0.5, 0.5)) * root.get_visible_rect().size / Vector2(size)
+	var level := Plane(effect.global_basis.y.normalized(), effect.to_global(Vector3.UP * height))
+	var hit: Variant = level.intersects_ray(eye.project_ray_origin(at), eye.project_ray_normal(at))
+	return effect.to_local(hit) if hit != null else null
 
 
 ## For the SECTORS sectors of a footprint, [how many pixels each holds, how many of those moved toward red], from the

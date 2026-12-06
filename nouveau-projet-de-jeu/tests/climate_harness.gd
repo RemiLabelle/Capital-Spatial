@@ -79,6 +79,24 @@ func look(surface: Node3D, at: Vector3, target: Vector3) -> void:
 	eye.look_at(target)
 
 
+## Puts the surface's Eye `height` m over the point `over_x` m along the event frame's x from the effect's root, through
+## the harness's lens, looking straight down with the frame's −Z up the screen: its −X, upwind, is on the left.
+func look_straight_down(effect: Node3D, height: float, over_x := 0.0) -> void:
+	var eye: Camera3D = (effect.get_parent() as Node3D).get_node("Eye")
+	var below := effect.to_global(Vector3(over_x, 0.0, 0.0))
+	eye.fov = EYE_FOV
+	eye.keep_aspect = Camera3D.KEEP_HEIGHT
+	eye.look_at_from_position(below + Vector3.UP * height, below, effect.global_basis * Vector3.FORWARD)
+
+
+## Puts the surface's Eye straight above the effect's event-frame x axis, looking down as look_straight_down() does, as
+## high as it must stand for the shot's width to span x from `from_x` to `to_x` m at the root's level; that height.
+func frame_from_above(effect: Node3D, from_x: float, to_x: float) -> float:
+	var height := (to_x - from_x) / 2.0 / (tan(deg_to_rad(EYE_FOV) / 2.0) * root.get_visible_rect().size.aspect())
+	look_straight_down(effect, height, (from_x + to_x) / 2.0)
+	return height
+
+
 ## The pixel of a shot that the point is drawn at, seen through the surface's Eye. The window stretches its canvas
 ## (canvas_items), so the camera's screen positions are scaled from the canvas to the shot.
 func pixel_over(surface: Node3D, point: Vector3, image: Image) -> Vector2i:
@@ -173,6 +191,20 @@ func shot_of(view: SubViewport) -> Image:
 	var image := view.get_texture().get_image()
 	image.convert(Image.FORMAT_RGBA8)
 	return image
+
+
+## Every .gdshader and .gdshaderinc under the folder, its subfolders' included.
+func shader_files(folder: String) -> Array[String]:
+	var found: Array[String] = []
+	var dir := DirAccess.open(folder)
+	if dir == null:
+		return found
+	for file in dir.get_files():
+		if file.ends_with(".gdshader") or file.ends_with(".gdshaderinc"):
+			found.append(folder.path_join(file))
+	for sub in dir.get_directories():
+		found.append_array(shader_files(folder.path_join(sub)))
+	return found
 
 
 ## A ShaderMaterial drawn by the shader file, holding these uniforms.

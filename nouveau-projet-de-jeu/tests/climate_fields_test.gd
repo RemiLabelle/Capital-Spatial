@@ -64,6 +64,11 @@ const SPRITE_VALID := {
 const DISC_SHADER := "warning_disc.gdshader"
 const WARNING_DISC := "res://scripts/climate/WarningDisc.cs"
 const UNCLEARED := Color(1.0, 1.0, 0.0, 1.0)
+## The sandstorm's wall, valid with uncleared curves and a table of 54 billows 3 m across, on a ring of 15 m, 5 m up,
+## each of them out from its delay and half way between the two sands.
+const WALL_SHADER := "sand_wall.gdshader"
+const WALL_BILLOWS := 54
+const UNCLEARED_SHADERS := [DISC_SHADER, WALL_SHADER]
 
 ## One billow lit by the sun overhead, seen from in front of it and from behind.
 const BILLOW_PROBE := "res://tests/climate_billow_probe.gdshader"
@@ -496,15 +501,24 @@ func real_node(path: String, material: ShaderMaterial) -> GeometryInstance3D:
 	return null
 
 
-## The uniforms the shader at path draws something with: SHARED_VALID, white curves (UNCLEARED for the disc) and, for
-## a sprite field, SPRITE_VALID. A task whose shader needs more adds them here.
+## The uniforms the shader at path draws something with: SHARED_VALID, white curves (UNCLEARED for the disc and the
+## wall), and SPRITE_VALID for a sprite field or the wall's table for the wall. A task whose shader needs more adds them
+## here.
 func valid_uniforms(path: String) -> Dictionary:
 	var curves := Image.create_empty(4, 2, false, Image.FORMAT_RGBAH)
-	curves.fill(UNCLEARED if path.get_file() == DISC_SHADER else Color.WHITE)
+	curves.fill(UNCLEARED if UNCLEARED_SHADERS.has(path.get_file()) else Color.WHITE)
 	var valid := SHARED_VALID.duplicate()
 	valid[&"curves"] = ImageTexture.create_from_image(curves)
 	if SPRITE_SHADERS.has(path.get_file()):
 		valid.merge(SPRITE_VALID)
+	if path.get_file() == WALL_SHADER:
+		var angles := PackedVector4Array()
+		var looks := PackedVector4Array()
+		for i in WALL_BILLOWS:
+			angles.append(Vector4(TAU * i / WALL_BILLOWS, 15.0, 5.0, 3.0)) # angle, radius, height, size
+			looks.append(Vector4(0.0, 0.0, 0.0, 0.5)) # phase, across, delay, shade
+		valid[&"wall_a"] = angles
+		valid[&"wall_b"] = looks
 	return valid
 
 
@@ -655,20 +669,6 @@ func changed_share(a: Image, b: Image) -> float:
 		if from[i] != to[i] or from[i + 1] != to[i + 1] or from[i + 2] != to[i + 2]:
 			changed += 1
 	return changed / (from.size() / 4.0)
-
-
-## Every .gdshader and .gdshaderinc under the folder, its subfolders' included.
-func shader_files(folder: String) -> Array[String]:
-	var found: Array[String] = []
-	var dir := DirAccess.open(folder)
-	if dir == null:
-		return found
-	for file in dir.get_files():
-		if file.ends_with(".gdshader") or file.ends_with(".gdshaderinc"):
-			found.append(folder.path_join(file))
-	for sub in dir.get_directories():
-		found.append_array(shader_files(folder.path_join(sub)))
-	return found
 
 
 func text_of(path: String) -> String:
