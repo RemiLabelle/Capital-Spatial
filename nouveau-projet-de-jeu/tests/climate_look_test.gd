@@ -225,6 +225,11 @@ const EDGE_ABOVE := 80.0 # m
 const EDGE_PITCH := 60.0 # degrees
 const EDGE_X := 100.0 # m
 const EDGE_WITHIN := 6
+## And per pixel: at least EDGE_SHARE of those pixels have every channel within EDGE_SHARE_WITHIN (255ths) of the frame before
+## Play()'s (measured 84 % within 12/255), so a patch wrong on half of that region fails even with the right median. Guard:
+## with the water hidden fewer than EDGE_SHARE do.
+const EDGE_SHARE := 0.70
+const EDGE_SHARE_WITHIN := 12
 const EDGE_PIXELS := 100
 
 
@@ -1003,15 +1008,19 @@ func test_a_wave_by_the_edge_of_the_ground_draws_cleanly() -> void:
 	var wanted := median_colour(stock, past)
 	var drawn := median_colour(shot, past)
 	var bare := median_colour(guard[2], past)
-	var matches := largest(drawn - wanted) <= EDGE_WITHIN
-	var differs := largest(bare - wanted) > EDGE_WITHIN
+	var share := pixels_close(shot, stock, past, EDGE_SHARE_WITHIN)
+	var bare_share := pixels_close(guard[2], stock, past, EDGE_SHARE_WITHIN)
+	var matches := largest(drawn - wanted) <= EDGE_WITHIN and share >= EDGE_SHARE
+	var differs := largest(bare - wanted) > EDGE_WITHIN and bare_share < EDGE_SHARE
 	go_on(wave, WAVE_TOTAL)
 	wave.Advance(1e-6)
 	check(turn <= EDGE_SEAWARD and past.size() >= EDGE_PIXELS and matches and differs and guard[0] and not wave.IsPlaying(),
 			"test_a_wave_by_the_edge_of_the_ground_draws_cleanly",
 			("the seaward side %s is %.0f degrees from (1, 1); at %.1f s the median colour of the %d pixels past x = %.0f m is"
-			+ " %s against %s before Play() (within %d/255 wanted), %s with the water hidden; %s; the run %s") % [seaward,
-			turn, EDGE_AT, past.size(), EDGE_X, drawn, wanted, EDGE_WITHIN, bare, guard[1],
+			+ " %s against %s before Play() (within %d/255 wanted), %s with the water hidden; %.0f %% of them within %d/255 (%.0f %%"
+			+ " wanted), %.0f %% with the water hidden; %s; the run %s") % [seaward,
+			turn, EDGE_AT, past.size(), EDGE_X, drawn, wanted, EDGE_WITHIN, bare, share * 100.0, EDGE_SHARE_WITHIN,
+			EDGE_SHARE * 100.0, bare_share * 100.0, guard[1],
 			"is over" if not wave.IsPlaying() else "still plays"])
 	surface.free()
 
@@ -1027,6 +1036,21 @@ func cut_by_frame(pixels: PackedVector2Array, frame: Image) -> bool:
 ## The largest absolute value of the vector's three parts.
 func largest(vector: Vector3) -> float:
 	return maxf(maxf(absf(vector.x), absf(vector.y)), absf(vector.z))
+
+
+## The share of the pixels at these indices whose three channels in `image` are each within `within` (255ths) of `other`'s.
+func pixels_close(image: Image, other: Image, indices: PackedInt32Array, within: int) -> float:
+	if indices.is_empty():
+		return 0.0
+	var close := 0
+	for i in indices:
+		var x := i % image.get_width()
+		var y := i / image.get_width()
+		var a := image.get_pixel(x, y)
+		var b := other.get_pixel(x, y)
+		if absi(a.r8 - b.r8) <= within and absi(a.g8 - b.g8) <= within and absi(a.b8 - b.b8) <= within:
+			close += 1
+	return float(close) / indices.size()
 
 
 ## The median of each channel, in 255ths, of the pixels of `image` at these indices.
