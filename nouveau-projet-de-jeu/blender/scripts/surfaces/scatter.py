@@ -66,17 +66,28 @@ def scatter(rules: Sequence[Rule], keep_off: Callable[[Point], bool], open_inter
                 and all(math.dist(p, piece.at) >= rule.spacing for piece in placed) and rule.where(p))
 
     for rule in rules:
-        k = 0
-        for _ in range(tries):
-            if k == rule.count:
-                break
-            p = (rng.uniform(-PLAY_HALF, PLAY_HALF), rng.uniform(-PLAY_HALF, PLAY_HALF))
-            if fits(rule, p):
-                k += 1
-                yaw = rng.uniform(0.0, 360.0)  # drawn even when the rule faces its pieces, so no other piece moves
-                placed.append(Piece(f"{rule.prefix}{k}", rule.asset, p, "Scenery",
-                                    yaw=rule.facing(p) if rule.facing else yaw, scale=rng.uniform(*rule.scale),
-                                    lean=rng.uniform(0.0, rule.lean)))
-        if k < rule.count:
-            raise ValueError(f"{rule.prefix}: placed {k} of {rule.count}")
+        _place(rule, fits, rng, placed, tries)
     return tuple(placed)
+
+
+def _place(rule: Rule, fits: Callable[[Rule, Point], bool], rng: random.Random, placed: list[Piece],
+           tries: int) -> None:
+    """Adds the rule's pieces to `placed`, one where each drawn point fits, until its count; raises if `tries` draws
+    are not enough."""
+    k = 0
+    for _ in range(tries):
+        if k == rule.count:
+            break
+        p = (rng.uniform(-PLAY_HALF, PLAY_HALF), rng.uniform(-PLAY_HALF, PLAY_HALF))
+        if fits(rule, p):
+            k += 1
+            placed.append(_piece(rule, k, p, rng))
+    if k < rule.count:
+        raise ValueError(f"{rule.prefix}: placed {k} of {rule.count}")
+
+
+def _piece(rule: Rule, k: int, p: Point, rng: random.Random) -> Piece:
+    """The rule's k-th piece, at p, turned, grown and leant by the next draws."""
+    yaw = rng.uniform(0.0, 360.0)  # drawn even when the rule faces its pieces, so no other piece moves
+    return Piece(f"{rule.prefix}{k}", rule.asset, p, "Scenery", yaw=rule.facing(p) if rule.facing else yaw,
+                 scale=rng.uniform(*rule.scale), lean=rng.uniform(0.0, rule.lean))

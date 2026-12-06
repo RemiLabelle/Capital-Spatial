@@ -1,9 +1,11 @@
+import contextlib
+import io
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from settlement_kit.building import run
+from settlement_kit.building import arguments, run, run_lands
 from settlement_kit.godot_files import existing_text
 from settlement_kit.model import AssetSpec, Collision, Folder, Model, Planet
 
@@ -36,12 +38,45 @@ class BuildingTest(unittest.TestCase):
         self.assertEqual(self.build(["shed", "barn"], {"shed": [GOOD], "barn": [GOOD]}), 0)
         self.assertEqual(len(self.written), 2)
 
+    def test_each_land_named_is_written_and_reported(self):
+        run_lands(["eve", "adam"], lambda planet: {"land": f"{planet}_land.tscn"}, self.said.append)
+        self.assertEqual(self.said, ["BUILD " + json.dumps({"land": "eve_land.tscn"}),
+                                     "BUILD " + json.dumps({"land": "adam_land.tscn"})])
+
     def test_a_missing_file_reads_as_nothing(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "a.import"
             self.assertIsNone(existing_text(path))
             path.write_text("[remap]\n", encoding="utf-8")
             self.assertEqual(existing_text(path), "[remap]\n")
+
+
+class ArgumentsTest(unittest.TestCase):
+    def refused(self, argv):
+        """The message the command line is refused with."""
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said), self.assertRaises(SystemExit) as caught:
+            arguments(argv)
+        self.assertEqual(caught.exception.code, 2)
+        return said.getvalue()
+
+    def test_the_command_line_names_assets_their_previews_and_lands(self):
+        args = arguments(["house", "storage", "--previews", "pictures", "--land", "eve", "adam"])
+        self.assertEqual((args.assets, args.previews, args.land), (["house", "storage"], Path("pictures"),
+                                                                   ["eve", "adam"]))
+
+    def test_assets_alone_build_no_land_and_no_previews(self):
+        args = arguments(["house"])
+        self.assertEqual((args.assets, args.previews, args.land), (["house"], None, []))
+
+    def test_lands_alone_build_no_asset(self):
+        self.assertEqual(arguments(["--land", "adam"]).assets, [])
+
+    def test_the_command_line_names_something_to_build(self):
+        self.assertIn("build.py: error: name some assets, or --land and some planets", self.refused([]))
+
+    def test_a_land_is_one_of_a_planet(self):
+        self.assertIn("invalid choice: 'mars'", self.refused(["--land", "mars"]))
 
 
 if __name__ == "__main__":

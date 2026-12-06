@@ -10,9 +10,7 @@ keeping its header. It prints one JSON line per variant and per land scene and q
 """
 from __future__ import annotations
 
-import argparse
 import importlib
-import json
 import sys
 from pathlib import Path
 
@@ -21,10 +19,10 @@ PROJECT = SCRIPTS.parent.parent
 sys.path.insert(0, str(SCRIPTS))
 
 from settlement_kit import blender_io  # noqa: E402
-from settlement_kit.building import run  # noqa: E402
+from settlement_kit.building import arguments, run, run_lands  # noqa: E402
 from settlement_kit.checks import check_model  # noqa: E402
 from settlement_kit.godot_files import asset_dir, current_header, existing_text, import_settings, wrapper_scene  # noqa: E402
-from settlement_kit.model import Model, Planet  # noqa: E402
+from settlement_kit.model import Model  # noqa: E402
 from surfaces.land_scene import land_path, land_scene  # noqa: E402
 
 
@@ -52,18 +50,15 @@ def write(model: Model, previews: Path | None) -> dict:
             "pictures": [str(p) for p in pictures]}
 
 
+def say(line: str) -> None:
+    print(line, flush=True)
+
+
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog="build.py")
-    parser.add_argument("assets", nargs="*")
-    parser.add_argument("--previews", type=Path)
-    parser.add_argument("--land", nargs="+", default=[], choices=[planet.value for planet in Planet])
-    args = parser.parse_args(argv)
-    if not args.assets and not args.land:
-        parser.error("name some assets, or --land and some planets")
+    args = arguments(argv)
     code = run(args.assets, lambda name: importlib.import_module(f"models.{name}").variants(), check_model,
-               lambda model: write(model, args.previews), lambda line: print(line, flush=True))
-    for planet in args.land:
-        print("BUILD " + json.dumps(write_land(planet)), flush=True)
+               lambda model: write(model, args.previews), say)
+    run_lands(args.land, write_land, say)
     return code
 
 

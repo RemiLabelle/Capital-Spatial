@@ -273,11 +273,16 @@ def _jungle(p: Point) -> bool:
     return sum(map(math.sin, along)) > JUNGLE_FROM
 
 
-def paint(p: Point, y: float, slope: float) -> Slot:
-    if y < -4.0 or (y < -0.2 and slope > DROP_OFF):
+def _under_water(p: Point, y: float, slope: float) -> Slot:
+    """The deep, and the drop-offs falling to it, are dark; the reef and the sand pale."""
+    if y < -4.0 or slope > DROP_OFF:
         return Slot.DEEP_SEABED
+    return Slot.REEF if _on_reef(p) else Slot.BEACH
+
+
+def paint(p: Point, y: float, slope: float) -> Slot:
     if y < -0.2:
-        return Slot.REEF if _on_reef(p) else Slot.BEACH
+        return _under_water(p, y, slope)
     if y < 0.3:
         return Slot.WET_SAND
     if slope > 35.0:
