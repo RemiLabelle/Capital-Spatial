@@ -1,0 +1,8 @@
+{
+  "stryker-config": {
+    "project": "HudModel.csproj",
+    "test-projects": ["HudModel.Tests/HudModel.Tests.csproj"],
+    "reporters": ["progress", "html", "json"],
+    "thresholds": { "high": 100, "low": 90, "break": 0 }
+  }
+}
