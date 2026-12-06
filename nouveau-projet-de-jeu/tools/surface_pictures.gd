@@ -56,8 +56,8 @@ func take(planet: String, folder: String) -> void:
 	await process_frame
 
 
-## Each view's camera, by name.
-func views_of(land: Node3D) -> Dictionary:
+## Each view's camera, by name. Static, so tools/sea_cost.gd times its frames from the same views.
+static func views_of(land: Node3D) -> Dictionary:
 	var views := {}
 	var arrival := land.find_child("Arrival", true, false) as Node3D
 	var eye := arrival.global_position + Vector3.UP * EYE
@@ -77,13 +77,13 @@ func views_of(land: Node3D) -> Dictionary:
 
 
 ## A camera at `at`, looking along the level `ahead`, tipped `down` degrees below the horizon.
-func looking(at: Vector3, ahead: Vector3, down: float) -> Transform3D:
+static func looking(at: Vector3, ahead: Vector3, down: float) -> Transform3D:
 	return Transform3D(Basis.looking_at(ahead.normalized()) * Basis(Vector3.RIGHT, -deg_to_rad(down)), at)
 
 
 ## The eye of someone at `place`: a player's on the ground, or a swimmer's where the land's Water is over it.
-func standing_eye(land: Node3D, place: Vector3) -> Vector3:
-	var space := root.get_world_3d().direct_space_state
+static func standing_eye(land: Node3D, place: Vector3) -> Vector3:
+	var space := land.get_world_3d().direct_space_state
 	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(place + Vector3.UP * 100.0,
 		place + Vector3.DOWN * 100.0))
 	var ground: float = hit.position.y if hit else land.global_position.y
