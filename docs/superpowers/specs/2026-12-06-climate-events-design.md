@@ -522,7 +522,7 @@ Under `nouveau-projet-de-jeu/`:
 | `LavaPaths.cs` | The river's 27 points and the five fissures' random walks, given the crater, the zone and a height lookup. They come from `PreviewRandom` with the preview's seed and draw order. The fissures stay inside 13.8 m of the centre, and their spurts are the points reached on steps 1, 4 and 7. |
 | `PalmLean.cs` | The lean vector of a palm at a position and clock value, for the wave (one landward pulse) and the cyclone (tangential thrash), scaled by Build and Strength so that it is zero at Gone. |
 | `PreviewRandom.cs` | The preview's two generators, ported exactly: mulberry32 (`rng(seed)`, preview line 159) and the sin hash in double precision (`hash(n)`, line 157). The fixed tables come from them (see "Fixed tables"). |
-| `HeightRaster.cs` | Turns a list of triangles (plain floats) into a height grid over a box: each cell centre takes the height of the top triangle above it. If no triangle covers a cell, it reads as bottomless (−1000) when the caller says it is sea, else the nearest covered cell's height. |
+| `HeightRaster.cs` | Turns a list of triangles (plain floats) into a height grid over a box: each cell centre takes the height of the top triangle above it. Every cell no triangle covers is bottomless (−1000), with no caller flag, because the Adam footprints never leave the ground. |
 
 **`scripts/climate/`** (namespace `CapitalSpatial.Climate`, Godot nodes, all `partial`):
 
