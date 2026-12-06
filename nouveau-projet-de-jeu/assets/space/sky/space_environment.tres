@@ -7,9 +7,6 @@
 shader = ExtResource("1_shader")
 shader_parameter/panorama = ExtResource("2_panorama")
 shader_parameter/sky_brightness = 1.0
-shader_parameter/sun_size_degrees = 2.5
-shader_parameter/sun_color = Color(1, 0.88, 0.66, 1)
-shader_parameter/sun_halo = 1.0
 shader_parameter/twinkle = 0.8
 shader_parameter/pulsing_stars = 0.1
 shader_parameter/pulsing_brightness = 0.8
@@ -19,6 +16,9 @@ shader_parameter/shooting_star_seconds = 0.7
 shader_parameter/shooting_star_tail_degrees = 9.0
 shader_parameter/shooting_star_brightness = 0.8
 shader_parameter/shooting_star_tail_color = Color(0.65, 0.82, 1, 1)
+shader_parameter/sun_size_degrees = 2.5
+shader_parameter/sun_color = Color(1, 0.88, 0.66, 1)
+shader_parameter/sun_halo = 1.0
 
 [sub_resource type="Sky" id="Sky_space"]
 sky_material = SubResource("ShaderMaterial_sky")
