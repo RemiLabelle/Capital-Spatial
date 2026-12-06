@@ -20,6 +20,7 @@ PLANETS = {
     "spire": {ADAM}, "dry_shrub": {ADAM}, "salt_flat": {ADAM}, "supply_drop": {ADAM}, "volcano": {ADAM},
     "neon_sign": {None}, "iron_deposit": {None}, "oil_deposit": {None}, "graphite_deposit": {None},
     "cobalt_deposit": {None}, "phosphate_deposit": {None}, "lithium_deposit": {None},
+    "repair_kit": {None},
 }
 
 
