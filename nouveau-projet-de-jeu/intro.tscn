@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://dnou8olme27k0"]
+
+[ext_resource type="Script" path="res://scripts/game/IntroLevel.cs" id="1_intro"]
+[ext_resource type="Script" path="res://scripts/game/LevelSwitcher.cs" id="2_levels"]
+[ext_resource type="PackedScene" path="res://neon_city.tscn" id="3_city"]
+[ext_resource type="PackedScene" path="res://outer_space.tscn" id="4_belt"]
+[ext_resource type="PackedScene" path="res://assets/cutscenes/opening/opening.tscn" id="5_opening"]
+[ext_resource type="PackedScene" path="res://assets/space/titan/titan.tscn" id="6_titan"]
+
+[node name="Intro" type="Node3D" node_paths=PackedStringArray("Levels", "Opening", "Cue", "Arrival", "Player")]
+editor_description = "The level that hosts the opening cutscene: the city and the belt as levels, the cutscene, and the player's Titan, which stays hidden and out of the game until the cutscene ends. Play on start; opening_preview.tscn runs it alone."
+script = ExtResource("1_intro")
+Levels = NodePath("Levels")
+Opening = NodePath("Opening")
+Cue = NodePath("Opening/LevelCue")
+Arrival = NodePath("Opening/Arrival")
+Player = NodePath("Player")
+
+[node name="Levels" type="Node3D" parent="."]
+script = ExtResource("2_levels")
+Levels = Dictionary[StringName, PackedScene]({
+&"belt": ExtResource("4_belt"),
+&"city": ExtResource("3_city")
+})
+First = &"city"
+
+[node name="Opening" parent="." instance=ExtResource("5_opening")]
+
+[node name="Player" parent="." instance=ExtResource("6_titan")]

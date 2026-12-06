@@ -1,0 +1,514 @@
+[gd_scene format=3 uid="uid://ca2jhis81myyg"]
+
+[ext_resource type="Script" path="res://scripts/cutscenes/CutsceneController.cs" id="1_3ard0"]
+[ext_resource type="Resource" path="res://assets/cutscenes/opening/cues/taxi_settle.tres" id="2_l6hk8"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/taxi/taxi.tscn" id="3_pyh0b"]
+[ext_resource type="PackedScene" path="res://assets/characters/main_character/main_character_business.tscn" id="4_651qv"]
+[ext_resource type="PackedScene" path="res://assets/characters/manager/manager.tscn" id="5_bcqw0"]
+[ext_resource type="PackedScene" path="res://assets/characters/taxi_driver/taxi_driver.tscn" id="6_eycdk"]
+[ext_resource type="PackedScene" path="res://assets/props/launch_pad/launch_pad.tscn" id="7_ocqrt"]
+[ext_resource type="PackedScene" path="res://assets/characters/main_character/main_character_astronaut.tscn" id="8_dywy3"]
+[ext_resource type="PackedScene" path="res://assets/space/titan/titan.glb" id="9_6myn3"]
+[ext_resource type="PackedScene" path="res://assets/space/titan/titan_pilot_controls.tscn" id="10_imcfn"]
+[ext_resource type="Script" path="res://scripts/cutscenes/CutsceneCamera.cs" id="11_vuk87"]
+[ext_resource type="Script" path="res://scripts/cutscenes/CinemaOverlay.cs" id="12_d6yyj"]
+[ext_resource type="PackedScene" path="res://assets/cutscenes/opening/subtitles.tscn" id="13_nvx36"]
+[ext_resource type="PackedScene" path="res://assets/space/warp/warp_view.tscn" id="15_g7fny"]
+[ext_resource type="Script" path="res://scripts/cutscenes/LevelCue.cs" id="17_7l6u5"]
+[ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/arrival.wav" id="18_h2u4k"]
+[ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/bill.wav" id="19_klmun"]
+[ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/city_air.wav" id="20_rr67m"]
+[ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/cockpit_hum.wav" id="21_oab6p"]
+[ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/hatch.wav" id="22_mpvha"]
+[ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/lift_off.wav" id="23_wagj5"]
+[ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/roof_wind.wav" id="24_wud2m"]
+[ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/step_a.wav" id="25_c0rsi"]
+[ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/step_b.wav" id="26_vb0gw"]
+[ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/taxi_away.wav" id="27_ssvng"]
+[ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/taxi_hover.wav" id="28_mpdc6"]
+[ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/turbine_spool.wav" id="29_dymee"]
+[ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/warp.wav" id="30_nkmx6"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_01hdn"]
+radius = 1.5
+
+[sub_resource type="Animation" id="Animation_v8ykd"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Stage:visible")
+tracks/0/interp = 0
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Stage:process_mode")
+tracks/1/interp = 0
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [4]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Stage/City:visible")
+tracks/2/interp = 0
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Stage/Ship:visible")
+tracks/3/interp = 0
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Stage/Ship:position")
+tracks/4/interp = 0
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [Vector3(217.4675, 8, 241.5221)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Stage/Ship:rotation")
+tracks/5/interp = 0
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [Vector3(0, -0.83775806, 0)]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Camera:Eye")
+tracks/6/interp = 0
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [Vector3(109.5, 2, -336)]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Camera:Target")
+tracks/7/interp = 0
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [Vector3(102, 1.3, -343)]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Camera:fov")
+tracks/8/interp = 0
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [55.0]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Camera:cull_mask")
+tracks/9/interp = 0
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [1048575]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Overlay:Fade")
+tracks/10/interp = 0
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [0.0]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Overlay:Letterbox")
+tracks/11/interp = 0
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [0.0]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Subtitles:Speaker")
+tracks/12/interp = 0
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [""]
+}
+tracks/13/type = "value"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Subtitles:Line")
+tracks/13/interp = 0
+tracks/13/loop_wrap = true
+tracks/13/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [""]
+}
+tracks/14/type = "value"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Warp:visible")
+tracks/14/interp = 0
+tracks/14/loop_wrap = true
+tracks/14/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+
+[sub_resource type="Animation" id="Animation_w8kqf"]
+length = 14.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Stage:visible")
+tracks/0/interp = 0
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 14),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Stage:process_mode")
+tracks/1/interp = 0
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 14),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [0, 4]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Warp:visible")
+tracks/2/interp = 0
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(1, 10.2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+tracks/3/type = "method"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Warp/WarpView/Viewport/WarpTunnel")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(1),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [],
+"method": &"play"
+}]
+}
+tracks/4/type = "method"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("LevelCue")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(4),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [&"belt"],
+"method": &"Request"
+}]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Stage/City:visible")
+tracks/5/interp = 0
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(4),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Stage/Ship:visible")
+tracks/6/interp = 0
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(4),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Stage/Ship:position")
+tracks/7/interp = 0
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(4),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [Vector3(217.4675, 8, 241.5221)]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Stage/Ship:rotation")
+tracks/8/interp = 0
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(4),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [Vector3(0, -0.83775806, 0)]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Camera:Eye")
+tracks/9/interp = 0
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(4),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [Vector3(218.28625, 10.36, 239.95059)]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Camera:Target")
+tracks/10/interp = 0
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(4),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [Vector3(225.71771, 10.36, 233.25928)]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Camera:fov")
+tracks/11/interp = 0
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(4),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [70.0]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Camera:cull_mask")
+tracks/12/interp = 0
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(4),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [524287]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_bq2jl"]
+_data = {
+&"RESET": SubResource("Animation_v8ykd"),
+&"opening": SubResource("Animation_w8kqf")
+}
+
+[node name="Opening" type="Node3D" unique_id=1781703339 node_paths=PackedStringArray("_timeline", "_camera", "_trigger")]
+script = ExtResource("1_3ard0")
+_timeline = NodePath("Timeline")
+_camera = NodePath("Camera")
+_startEffect = ExtResource("2_l6hk8")
+_trigger = NodePath("Trigger")
+
+[node name="Stage" type="Node3D" parent="." unique_id=978488500]
+process_mode = 4
+visible = false
+
+[node name="City" type="Node3D" parent="Stage" unique_id=1074865998]
+
+[node name="Taxi" type="Node3D" parent="Stage/City" unique_id=365602046 instance=ExtResource("3_pyh0b")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 104, 0.2, -339.6)
+
+[node name="Hero" type="Node3D" parent="Stage/City" unique_id=444450512 instance=ExtResource("4_651qv")]
+transform = Transform3D(0.745476, 0, 0.66653246, 0, 1, 0, -0.66653246, 0, 0.745476, 102, 0.25, -344.2)
+
+[node name="Manager" type="Node3D" parent="Stage/City" unique_id=527320764 instance=ExtResource("5_bcqw0")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 102, 0.25, -345.15)
+
+[node name="Driver" type="Node3D" parent="Stage/City" unique_id=1529196756 instance=ExtResource("6_eycdk")]
+transform = Transform3D(-0.745476, 0, -0.6665325, 0, 1, 0, 0.6665325, 0, -0.745476, 104.5, 0.25, -341.4)
+
+[node name="RoofPad" type="Node3D" parent="Stage/City" unique_id=1070289133 instance=ExtResource("7_ocqrt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 196, 102.2, -366)
+
+[node name="Pilot" type="Node3D" parent="Stage/City" unique_id=1283811184 instance=ExtResource("8_dywy3")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 196, 102.2, -357.4)
+
+[node name="Ship" type="Node3D" parent="Stage" unique_id=1233711769]
+transform = Transform3D(0.66913056, 0, -0.74314487, 0, 1, 0, 0.74314487, 0, 0.66913056, 217.4675, 8, 241.5221)
+visible = false
+
+[node name="Titan" type="Node3D" parent="Stage/Ship" unique_id=1692553085 instance=ExtResource("9_6myn3")]
+
+[node name="Pilot" type="Node3D" parent="Stage/Ship/Titan" unique_id=1654752248 instance=ExtResource("10_imcfn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 1.695, -2)
+
+[node name="Arrival" type="Marker3D" parent="." unique_id=1567804451]
+transform = Transform3D(0.66913056, 0, -0.74314487, 0, 1, 0, 0.74314487, 0, 0.66913056, 217.4675, 8, 241.5221)
+
+[node name="Camera" type="Camera3D" parent="." unique_id=715481532]
+fov = 55.0
+script = ExtResource("11_vuk87")
+Eye = Vector3(109.5, 2, -336)
+Target = Vector3(102, 1.3, -343)
+
+[node name="Overlay" type="CanvasLayer" parent="." unique_id=1461367256]
+script = ExtResource("12_d6yyj")
+
+[node name="Subtitles" type="CanvasLayer" parent="." unique_id=1956212324 instance=ExtResource("13_nvx36")]
+
+[node name="Warp" type="CanvasLayer" parent="." unique_id=2079245220]
+layer = 5
+visible = false
+
+[node name="WarpView" type="Control" parent="Warp" unique_id=333112197 instance=ExtResource("15_g7fny")]
+
+[node name="LevelCue" type="Node" parent="." unique_id=1408220875]
+script = ExtResource("17_7l6u5")
+
+[node name="Sound" type="Node" parent="." unique_id=540173558]
+
+[node name="Arrival" type="AudioStreamPlayer" parent="Sound" unique_id=1629803172]
+stream = ExtResource("18_h2u4k")
+bus = &"SFX"
+
+[node name="Bill" type="AudioStreamPlayer" parent="Sound" unique_id=1576557006]
+stream = ExtResource("19_klmun")
+bus = &"SFX"
+
+[node name="CityAir" type="AudioStreamPlayer" parent="Sound" unique_id=1066916838]
+stream = ExtResource("20_rr67m")
+bus = &"SFX"
+
+[node name="CockpitHum" type="AudioStreamPlayer" parent="Sound" unique_id=1771487858]
+stream = ExtResource("21_oab6p")
+bus = &"SFX"
+
+[node name="Hatch" type="AudioStreamPlayer" parent="Sound" unique_id=1321255386]
+stream = ExtResource("22_mpvha")
+bus = &"SFX"
+
+[node name="LiftOff" type="AudioStreamPlayer" parent="Sound" unique_id=774021442]
+stream = ExtResource("23_wagj5")
+bus = &"SFX"
+
+[node name="RoofWind" type="AudioStreamPlayer" parent="Sound" unique_id=1313520800]
+stream = ExtResource("24_wud2m")
+bus = &"SFX"
+
+[node name="StepA" type="AudioStreamPlayer" parent="Sound" unique_id=86570785]
+stream = ExtResource("25_c0rsi")
+bus = &"SFX"
+
+[node name="StepB" type="AudioStreamPlayer" parent="Sound" unique_id=505994920]
+stream = ExtResource("26_vb0gw")
+bus = &"SFX"
+
+[node name="TaxiAway" type="AudioStreamPlayer" parent="Sound" unique_id=1994519565]
+stream = ExtResource("27_ssvng")
+bus = &"SFX"
+
+[node name="TaxiHover" type="AudioStreamPlayer" parent="Sound" unique_id=1614458615]
+stream = ExtResource("28_mpdc6")
+bus = &"SFX"
+
+[node name="TurbineSpool" type="AudioStreamPlayer" parent="Sound" unique_id=2136964661]
+stream = ExtResource("29_dymee")
+bus = &"SFX"
+
+[node name="Warp" type="AudioStreamPlayer" parent="Sound" unique_id=882639064]
+stream = ExtResource("30_nkmx6")
+bus = &"SFX"
+
+[node name="Trigger" type="Area3D" parent="." unique_id=1115479155]
+editor_description = "Slide 29's trigger: a body on layer 1 entering it plays the opening (IntroLevel plays it itself, so nobody needs to walk in). It stands 365 m from the map's centre, outside the belt's wall (346 m to 356 m), so that the belt's bodies, when the level changes, do not overlap it and the player's Titan cannot reach it."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 106, 3, -350)
+collision_layer = 0
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Trigger" unique_id=1748509215]
+shape = SubResource("SphereShape3D_01hdn")
+
+[node name="Timeline" type="AnimationPlayer" parent="." unique_id=1221937348]
+libraries/ = SubResource("AnimationLibrary_bq2jl")

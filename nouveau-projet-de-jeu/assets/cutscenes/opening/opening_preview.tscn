@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://biibxmrviymmn"]
+
+[ext_resource type="PackedScene" path="res://intro.tscn" id="1_shgyh"]
+[ext_resource type="Script" path="res://scripts/game/IntroLevel.cs" id="2_r7ofd"]
+
+[node name="OpeningPreview" type="Node3D" unique_id=1696020395]
+
+[node name="Intro" type="Node3D" parent="." unique_id=664926352 node_paths=PackedStringArray("Levels", "Opening", "Cue", "Arrival", "Player") instance=ExtResource("1_shgyh")]
+editor_description = "The level that hosts the opening cutscene: the city and the belt as levels, the cutscene, and the player's Titan, which stays hidden and out of the game until the cutscene ends. Play on start; opening_preview.tscn runs it alone."
+script = ExtResource("2_r7ofd")
+Levels = NodePath("Levels")
+Opening = NodePath("Opening")
+Cue = NodePath("Opening/LevelCue")
+Arrival = NodePath("Opening/Arrival")
+Player = NodePath("Player")
