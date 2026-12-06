@@ -85,6 +85,14 @@ CLIMATE_SPAWNS = ((-20.0, -24.0), (-53.0, 0.0), (19.0, 7.0), (-20.0, 38.0), (51.
 SPAWN_SAND = (0.0, 0.7)  # each is snapped to where the beach, and the ground's mesh, are this high
 SPAWN_REACH = 6.0
 OPEN_EDGE = 6.0  # the open ground's interior is this far from its edge
+# Degrees: an underwater face steeper than this is a drop-off, the reef's outer wall or a small island's side. It is
+# painted as dark as the deep it falls to; pale, it reads through the sea as icicles hanging off the reef.
+DROP_OFF = 45.0
+# The jungle: round patches of dark green in the grass, where three waves crossing at about 60 degrees add up past
+# JUNGLE_FROM. Two waves crossing square to X and Z would make square blocks. Each wave: the yaw it runs along, its
+# length over 2 pi in metres, and its phase.
+JUNGLE_WAVES = ((70.0, 3.4, 0.4), (355.0, 4.1, 1.9), (295.0, 3.1, 3.1))
+JUNGLE_FROM = 1.3
 
 
 def octagon(centre: Point, half: Point, cuts: tuple[float, float, float, float], rounding: float) -> tuple[Point, ...]:
@@ -250,12 +258,12 @@ def _on_reef(p: Point) -> bool:
 
 
 def _jungle(p: Point) -> bool:
-    x, z = p
-    return math.sin(x / 7.3 + 0.8) * math.sin(z / 6.1 - 1.3) + 0.6 * math.sin((x - z) / 11.0) > 0.7
+    along = (frame(p, (0.0, 0.0), yaw)[1] / length + phase for yaw, length, phase in JUNGLE_WAVES)
+    return sum(map(math.sin, along)) > JUNGLE_FROM
 
 
 def paint(p: Point, y: float, slope: float) -> Slot:
-    if y < -4.0:
+    if y < -4.0 or (y < -0.2 and slope > DROP_OFF):
         return Slot.DEEP_SEABED
     if y < -0.2:
         return Slot.REEF if _on_reef(p) else Slot.BEACH

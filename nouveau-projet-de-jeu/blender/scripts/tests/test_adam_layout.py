@@ -456,7 +456,8 @@ class AdamLayoutTest(unittest.TestCase):
         self.assertEqual(paint(salar, SALAR, 0.0), Slot.SALT)
         self.assertEqual(paint((-90.0, 0.0), 1.0, 10.0), Slot.DUNE)
         self.assertEqual(paint((-50.0, -40.0), 1.0, 10.0), Slot.DUNE)
-        self.assertEqual(paint(PLATEAU_CENTRE, TOP, 0.0), Slot.DARK_ROCK, "the plateau's top: flat rock")
+        self.assertEqual(paint(PLATEAU_CENTRE, TOP, 0.0), Slot.SAND,
+                         "the plateau's top: the reg's packed sand, so behind the runway it reads as ground")
         for side, lines in down_the_plateau().items():
             if side in RAMP_SIDES:
                 lines = [line for line in lines if walkable(line)]

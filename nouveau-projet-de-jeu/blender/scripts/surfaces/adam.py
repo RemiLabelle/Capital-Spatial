@@ -257,8 +257,9 @@ BANDS = (Slot.BRICK, Slot.CREAM, Slot.DUNE)
 
 
 def paint(p: Point, y: float, slope: float) -> Slot:
-    """The ground's colour. The plateau is "flat rock", so its top and its sides are DARK_ROCK, and its ramps are
-    the reg's SAND. The canyon's floor and its "sand ramp" are the dunes' ochre sand, DUNE."""
+    """The ground's colour. The plateau's sides are DARK_ROCK; its top, as its ramps, is the reg's packed SAND, so
+    behind the runway the top reads as ground, not as a dark wall. The canyon's floor and its "sand ramp" are the
+    dunes' ochre sand, DUNE."""
     if y < CANYON_FLOOR - 0.5 or (_out(p) > EDGE - CLIFF - 1.5 and slope > 30.0):
         return Slot.DARK_ROCK
     canyon = _canyon(p)[0]
@@ -268,10 +269,9 @@ def paint(p: Point, y: float, slope: float) -> Slot:
         return Slot.DUNE
     if _salar(p) <= 0.0 and y <= SALAR + 0.25:
         return Slot.SALT
-    if _plateau_footprint(p) <= 0.5:
+    if _plateau_footprint(p) <= 0.5 and REG + 0.05 < y < TOP - 0.05:
         on_ramp = any(ramp.footprint(p) <= 0.0 for ramp in RAMPS) and _top(p) > 0.0
-        if y > REG + 0.05:
-            return Slot.SAND if on_ramp else Slot.DARK_ROCK
+        return Slot.SAND if on_ramp else Slot.DARK_ROCK
     if _reg(p) <= 0.5:
         return Slot.SAND
     return Slot.DUNE

@@ -385,6 +385,12 @@ class EveLayoutTest(unittest.TestCase):
         self.assertEqual(paint((0.0, -90.0), -15.0, 0.0), Slot.DEEP_SEABED)
         self.assertEqual(paint(lagoon, height(lagoon), 0.0), Slot.BEACH)
         self.assertEqual(paint(reef, height(reef), 0.0), Slot.REEF)
+        self.assertEqual(paint(lagoon, -2.0, 30.0), Slot.BEACH, "the sand's slope down to the lagoon")
+        small_island_side = (GRAPHITE_ISLAND[0] + 12.0, GRAPHITE_ISLAND[1])
+        for p in (reef, small_island_side):
+            with self.subTest(p=p):
+                self.assertEqual(paint(p, -2.0, 60.0), Slot.DEEP_SEABED,
+                                 "a drop-off is as dark as the deep it falls to, or it reads pale through the sea")
         self.assertEqual(paint(ISLAND_CENTRE, 0.0, 5.0), Slot.WET_SAND)
         self.assertEqual(paint(ISLAND_CENTRE, 0.8, 10.0), Slot.BEACH)
         self.assertEqual(paint(ISLAND_CENTRE, 2.0, 40.0), Slot.BASALT)
@@ -392,6 +398,22 @@ class EveLayoutTest(unittest.TestCase):
                    if LAYOUT.open_ground(p)}
         self.assertEqual(terrace, {Slot.GRASS, Slot.JUNGLE})
         self.assertEqual(paint(GRAPHITE_ISLAND, SMALL_TERRACE, 0.0), Slot.BEACH, "the small islands are sand")
+
+    def test_the_jungle_dots_the_terrace_in_patches(self):
+        """Not two big blocks: a tenth to a third of the main island's open terrace, in four patches or more."""
+        terrace = {(x, z) for x, z in over(ISLAND_CENTRE, (0.0, 0.0), 45.0, 1.0) if LAYOUT.open_ground((x, z))
+                   and math.dist((x, z), ISLAND_CENTRE) < 45.0}
+        jungle = {p for p in terrace if LAYOUT.paint(p, TERRACE, 0.0) is Slot.JUNGLE}
+        self.assertTrue(0.1 <= len(jungle) / len(terrace) <= 1 / 3, f"{len(jungle) / len(terrace):.0%} jungle")
+        patches = []
+        while jungle:
+            patch, edge = set(), {jungle.pop()}
+            while edge:
+                patch |= edge
+                edge = {q for x, z in edge for q in ((x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)) if q in jungle}
+                jungle -= edge
+            patches.append(len(patch))
+        self.assertGreaterEqual(sum(size >= 20 for size in patches), 4, f"patches of {sorted(patches)} m²")
 
 
 if __name__ == "__main__":
