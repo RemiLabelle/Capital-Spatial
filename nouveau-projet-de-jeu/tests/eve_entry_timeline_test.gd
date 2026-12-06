@@ -41,6 +41,7 @@ const TESTS := [
 	"test_sea_past_the_fog",
 	"test_swoop_puff_motion",
 	"test_glow_follows_the_fire",
+	"test_reveal_moves",
 ]
 const LENGTH := 15.2
 const FRAME := 1.0 / 30.0
@@ -153,6 +154,15 @@ const SWOOP_FROM := 9.6
 const SWOOP_TO := 10.45
 # The canopy's glow follows the fire: it keeps its 0 s value until the plasma's Heat is at least this.
 const FIRST_HEAT := 0.3
+# The reveal (the spec's "A low-energy reveal"), in seconds: the fade to black after it does not count. Over it the
+# ship's projected centre moves at least this share of the frame's width, and Stage/Ship:rotation z spans at least
+# this many degrees without leaving the band of +-SHIP_BANK_LIMIT.
+const REVEAL_FROM := 11.4
+const REVEAL_TO := 14.3
+const REVEAL_MOVE := 0.15
+const SHIP_BANK_SPAN := 5.0
+const SHIP_BANK_LIMIT := 10.0
+const SHIP := "Stage/Ship"
 
 
 func _initialize() -> void:
@@ -186,6 +196,7 @@ func _initialize() -> void:
 	await run(test_sea_past_the_fog)
 	await run(test_swoop_puff_motion)
 	await run(test_glow_follows_the_fire)
+	await run(test_reveal_moves)
 	finish(TESTS)
 
 
@@ -949,6 +960,48 @@ func test_glow_follows_the_fire() -> void:
 	scene.free()
 
 
+## In the reveal (11.4 to 14.3 s) the ship drifts and banks: its projected centre, through the 1280x720 picture of the
+## CutsceneCamera, ends up at least 15 % of the frame's width from where it was at 11.4 s, and the keyed rotation z of
+## Stage/Ship spans at least 5 degrees and stays within +-10. Both are sampled every 1/30 s.
+func test_reveal_moves() -> void:
+	var scene := posed_scene()
+	var animation := opening_of(scene)
+	var camera := scene.get_node("Camera") as Camera3D
+	var rotation := curve_track(animation, SHIP + ":rotation")
+	var view := SubViewport.new()
+	view.size = FRAME_SIZE
+	root.add_child(view)
+	var shot := Camera3D.new()
+	view.add_child(shot)
+	shot.near = camera.near
+	shot.far = camera.far
+	shot.keep_aspect = camera.keep_aspect
+	var first := Vector2.ZERO
+	var farthest := 0.0
+	var lowest := INF
+	var highest := -INF
+	for step in range(roundi(REVEAL_FROM / FRAME), roundi(REVEAL_TO / FRAME) + 1):
+		var time := step * FRAME
+		pose(scene, time)
+		shot.fov = camera.fov
+		shot.global_transform = camera.call("Shot")
+		var centre := shot.unproject_position(ship_centre(scene))
+		if step == roundi(REVEAL_FROM / FRAME):
+			first = centre
+		farthest = maxf(farthest, centre.distance_to(first))
+		if rotation >= 0:
+			var bank := rad_to_deg((curve_at(animation, rotation, time) as Vector3).z)
+			lowest = minf(lowest, bank)
+			highest = maxf(highest, bank)
+	check(rotation >= 0 and farthest >= REVEAL_MOVE * FRAME_SIZE.x and highest - lowest >= SHIP_BANK_SPAN
+		and lowest >= -SHIP_BANK_LIMIT and highest <= SHIP_BANK_LIMIT, "test_reveal_moves",
+		"the ship's centre is %.0f px from where it was at %.1f s (at least %.0f); its bank runs %.2f to %.2f degrees "
+		% [farthest, REVEAL_FROM, REVEAL_MOVE * FRAME_SIZE.x, lowest, highest] + "(a span of %.1f at least, within +-%.0f)"
+		% [SHIP_BANK_SPAN, SHIP_BANK_LIMIT])
+	view.free()
+	scene.free()
+
+
 ## The scene in the tree with the Timeline on `opening` and standing still, so that pose() sets it at a time.
 func posed_scene() -> Node:
 	var scene := instance()
@@ -966,6 +1019,20 @@ func pose(scene: Node, time: float) -> void:
 ## What the camera's track `name` holds at a time.
 func camera_at(animation: Animation, name: String, time: float) -> Variant:
 	return curve_at(animation, curve_track(animation, "Camera:" + name), time)
+
+
+## The middle of the Titan's hull and cockpit, in the scene's space as the ship stands now (the Ship node's turn
+## included): the box of their meshes in the Ship's own space, carried by its global transform.
+func ship_centre(scene: Node) -> Vector3:
+	var ship := scene.get_node(SHIP) as Node3D
+	var inverse := ship.global_transform.affine_inverse()
+	var box := AABB()
+	var first := true
+	for pair in hull_meshes(scene):
+		var part: AABB = inverse * pair[0].global_transform * pair[0].get_aabb()
+		box = part if first else box.merge(part)
+		first = false
+	return ship.global_transform * box.get_center()
 
 
 ## The Titan's hull and cockpit as [mesh instance, triangle mesh] pairs (the glass left out).

@@ -489,6 +489,18 @@ tracks/38/keys = {
 "update": 0,
 "values": [0.0]
 }
+tracks/39/type = "value"
+tracks/39/imported = false
+tracks/39/enabled = true
+tracks/39/path = NodePath("Stage/Ship:rotation")
+tracks/39/interp = 1
+tracks/39/loop_wrap = true
+tracks/39/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(0, 0, 0)]
+}
 
 
 [sub_resource type="Animation" id="Animation_opening"]
@@ -583,7 +595,7 @@ tracks/4/keys = {
 "times": PackedFloat32Array(0, 3.3, 3.9, 4.8, 5.8, 6.8, 7.4, 8, 8.6, 9.2, 9.8, 10.4, 11, 11.6, 12.4, 13.2, 14, 15.2),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(-0.62, 2.38, -1.95), Vector3(-0.62, 2.38, -1.95), Vector3(-0.6, 2.35, -2.2), Vector3(-0.4, 2.1, -2.4), Vector3(-0.27, 1.79, -2.81), Vector3(-4.54, 2.74, -2.42), Vector3(4.17, -3.83, 8.82), Vector3(12.77, -9.81, 11.83), Vector3(-28.03, 3.34, 3.51), Vector3(-44.39, 9.1, -1.67), Vector3(-29.04, 8.13, -3.76), Vector3(-15.4, 7.47, -6.64), Vector3(4.21, 0.96, -14.92), Vector3(11.99, -3.14, -19.96), Vector3(-1.95, 3.16, -10.55), Vector3(-5.09, 5.12, -7.25), Vector3(-7.87, 6.04, -3.68), Vector3(-10.27, 5.85, 0.39)]
+"values": [Vector3(-0.62, 2.38, -1.95), Vector3(-0.62, 2.38, -1.95), Vector3(-0.6, 2.35, -2.2), Vector3(-0.4, 2.1, -2.4), Vector3(-0.27, 1.79, -2.81), Vector3(-4.54, 2.74, -2.42), Vector3(4.17, -3.83, 8.82), Vector3(12.77, -9.81, 11.83), Vector3(-28.03, 3.34, 3.51), Vector3(-44.39, 9.1, -1.67), Vector3(-29.04, 8.13, -3.76), Vector3(-15.4, 7.47, -6.64), Vector3(4.21, 0.96, -14.92), Vector3(11.99, -3.14, -19.96), Vector3(0.54, 2.74, -8.09), Vector3(1.42, 4.47, -1.92), Vector3(1.85, 5.42, 3.37), Vector3(0.59, 5.29, 7.39)]
 }
 tracks/5/type = "value"
 tracks/5/imported = false
@@ -1136,6 +1148,18 @@ tracks/48/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 0,
 "values": [0.0, 0.0, 1.0, 1.0, 0.0]
+}
+tracks/49/type = "value"
+tracks/49/imported = false
+tracks/49/enabled = true
+tracks/49/path = NodePath("Stage/Ship:rotation")
+tracks/49/interp = 2
+tracks/49/loop_wrap = true
+tracks/49/keys = {
+"times": PackedFloat32Array(0, 11, 11.4, 12.9, 14.3, 15.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, -0.1396), Vector3(0, 0, -0.0524), Vector3(0, 0, -0.0524)]
 }
 
 

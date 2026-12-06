@@ -15,6 +15,7 @@ const TESTS := [
 	"test_fire_reads_over_cloud",
 	"test_frozen_moment_is_still",
 	"test_frame_rate_does_not_matter",
+	"test_reveal_lit_side",
 ]
 # Concept C's frame at 6.0 s, cut from its mp4 (30 fps, 1280x720, black bars included, like these renders) with
 #   ffmpeg -ss 6.0 -i 2026-12-06-eve-entry-concept-C-one-take.mp4 -frames:v 1 6.0.png
@@ -41,6 +42,7 @@ const HULL_GLOW := PLASMA + "/HullGlow"
 const FIRE_PARTS := [PLASMA + "/BowShock", PLASMA + "/Wake", PLASMA + "/Flare", PLASMA + "/Sparks", PLASMA + "/HullGlow"]
 const HULL_COPY := "HullGlowCopy"
 const SCRATCH := ".superpowers/sdd/2026-12-06-eve-entry-cutscene/scratch/t13"
+const SCRATCH_REVEAL := ".superpowers/sdd/2026-12-06-eve-entry-cutscene/scratch/t14"
 # A frame that shows something: at least this share of its pixels is further from the median colour than this.
 const BUSY_SHARE := 0.05
 const BUSY_DISTANCE := 8
@@ -56,6 +58,23 @@ const RATE_AT := 8.5
 const RATE_TOLERANCE := 2
 const HEAD := "Head"
 const TIMELINE := "EveEntry/Timeline"
+const SHIP := "EveEntry/Stage/Ship"
+const SHIP_MODEL := SHIP + "/Body/Titan"
+const SUN := "EveEntry/Stage/World/Ground/Sun"
+const REVEAL_AT := 13.0
+# Concept C's frame at 13.0 s (1280x720, black bars included), cut with
+#   ffmpeg -ss 13.0 -i 2026-12-06-eve-entry-concept-C-one-take.mp4 -frames:v 1 13.0.png
+# The box around the ship, read by eye with 10 px of margin: x 715 to 985, y 330 to 490 (the ship itself spans about
+# x 725 to 975, y 340 to 480). And the mean Rec. 709 luma (0 to 1) of the pixels inside the box whose colour is further
+# than 0.1 (in any channel) from the median of the box's border pixels, per channel: the ship, not the sky around it
+# (29861 of the box's 43200 pixels; measured with Pillow and numpy on the box's pixels / 255).
+const PREVIEW_SHIP_RECT_13S := Rect2i(715, 330, 270, 160)
+const PREVIEW_SHIP_LUMA_13S := 0.536176
+const PREVIEW_FRAME_WIDTH := 1280.0
+const PREVIEW_SHIP_MARGIN := 10.0
+const SHIP_DIFFERS := 0.1
+# The ship's lit side faces the camera: at most this many degrees between its way to the sun and its way to the camera.
+const MOST_LIT_ANGLE := 100.0
 const SKELETON := "EveEntry/Stage/Ship/Body/Pilot/Astronaut/MainCharacter/Skeleton3D"
 
 
@@ -66,6 +85,7 @@ func _initialize() -> void:
 	await run(test_fire_reads_over_cloud)
 	await run(test_frozen_moment_is_still)
 	await run(test_frame_rate_does_not_matter)
+	await run(test_reveal_lit_side)
 	finish(TESTS)
 
 
@@ -157,6 +177,27 @@ func test_frame_rate_does_not_matter() -> void:
 		"largest difference %d of 255 (at most %d) between 30 and 60 frames a second" % [worst, RATE_TOLERANCE])
 
 
+## At 13.0 s the sun is on the side of the ship the camera sees: the angle between the way to the sun (the Sun's +Z)
+## and the way to the camera is at most 100 degrees, and the ship, boxed by its projected AABB (with the preview's
+## margin scaled to this render), is brighter than the preview's own ship at that moment (PREVIEW_SHIP_LUMA_13S).
+func test_reveal_lit_side() -> void:
+	var preview := await start_run()
+	var image := await frame_at(preview, REVEAL_AT)
+	var ship := preview.get_node(SHIP) as Node3D
+	var camera := root.get_viewport().get_camera_3d()
+	var sun := preview.get_node(SUN) as Node3D
+	var box := ship_box(preview, camera, image)
+	var centre := ship_middle(preview)
+	var angle := rad_to_deg((sun.global_basis.z).angle_to(camera.global_position - centre))
+	var luma := ship_luma(image, box)
+	check(ship != null and box.size.x > 0 and angle <= MOST_LIT_ANGLE and luma > PREVIEW_SHIP_LUMA_13S,
+		"test_reveal_lit_side", ("at %.1f s the sun and the camera are %.1f degrees apart seen from the ship (at most %.0f); "
+		+ "its box %s has a mean luma of %.4f (the preview's %.4f)") % [REVEAL_AT, angle, MOST_LIT_ANGLE, box, luma,
+		PREVIEW_SHIP_LUMA_13S])
+	save_reveal_frame(image, "reveal_%.1fs.png" % REVEAL_AT)
+	await end_run(preview)
+
+
 ## Adds the preview and waits, a frame at a time, until the run has started: the timeline plays `opening`. This holds
 ## whether the preview plays at once or after a warm-up.
 func start_run() -> Node:
@@ -237,6 +278,82 @@ func save_frames(on: Image, off: Image, c_look: Image) -> void:
 	on.save_png(folder.path_join("fire_10s_on.png"))
 	off.save_png(folder.path_join("fire_10s_off.png"))
 	c_look.save_png(folder.path_join("fire_10s_c_look.png"))
+
+
+## The Titan's meshes (internal children left out), whose boxes make the ship's.
+func ship_meshes(preview: Node) -> Array:
+	return preview.get_node(SHIP_MODEL).find_children("*", "MeshInstance3D", true, false)
+
+
+## The ship's box in the preview's space: the union of its meshes' boxes, each in the scene's space.
+func ship_aabb(preview: Node) -> AABB:
+	var box := AABB()
+	var first := true
+	for mesh in ship_meshes(preview):
+		var part: AABB = mesh.global_transform * mesh.get_aabb()
+		box = part if first else box.merge(part)
+		first = false
+	return box
+
+
+## The middle of that box.
+func ship_middle(preview: Node) -> Vector3:
+	return ship_aabb(preview).get_center()
+
+
+## The ship's box on the render: the corners of its AABB projected through the camera, with the preview's margin (10 px
+## of 1280) scaled to the render's width, kept inside the image. The projection is carried from the viewport's
+## visible rect to the render's pixels.
+func ship_box(preview: Node, camera: Camera3D, image: Image) -> Rect2i:
+	var box := ship_aabb(preview)
+	var low := Vector2(INF, INF)
+	var high := Vector2(-INF, -INF)
+	# The window stretches its canvas (project.godot): the camera projects into the visible rect, not into the render.
+	var scale := Vector2(image.get_size()) / camera.get_viewport().get_visible_rect().size
+	for corner in 8:
+		var point := box.position + box.size * Vector3(corner & 1, (corner >> 1) & 1, (corner >> 2) & 1)
+		var screen := camera.unproject_position(point) * scale
+		low = low.min(screen)
+		high = high.max(screen)
+	var margin := PREVIEW_SHIP_MARGIN * image.get_width() / PREVIEW_FRAME_WIDTH
+	var from := Vector2i((low - Vector2(margin, margin)).floor()).max(Vector2i.ZERO)
+	var to := Vector2i((high + Vector2(margin, margin)).ceil()).min(image.get_size())
+	return Rect2i(from, (to - from).max(Vector2i.ZERO))
+
+
+## The mean Rec. 709 luma of the pixels of a box that differ, in some channel, from the median of the box's border pixels
+## (per channel) by more than SHIP_DIFFERS: the ship, not the sky around it. 0 when none does.
+func ship_luma(image: Image, box: Rect2i) -> float:
+	if box.size.x < 3 or box.size.y < 3:
+		return 0.0
+	var border := []
+	for x in range(box.position.x, box.end.x):
+		border.append(image.get_pixel(x, box.position.y))
+		border.append(image.get_pixel(x, box.end.y - 1))
+	for y in range(box.position.y + 1, box.end.y - 1):
+		border.append(image.get_pixel(box.position.x, y))
+		border.append(image.get_pixel(box.end.x - 1, y))
+	var median := []
+	for channel in 3:
+		var values := border.map(func(c: Color) -> float: return c[channel])
+		values.sort()
+		median.append(values[values.size() / 2])
+	var sum := 0.0
+	var count := 0
+	for y in range(box.position.y, box.end.y):
+		for x in range(box.position.x, box.end.x):
+			var c := image.get_pixel(x, y)
+			if maxf(absf(c.r - median[0]), maxf(absf(c.g - median[1]), absf(c.b - median[2]))) > SHIP_DIFFERS:
+				sum += 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+				count += 1
+	return sum / count if count > 0 else 0.0
+
+
+## A frame of the reveal, for looking at: the scratch folder, when it exists.
+func save_reveal_frame(image: Image, file: String) -> void:
+	var folder := ProjectSettings.globalize_path("res://").path_join("../" + SCRATCH_REVEAL)
+	if DirAccess.dir_exists_absolute(folder):
+		image.save_png(folder.path_join(file))
 
 
 func end_run(preview: Node) -> void:
