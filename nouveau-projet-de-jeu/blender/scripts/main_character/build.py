@@ -81,7 +81,6 @@ def main(argv):
     print("\n".join(report))
     if failures:
         raise SystemExit(f"ACTING CHECKS FAILED {len(failures)}, e.g. " + "; ".join(failures[:8]))
-    print(f"CLEAR acting clips of {args.outfit}")
 
     blend = PROJECT / "blender" / f"main_character_{args.outfit}.blend"
     assert blend.resolve() != source

@@ -30,7 +30,6 @@ CAST = {"manager": (MANAGER, PROJECT / "assets" / "characters" / "manager" / "ma
                    PROJECT / "assets" / "characters" / "taxi_driver" / "taxi_driver.glb")}
 # What the two were exported with by hand: morph normals, and the vertex colours that the materials name (floats).
 AS_EXPORTED = dict(export_morph_normal=True, export_vertex_color="MATERIAL")
-SNAPSHOTS = {}  # each character's body and grip point at `give`, for the pair check
 TOLERANCE = 0.005  # metres: the driver's arms and shoulders may differ from the manager's by this much
 
 
@@ -57,21 +56,33 @@ def copy_missing_actions(arm, source):
     return names
 
 
-def build(name, out):
-    blend, glb = CAST[name]
-    bpy.ops.wm.open_mainfile(filepath=str(blend))
+def open_character(name):
+    """Open the character's .blend (never saved); the driver gets the manager's actions he lacks. Returns his
+    armature, Body and Face."""
+    bpy.ops.wm.open_mainfile(filepath=str(CAST[name][0]))
     arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
     if name == "driver":
         copied = copy_missing_actions(arm, MANAGER)
         print(f"CLIPS copied into the driver: {', '.join(copied) if copied else 'none'}")
+    return arm, bpy.data.objects["Body"], bpy.data.objects["Face"]
+
+
+def check(name, run_checks):
+    """The acting checks of one character, before anything is exported: returns his `give` snapshot for the pair
+    check (and, when run_checks, first the character's own checks, which stop the build on a failure)."""
+    arm, body, face = open_character(name)
+    if run_checks:
+        failures, report = acting_checks.run(arm, body, face, name)
+        print("\n".join(report))
+        if failures:
+            raise SystemExit(f"ACTING CHECKS FAILED for {name}, {len(failures)}, e.g. " + "; ".join(failures[:8]))
+    return acting_checks.snapshot(arm, body, name, acting.GRIP_LOCAL)
+
+
+def build(name, out):
+    blend, glb = CAST[name]
+    arm, _, _ = open_character(name)
     meshes = [o for o in arm.children if o.type == 'MESH']
-    body, face = bpy.data.objects["Body"], bpy.data.objects["Face"]
-    failures, report = acting_checks.run(arm, body, face, name)
-    print("\n".join(report))
-    if failures:
-        raise SystemExit(f"ACTING CHECKS FAILED for {name}, {len(failures)}, e.g. " + "; ".join(failures[:8]))
-    clip = {"manager": "PayBill", "driver": "TakeBill"}[name]
-    SNAPSHOTS[name] = acting_checks.snapshot(arm, body, clip, acting.MARKS[clip]["give"], acting.GRIP_LOCAL)
     target = Path(out) / glb.name if out else glb
     target.parent.mkdir(parents=True, exist_ok=True)
     export.export_glb(target, arm, meshes, **AS_EXPORTED)
@@ -87,12 +98,18 @@ def main(argv):
     parser.add_argument("--out", type=Path, help="write <name>.glb here instead of into assets/")
     args = parser.parse_args(argv)
     names = [args.which] if args.which else list(CAST)
+    # every check first, so that a failure leaves the .glb as they were: each character's own, then the pair (the
+    # other half of it is read from his .blend when only one is asked for, without its own checks or an export)
+    snapshots = {name: check(name, name in names) for name in CAST}
+    if len(names) < len(CAST):
+        print(f"PAIR check used the other character's .blend as it is ({', '.join(sorted(set(CAST) - set(names)))}):"
+              " his own checks and export were not asked for")
+    failures, lines = acting_checks.pair_check(snapshots["manager"], snapshots["driver"])
+    print("\n".join(lines))
+    if failures:
+        raise SystemExit("ACTING CHECKS FAILED for the pair: " + "; ".join(failures))
     shapes = {name: build(name, args.out) for name in names}
     if len(shapes) == 2:
-        failures, lines = acting_checks.pair_check(SNAPSHOTS["manager"], SNAPSHOTS["driver"])
-        print("\n".join(lines))
-        if failures:
-            raise SystemExit("ACTING CHECKS FAILED for the pair: " + "; ".join(failures))
         worst = max(abs(shapes["driver"][k] - shapes["manager"][k]) for k in shapes["manager"])
         print(f"DRIVER VS MANAGER largest difference {worst * 1000:.1f} mm, "
               f"{'more' if worst > TOLERANCE else 'not more'} than {TOLERANCE * 1000:.0f} mm")

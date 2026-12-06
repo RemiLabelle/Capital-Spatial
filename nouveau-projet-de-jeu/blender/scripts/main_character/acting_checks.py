@@ -1,21 +1,22 @@
 """The acting clips' checks: restraint (face handles, head pitch) and clipping (hands and arms, the face, the pair).
 
-    blender -b blender/manager.blend --python blender/scripts/main_character/acting_checks.py -- [--who WHO] [--clips A,B]
+    blender -b blender/manager.blend --python blender/scripts/main_character/acting_checks.py -- [--who WHO] [--clips A,B] [--cross C,D]
 
-`--who` is one of manager, driver, business, astronaut (taken from the .blend's name when left out): it decides which
-clips are tried against the body, since a clip is only tried on the character who plays it (the astronaut's bulky
-suit is not made for the jacket's pocket search). Exits non-zero when a clip is missing or a check fails; the build
-scripts (build.py, build_cast.py) call `run` and `pair_check` themselves, so a failure stops the build.
+`--who` is one of manager, driver, business, astronaut (taken from the .blend's name when left out). Exits non-zero
+when a clip is missing or a check fails; the build scripts (build.py, build_cast.py) call `run` and `pair_check`
+themselves, before they export anything, so a failure stops the build and leaves the .glb as they were.
 
-What is checked, for each clip in the character's list:
-  - every face handle stays inside the range (signed, per channel) it reaches in the ten existing clips;
-  - the head's pitch stays within HEAD_PITCH (degrees; up and down, measured against the head's rest);
-  - hands, forearms and upper arms cross no part of the body (torso, head, thighs, the other arm), see parts_clear;
-  - the face, in the clip's own expression and with each shape alone, crosses nothing of the neck and upper chest
-    or of the hands (checks.face_clear).
-`pair_check` stages the manager's PayBill and the driver's TakeBill 1.10 m apart facing each other and tries the
-right hands' grip points and the two bodies against each other.
-All of the functions take clip names, so later clips only add names to the tables below.
+What is checked (the clips and who plays them are in acting_registry.py):
+  - on every clip the character carries: every face handle stays inside the range (signed, per channel) it reaches in
+    the ten existing clips, and the head's pitch stays within the clip's limit (see check_head_pitch);
+  - on the clips he plays (or the ones named with --cross): hands, forearms and upper arms cross no part of the body
+    (torso, head, thighs, the other arm), see crossings; the face, in the clip's own expression and with each shape
+    alone, crosses nothing of the neck and upper chest or of the hands (face_crossings). A clip he only carries is
+    not crossing-checked, and the report says so (the COVERAGE line);
+  - `run` raises when a clip he plays is not in his file.
+`pair_check` stages the manager's and the driver's halves of the hand-over STAGE_DISTANCE apart facing each other and
+tries both right hands' grip points against the meeting point (and so each other) and the two bodies against each other.
+All of the functions take clip names, so a later clip is an entry in the registry and nothing here.
 """
 import math
 import sys
@@ -27,31 +28,22 @@ sys.path.insert(0, str(HERE))
 import bpy  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
+import acting_registry as registry  # noqa: E402
 import checks  # noqa: E402
 
+# The ten clips every character already had: the face handles' and the arms' limits come from them.
 EXISTING = ("Idle", "Walk", "Talk", "TalkHappy", "TalkAngry", "TalkSad", "Happy", "Angry", "Sad", "Surprised")
-HANDLES = ("CtrlMouthLeft", "CtrlMouthRight", "CtrlBrowLeft", "CtrlBrowRight", "CtrlLidLeft", "CtrlLidRight",
-           "CtrlJaw", "CtrlLips")
-# Who plays each clip (and so is tried on it). The hero's two outfits are "business" and "astronaut".
-PLAYED_BY = {
-    "PocketSearch": ("business",), "Caught": ("business",), "Hesitate": ("business",), "Accept": ("business",),
-    "PayBill": ("manager",), "Ask": ("manager",),
-    "Unimpressed": ("driver",), "TakeBill": ("driver",),
-}
-CLIPS_7A = tuple(PLAYED_BY)
-# Head pitch limits, degrees (down, up). Any clip not named here has the default.
-HEAD_PITCH_DEFAULT = (8.0, 8.0)
-HEAD_PITCH = {"PocketSearch": (20.0, 8.0), "Hesitate": (8.0, 6.0), "Accept": (6.0, 6.0)}
-TOLERANCE = 1e-4  # a handle's value may pass its limit by this much (the key values are rounded)
-GRIP_TOLERANCE = 0.005  # m, the two grip points at `give`
-STAGE_DISTANCE = 1.10  # m between the two origins in the pair
+# A handle may pass its limit by this much (the key values are rounded); the grip points at `give` must be within
+# GRIP_TOLERANCE of each other and of the meeting point (m).
+TOLERANCE = 1e-4
+GRIP_TOLERANCE = 0.005
 
 HAND_BONES = ("Hand", "ThumbProximal", "IndexProximal", "IndexIntermediate", "MiddleProximal", "MiddleIntermediate")
 TORSO_BONES = ("Hips", "Spine", "Chest", "UpperChest")
 HEAD_BONES = ("Neck", "Head", "LeftEye", "RightEye")
 
 
-def action_of(arm, clip):
+def action_of(clip):
     """The action of a clip (looping ones end -loop), or None."""
     return bpy.data.actions.get(clip) or bpy.data.actions.get(clip + "-loop")
 
@@ -88,7 +80,7 @@ def handle_limits(exclude=()):
     existing clips; a channel they never key is held at 0."""
     limits = {}
     for clip in EXISTING:
-        act = action_of(None, clip)
+        act = action_of(clip)
         if act is None or clip in exclude:
             continue
         for bone, prop, i in set(handle_channels(act)):
@@ -104,7 +96,7 @@ def check_handles(clip_names):
     limits = handle_limits()
     failures = []
     for clip in clip_names:
-        act = action_of(None, clip)
+        act = action_of(clip)
         if act is None:
             failures.append(f"{clip} missing")
             continue
@@ -121,7 +113,7 @@ def handle_maxima(clip_names):
     """{clip: {(bone, property, index): largest magnitude}} for the report."""
     out = {}
     for clip in clip_names:
-        act = action_of(None, clip)
+        act = action_of(clip)
         if act is None:
             continue
         row = {}
@@ -133,8 +125,10 @@ def handle_maxima(clip_names):
 
 
 def head_pitch_series(arm, clip_names):
-    """{clip: [pitch in degrees per frame, up positive]} from the head's deform matrix: how far its forward axis
-    rises above the horizontal (rest: level)."""
+    """{clip: [pitch in degrees per frame, up positive]}: the elevation of the head's forward axis (-Y, in the
+    Head bone's rest frame, carried by its deform matrix) above the horizontal plane of the armature, whose rest
+    pose is level. So it is measured against the horizontal, not against Idle, and it includes what the torso and
+    neck contribute: a nod made of a torso lean and a head turn counts as the sum."""
     forward = Vector((0.0, -1.0, 0.0))
     out = {}
     for name, frame, mats in checks.posed_frames(arm, set(clip_names)):
@@ -147,7 +141,7 @@ def check_head_pitch(arm, clip_names):
     """Lines for every clip whose head goes past its pitch limit. Returns (failures, {clip: (down, up) reached})."""
     failures, reached = [], {}
     for clip, series in head_pitch_series(arm, clip_names).items():
-        down, up = HEAD_PITCH.get(clip, HEAD_PITCH_DEFAULT)
+        down, up = registry.pitch_limit(clip)
         low, high = -min(series), max(series)  # how far down, how far up
         reached[clip] = (max(low, 0.0), max(high, 0.0))
         if low > down + 1e-6 or high > up + 1e-6:
@@ -277,71 +271,93 @@ def face_crossings(arm, face, body_parts, clip_names, step=1):
 
 
 
-def clips_for(who, clip_names=None):
-    return [c for c in (clip_names or CLIPS_7A) if who in PLAYED_BY.get(c, ())]
+def run(arm, body, face, who, clip_names=None, cross_clips=None, step=1, face_step=3):
+    """All the single-character checks of one character. Returns (failures, report lines).
 
-
-def run(arm, body, face, who, clip_names=None, step=1, face_step=3):
-    """All the single-character checks for a character's clips. Returns (failures, report lines)."""
-    wanted = list(clip_names or CLIPS_7A)
-    failures = check_handles(wanted)
+    clip_names: the clips he carries (default: every registered clip); handles and head pitch are checked on all of them.
+    cross_clips: the clips tried against his body, arms and face (default: those of clip_names he plays, see the
+    registry). Pass others to try a clip on a character who does not play it.
+    Raises when a clip he is to be crossing-checked on is not in the file at all."""
+    carried = list(clip_names or registry.names())
+    crossed = list(cross_clips) if cross_clips is not None else registry.played_by(who, carried)
+    lacking = [c for c in crossed if action_of(c) is None]
+    if lacking:
+        raise RuntimeError(f"{who} is to play {', '.join(lacking)} but his file has no such clip")
+    failures = check_handles(carried)
     report = []
-    for clip, row in handle_maxima(wanted).items():
-        report.append(f"HANDLES {clip}: " + ", ".join(f"{b[4:]}.{p[:3]}{i} {v:.4f}" for (b, p, i), v in row.items() if v > 0))
+    for clip, row in handle_maxima(carried).items():
+        report.append(f"HANDLES {clip}: " + ", ".join(
+            f"{b[4:]}.{p[:3]}{i} {v:.4f}" for (b, p, i), v in row.items() if v > 0))
     if any("missing" in f for f in failures):
         return failures, report
-    pitch_failures, reached = check_head_pitch(arm, wanted)
+    pitch_failures, reached = check_head_pitch(arm, carried)
     failures += pitch_failures
     report += [f"HEAD PITCH {c}: {d:.1f} down, {u:.1f} up" for c, (d, u) in sorted(reached.items())]
-    mine = clips_for(who, wanted)
-    if mine:
+    if crossed:
         parts = regions(body)
-        bad = crossings(arm, parts, mine, step)
+        bad = crossings(arm, parts, crossed, step)
         failures += [f"parts {line}" for line in bad]
-        report.append(f"PARTS {who}: {len(mine)} clips, {len(bad)} crossings")
-        bad = face_crossings(arm, face, parts, mine, face_step)
+        report.append(f"PARTS {who}: {len(crossed)} clips, {len(bad)} crossings")
+        bad = face_crossings(arm, face, parts, crossed, face_step)
         failures += [f"face {line}" for line in bad]
-        report.append(f"FACE {who}: {len(mine)} clips, {len(bad)} crossings")
+        report.append(f"FACE {who}: {len(crossed)} clips, {len(bad)} crossings")
+    skipped = [c for c in carried if c not in crossed]
+    report.append(f"COVERAGE {who}: handles and head pitch on {len(carried)} carried clips; "
+                  f"crossings checked on {', '.join(crossed) or 'none'}; "
+                  f"carried, not played here: crossings not checked on {', '.join(skipped) or 'none'}")
     return failures, report
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# The pair: PayBill (manager) and TakeBill (driver) at the staged distance.
+# The pair: the manager's and the driver's halves of the bill's hand-over, at the staged distance.
 
-def snapshot(arm, body, clip, frame, grip_local):
-    """What the pair check needs of one character at one frame of a clip: its whole Body in the pose (as vertices
-    and triangles) and the world position of the grip point on the right hand."""
+def meeting_point():
+    """Where the bill changes hands in the pair's world (the manager at the origin facing -Y, the driver
+    STAGE_DISTANCE ahead of him facing back): midway between the origins, MEETING_HEIGHT above the ground."""
+    return Vector((0.0, -registry.STAGE_DISTANCE / 2, registry.MEETING_HEIGHT))
+
+
+def snapshot(arm, body, who, grip_local):
+    """What the pair check needs of one character at his `give` frame: his whole Body in the pose (vertices and
+    triangles) and the world position of the grip point on his right hand. His own clip is the registry's one with a
+    `give` mark that he plays."""
+    clip = registry.give_clip(who)
+    if clip is None:
+        raise RuntimeError(f"{who} has no clip with a `give` mark in the registry")
+    frame = clip.marks["give"]
     part = BodyPart(body, "body", lambda bones: True)
-    act = action_of(arm, clip)
-    for name, f, mats in checks.posed_frames(arm, {clip}, 1):
+    for name, f, mats in checks.posed_frames(arm, {clip.name}, 1):
         if f == frame:
             hand = arm.data.bones["RightHand"]
-            return {"verts": checks.skinned(part, mats), "tris": part.tris,
+            return {"clip": clip.name, "verts": checks.skinned(part, mats), "tris": part.tris,
                     "grip": mats["RightHand"] @ (hand.matrix_local @ Vector(grip_local))}
-    raise RuntimeError(f"{clip} has no frame {frame}")
+    raise RuntimeError(f"{clip.name} has no frame {frame}")
 
 
 def stage(snap, driver):
-    """The snapshot in the pair's world: the manager at the origin, the driver STAGE_DISTANCE ahead of him
-    (towards -Y, which both face... the driver turned round)."""
+    """The snapshot in the pair's world: the manager as it is, the driver turned round and STAGE_DISTANCE ahead of
+    him (towards -Y, where the manager faces)."""
     if not driver:
         return snap
-    m = Matrix.Translation((0.0, -STAGE_DISTANCE, 0.0)) @ Matrix.Rotation(math.pi, 4, 'Z')
-    return {"verts": [m @ v for v in snap["verts"]], "tris": snap["tris"], "grip": m @ snap["grip"]}
+    m = Matrix.Translation((0.0, -registry.STAGE_DISTANCE, 0.0)) @ Matrix.Rotation(math.pi, 4, 'Z')
+    return dict(snap, verts=[m @ v for v in snap["verts"]], grip=m @ snap["grip"])
 
 
 def pair_check(manager_snap, driver_snap):
-    """(failures, lines): the right hands' grip points within GRIP_TOLERANCE, and no triangle of one body through the
-    other's."""
+    """(failures, lines): each right hand's grip point within GRIP_TOLERANCE of the meeting point (so of each other
+    too), and no triangle of one body through the other's."""
     a, b = stage(manager_snap, False), stage(driver_snap, True)
+    meeting = meeting_point()
+    off = {"manager": (a["grip"] - meeting).length, "driver": (b["grip"] - meeting).length}
     gap = (a["grip"] - b["grip"]).length
     crossing = BVHTree.FromPolygons(a["verts"], a["tris"]).overlap(BVHTree.FromPolygons(b["verts"], b["tris"]))
-    lines = [f"PAIR grip points {gap * 1000:.2f} mm apart (limit {GRIP_TOLERANCE * 1000:.0f}), "
-             f"manager's at {tuple(round(x, 3) for x in a['grip'])}, driver's at {tuple(round(x, 3) for x in b['grip'])}, "
-             f"{len(crossing)} triangle pairs cross"]
-    failures = []
+    lines = [f"PAIR meeting point {tuple(round(x, 3) for x in meeting)}: manager's grip {off['manager'] * 1000:.2f} mm off, "
+             f"driver's {off['driver'] * 1000:.2f} mm off, {gap * 1000:.2f} mm apart (limit {GRIP_TOLERANCE * 1000:.0f}), "
+             f"{len(crossing)} triangle pairs of the bodies cross"]
+    failures = [f"pair: the {who}'s grip point is {d * 1000:.1f} mm from the meeting point"
+                for who, d in off.items() if d > GRIP_TOLERANCE]
     if gap > GRIP_TOLERANCE:
-        failures.append(f"pair grip points {gap * 1000:.1f} mm apart")
+        failures.append(f"pair: grip points {gap * 1000:.1f} mm apart")
     if crossing:
         failures.append(f"pair: {len(crossing)} triangle pairs of the two bodies cross")
     return failures, lines
@@ -357,7 +373,8 @@ def main(argv):
     import argparse
     parser = argparse.ArgumentParser(prog="acting_checks.py")
     parser.add_argument("--who", choices=("manager", "driver", "business", "astronaut"))
-    parser.add_argument("--clips", help="comma separated; default: the 7a clips")
+    parser.add_argument("--clips", help="comma separated clips he carries; default: every registered clip")
+    parser.add_argument("--cross", help="comma separated clips to cross-check; default: those he plays")
     parser.add_argument("--step", type=int, default=1)
     args = parser.parse_args(argv)
     who = args.who or character_of(bpy.data.filepath)
@@ -366,7 +383,7 @@ def main(argv):
     arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
     body, face = bpy.data.objects["Body"], bpy.data.objects["Face"]
     clips = args.clips.split(",") if args.clips else None
-    failures, report = run(arm, body, face, who, clips, step=args.step)
+    failures, report = run(arm, body, face, who, clips, args.cross.split(",") if args.cross else None, step=args.step)
     print("\n".join(report))
     if failures:
         print(f"ACTING CHECKS FAILED {len(failures)}:")

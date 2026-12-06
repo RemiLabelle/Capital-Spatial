@@ -2,10 +2,11 @@
 
     blender -b blender/manager.blend --python blender/scripts/main_character/acting.py -- [--no-save] [--only A,B]
 
-This is the one script allowed to save manager.blend (and taxi_driver.blend): it keys the clips as actions in the
-file that is open (`manager.blend`), saves it, then opens taxi_driver.blend, keys the driver's own fitted `Unimpressed` and `TakeBill`
-there and saves that. Every other character gets the generic clips at its next build (build.py gathers them from
-manager.blend, build_cast.py copies into the driver the actions it lacks, so the driver keeps his fitted TakeBill).
+This is the one script allowed to save manager.blend (and the .blend of each character that has clips fitted to him):
+it keys every registered clip (acting_registry.py) as an action in the file that is open (`manager.blend`) and saves
+it, then opens each such character's .blend (the driver's), keys his fitted clips there and saves that. Every other
+character gets the generic clips at its next build (build.py gathers them from manager.blend, build_cast.py copies
+into the driver the actions it lacks, so he keeps his fitted ones).
 Rebuild order: this script, build.py business, build.py astronaut, build_cast.py.
 
 A clip is a list of keys: (time in seconds, what the body does then). Between two keys Blender's own easing
@@ -31,31 +32,19 @@ import bpy  # noqa: E402
 from mathutils import Euler, Matrix, Quaternion, Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 import acting_checks  # noqa: E402
+import acting_registry as registry  # noqa: E402
 import checks  # noqa: E402
 import clips  # noqa: E402
 
 MANAGER_BLEND = PROJECT / "blender" / "manager.blend"
 DRIVER_BLEND = PROJECT / "blender" / "taxi_driver.blend"
 
-# Lengths in seconds: the brief's, to the frame.
-LENGTH = {"PocketSearch": 4.4, "Caught": 2.4, "Unimpressed": 1.6, "PayBill": 4.2, "TakeBill": 4.2, "Ask": 2.6,
-          "Hesitate": 3.6, "Accept": 2.6}
-# glTF does not export markers: the frames of the pose markers, kept here for the cutscene. `give` is the same
-# frame in both clips (they run on one clock).
-MARKS = {"PayBill": {"draw": 36, "give": 78}, "TakeBill": {"give": 78, "pocket": 105}}
-
-# The pair's staging (the manager at the origin, the driver 1.10 m ahead of him, facing him) and the bill.
-STAGE_DISTANCE = acting_checks.STAGE_DISTANCE
-MEETING_HEIGHT = 1.15  # m above the ground, midway between the two origins
-BILL_LONG = 0.156  # the bill's length, m (bill_20.py)
-GRIP_REACH = 0.065  # m from the pinch to the bill's middle, along the hand's fingers
+# The clips (their names, lengths, markers, who plays them) are in acting_registry.py; so is the pair's staging.
 # The grip point: the bill's middle, in the right Hand bone's own coordinates. It is where the cutscene puts the
 # bill's middle (HeldProp's grip offset); at `give` both hands have it at the meeting point.
 GRIP_LOCAL = (0.040, 0.165, -0.076)
-
-HANDLES = acting_checks.HANDLES
-FPS = 30  # the frame rate of the existing actions (manager.blend's scene), asserted in main()
-FINGER_BONES = ("ThumbProximal", "IndexProximal", "IndexIntermediate", "MiddleProximal", "MiddleIntermediate")
+CHARACTER_BLEND = {"driver": DRIVER_BLEND}  # the characters whose own .blend gets clips fitted to him
+FPS = 30  # the frame rate of the existing actions (manager.blend's scene), asserted in new_rig()
 BASE_CLIP = "Idle-loop"  # the pose every clip starts from, its first frame
 SIDES = {"Left": 1.0, "Right": -1.0}
 FORWARD = Vector((0.0, -1.0, 0.0))
@@ -252,11 +241,6 @@ class Rig:
         self.solved[side] = (s, e, t)
         return short
 
-    def hand_point(self, side, local):
-        """A point given in the Hand bone's coordinates, in the world, in the current pose."""
-        hand = self.pose[side + "Hand"]
-        return hand.matrix @ Vector(local)
-
     def fingers(self, side, shape):
         """Fingers from a shape: {bone: (x, y, z)} degrees about each bone's own axes, from rest (a curl about Z,
         positive curling the left hand's fingers, so negative for the right's). Bones not named stay as in Idle."""
@@ -294,7 +278,9 @@ FINGER_SHAPES = {
     "soft": {"IndexProximal": (0, 0, 14), "IndexIntermediate": (0, 0, 16), "MiddleProximal": (0, 0, 16),
              "MiddleIntermediate": (0, 0, 18), "ThumbProximal": (0, 0, 6)},
 }
-FINGER_SHAPES["half"] = {b: tuple((x + y) / 2 for x, y in zip(FINGER_SHAPES["soft"][b], FINGER_SHAPES["pinch"][b]))                         for b in FINGER_SHAPES["pinch"]}  # between a soft hand and a pinch
+# between a soft hand and a pinch
+FINGER_SHAPES["half"] = {b: tuple((x + y) / 2 for x, y in zip(FINGER_SHAPES["soft"][b], FINGER_SHAPES["pinch"][b]))
+                         for b in FINGER_SHAPES["pinch"]}
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -461,7 +447,7 @@ def pose_key(rig, key):
     return rig.capture(), report
 
 
-def key_clip(rig, name, keys, marks=None):
+def key_clip(rig, name, keys):
     """Key the clip `name` from its keys into a new action (replacing one of that name) with a muted NLA track,
     as clips.install makes them. Returns the action and the reach shortfalls (m) found."""
     arm = rig.arm
@@ -472,7 +458,7 @@ def key_clip(rig, name, keys, marks=None):
         bpy.data.actions.remove(bpy.data.actions[name])
     frames = [round(k["t"] * FPS) for k in keys]
     assert frames == sorted(set(frames)), f"{name}: keys out of order {frames}"
-    assert frames[0] == 0 and frames[-1] == round(LENGTH[name] * FPS), f"{name}: runs {frames[0]}..{frames[-1]}"
+    assert frames[0] == 0 and frames[-1] == round(registry.BY_NAME[name].length * FPS), f"{name}: runs {frames[0]}..{frames[-1]}"
     poses, shortfalls = [], []
     for k in keys:
         values, report = pose_key(rig, k)
@@ -502,10 +488,6 @@ def key_clip(rig, name, keys, marks=None):
     return act, shortfalls
 
 
-def seconds(frame):
-    return frame / FPS
-
-
 # ---------------------------------------------------------------------------------------------------------------
 # The clips. Each builder gets the rig of the character the clips are keyed on and returns that clip's keys.
 
@@ -516,7 +498,7 @@ def V(x, y, z):
 FRONT, BACK, LEFT, RIGHT = V(0, -1, 0), V(0, 1, 0), V(1, 0, 0), V(-1, 0, 0)
 
 
-def pocket_search(rig):
+def pocket_search():
     """The hero: left hand to the inside jacket pocket (his chest, left), right hand to the trouser pocket, a pat
     on the chest; eyes down, the mouth tightens. His hands stop 7 mm off the cloth."""
     chest = lambda x, z: (lambda r: r.skin.hit((x, -1.0, z), BACK))  # a point of the jacket's front
@@ -544,7 +526,7 @@ def pocket_search(rig):
     ]
 
 
-def caught(rig):
+def caught():
     """The hero, caught without the money: a small open hand held up to the driver, 'wait', the other hand a little
     out, brows pulled together and up, the mouth tight; then the hands drop."""
     wait = dict(palm=V(-0.27, -0.27, 1.19), f=(0.1, -0.25, 1.0), n=(0.0, -1.0, 0.2), pole=V(-0.5, 0.8, -0.5))
@@ -562,7 +544,7 @@ def caught(rig):
     ]
 
 
-def unimpressed(rig):
+def unimpressed():
     """The driver: a slow blink, the chin a few degrees down, the arms crossed (left over right) and held."""
     crossed = dict(
         L=dict(wrist=V(-0.112, -0.326, 1.306), f=(-0.9, 0.3, 0.1), n=(0.0, 0.4, -0.9), pole=V(1.2, -0.5, -0.1)),
@@ -585,7 +567,7 @@ def unimpressed(rig):
 
 def meeting():
     """The point where the bill is handed over, in each character's own coordinates (he faces the other)."""
-    return V(0.0, -STAGE_DISTANCE / 2, MEETING_HEIGHT)
+    return V(0.0, -registry.STAGE_DISTANCE / 2, registry.MEETING_HEIGHT)
 
 
 def offer_hand(shape_f=(0.24, -0.97, 0.0), pole=V(-0.5, 0.7, -0.6)):
@@ -594,7 +576,7 @@ def offer_hand(shape_f=(0.24, -0.97, 0.0), pole=V(-0.5, 0.7, -0.6)):
     return dict(grip=meeting(), f=f, n=UP.cross(f), pole=pole)
 
 
-def pay_bill(rig):
+def pay_bill():
     """The manager: right hand to his jacket (the cloth stops it), out with the bill, offers it at chest height,
     lets go (fingers open), the hand back down."""
     inside = dict(palm=lambda r: r.skin.hit((0.03, -1.0, 1.27), BACK), f=(0.9, -0.1, 0.35), n=BACK,
@@ -619,14 +601,15 @@ def pay_bill(rig):
     ]
 
 
-TAKE_MID = [(0.0004, -0.3536, 1.2041), (-0.1151, -0.3279, 1.0348)]  # where his hand passes, clear of his belly, on the way out and back
+# where his hand passes, clear of his belly, on the way out and back
+TAKE_MID = [(0.0004, -0.3536, 1.2041), (-0.1151, -0.3279, 1.0348)]
 
 
-def take_bill(rig):
+def take_bill():
     """The driver: arms crossed, he uncrosses, takes the bill at the meeting point, a short nod, the bill to his
     pocket (his right hip), the hand back down. Fitted to whoever's rig this is: the targets are in his own
     coordinates, so the same keys give each rig's own arm angles."""
-    crossed = unimpressed(rig)[-1]
+    crossed = unimpressed()[-1]
     pocket = dict(palm=lambda r: r.skin.hit((-0.15, -1.0, 0.98), BACK), f=(0.0, 0.0, -1.0), n=BACK,
                   pole=V(-0.6, 0.6, -0.5), cloth=FRONT)
     offer = offer_hand(pole=V(-0.19, -0.53, -0.08))  # the driver's shoulders are lower: his elbow goes forward
@@ -651,7 +634,7 @@ def take_bill(rig):
     ]
 
 
-def ask(rig):
+def ask():
     """The manager: « Alors, tu es partant ? » A small open hand, palm up, brows a little up, and he waits."""
     hand = dict(palm=V(-0.20, -0.36, 1.09), f=(0.05, -1.0, 0.15), n=(0.0, 0.0, 1.0), pole=V(-0.4, 0.8, -0.6))
     face = {"CtrlBrowLeft": (0, 0.009), "CtrlBrowRight": (0, 0.009), "CtrlMouthLeft": (0, 0.004),
@@ -666,7 +649,7 @@ def ask(rig):
     ]
 
 
-def hesitate(rig):
+def hesitate():
     """The hero: eyes up the tower, a breath, eyes down, back to the manager, lips pressed. Mostly eyes, lids and
     brows: the head moves a few degrees only (6 up, 8 down at most)."""
     up = dict(torso=(-1.5, 0, 0), head=(-3.5, -3, 0), eyes=(-12, 0), shrug=(0.8, 0.8),
@@ -694,7 +677,7 @@ def hesitate(rig):
     ]
 
 
-def accept(rig):
+def accept():
     """The hero: « … D'accord, je vais le faire. » A small nod, his shoulders settle, a tight half-smile."""
     smile = {"CtrlMouthLeft": (0, 0.013), "CtrlMouthRight": (0, 0.005), "CtrlJaw": (0, 0.007),
              "CtrlLidLeft": (0.004, 0), "CtrlLidRight": (0.004, 0), "CtrlBrowLeft": (0, 0.004),
@@ -708,11 +691,9 @@ def accept(rig):
         dict(t=2.1, **settle, head=(0.5, 0, 0)),
         dict(t=2.6),
     ]
-    return [dict(t=0.0), dict(t=2.6)]
 
 
-BUILDERS = {"PocketSearch": pocket_search, "Caught": caught, "Unimpressed": unimpressed, "PayBill": pay_bill,
-            "TakeBill": take_bill, "Ask": ask, "Hesitate": hesitate, "Accept": accept}
+BUILDERS = {c.name: globals()[c.builder] for c in registry.CLIPS}  # a clip's keys come from its registry entry's builder
 
 
 def new_rig(arm=None, body=None):
@@ -726,17 +707,30 @@ def new_rig(arm=None, body=None):
     return rig
 
 
+def skins_for(rig, names):
+    """The cloth each kind of clip among the named ones measures its hands against (registry `skin`), built for this
+    rig's character."""
+    build = {"hero": lambda: hero_parts(rig.arm), "body": lambda: body_parts(rig.body)}
+    return {kind: build[kind]() for kind in {registry.BY_NAME[n].skin for n in names}}
+
+
+def key_count(act):
+    """How many F-curves an action has (through its layers, strips and channel bags: the slotted actions of 5.x)."""
+    return sum(len(bag.fcurves) for layer in act.layers for strip in layer.strips for bag in strip.channelbags)
+
+
 def key_clips(rig, names, skins):
-    """Key the named clips on the rig; `skins` maps a clip name to the cloth its hands are measured against."""
+    """Key the named clips on the rig; `skins` maps a registry skin kind to the cloth its hands are measured against."""
     made = {}
     for name in names:
-        rig.skin = Skin(rig, skins[name]) if name in skins else None
-        act, short = key_clip(rig, name, BUILDERS[name](rig))
+        spec = registry.BY_NAME[name]
+        rig.skin = Skin(rig, skins[spec.skin])
+        act, short = key_clip(rig, name, BUILDERS[name]())
         made[name] = act
         found = {m.name: m.frame for m in act.pose_markers}
-        assert found == MARKS.get(name, {}), f"{name}: markers {found}, table {MARKS.get(name)}"
-        print(f"KEYED {name}: {act.frame_range[1] / FPS:.2f} s, {len(act.fcurves) if hasattr(act, 'fcurves') else ''}"
-              f"{' reach short ' + str([(round(t, 2), s, round(m * 1000, 1)) for t, s, m in short]) if short else ''}")
+        assert found == spec.marks, f"{name}: markers {found}, registry {spec.marks}"
+        reach = ' reach short ' + str([(round(t, 2), s, round(m * 1000, 1)) for t, s, m in short]) if short else ''
+        print(f"KEYED {name}: {act.frame_range[1] / FPS:.2f} s, {key_count(act)} curves{reach}")
     return made
 
 
@@ -746,10 +740,10 @@ def save(path):
 
 
 def print_marks():
+    marks = {c.name: c.marks for c in registry.CLIPS if c.marks}
     print("MARKS (seconds): " + "; ".join(
-        f"{clip}: " + ", ".join(f"{name} {frame / FPS:.2f}" for name, frame in marks.items())
-        for clip, marks in MARKS.items()))
-    print("MARKS (frames): " + repr(MARKS))
+        f"{clip}: " + ", ".join(f"{name} {frame / FPS:.2f}" for name, frame in m.items()) for clip, m in marks.items()))
+    print("MARKS (frames): " + repr(marks))
 
 
 def main(argv):
@@ -759,18 +753,18 @@ def main(argv):
     args = parser.parse_args(argv)
     if Path(bpy.data.filepath).resolve() != MANAGER_BLEND.resolve():
         raise SystemExit("open blender/manager.blend")
-    names = args.only.split(",") if args.only else list(BUILDERS)
     rig = new_rig()
-    arm = rig.arm
-    skins = {name: hero_parts(arm) for name in ("PocketSearch", "Caught", "Hesitate", "Accept")}
-    skins.update({name: body_parts(rig.body) for name in ("PayBill", "Ask", "Unimpressed", "TakeBill")})
-    key_clips(rig, names, skins)
+    names = args.only.split(",") if args.only else registry.names()
+    key_clips(rig, names, skins_for(rig, names))
     if not args.no_save:
         save(MANAGER_BLEND)
-        bpy.ops.wm.open_mainfile(filepath=str(DRIVER_BLEND))
-        rig = new_rig()
-        key_clips(rig, ["Unimpressed", "TakeBill"], {n: body_parts(rig.body) for n in ("Unimpressed", "TakeBill")})
-        save(DRIVER_BLEND)
+        for character, path in CHARACTER_BLEND.items():
+            fitted = registry.fitted_for(character)
+            if fitted:
+                bpy.ops.wm.open_mainfile(filepath=str(path))
+                rig = new_rig()
+                key_clips(rig, fitted, skins_for(rig, fitted))
+                save(path)
     print_marks()
 
 
