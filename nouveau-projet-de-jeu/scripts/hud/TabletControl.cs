@@ -44,7 +44,7 @@ public partial class TabletControl : Control
 
     public void ShowPanel(PanelView view)
     {
-        int focused = GetViewport().GuiGetFocusOwner() is OptionCard card && IsAncestorOf(card) ? Cards().IndexOf(card) : -1;
+        int focused = Cards().IndexOf(GetViewport().GuiGetFocusOwner() as OptionCard);
         HudStyle.Clear(_body);
         _body.AddChild(Header(view.Title, view.Subtitle));
         _body.AddChild(OptionsSection(view));
@@ -52,9 +52,14 @@ public partial class TabletControl : Control
         _body.AddChild(PanelFooter(view));
         Open(18, 70, 500, centred: false);
         var cards = Cards();
+        if (cards.Count > 0) FocusLater(cards[FocusIndex(view, focused, cards.Count)]);
+    }
+
+    /// <summary>The card focused before a rebuild keeps focus; else the picked option, else the first.</summary>
+    static int FocusIndex(PanelView view, int focused, int count)
+    {
         int pressed = view.Options.ToList().FindIndex(o => o.Pressed);
-        int target = focused >= 0 ? focused : Math.Max(0, pressed);
-        if (cards.Count > 0) FocusLater(cards[Math.Min(target, cards.Count - 1)]);
+        return Math.Min(focused >= 0 ? focused : Math.Max(0, pressed), count - 1);
     }
 
     System.Collections.Generic.List<OptionCard> Cards() =>
@@ -96,20 +101,30 @@ public partial class TabletControl : Control
     void Open(float left, float top, float width, bool centred)
     {
         _shell.CustomMinimumSize = new Vector2(width, 0);
-        _shell.AnchorTop = _shell.AnchorBottom = centred ? 0.5f : 0f;
-        _shell.GrowVertical = centred ? GrowDirection.Both : GrowDirection.End;
-        _shell.OffsetTop = _shell.OffsetBottom = centred ? 0 : top;
+        if (centred) Anchor(0.5f, GrowDirection.Both, 0);
+        else Anchor(0, GrowDirection.End, top);
         bool sliding = !Visible || !Mathf.IsEqualApprox(_left, left);
         _left = left;
         Visible = true;
-        if (!sliding)
-        {
-            (_shell.OffsetLeft, _shell.OffsetRight) = (left, left + width);
-            return;
-        }
+        Place(left, width, sliding ? Slide : 0);
+        if (sliding) SlideIn(left, width);
+    }
+
+    void Anchor(float anchor, GrowDirection grow, float top)
+    {
+        _shell.AnchorTop = _shell.AnchorBottom = anchor;
+        _shell.GrowVertical = grow;
+        _shell.OffsetTop = _shell.OffsetBottom = top;
+    }
+
+    void Place(float left, float width, float back) =>
+        (_shell.OffsetLeft, _shell.OffsetRight) = (left - back, left - back + width);
+
+    /// <summary>24 px from the left and a fade, 250 ms, ease-out.</summary>
+    void SlideIn(float left, float width)
+    {
         _tween?.Kill();
         _shell.Modulate = new Color(1, 1, 1, 0);
-        (_shell.OffsetLeft, _shell.OffsetRight) = (left - Slide, left - Slide + width);
         _tween = CreateTween().SetParallel().SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
         _tween.TweenProperty(_shell, "modulate:a", 1f, SlideSeconds);
         _tween.TweenProperty(_shell, "offset_left", left, SlideSeconds);
@@ -224,15 +239,17 @@ public partial class TabletControl : Control
     {
         var column = HudStyle.Column(8);
         if (view.Question != null) column.AddChild(HudStyle.Text(view.Question, Face.Sans500, 15, HudStyle.Ink));
-        first = null;
-        foreach (var spec in view.Buttons)
-        {
-            var button = MenuButtonOf(spec);
-            button.Pressed += () => MenuPressed?.Invoke(spec.Choice);
-            if (spec.Enabled) first ??= button;
-            column.AddChild(button);
-        }
+        var buttons = view.Buttons.Select(AddButton).ToList();
+        foreach (var button in buttons) column.AddChild(button);
+        first = buttons.FirstOrDefault(button => !button.Disabled);
         return HudStyle.Panel(Widgets.Section(14, 12, 12, rule: false), column);
+    }
+
+    Button AddButton(Model.MenuButton spec)
+    {
+        var button = MenuButtonOf(spec);
+        button.Pressed += () => MenuPressed?.Invoke(spec.Choice);
+        return button;
     }
 
     static Button MenuButtonOf(Model.MenuButton spec)
@@ -243,10 +260,19 @@ public partial class TabletControl : Control
             FocusMode = spec.Enabled ? FocusModeEnum.All : FocusModeEnum.None,
             MouseDefaultCursorShape = CursorShape.PointingHand,
         };
-        if (!spec.Enabled) button.Modulate = new Color(1, 1, 1, 0.45f);
-        var (fill, line, ink) = spec.Primary
-            ? (HudStyle.Ink, HudStyle.Ink, HudStyle.White)
-            : (HudStyle.Card, HudStyle.ButtonLine, HudStyle.Ink);
+        button.Modulate = new Color(1, 1, 1, spec.Enabled ? 1f : 0.45f);
+        var (fill, line, ink) = ColoursOf(spec.Primary);
+        Dress(button, fill, line, ink);
+        return button;
+    }
+
+    /// <summary>Primary: ink with white text. The others: white with ink text and a grey line.</summary>
+    static (Color Fill, Color Line, Color Ink) ColoursOf(bool primary) => primary
+        ? (HudStyle.Ink, HudStyle.Ink, HudStyle.White)
+        : (HudStyle.Card, HudStyle.ButtonLine, HudStyle.Ink);
+
+    static void Dress(Button button, Color fill, Color line, Color ink)
+    {
         var box = HudStyle.Fill(fill, 12, 10, 6);
         box.BorderColor = line;
         box.SetBorderWidthAll(1);
@@ -260,7 +286,6 @@ public partial class TabletControl : Control
         foreach (var color in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color",
                      "font_disabled_color", "font_hover_pressed_color" })
             button.AddThemeColorOverride(color, ink);
-        return button;
     }
 
     /// <summary>The focus ring: 2 px ink, 2 px outside the button.</summary>

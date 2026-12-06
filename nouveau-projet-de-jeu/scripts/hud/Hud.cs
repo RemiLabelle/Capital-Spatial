@@ -388,16 +388,22 @@ public partial class Hud : CanvasLayer
     /// <summary>While a tablet shows the mouse is free; it goes back to what it was when the tablet closes.</summary>
     void ReleaseMouse(bool tablet)
     {
-        if (tablet && _mouseBefore == null)
-        {
-            _mouseBefore = Input.MouseMode;
-            Input.MouseMode = Input.MouseModeEnum.Visible;
-        }
-        else if (!tablet && _mouseBefore is { } before)
-        {
-            Input.MouseMode = before;
-            _mouseBefore = null;
-        }
+        if (tablet) FreeMouse();
+        else RestoreMouse();
+    }
+
+    void FreeMouse()
+    {
+        if (_mouseBefore != null) return;
+        _mouseBefore = Input.MouseMode;
+        Input.MouseMode = Input.MouseModeEnum.Visible;
+    }
+
+    void RestoreMouse()
+    {
+        if (_mouseBefore == null) return;
+        Input.MouseMode = _mouseBefore.Value;
+        _mouseBefore = null;
     }
 
     void RefreshTablet()

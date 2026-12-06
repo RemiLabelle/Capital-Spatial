@@ -4,7 +4,8 @@ extends SceneTree
 ## visible texts and buttons) and what the HUD sends back. The texts' wording is the model's, tested in unit-tests/.
 ## dotnet build "Nouveau projet de jeu.sln"
 ## godot --headless --path . -s tests/hud_test.gd
-## Quits with 1 if a test fails or never reported.
+## Quits with 1 if a test fails or never reported. Under coverlet (unit-tests/tools/crap.py --godot) it writes the
+## coverage hits before quitting.
 
 const TESTS := [
 	"test_the_game_opens_on_the_main_menu_with_continue_off",
@@ -21,6 +22,15 @@ const TESTS := [
 	"test_space_tags_name_the_planets_and_a_stopped_ship",
 	"test_a_pickup_shows_a_toast",
 	"test_the_cinematic_shows_only_how_to_skip",
+	"test_the_refinery_preview_shows_what_is_missing",
+	"test_the_research_panel_sends_the_pick",
+	"test_a_click_picks_an_option",
+	"test_the_banner_follows_the_phases_and_names_the_other_planet",
+	"test_affordable_slots_show_their_cost_as_tiles",
+	"test_failures_and_repairs_show_toasts",
+	"test_a_storm_seen_from_space_reads_on_the_planets_tag",
+	"test_a_key_bound_by_its_keycode_is_named",
+	"test_each_stand_in_scenario_reaches_its_board",
 ]
 
 # Enum values of scripts/hud/model, as the signals carry them.
@@ -45,6 +55,17 @@ const SANDSTORM := 0
 const WARNING := 0
 const READABLE := 1
 const NEW_GAME := 1
+const PL := 2
+const AN := 7
+const BATTERY := 3
+const ACTIVE := 1
+const DISSIPATING := 2
+const EXTRACTION := 0
+## A text each stand-in scenario must show: one per screen board of the canvas, in order.
+const BOARDS := ["Capital Spatial", "▸ Quais construits", "Entrer dans l'atmosphère",
+	"Configurer le quai de livraison", "impact dans 10 s · près du salar", "MODE CONSTRUCTION",
+	"Placement impossible : hors gisement", "85 / 120 PV", "RESSOURCE ENVOYÉE", "RECETTE",
+	"Une recherche à la fois", "Reprendre", "28:14", "Colonie perdue", "Passer"]
 
 var failed := false
 var reported := []
@@ -62,6 +83,7 @@ func _run() -> void:
 		if not reported.has(name):
 			print("FAIL  %s  (no result: script error)" % name)
 			failed = true
+	load("res://tests/CoverageFlush.cs").new().Flush()
 	quit(1 if failed else 0)
 
 
@@ -202,10 +224,17 @@ func test_the_ray_ring_follows_the_targets_health() -> void:
 	h.feed.emit_signal("ToolChanged", RAY)
 	h.feed.emit_signal("AimChanged", AIM_BUILDING, EXTRACTOR, 85, 120)
 	var aimed := seen(h.hud)
+	h.feed.emit_signal("RayFiringChanged", true)
+	await create_timer(0.1).timeout
+	var ring: Control = h.hud.find_child("TargetRing", true, false)
+	var flickered := ring.modulate.a < 0.99
+	h.feed.emit_signal("RayFiringChanged", false)
+	var steady := ring.modulate.a == 1.0
 	h.feed.emit_signal("HealthChanged", 0, 120)
 	var destroyed := seen(h.hud)
 	check(aimed.has("Rayon de destruction") and aimed.has("EXTRACTEUR") and aimed.has("85 / 120 PV")
-		and aimed.has("+12") and aimed.has("+2") and destroyed.has("DÉTRUIT") and destroyed.has("au sol"),
+		and aimed.has("+12") and aimed.has("+2") and destroyed.has("DÉTRUIT") and destroyed.has("au sol")
+		and flickered and steady,
 		"test_the_ray_ring_follows_the_targets_health", " | ".join(destroyed))
 	drop(h)
 
@@ -249,6 +278,187 @@ func test_the_cinematic_shows_only_how_to_skip() -> void:
 	var shown := seen(h.hud)
 	check(shown == ["Entrée", "Passer"], "test_the_cinematic_shows_only_how_to_skip", " | ".join(shown))
 	drop(h)
+
+
+func test_the_refinery_preview_shows_what_is_missing() -> void:
+	var h := await make_hud()
+	var sent := []
+	h.hud.connect("RecipeChosen", func(recipe): sent.append(recipe))
+	land(h, EVE)
+	h.feed.emit_signal("ResourceChanged", EVE, AN, 6)
+	h.feed.emit_signal("ResourceChanged", EVE, PL, 41)
+	h.feed.emit_signal("RefineryOpened", EVE, BATTERY, true)
+	await process_frame
+	var shown := seen(h.hud)
+	press("ui_accept") # focus starts on the stored recipe
+	check(shown.has("6 en stock") and shown.has("manque") and shown.has("41 en stock") and shown.has("1 poste · occupé")
+		and shown.has("10 s par unité, tant que le poste est occupé.") and sent == [BATTERY],
+		"test_the_refinery_preview_shows_what_is_missing", "sent %s; %s" % [sent, " | ".join(shown)])
+	drop(h)
+
+
+func test_the_research_panel_sends_the_pick() -> void:
+	var h := await make_hud()
+	var sent := []
+	h.hud.connect("ResearchChosen", func(research): sent.append(research))
+	land(h, EVE)
+	h.feed.emit_signal("ResearchOpened", -1)
+	await process_frame
+	var shown := seen(h.hud)
+	press("ui_accept")
+	check(shown.has("Extraction +25 %") and shown.has("Clic droit : fermer") and sent == [EXTRACTION],
+		"test_the_research_panel_sends_the_pick", "sent %s" % [sent])
+	drop(h)
+
+
+func test_a_click_picks_an_option() -> void:
+	var h := await make_hud()
+	var sent := []
+	h.hud.connect("DockResourceChosen", func(resource): sent.append(resource))
+	land(h, EVE)
+	h.feed.emit_signal("DockOpened", EVE, -1, true)
+	await create_timer(0.3).timeout # the tablet has slid in
+	var cobalt: Control = null
+	for label in h.hud.find_children("*", "Label", true, false):
+		if label.text == "Cobalt":
+			cobalt = label.get_parent().get_parent().get_parent()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = cobalt.get_global_rect().get_center()
+	root.push_input(click, true) # canvas coordinates: the headless window is stretched
+	check(sent == [CO], "test_a_click_picks_an_option", "sent %s" % [sent])
+	drop(h)
+
+
+func test_the_banner_follows_the_phases_and_names_the_other_planet() -> void:
+	var h := await make_hud()
+	land(h, EVE)
+	h.feed.emit_signal("EventStarted", ADAM, SANDSTORM, "")
+	h.feed.emit_signal("EventPhaseChanged", ADAM, WARNING, 10.0)
+	await process_frame
+	var remote := seen(h.hud)
+	land(h, ADAM)
+	h.feed.emit_signal("EventPhaseChanged", ADAM, ACTIVE, 20.0)
+	await process_frame
+	var active := seen(h.hud)
+	var banner: Panel = h.hud.find_child("AlertBanner", true, false)
+	var fill_before: Color = banner.get_theme_stylebox("panel").bg_color
+	await create_timer(0.3).timeout
+	var pulsed: bool = banner.get_theme_stylebox("panel").bg_color != fill_before
+	h.feed.emit_signal("EventPhaseChanged", ADAM, DISSIPATING, 3.0)
+	await create_timer(0.05).timeout # resumed from a timer, so the HUD's next _process is a frame away
+	var fading := seen(h.hud)
+	check(remote.has("TEMPÊTE DE SABLE SUR ADAM") and remote.has("impact dans 10 s") and active.has("en cours · fin dans 20 s")
+		and pulsed and fading.has("se dissipe · kit de réparation au centre de la zone"),
+		"test_the_banner_follows_the_phases_and_names_the_other_planet",
+		"pulsed %s; remote %s; fading %s" % [pulsed, " | ".join(remote.slice(0, 3)), " | ".join(fading.slice(0, 3))])
+	drop(h)
+
+
+func test_affordable_slots_show_their_cost_as_tiles() -> void:
+	var h := await make_hud()
+	land(h, EVE)
+	h.feed.emit_signal("ResourceChanged", EVE, FE, 25)
+	h.feed.emit_signal("ResourceChanged", EVE, PL, 10)
+	h.feed.emit_signal("ToolChanged", BUILD)
+	var shown := seen(h.hud)
+	check(shown.has("20") and shown.has("10") and not shows(shown, "Fe 20") and shown.has("Fe 60 · Pl 30"),
+		"test_affordable_slots_show_their_cost_as_tiles", " | ".join(shown))
+	drop(h)
+
+
+func test_failures_and_repairs_show_toasts() -> void:
+	var h := await make_hud()
+	land(h, EVE)
+	h.feed.emit_signal("SaveFailed")
+	var failed_save := seen(h.hud)
+	h.feed.emit_signal("RepairKitCollected")
+	var repaired := seen(h.hud)
+	h.feed.emit_signal("MaterialsCollected", 0, 0)
+	check(failed_save.has("Progression non enregistrée") and repaired.has("Bâtiments réparés")
+		and not repaired.has("Progression non enregistrée") and seen(h.hud).has("Bâtiments réparés"),
+		"test_failures_and_repairs_show_toasts", " | ".join(repaired))
+	drop(h)
+
+
+func test_a_storm_seen_from_space_reads_on_the_planets_tag() -> void:
+	var h := await make_hud()
+	var world := Node3D.new()
+	root.add_child(world)
+	var camera := Camera3D.new()
+	world.add_child(camera)
+	camera.make_current()
+	h.feed.emit_signal("SpaceViewChanged", camera, placed(world, Vector3(0, -2, -8)),
+		placed(world, Vector3(-40, 10, -200)), 20.0, placed(world, Vector3(40, 10, -200)), 20.0)
+	h.feed.emit_signal("GameStateChanged", SPACE)
+	h.feed.emit_signal("PopulationChanged", ADAM, 5, 8)
+	h.feed.emit_signal("ShipMoved", 27.0)
+	h.feed.emit_signal("EventStarted", ADAM, SANDSTORM, "")
+	h.feed.emit_signal("EventPhaseChanged", ADAM, WARNING, 8.0)
+	await process_frame
+	await process_frame
+	var shown := seen(h.hud)
+	check(shown.has("Tempête de sable · 8 s") and shown.has("5/8 colons") and shown.has("27"),
+		"test_a_storm_seen_from_space_reads_on_the_planets_tag", " | ".join(shown))
+	world.free()
+	drop(h)
+
+
+func test_a_key_bound_by_its_keycode_is_named() -> void:
+	var saved := InputMap.action_get_events("interact")
+	InputMap.action_erase_events("interact")
+	var key := InputEventKey.new()
+	key.keycode = KEY_F
+	InputMap.action_add_event("interact", key)
+	var h := await make_hud()
+	land(h, EVE)
+	h.feed.emit_signal("AimChanged", AIM_BUILDING, DELIVERY_DOCK, 250, 250)
+	var shown := seen(h.hud)
+	InputMap.action_erase_events("interact")
+	for event in saved:
+		InputMap.action_add_event("interact", event)
+	check(shown.has("F") and not shown.has("E"), "test_a_key_bound_by_its_keycode_is_named", " | ".join(shown))
+	drop(h)
+
+
+func test_each_stand_in_scenario_reaches_its_board() -> void:
+	var preview: Node = load("res://assets/hud/hud_preview.tscn").instantiate()
+	root.add_child(preview)
+	var stand_in: Node = preview.get_node("StandIn")
+	var hud: Node = preview.get_node("Hud")
+	await process_frame
+	var missing := []
+	for i in stand_in.ScenarioCount:
+		stand_in.ShowScenario(i)
+		await process_frame
+		if not shows(seen(hud), BOARDS[i]):
+			missing.append("%d %s" % [i + 1, BOARDS[i]])
+	stand_in.ShowScenario(0)
+	var page := InputEventKey.new()
+	page.keycode = KEY_PAGEDOWN
+	page.pressed = true
+	root.push_input(page)
+	var stepped: int = stand_in.Scenario
+	var back := InputEventKey.new()
+	back.keycode = KEY_PAGEUP
+	back.pressed = true
+	root.push_input(back)
+	var returned: int = stand_in.Scenario
+	var held := InputEventKey.new() # a held key repeats: no racing through the boards
+	held.keycode = KEY_PAGEDOWN
+	held.pressed = true
+	held.echo = true
+	root.push_input(held)
+	var released := InputEventKey.new()
+	released.keycode = KEY_PAGEDOWN
+	root.push_input(released)
+	var kept: int = stand_in.Scenario
+	check(missing.is_empty() and stand_in.ScenarioCount == BOARDS.size() and stepped == 1 and returned == 0
+		and kept == 0,
+		"test_each_stand_in_scenario_reaches_its_board",
+		"missing %s, stepped to %d, back to %d, kept %d" % [missing, stepped, returned, kept])
+	preview.free()
 
 
 # Helpers

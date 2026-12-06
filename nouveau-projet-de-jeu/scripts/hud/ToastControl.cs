@@ -33,17 +33,18 @@ public partial class ToastControl : PanelContainer
         if (toast == null) return;
         HudStyle.Clear(_row);
         if (toast.Failure) _row.AddChild(Square());
-        for (int i = 0; i < toast.Parts.Count; i++)
-        {
-            var part = toast.Parts[i];
-            if (part.Kind is { } kind)
-            {
-                if (i > 0) _row.AddChild(HudStyle.Block(Colors.Transparent, 0, 0)); // the 6 px before a second tile
-                _row.AddChild(Widgets.Tile(kind, small: true));
-            }
-            _row.AddChild(HudStyle.Text(part.Text, Face.Barlow600, 19, HudStyle.White));
-        }
+        for (int i = 0; i < toast.Parts.Count; i++) AddPart(toast.Parts[i], first: i == 0);
         Play();
+    }
+
+    void AddPart(ToastPart part, bool first)
+    {
+        if (part.Kind is { } kind)
+        {
+            if (!first) _row.AddChild(HudStyle.Block(Colors.Transparent, 0, 0)); // the 6 px before a second tile
+            _row.AddChild(Widgets.Tile(kind, small: true));
+        }
+        _row.AddChild(HudStyle.Text(part.Text, Face.Barlow600, 19, HudStyle.White));
     }
 
     static ColorRect Square()

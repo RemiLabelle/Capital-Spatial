@@ -48,35 +48,48 @@ public partial class HotbarControl : VBoxContainer
     {
         var panel = HudStyle.Panel(slot.Selected ? SelectedBox() : HudStyle.GlassBox(8, 8));
         panel.CustomMinimumSize = SlotSize;
-        if (!slot.Affordable) panel.Modulate = new Color(1, 1, 1, 0.62f);
+        panel.Modulate = new Color(1, 1, 1, slot.Affordable ? 1f : 0.62f);
         var face = new Control { MouseFilter = MouseFilterEnum.Ignore };
         panel.AddChild(face);
+        var column = HudStyle.Column(3, Icon(slot.Kind), SlotName(slot.Name),
+            new Control { SizeFlagsVertical = SizeFlags.ExpandFill }, CostOf(slot));
+        column.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        face.AddChild(column);
+        face.AddChild(KeyNumber(slot));
+        return panel;
+    }
 
-        var name = HudStyle.Text(slot.Name, Face.Barlow600, 16, HudStyle.White);
+    static TextureRect Icon(BuildingKind kind) => new()
+    {
+        Texture = Icons.Of(kind), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(24, 24),
+        SizeFlagsHorizontal = SizeFlags.ShrinkBegin, MouseFilter = MouseFilterEnum.Ignore,
+    };
+
+    /// <summary>16 px, on two lines at most: « Centre de recherche », « Quai de réception ».</summary>
+    static Label SlotName(string text)
+    {
+        var name = HudStyle.Text(text, Face.Barlow600, 16, HudStyle.White);
         name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         name.MaxLinesVisible = 2;
         name.AddThemeConstantOverride("line_spacing", -2);
-        var icon = new TextureRect
-        {
-            Texture = Icons.Of(slot.Kind), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(24, 24),
-            SizeFlagsHorizontal = SizeFlags.ShrinkBegin, MouseFilter = MouseFilterEnum.Ignore,
-        };
-        Control cost = slot.Affordable
-            ? Widgets.CostRow(slot.Cost, 15, HudStyle.White)
-            : HudStyle.Text(slot.CostText, Face.Barlow600, 15, HudStyle.Alert);
-        var column = HudStyle.Column(3, icon, name, new Control { SizeFlagsVertical = SizeFlags.ExpandFill }, cost);
-        column.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        face.AddChild(column);
+        return name;
+    }
 
-        var keyColor = slot.Selected ? HudStyle.Neon : slot.Affordable ? HudStyle.White70 : HudStyle.White;
+    /// <summary>Small tiles when the planet can pay; the cost written in alert red when it cannot.</summary>
+    static Control CostOf(Slot slot) => slot.Affordable
+        ? Widgets.CostRow(slot.Cost, 15, HudStyle.White)
+        : HudStyle.Text(slot.CostText, Face.Barlow600, 15, HudStyle.Alert);
+
+    /// <summary>The slot's key, read from build_slot_N, top right: neon when chosen.</summary>
+    static Label KeyNumber(Slot slot)
+    {
         var number = Bindings.Of(Actions.BuildSlot(slot.Number))?.Label ?? slot.Number.ToString();
-        var key = HudStyle.Text(number, Face.Mono600, 13, keyColor);
+        var key = HudStyle.Text(number, Face.Mono600, 13, slot.Selected ? HudStyle.Neon : HudStyle.White70);
         key.SetAnchorsAndOffsetsPreset(LayoutPreset.TopRight);
         key.GrowHorizontal = GrowDirection.Begin;
         key.OffsetTop = -2;
-        face.AddChild(key);
-        return panel;
+        return key;
     }
 
     /// <summary>The chosen slot: deeper glass, a 1 px neon outline and a 4 px neon bottom edge.</summary>

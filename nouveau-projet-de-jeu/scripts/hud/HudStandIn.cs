@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CapitalSpatial.Hud.Model;
 using Godot;
 
@@ -12,17 +13,31 @@ namespace CapitalSpatial.Hud;
 [GlobalClass]
 public partial class HudStandIn : HudFeed
 {
-    public static readonly string[] Scenarios =
+    /// <summary>The screen boards of the canvas, in its order, and how the stand-in reaches each.</summary>
+    static readonly (string Name, Action<HudStandIn> Show)[] Boards =
     {
-        "Menu · main", "Space · cruising", "Space · near Ève, storm on Adam", "Colony · Ève, aiming at a dock",
-        "Colony · Adam, sandstorm warning", "Build · valid placement", "Build · refused placement",
-        "Destruction ray · firing at an extractor", "Panel · delivery dock", "Panel · refinery", "Panel · research centre",
-        "Menu · pause", "Ending · Mission accomplie", "Ending · Colonie perdue", "Cinematic",
+        ("Menu · main", s => s.Menu()),
+        ("Space · cruising", s => s.Space(Cruise)),
+        ("Space · near Ève, storm on Adam", s => s.Approach()),
+        ("Colony · Ève, aiming at a dock", s => s.AimAtDock()),
+        ("Colony · Adam, sandstorm warning", s => s.StormOnAdam()),
+        ("Build · valid placement", s => s.Build(Planet.Eve, 0, Placement.Valid)),
+        ("Build · refused placement", s => s.Build(Planet.Adam, 90, Placement.OffDeposit)),
+        ("Destruction ray · firing at an extractor", s => s.Ray()),
+        ("Panel · delivery dock", s => s.Open(p => p.EmitSignalDockOpened(Planet.Eve, (int)ResourceKind.Co, true))),
+        ("Panel · refinery", s => s.Open(p => p.EmitSignalRefineryOpened(Planet.Eve, (int)Recipe.Battery, true))),
+        ("Panel · research centre", s => s.Open(p => p.EmitSignalResearchOpened((int)Research.Extraction))),
+        ("Menu · pause", s => s.Cover(GameState.Paused)),
+        ("Ending · Mission accomplie", s => s.Victory()),
+        ("Ending · Colonie perdue", s => s.Defeat()),
+        ("Cinematic", s => s.Cinematic()),
     };
+
+    static readonly Dictionary<Key, int> Steps = new() { [Key.Pagedown] = 1, [Key.Pageup] = -1 };
 
     [Export] public int Scenario { get; set; }
 
-    public int ScenarioCount => Scenarios.Length;
+    public int ScenarioCount => Boards.Length;
 
     Node3D _world;
     Camera3D _camera;
@@ -39,11 +54,12 @@ public partial class HudStandIn : HudFeed
 
     public override void _UnhandledKeyInput(InputEvent input)
     {
-        if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
-        int step = key.Keycode switch { Key.Pagedown => 1, Key.Pageup => -1, _ => 0 };
-        if (step == 0) return;
-        ShowScenario((Scenario + step + Scenarios.Length) % Scenarios.Length);
+        int step = StepOf(input);
+        if (step != 0) ShowScenario((Scenario + step + Boards.Length) % Boards.Length);
     }
+
+    static int StepOf(InputEvent input) =>
+        input is InputEventKey { Pressed: true, Echo: false } key ? Steps.GetValueOrDefault(key.Keycode) : 0;
 
     public override void _Process(double delta)
     {
@@ -54,26 +70,51 @@ public partial class HudStandIn : HudFeed
     public void ShowScenario(int index)
     {
         Scenario = index;
-        DisplayServer.WindowSetTitle($"HUD stand-in {index + 1}/{Scenarios.Length} · {Scenarios[index]} (PageDown, PageUp)");
+        DisplayServer.WindowSetTitle($"HUD stand-in {index + 1}/{Boards.Length} · {Boards[index].Name} (PageDown, PageUp)");
         Baseline();
-        switch (index)
-        {
-            case 0: Menu(); break;
-            case 1: Space(cruise: true); break;
-            case 2: Space(cruise: false); break;
-            case 3: OnPlanet(Planet.Eve); EmitSignalAimChanged(AimKind.Building, BuildingKind.DeliveryDock, 250, 250); EmitSignalMaterialsCollected(12, 2); break;
-            case 4: StormOnAdam(); break;
-            case 5: Build(Planet.Eve, 0, Placement.Valid); break;
-            case 6: Build(Planet.Adam, 90, Placement.OffDeposit); break;
-            case 7: Ray(); break;
-            case 8: OnPlanet(Planet.Eve); EmitSignalDockOpened(Planet.Eve, (int)ResourceKind.Co, true); break;
-            case 9: OnPlanet(Planet.Eve); EmitSignalRefineryOpened(Planet.Eve, (int)Recipe.Battery, true); break;
-            case 10: OnPlanet(Planet.Eve); EmitSignalResearchOpened((int)Research.Extraction); break;
-            case 11: OnPlanet(Planet.Eve); EmitSignalGameStateChanged(GameState.Paused); break;
-            case 12: OnPlanet(Planet.Eve); EmitSignalBatteryProduced(28 * 60 + 14, 23, 31); EmitSignalGameStateChanged(GameState.Victory); break;
-            case 13: OnPlanet(Planet.Adam); EmitSignalColonyLost(Planet.Adam); EmitSignalGameStateChanged(GameState.Defeat); break;
-            default: Backdrop(Planet.Eve); EmitSignalGameStateChanged(GameState.Cinematic); break;
-        }
+        Boards[index].Show(this);
+    }
+
+    const bool Cruise = true;
+
+    void Approach() => Space(!Cruise);
+
+    void AimAtDock()
+    {
+        OnPlanet(Planet.Eve);
+        EmitSignalAimChanged(AimKind.Building, BuildingKind.DeliveryDock, 250, 250);
+        EmitSignalMaterialsCollected(12, 2);
+    }
+
+    void Open(Action<HudStandIn> panel)
+    {
+        OnPlanet(Planet.Eve);
+        panel(this);
+    }
+
+    void Cover(GameState state)
+    {
+        OnPlanet(Planet.Eve);
+        EmitSignalGameStateChanged(state);
+    }
+
+    void Victory()
+    {
+        EmitSignalBatteryProduced(28 * 60 + 14, 23, 31);
+        Cover(GameState.Victory);
+    }
+
+    void Defeat()
+    {
+        OnPlanet(Planet.Adam);
+        EmitSignalColonyLost(Planet.Adam);
+        EmitSignalGameStateChanged(GameState.Defeat);
+    }
+
+    void Cinematic()
+    {
+        Backdrop(Planet.Eve);
+        EmitSignalGameStateChanged(GameState.Cinematic);
     }
 
     /// <summary>What every board shares: the stocks, colonists and objective of the canvas, no event, no tool.</summary>

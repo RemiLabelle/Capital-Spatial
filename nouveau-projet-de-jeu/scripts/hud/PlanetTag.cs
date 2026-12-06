@@ -33,16 +33,21 @@ public partial class PlanetTag : VBoxContainer
     {
         if (tag == _shown) return;
         _shown = tag;
-        bool alert = tag.Kind == TagLine.Alert;
         _name.Text = tag.Name;
-        _name.AddThemeColorOverride("font_color", alert ? HudStyle.Alert : HudStyle.White);
         _line.Text = tag.Line;
-        _line.AddThemeColorOverride("font_color", alert ? HudStyle.Alert : HudStyle.White);
+        Tint(tag.Kind == TagLine.Alert ? HudStyle.Alert : HudStyle.White);
         _line.Visible = tag.Kind != TagLine.Prompt;
         _prompt.Visible = tag.Kind == TagLine.Prompt;
         AddThemeConstantOverride("separation", tag.Kind == TagLine.Prompt ? 3 : 1);
         _colonists.Text = tag.Colonists ?? "";
         _colonists.Visible = tag.Colonists != null;
         Size = GetCombinedMinimumSize();
+    }
+
+    /// <summary>Name and line turn alert red while the planet's event threatens.</summary>
+    void Tint(Color color)
+    {
+        _name.AddThemeColorOverride("font_color", color);
+        _line.AddThemeColorOverride("font_color", color);
     }
 }

@@ -42,11 +42,13 @@ public partial class OptionCard : PanelContainer
 
     public override void _GuiInput(InputEvent input)
     {
-        bool click = input is InputEventMouseButton { ButtonIndex: Godot.MouseButton.Left, Pressed: true };
-        if (!click && !input.IsActionPressed("ui_accept")) return;
+        if (!Picks(input)) return;
         AcceptEvent();
         Picked?.Invoke(_choice);
     }
+
+    static bool Picks(InputEvent input) =>
+        input is InputEventMouseButton { ButtonIndex: Godot.MouseButton.Left, Pressed: true } || input.IsActionPressed("ui_accept");
 
     public override void _Draw()
     {

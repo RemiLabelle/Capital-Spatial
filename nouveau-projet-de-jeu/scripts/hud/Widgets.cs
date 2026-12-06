@@ -99,31 +99,31 @@ public static class Bindings
         return events.Count == 0 ? null : Parse(events[0]);
     }
 
+    static readonly Dictionary<Godot.MouseButton, MouseButton> Buttons = new()
+    {
+        [Godot.MouseButton.Left] = MouseButton.Left,
+        [Godot.MouseButton.Right] = MouseButton.Right,
+        [Godot.MouseButton.WheelUp] = MouseButton.WheelUp,
+        [Godot.MouseButton.WheelDown] = MouseButton.WheelDown,
+    };
+
     static Binding Parse(InputEvent input) => input switch
     {
         InputEventKey key => Binding.Key(OS.GetKeycodeString(KeyOf(key))),
-        InputEventMouseButton mouse => Binding.Mouse(mouse.ButtonIndex switch
-        {
-            Godot.MouseButton.Left => MouseButton.Left,
-            Godot.MouseButton.Right => MouseButton.Right,
-            Godot.MouseButton.WheelUp => MouseButton.WheelUp,
-            Godot.MouseButton.WheelDown => MouseButton.WheelDown,
-            _ => MouseButton.Middle,
-        }),
+        InputEventMouseButton mouse => Binding.Mouse(Buttons.GetValueOrDefault(mouse.ButtonIndex, MouseButton.Middle)),
         _ => null,
     };
 
+    static Key KeyOf(InputEventKey key) => key.Keycode != Key.None ? key.Keycode : ThroughLayout(key.PhysicalKeycode);
+
     /// <summary>
-    /// The key as the keyboard's layout names it; a physical binding is translated through the layout. The headless
-    /// display server has no layout: there the physical key (US QWERTY) is named.
+    /// A physical key as the keyboard's layout names it. The headless display server has no layout: there the
+    /// physical key (US QWERTY) is named.
     /// </summary>
-    static Key KeyOf(InputEventKey key)
-    {
-        if (key.Keycode != Key.None) return key.Keycode;
-        if (DisplayServer.GetName() == "headless") return key.PhysicalKeycode;
-        var mapped = DisplayServer.KeyboardGetKeycodeFromPhysical(key.PhysicalKeycode);
-        return mapped != Key.None ? mapped : key.PhysicalKeycode;
-    }
+    static Key ThroughLayout(Key physical) => DisplayServer.GetName() == "headless" ? physical : Mapped(physical);
+
+    static Key Mapped(Key physical) => DisplayServer.KeyboardGetKeycodeFromPhysical(physical) is var key && key != Key.None
+        ? key : physical;
 }
 
 /// <summary>The hotbar's 24 px icons, drawn from the design's SVG paths when first asked for.</summary>

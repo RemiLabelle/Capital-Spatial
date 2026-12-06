@@ -61,11 +61,16 @@ public partial class AlertBannerControl : Panel
     {
         var style = banner.Style == BannerStyle.Danger ? _danger : _notice;
         if (GetThemeStylebox("panel") != style) AddThemeStyleboxOverride("panel", style);
-        if (banner.Pulses == (_pulse != null)) return;
+        if (banner.Pulses != (_pulse != null)) Pulse(banner.Pulses);
+    }
+
+    /// <summary>While active: the fill goes between alert-fill and #EB3030, 600 ms each way.</summary>
+    void Pulse(bool on)
+    {
         _pulse?.Kill();
         _pulse = null;
         _danger.BgColor = HudStyle.AlertFill;
-        if (!banner.Pulses) return;
+        if (!on) return;
         _pulse = CreateTween().SetLoops();
         _pulse.TweenProperty(_danger, "bg_color", HudStyle.AlertPulse, PulseSeconds);
         _pulse.TweenProperty(_danger, "bg_color", HudStyle.AlertFill, PulseSeconds);
