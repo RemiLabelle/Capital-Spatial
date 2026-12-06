@@ -11,6 +11,8 @@ const MODELS := {
 	"astronaut": "res://assets/characters/main_character/main_character_astronaut.tscn",
 }
 const CLIPS := ["Idle", "Walk", "Talk", "TalkHappy", "TalkAngry", "TalkSad", "Happy", "Angry", "Sad", "Surprised"]
+## The opening's acting clips: each plays once, so none loops.
+const ONE_SHOT_CLIPS := ["PocketSearch", "Caught", "Unimpressed", "PayBill", "TakeBill", "Ask", "Hesitate", "Accept"]
 const SHARED_MATERIALS := [
 	"res://assets/characters/character_eye_material.tres",
 	"res://assets/characters/character_gloss_material.tres",
@@ -93,11 +95,17 @@ func test_clips_loop(outfit: String, player: AnimationPlayer) -> void:
 			missing.append(clip)
 		elif player.get_animation(clip).loop_mode != Animation.LOOP_LINEAR:
 			not_looping.append(clip)
-	check(missing.is_empty() and not_looping.is_empty() and player.autoplay == "Idle" and
+	var looping: Array[String] = []
+	for clip in ONE_SHOT_CLIPS:
+		if not player.has_animation(clip):
+			missing.append(clip)
+		elif player.get_animation(clip).loop_mode != Animation.LOOP_NONE:
+			looping.append(clip)
+	check(missing.is_empty() and not_looping.is_empty() and looping.is_empty() and player.autoplay == "Idle" and
 			is_equal_approx(player.playback_default_blend_time, 0.25),
 			"test_clips_loop[%s]" % outfit,
-			"missing %s, not looping %s, autoplay %s, blend %.2f s" % [missing, not_looping, player.autoplay,
-				player.playback_default_blend_time])
+			"missing %s, not looping %s, looping but should play once %s, autoplay %s, blend %.2f s" % [missing,
+				not_looping, looping, player.autoplay, player.playback_default_blend_time])
 
 
 ## Face has the manager's 24 blend shapes in his order, and in every clip the face moves exactly as his:

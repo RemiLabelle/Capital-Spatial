@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent.parent.parent
 sys.path.insert(0, str(HERE))
 
+import acting_checks  # noqa: E402
 import bpy  # noqa: E402
 import checks  # noqa: E402
 import clips  # noqa: E402
@@ -76,6 +77,11 @@ def main(argv):
     if failures:
         raise SystemExit(f"CLIPPING {len(failures)} arm poses, e.g. " + "; ".join(failures[:8]))
     print(f"CLEAR forearms vs {', '.join(p.name for p in trunk)}")
+    failures, report = acting_checks.run(arm, body, face, args.outfit)
+    print("\n".join(report))
+    if failures:
+        raise SystemExit(f"ACTING CHECKS FAILED {len(failures)}, e.g. " + "; ".join(failures[:8]))
+    print(f"CLEAR acting clips of {args.outfit}")
 
     blend = PROJECT / "blender" / f"main_character_{args.outfit}.blend"
     assert blend.resolve() != source

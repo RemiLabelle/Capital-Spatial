@@ -18,6 +18,8 @@ HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent.parent.parent
 sys.path.insert(0, str(HERE))
 
+import acting  # noqa: E402
+import acting_checks  # noqa: E402
 import bpy  # noqa: E402
 import clips  # noqa: E402
 import export  # noqa: E402
@@ -28,6 +30,7 @@ CAST = {"manager": (MANAGER, PROJECT / "assets" / "characters" / "manager" / "ma
                    PROJECT / "assets" / "characters" / "taxi_driver" / "taxi_driver.glb")}
 # What the two were exported with by hand: morph normals, and the vertex colours that the materials name (floats).
 AS_EXPORTED = dict(export_morph_normal=True, export_vertex_color="MATERIAL")
+SNAPSHOTS = {}  # each character's body and grip point at `give`, for the pair check
 TOLERANCE = 0.005  # metres: the driver's arms and shoulders may differ from the manager's by this much
 
 
@@ -62,6 +65,13 @@ def build(name, out):
         copied = copy_missing_actions(arm, MANAGER)
         print(f"CLIPS copied into the driver: {', '.join(copied) if copied else 'none'}")
     meshes = [o for o in arm.children if o.type == 'MESH']
+    body, face = bpy.data.objects["Body"], bpy.data.objects["Face"]
+    failures, report = acting_checks.run(arm, body, face, name)
+    print("\n".join(report))
+    if failures:
+        raise SystemExit(f"ACTING CHECKS FAILED for {name}, {len(failures)}, e.g. " + "; ".join(failures[:8]))
+    clip = {"manager": "PayBill", "driver": "TakeBill"}[name]
+    SNAPSHOTS[name] = acting_checks.snapshot(arm, body, clip, acting.MARKS[clip]["give"], acting.GRIP_LOCAL)
     target = Path(out) / glb.name if out else glb
     target.parent.mkdir(parents=True, exist_ok=True)
     export.export_glb(target, arm, meshes, **AS_EXPORTED)
@@ -79,6 +89,10 @@ def main(argv):
     names = [args.which] if args.which else list(CAST)
     shapes = {name: build(name, args.out) for name in names}
     if len(shapes) == 2:
+        failures, lines = acting_checks.pair_check(SNAPSHOTS["manager"], SNAPSHOTS["driver"])
+        print("\n".join(lines))
+        if failures:
+            raise SystemExit("ACTING CHECKS FAILED for the pair: " + "; ".join(failures))
         worst = max(abs(shapes["driver"][k] - shapes["manager"][k]) for k in shapes["manager"])
         print(f"DRIVER VS MANAGER largest difference {worst * 1000:.1f} mm, "
               f"{'more' if worst > TOLERANCE else 'not more'} than {TOLERANCE * 1000:.0f} mm")
