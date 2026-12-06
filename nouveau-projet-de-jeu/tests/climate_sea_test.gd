@@ -32,9 +32,7 @@ const TESTS := [
 	"test_a_wave_with_no_palms_bends_nothing",
 ]
 const STOCK := "res://tests/fixtures/sea_stock.gdshader"
-const SEA := "Land/Sea"
 const SPAWN := "ClimateSpawn4"
-const SEA_HUES := Vector2(160.0, 210.0) # degrees: from the lagoon's turquoise to the deep sea's blue
 const SEA_SHARE := 0.3 # of a stock frame's pixels, at least, have a sea hue
 const ABOVE := 80.0 # m: the high camera stands this far above the spawn, on its sea side,
 const ABOVE_PITCH := 60.0 # looking down this many degrees at it
@@ -47,19 +45,12 @@ const OPEN_SEA := Vector3(-18.71, 0.0, 70.0) # 17 m past BOX_CUT's far side, 13 
 const TURNED_CUT := Vector4(-18.71, 55.0, 20.0, 4.0)
 const TURN := 0.6 # rad, Godot's turn about +Y
 const ALONG := 15.0 # m
-const CHANGED := 20 # in 1/255: a pixel the cut shows the ground through moves by more than this
 
 ## The tidal wave and its water, whose footprint, in the shore frame (PlaceReading.Patch), runs from 35 m inland to
 ## 115 m out to sea and 50 m to each side.
 const KIND := "tidal_wave"
-const PATCH := "WaterPatch"
 const DISC := "WarningDisc"
 const WARNING := 10.0 # s: the wave's warning
-const PATCH_FROM := Vector2(-35.0, -50.0)
-const PATCH_TO := Vector2(115.0, 50.0)
-## The cut guard: with the water hidden and the cut still set, at least this share of the pixels that show the sea's
-## level inside the footprint move by more than CHANGED.
-const CUT_SHARE := 0.02
 ## Every value of the sea's look (sea_look.gdshaderinc) off its default, for a Sea of its own: the water must take them.
 const SEA_LOOK := {
 	&"water_color": Color(0.2, 0.6, 0.65), &"grazing_color": Color(0.7, 0.85, 0.9), &"deep_color": Color(0.05, 0.2, 0.4),
@@ -102,12 +93,9 @@ const SEAM_PLACES := 20
 ## The sprites: magenta quads drawn at SPRITE_PRIORITY, after the water's 3. In front: SPRITE_SIZE m across, SPRITE_AHEAD
 ## m ahead of the eye and SPRITE_ABOVE m above the sea; the pixels whose rays meet it within SPRITE_INNER of its half
 ## size are magenta within MAGENTA_TOLERANCE.
-const SPRITE_PRIORITY := 5
 const SPRITE_SIZE := 1.0 # m
 const SPRITE_AHEAD := 5.0 # m
 const SPRITE_ABOVE := 1.0 # m
-const SPRITE_INNER := 0.6
-const MAGENTA_TOLERANCE := 4 # 255ths
 ## Behind the wave: at BEHIND_AT the crest stands CREST_HEIGHT m above the sea, CREST_ALONG m out (TidalWaveLook); a
 ## sprite BEHIND_SIZE m across stands BEHIND m further out at that height. The eye stands on the beach, BEACH_X m along
 ## the shore frame's x, EYE_HEIGHT above the ground, and looks at the sprite. Guard: with the water hidden the sprite
@@ -153,19 +141,9 @@ const LEAN_AT := WARNING + 1.4
 const LEAN_PEAK := 0.3
 const PALM_SIDE := 18.0 # m
 const PALM_MIDDLE := 3.5 # m above the palm's origin
-const PALM_PIXEL := 20 # 255ths
 const PALM_PIXELS := 200
-const CROWN_SHARE := 0.25
-const BASE_ROWS := 3
 const CROWN_MOVES := 8.0 # px
 const BASE_STILL := 2.0 # px
-const SPRITE_SHADER := """shader_type spatial;
-render_mode unshaded, fog_disabled, blend_mix, cull_disabled;
-void fragment() {
-	ALBEDO = vec3(1.0, 0.0, 1.0);
-	ALPHA = 1.0;
-}
-"""
 
 
 func _initialize() -> void:
@@ -230,7 +208,7 @@ func test_a_cut_removes_the_sea_inside_its_box() -> void:
 	for point: Array in points:
 		var at := pixel_over(surface, point[0], stock)
 		var on_sea := Rect2i(Vector2i.ZERO, stock.get_size()).has_point(at) and is_sea(stock.get_pixelv(at))
-		var move := moved(stock, point[1], at) if on_sea else -1
+		var move := pixel_change(stock, point[1], at) if on_sea else -1
 		var as_meant: bool = move > CHANGED if point[2] else (move >= 0 and move <= still)
 		ok = ok and on_sea and as_meant
 		seen.append("%s at pixel %s: %s, moved %d/255 (%s)" % [point[0], at,
@@ -376,6 +354,7 @@ func test_a_sprite_behind_the_wave_is_hidden() -> void:
 	look(surface, Vector3(beach.x, ground_height(wave, beach) + EYE_HEIGHT, beach.z), behind)
 	var stock := await settled_shot()
 	run_to(wave, BEHIND_AT)
+	await settle(SETTLE_FRAMES) # the spray's and the mist's shaders, made at Play(), finish compiling before the pair is shot
 	var sprite := magenta_sprite(surface, behind, BEHIND_SIZE)
 	var with_sprite := await settled_shot()
 	sprite.visible = false
@@ -608,30 +587,6 @@ func nearest_palm(wave: Node3D) -> MeshInstance3D:
 	return nearest
 
 
-## The pixels (x, y) of `shot` that differ from `bare` by more than PALM_PIXEL on a channel: what the palm adds to it.
-func palm_pixels(shot: Image, bare: Image) -> PackedVector2Array:
-	var from := bare.get_data()
-	var to := shot.get_data()
-	var width := shot.get_width()
-	var found := PackedVector2Array()
-	for at in range(0, from.size(), 4):
-		if maxi(maxi(absi(to[at] - from[at]), absi(to[at + 1] - from[at + 1])), absi(to[at + 2] - from[at + 2])) \
-				> PALM_PIXEL:
-			found.append(Vector2((at / 4) % width, (at / 4) / width))
-	return found
-
-
-## The mean x of the pixels whose row lies from `top` to `bottom`; NAN where there are none.
-func mean_x(pixels: PackedVector2Array, top: float, bottom: float) -> float:
-	var total := 0.0
-	var count := 0
-	for pixel in pixels:
-		if pixel.y >= top and pixel.y <= bottom:
-			total += pixel.x
-			count += 1
-	return total / count if count > 0 else NAN
-
-
 ## The frame the stock sea draws through the Eye as it stands: the Sea's own material, values and priority included,
 ## drawn by the fixture's shader. The Sea has its own material back after.
 func stock_shot(sea: MeshInstance3D) -> Image:
@@ -648,18 +603,6 @@ func stock_shot(sea: MeshInstance3D) -> Image:
 func cut(sea: MeshInstance3D, box: Vector4, angle: float) -> void:
 	sea.set_instance_shader_parameter(&"cut", box)
 	sea.set_instance_shader_parameter(&"cut_angle", angle)
-
-
-## How far the pixel at `at` moved from a to b: its largest change of red, green or blue, in 1/255.
-func moved(a: Image, b: Image, at: Vector2i) -> int:
-	var from := a.get_pixelv(at)
-	var to := b.get_pixelv(at)
-	return maxi(absi(to.r8 - from.r8), maxi(absi(to.g8 - from.g8), absi(to.b8 - from.b8)))
-
-
-func is_sea(colour: Color) -> bool:
-	var hue := colour.h * 360.0
-	return hue >= SEA_HUES.x and hue <= SEA_HUES.y
 
 
 ## The share of the image's pixels that have a sea hue.
@@ -725,64 +668,6 @@ func largest_change(a: Image, b: Image) -> int:
 	return largest
 
 
-## How many pixels moved from a to b by more than 1/255 on a channel, which a redrawn frame stays within on ANGLE.
-func changed_pixels(a: Image, b: Image) -> int:
-	var from := a.get_data()
-	var to := b.get_data()
-	var count := 0
-	for at in range(0, from.size(), 4):
-		if absi(to[at] - from[at]) > 1 or absi(to[at + 1] - from[at + 1]) > 1 or absi(to[at + 2] - from[at + 2]) > 1:
-			count += 1
-	return count
-
-
-## The Sea's height above the effect's root, in metres.
-func sea_height(surface: Node3D, effect: Node3D) -> float:
-	return (surface.get_node(SEA) as Node3D).global_position.y - effect.global_position.y
-
-
-## Whether a point of the event frame lies inside the water's footprint, turned by the wave's shore angle.
-func in_footprint(wave: Node3D, event_point: Vector3) -> bool:
-	var shore := Basis(Vector3.UP, wave.ReadingShoreAngle()).inverse() * event_point
-	return shore.x > PATCH_FROM.x and shore.x < PATCH_TO.x and shore.z > PATCH_FROM.y and shore.z < PATCH_TO.y
-
-
-## The pixels of a shot of this size, through the surface's Eye, that show the sea's level inside the water's
-## footprint: the cut's area on the screen, as indices.
-func cut_area(surface: Node3D, wave: Node3D, size: Vector2i) -> PackedInt32Array:
-	var level := sea_height(surface, wave)
-	var area := PackedInt32Array()
-	for y in size.y:
-		for x in size.x:
-			var point: Variant = point_at_level(wave, Vector2(x, y), size, level)
-			if point != null and in_footprint(wave, point):
-				area.append(y * size.x + x)
-	return area
-
-
-## The guard every patch test takes, at the wave's moment and through the eye as it stands: with the WaterPatch hidden
-## and the cut still set, the frame differs from `stock`, the frame before Play() through the same eye, by more than
-## CHANGED on at least CUT_SHARE of the cut's area (cut_area()), and the Sea's cut is not zero. The water is shown again
-## after. [whether it holds, what it saw, the frame with the water hidden].
-func cut_guard(surface: Node3D, wave: Node3D, stock: Image) -> Array:
-	var patch := wave.get_node_or_null(PATCH) as Node3D
-	if patch == null:
-		return [false, "the wave has no %s" % PATCH, stock]
-	var cut_box: Variant = (surface.get_node(SEA) as GeometryInstance3D).get_instance_shader_parameter(&"cut")
-	patch.visible = false
-	var hidden := await settled_shot()
-	patch.visible = true
-	var area := cut_area(surface, wave, stock.get_size())
-	var changed := 0
-	for i in area:
-		changed += 1 if moved(stock, hidden, Vector2i(i % stock.get_width(), i / stock.get_width())) > CHANGED else 0
-	var share := changed / float(maxi(area.size(), 1))
-	var cut_set: bool = cut_box != null and cut_box != Vector4.ZERO
-	var saw := "the Sea's cut is %s; with the water hidden %.0f %% of the cut's %d pixels moved" % [cut_box,
-			share * 100.0, area.size()]
-	return [cut_set and share >= CUT_SHARE, saw, hidden]
-
-
 ## Along the water's footprint's edges, at the sea's level, looked at every EDGE_STEP m within SEAM_REACH m of the
 ## surface's Eye: at each place where the pixels SEAM_OFFSET px inside and outside the edge on the screen both showed
 ## the sea in `stock`, how much the step between them grew from `stock` to `shot` (step_growth()). A place is counted
@@ -839,51 +724,6 @@ func step_growth(before: Image, after: Image, a: Vector2i, b: Vector2i) -> int:
 	return maxi(maxi(absi((now[0].r8 - now[1].r8) - (then[0].r8 - then[1].r8)),
 			absi((now[0].g8 - now[1].g8) - (then[0].g8 - then[1].g8))),
 			absi((now[0].b8 - now[1].b8) - (then[0].b8 - then[1].b8)))
-
-
-## A magenta quad `size` m across at `at`, facing the surface's Eye, drawn at SPRITE_PRIORITY: a sprite's place among
-## the transparent layers. The surface holds it, and frees it.
-func magenta_sprite(surface: Node3D, at: Vector3, size: float) -> MeshInstance3D:
-	var shader := Shader.new()
-	shader.code = SPRITE_SHADER
-	var material := ShaderMaterial.new()
-	material.shader = shader
-	material.render_priority = SPRITE_PRIORITY
-	var quad := QuadMesh.new()
-	quad.size = Vector2(size, size)
-	var sprite := MeshInstance3D.new()
-	sprite.mesh = quad
-	sprite.material_override = material
-	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	surface.add_child(sprite)
-	sprite.look_at_from_position(at, (surface.get_node("Eye") as Node3D).global_position)
-	return sprite
-
-
-## The pixels of the shot whose view rays meet the sprite's quad within SPRITE_INNER of its half size, those it surely
-## covers: [how many of them are magenta within MAGENTA_TOLERANCE, how many there are].
-func sprite_cover(surface: Node3D, sprite: MeshInstance3D, shot: Image) -> Array:
-	var eye: Camera3D = surface.get_node("Eye")
-	var half := SPRITE_INNER * (sprite.mesh as QuadMesh).size / 2.0
-	var plane := Plane(sprite.global_basis.z.normalized(), sprite.global_position)
-	var to_canvas := root.get_visible_rect().size / Vector2(shot.get_size())
-	var magenta := 0
-	var inside := 0
-	for y in shot.get_height():
-		for x in shot.get_width():
-			var at := (Vector2(x, y) + Vector2(0.5, 0.5)) * to_canvas
-			var hit: Variant = plane.intersects_ray(eye.project_ray_origin(at), eye.project_ray_normal(at))
-			if hit == null:
-				continue
-			var local := sprite.to_local(hit)
-			if absf(local.x) > half.x or absf(local.y) > half.y:
-				continue
-			inside += 1
-			var colour := shot.get_pixel(x, y)
-			if colour.r8 >= 255 - MAGENTA_TOLERANCE and colour.g8 <= MAGENTA_TOLERANCE \
-					and colour.b8 >= 255 - MAGENTA_TOLERANCE:
-				magenta += 1
-	return [magenta, inside]
 
 
 ## The playing wave taken on to run time t and shot with its disc hidden, then shown: [without, with].

@@ -22,6 +22,35 @@ const SETTLE_FRAMES := 30
 const ALERT := Color(1.0, 0x3b / 255.0, 0x30 / 255.0) # #ff3b30, the warning disc's red
 ## A mean approach to ALERT above this is the disc's: on ANGLE, two shots of one moment (see same_frame) read about 1e-7.
 const SEEN := 1e-5
+## The tidal wave's sea and water, which climate_sea_test.gd and the wave's tests of climate_look_test.gd and
+## climate_run_test.gd share: Ève's Sea and the wave's WaterPatch, whose footprint in the shore frame
+## (PlaceReading.Patch) runs from 35 m inland to 115 m out to sea and 50 m to each side. A pixel has a sea hue within
+## SEA_HUES. A pixel the cut shows the ground through moves by more than CHANGED (in 1/255); the cut guard asks it of
+## CUT_SHARE of the cut's area at least.
+const SEA := "Land/Sea"
+const PATCH := "WaterPatch"
+const SEA_HUES := Vector2(160.0, 210.0) # degrees: from the lagoon's turquoise to the deep sea's blue
+const PATCH_FROM := Vector2(-35.0, -50.0)
+const PATCH_TO := Vector2(115.0, 50.0)
+const CHANGED := 20
+const CUT_SHARE := 0.02
+## Magenta quads, drawn at SPRITE_PRIORITY, after the water's 3 (sprites' place among the transparent layers): the
+## pixels whose rays meet one within SPRITE_INNER of its half size are magenta within MAGENTA_TOLERANCE (255ths).
+const SPRITE_PRIORITY := 5
+const SPRITE_INNER := 0.6
+const MAGENTA_TOLERANCE := 4
+## A palm alone in a frame is the pixels that differ from the frame with it hidden by more than PALM_PIXEL (255ths); its
+## crown is the top CROWN_SHARE of its rows, as it stands still, and its base its lowest BASE_ROWS.
+const PALM_PIXEL := 20
+const CROWN_SHARE := 0.25
+const BASE_ROWS := 3
+const SPRITE_SHADER := """shader_type spatial;
+render_mode unshaded, fog_disabled, blend_mix, cull_disabled;
+void fragment() {
+	ALBEDO = vec3(1.0, 0.0, 1.0);
+	ALPHA = 1.0;
+}
+"""
 
 
 ## Stops game time, arms the watchdog (on real time, which still runs) and counts what the engine logs from now on.
@@ -303,3 +332,142 @@ func point_at_level(effect: Node3D, pixel: Vector2, size: Vector2i, height := 0.
 	var level := Plane(effect.global_basis.y.normalized(), effect.to_global(Vector3.UP * height))
 	var hit: Variant = level.intersects_ray(eye.project_ray_origin(at), eye.project_ray_normal(at))
 	return effect.to_local(hit) if hit != null else null
+
+
+## How far the pixel at `at` moved from a to b: its largest change of red, green or blue, in 1/255.
+func pixel_change(a: Image, b: Image, at: Vector2i) -> int:
+	var from := a.get_pixelv(at)
+	var to := b.get_pixelv(at)
+	return maxi(absi(to.r8 - from.r8), maxi(absi(to.g8 - from.g8), absi(to.b8 - from.b8)))
+
+
+func is_sea(colour: Color) -> bool:
+	var hue := colour.h * 360.0
+	return hue >= SEA_HUES.x and hue <= SEA_HUES.y
+
+
+## How many pixels moved from a to b by more than 1/255 on a channel, which a redrawn frame stays within on ANGLE.
+func changed_pixels(a: Image, b: Image) -> int:
+	var from := a.get_data()
+	var to := b.get_data()
+	var count := 0
+	for at in range(0, from.size(), 4):
+		if absi(to[at] - from[at]) > 1 or absi(to[at + 1] - from[at + 1]) > 1 or absi(to[at + 2] - from[at + 2]) > 1:
+			count += 1
+	return count
+
+
+## The Sea's height above the effect's root, in metres.
+func sea_height(surface: Node3D, effect: Node3D) -> float:
+	return (surface.get_node(SEA) as Node3D).global_position.y - effect.global_position.y
+
+
+## Whether a point of the event frame lies inside the water's footprint, turned by the wave's shore angle.
+func in_footprint(wave: Node3D, event_point: Vector3) -> bool:
+	var shore := Basis(Vector3.UP, wave.ReadingShoreAngle()).inverse() * event_point
+	return shore.x > PATCH_FROM.x and shore.x < PATCH_TO.x and shore.z > PATCH_FROM.y and shore.z < PATCH_TO.y
+
+
+## The pixels of a shot of this size, through the surface's Eye, that show the sea's level inside the water's
+## footprint: the cut's area on the screen, as indices.
+func cut_area(surface: Node3D, wave: Node3D, size: Vector2i) -> PackedInt32Array:
+	var level := sea_height(surface, wave)
+	var area := PackedInt32Array()
+	for y in size.y:
+		for x in size.x:
+			var point: Variant = point_at_level(wave, Vector2(x, y), size, level)
+			if point != null and in_footprint(wave, point):
+				area.append(y * size.x + x)
+	return area
+
+
+## The guard every patch test takes, at the wave's moment and through the eye as it stands: with the WaterPatch hidden
+## and the cut still set, the frame differs from `stock`, the frame before Play() through the same eye, by more than
+## CHANGED on at least CUT_SHARE of the cut's area (cut_area()), and the Sea's cut is not zero. The water is shown again
+## after. [whether it holds, what it saw, the frame with the water hidden].
+func cut_guard(surface: Node3D, wave: Node3D, stock: Image) -> Array:
+	var patch := wave.get_node_or_null(PATCH) as Node3D
+	if patch == null:
+		return [false, "the wave has no %s" % PATCH, stock]
+	var cut_box: Variant = (surface.get_node(SEA) as GeometryInstance3D).get_instance_shader_parameter(&"cut")
+	patch.visible = false
+	var hidden := await settled_shot()
+	patch.visible = true
+	var area := cut_area(surface, wave, stock.get_size())
+	var changed := 0
+	for i in area:
+		changed += 1 if pixel_change(stock, hidden, Vector2i(i % stock.get_width(), i / stock.get_width())) > CHANGED else 0
+	var share := changed / float(maxi(area.size(), 1))
+	var cut_set: bool = cut_box != null and cut_box != Vector4.ZERO
+	var saw := "the Sea's cut is %s; with the water hidden %.0f %% of the cut's %d pixels moved" % [cut_box,
+			share * 100.0, area.size()]
+	return [cut_set and share >= CUT_SHARE, saw, hidden]
+
+
+## A magenta quad `size` m across at `at`, facing the surface's Eye, drawn at SPRITE_PRIORITY: a sprite's place among
+## the transparent layers. The surface holds it, and frees it.
+func magenta_sprite(surface: Node3D, at: Vector3, size: float) -> MeshInstance3D:
+	var shader := Shader.new()
+	shader.code = SPRITE_SHADER
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.render_priority = SPRITE_PRIORITY
+	var quad := QuadMesh.new()
+	quad.size = Vector2(size, size)
+	var sprite := MeshInstance3D.new()
+	sprite.mesh = quad
+	sprite.material_override = material
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	surface.add_child(sprite)
+	sprite.look_at_from_position(at, (surface.get_node("Eye") as Node3D).global_position)
+	return sprite
+
+
+## The pixels of the shot whose view rays meet the sprite's quad within SPRITE_INNER of its half size, those it surely
+## covers: [how many of them are magenta within MAGENTA_TOLERANCE, how many there are].
+func sprite_cover(surface: Node3D, sprite: MeshInstance3D, shot: Image) -> Array:
+	var eye: Camera3D = surface.get_node("Eye")
+	var half := SPRITE_INNER * (sprite.mesh as QuadMesh).size / 2.0
+	var plane := Plane(sprite.global_basis.z.normalized(), sprite.global_position)
+	var to_canvas := root.get_visible_rect().size / Vector2(shot.get_size())
+	var magenta := 0
+	var inside := 0
+	for y in shot.get_height():
+		for x in shot.get_width():
+			var at := (Vector2(x, y) + Vector2(0.5, 0.5)) * to_canvas
+			var hit: Variant = plane.intersects_ray(eye.project_ray_origin(at), eye.project_ray_normal(at))
+			if hit == null:
+				continue
+			var local := sprite.to_local(hit)
+			if absf(local.x) > half.x or absf(local.y) > half.y:
+				continue
+			inside += 1
+			var colour := shot.get_pixel(x, y)
+			if colour.r8 >= 255 - MAGENTA_TOLERANCE and colour.g8 <= MAGENTA_TOLERANCE \
+					and colour.b8 >= 255 - MAGENTA_TOLERANCE:
+				magenta += 1
+	return [magenta, inside]
+
+
+## The pixels (x, y) of `shot` that differ from `bare` by more than PALM_PIXEL on a channel: what the palm adds to it.
+func palm_pixels(shot: Image, bare: Image) -> PackedVector2Array:
+	var from := bare.get_data()
+	var to := shot.get_data()
+	var width := shot.get_width()
+	var found := PackedVector2Array()
+	for at in range(0, from.size(), 4):
+		if maxi(maxi(absi(to[at] - from[at]), absi(to[at + 1] - from[at + 1])), absi(to[at + 2] - from[at + 2])) \
+				> PALM_PIXEL:
+			found.append(Vector2((at / 4) % width, (at / 4) / width))
+	return found
+
+
+## The mean x of the pixels whose row lies from `top` to `bottom`; NAN where there are none.
+func mean_x(pixels: PackedVector2Array, top: float, bottom: float) -> float:
+	var total := 0.0
+	var count := 0
+	for pixel in pixels:
+		if pixel.y >= top and pixel.y <= bottom:
+			total += pixel.x
+			count += 1
+	return total / count if count > 0 else NAN

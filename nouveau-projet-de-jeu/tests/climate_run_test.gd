@@ -8,6 +8,9 @@ extends "res://tests/climate_harness.gd"
 ## godot --path . --resolution 480x270 --fixed-fps 60 -s tests/climate_run_test.gd
 ## and again with --rendering-driver opengl3_angle. Effects are disabled, so only Advance() moves them; only
 ## test_the_game_path_runs_on_its_own lets one run on real frames, as in the game.
+## Then the same of the tidal wave at Ève's ClimateSpawn4, from its own eye: its phases, what freeing it or Ève mid-run
+## leaves, how it replays, steps and freezes (Ève's sea reads TIME, so a frozen wave is compared where water shows), what
+## its fields carry and send its shaders, that it runs on Adam, and that it makes no garbage.
 ## The harness it extends fails a test on what the engine logs, and quits with 1 if a test fails or never reported.
 
 const TESTS := [
@@ -34,6 +37,18 @@ const TESTS := [
 	"test_storms_make_no_garbage",
 	"test_the_storm_looks_the_same_wherever_it_stands",
 	"test_storms_in_two_worlds_are_independent",
+	"test_a_wave_signals_each_phase_once",
+	"test_freeing_a_wave_mid_run_restores_everything",
+	"test_freeing_eve_mid_wave_logs_nothing",
+	"test_a_wave_replays_the_same_frames",
+	"test_wave_frames_do_not_depend_on_the_step",
+	"test_a_frozen_wave_stays_still",
+	"test_a_wave_pops_nothing_at_gone",
+	"test_a_wave_pops_nothing_in_at_play",
+	"test_the_wave_fields_carry_the_preview_rates",
+	"test_every_wave_uniform_reaches_a_material",
+	"test_a_wave_on_adam_still_runs",
+	"test_waves_make_no_garbage",
 ]
 const DURATIONS := ["WarningSeconds", "ActiveSeconds", "DissipationSeconds"]
 const PROBE := "res://tests/ClimateProbe.cs"
@@ -108,6 +123,47 @@ const VIEW_SIZE := Vector2i(240, 135)
 const HELD_AT := WARNING + 2.0 # s
 const PLAYED_AT := WARNING + 10.0 # s
 
+## The tidal wave's runs, at Ève's ClimateSpawn4 seen by the wave's own eye (place_eye at WAVE_AZIMUTH), except where a test
+## plays one on Adam (SPAWN, ClimateSpawn3). Its warning is WARNING (10 s) too; it is active for WAVE_ACTIVE and over at
+## WAVE_TOTAL. What one wave says from Play() to Gone: each phase with its length in s, then Finished.
+const WAVE_KIND := "tidal_wave"
+const WAVE_SPAWN := "ClimateSpawn4"
+const WAVE_AZIMUTH := -0.8 # rad
+const WAVE_ACTIVE := 15.0 # s
+const WAVE_TOTAL := 28.0 # s
+const WAVE_ONE_RUN := [["Warning", 10.0], ["Active", 15.0], ["Dissipating", 3.0], ["Gone", 0.0], ["Finished"]]
+const WAVE_SPRAY := "Spray"
+const WAVE_MIST := "Mist"
+## Freed mid-run, at LEAN_AT, a wave puts back what it changed: the world's Environment, the Sun's energy, the Sea's cut
+## and each palm's material; once settled the frame is the one before Play().
+const LEAN_AT := WARNING + 1.4 # s: the palms lean at their most
+const WAVE_FREED_SETTLE := 3 # frames the freed wave's frees are given
+## A wave replays the same frames at WAVE_REPLAY_TIMES: the draw-back, the crest over the zone and the flood.
+const WAVE_REPLAY_TIMES := [5.0, WARNING + 0.78, WARNING + 10.0]
+## A moment of the wave reached in steps of 1/60 s, 1/25 s or one step gives frames within STEP_TOLERANCE.
+const WAVE_STEPPED_AT := WARNING + 2.0 # s
+const WAVE_STEPS := [1.0 / 60.0, 1.0 / 25.0, WAVE_STEPPED_AT]
+## Nothing pops: the frame is within WAVE_STILL (255ths) of the one before Play() on at least WAVE_STILL_SHARE of its pixels.
+## At rest the water is the sea within 6/255 on 98.5 % of the frame (climate_sea_test.gd): the rest is a thin band where
+## grazing rays skim the reef's drop-off. Guard: while the wave shows, at least SHOWN_SHARE of the pixels moved by more than
+## SHOWN.
+const WAVE_STILL := 6
+const WAVE_STILL_SHARE := 0.985
+const WAVE_DISSIPATING := WARNING + WAVE_ACTIVE + 0.5 # s: the flood drains
+const WAVE_FROM_ABOVE := 80.0 # m: the second view of the pop-in test, from this far above the spawn, 60 degrees down
+const WAVE_ABOVE_PITCH := 60.0
+## The preview's rates, in particles a second at their peak (the tolerance is RATE_TOLERANCE).
+const SPRAY_RATE := 170.0
+const MIST_RATE := 26.0
+## Every key the wave sends that reaches a material, the water's among them. Its sprites are unlit: no light key is wanted.
+const WAVE_KEYS := [&"run_time", &"curves", &"total", &"phase_times", &"patch_heights", &"shore_angle", &"sea_level",
+		&"crest_along", &"crest_height", &"draw_back", &"flood_rise", &"build"]
+const WAVE_GARBAGE_FROM := WARNING + 1.0 # s
+const SCENERY := "Land/Scenery"
+const PALM_SCENE := "res://assets/surface/palm/palm_eve.tscn"
+const PALM_MESH := "PalmEve"
+const TIME_FRAMES := 20 # frames at time_scale 1 of the frozen wave's test: each is compared with every pixel
+
 
 func _initialize() -> void:
 	begin()
@@ -134,6 +190,18 @@ func _initialize() -> void:
 	await run(test_storms_make_no_garbage)
 	await run(test_the_storm_looks_the_same_wherever_it_stands)
 	await run(test_storms_in_two_worlds_are_independent)
+	await run(test_a_wave_signals_each_phase_once)
+	await run(test_freeing_a_wave_mid_run_restores_everything)
+	await run(test_freeing_eve_mid_wave_logs_nothing)
+	await run(test_a_wave_replays_the_same_frames)
+	await run(test_wave_frames_do_not_depend_on_the_step)
+	await run(test_a_frozen_wave_stays_still)
+	await run(test_a_wave_pops_nothing_at_gone)
+	await run(test_a_wave_pops_nothing_in_at_play)
+	await run(test_the_wave_fields_carry_the_preview_rates)
+	await run(test_every_wave_uniform_reaches_a_material)
+	await run(test_a_wave_on_adam_still_runs)
+	await run(test_waves_make_no_garbage)
 	finish(TESTS)
 
 
@@ -475,13 +543,23 @@ func test_every_sent_uniform_reaches_a_material() -> void:
 	var surface := await new_surface("adam")
 	var storm := new_effect(surface, KIND, EYE_SPAWN)
 	run_to(storm, STEPPED_AT)
-	var sent: Array = storm.SentUniforms()
+	var faults := sent_uniform_faults(storm, LIGHT_KEYS)
+	check(faults[0] > 0 and faults[1].is_empty(), "test_every_sent_uniform_reaches_a_material",
+			"%d keys sent; %s" % [faults[0], "; ".join(faults[1]) if faults[1] else "each reached what declares it"])
+	surface.free()
+
+
+## What is wrong with the uniforms a playing effect says it sent (SentUniforms), as [how many keys, the faults]: a key
+## declared by no climate shader, a key that reached other than the number of its own materials that declare it, a key of
+## `must_reach` that reached none, a key set on a node that does not declare it.
+func sent_uniform_faults(effect: Node3D, must_reach: Array) -> Array:
+	var sent: Array = effect.SentUniforms()
 	var anywhere := {}
 	for path: String in shader_files(CLIMATE_SHADERS):
 		if path.ends_with(".gdshader"):
 			for key: StringName in declared_by(load(path)):
 				anywhere[key] = true
-	var own := own_materials(storm)
+	var own := own_materials(effect)
 	var wrong := []
 	for entry: Array in sent:
 		var key: StringName = entry[0]
@@ -492,13 +570,11 @@ func test_every_sent_uniform_reaches_a_material() -> void:
 				wrong.append("%s is declared by no climate shader" % key)
 			if entry[1] != declaring:
 				wrong.append("%s reached %d materials, %d declare it" % [key, entry[1], declaring])
-			if LIGHT_KEYS.has(key) and entry[1] < 1:
+			if must_reach.has(key) and entry[1] < 1:
 				wrong.append("%s reached no material" % key)
 		elif not declared_on(entry[1], key, entry[2]):
 			wrong.append("%s is not declared on %s's %s" % [key, (entry[1] as Node).name, entry[2]])
-	check(not sent.is_empty() and wrong.is_empty(), "test_every_sent_uniform_reaches_a_material",
-			"%d keys sent; %s" % [sent.size(), "; ".join(wrong) if wrong else "each reached what declares it"])
-	surface.free()
+	return [sent.size(), wrong]
 
 
 ## A storming storm makes no garbage: GARBAGE_FRAMES frames of Advance(STEP) from GARBAGE_FROM ask the main thread for
@@ -701,3 +777,314 @@ func surface_in_view(planet: String) -> SubViewport:
 	eye.name = "Eye"
 	surface.add_child(eye)
 	return new_view(VIEW_SIZE, [surface])
+
+
+## One wave says each phase once, stepped past its end and again after one step of 60 s.
+func test_a_wave_signals_each_phase_once() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, WAVE_KIND, WAVE_SPAWN)
+	var heard := listen(wave)
+	run_to(wave, 40.0)
+	var stepped := heard.duplicate()
+	heard.clear()
+	wave.Play()
+	wave.Advance(60.0)
+	check(stepped == WAVE_ONE_RUN and heard == WAVE_ONE_RUN, "test_a_wave_signals_each_phase_once",
+			"stepped to 40 s it heard %s; Play() then Advance(60) it heard %s" % [stepped, heard])
+	surface.free()
+
+
+## A wave freed at LEAN_AT, with its world changed, puts it back as Gone would: the Environment the planet's
+## WorldEnvironment draws, the Sun's energy, the Sea's cut and its turn, and each palm's material override. Once settled
+## the frame is the one before Play(). Guard: during the run the planet drew a copy of the Environment, the Sea was cut, and
+## the palms in reach wore another material.
+func test_freeing_a_wave_mid_run_restores_everything() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, WAVE_KIND, WAVE_SPAWN)
+	place_eye(wave, WAVE_AZIMUTH)
+	var world_environment := surface.get_node("Environment") as WorldEnvironment
+	var environment := world_environment.environment
+	var sun := surface.get_node("Sun") as DirectionalLight3D
+	var energy := sun.light_energy
+	var sea := surface.get_node(SEA) as GeometryInstance3D
+	var palms := scenery_palms(surface)
+	var overrides := palms.map(func(palm: MeshInstance3D) -> Material: return palm.material_override)
+	var before := await settled_shot()
+	run_to(wave, LEAN_AT)
+	var tinted := world_environment.environment != environment
+	var cut_during: Variant = sea.get_instance_shader_parameter(&"cut")
+	var bent := 0
+	for i in palms.size():
+		bent += 1 if palms[i].material_override != overrides[i] else 0
+	wave.queue_free()
+	await settle(WAVE_FREED_SETTLE)
+	var environment_back := world_environment.environment == environment
+	var sun_back := sun.light_energy == energy
+	var cut: Variant = sea.get_instance_shader_parameter(&"cut")
+	var turn: Variant = sea.get_instance_shader_parameter(&"cut_angle")
+	var cleared: bool = cut == Vector4.ZERO and turn == 0.0
+	var palms_back := 0
+	for i in palms.size():
+		palms_back += 1 if palms[i].material_override == overrides[i] else 0
+	var same := same_frame(before, await settled_shot())
+	check(tinted and cut_during != null and cut_during != Vector4.ZERO and bent > 0 and environment_back and sun_back
+			and cleared and palms_back == palms.size() and same, "test_freeing_a_wave_mid_run_restores_everything",
+			("freed at %.1f s (the sky %s, the Sea cut %s, %d palms bent): the Environment is %s, the Sun's energy %s, the"
+			+ " cut %s %s, %d of %d palms have their material, and the frame is %s the one before Play()") % [LEAN_AT,
+			"tinted" if tinted else "not tinted", cut_during, bent, "back" if environment_back else "not back",
+			"back" if sun_back else "not back", cut, turn, palms_back, palms.size(), "the same as" if same else "not"])
+	surface.free()
+
+
+## Freeing Ève with a wave playing logs nothing: the parts the wave puts back find their nodes gone.
+func test_freeing_eve_mid_wave_logs_nothing() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, WAVE_KIND, WAVE_SPAWN)
+	run_to(wave, LEAN_AT)
+	surface.free()
+	await settle(WAVE_FREED_SETTLE)
+	check(true, "test_freeing_eve_mid_wave_logs_nothing", "Ève freed at %.1f s of a wave's run" % LEAN_AT)
+
+
+## Two runs draw the same frames at WAVE_REPLAY_TIMES. Guard: each of them differs from the frame before Play().
+func test_a_wave_replays_the_same_frames() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, WAVE_KIND, WAVE_SPAWN)
+	place_eye(wave, WAVE_AZIMUTH)
+	var before := await settled_shot()
+	var runs := []
+	for run_index in 2:
+		wave.Play()
+		var frames := []
+		for t: float in WAVE_REPLAY_TIMES:
+			go_on(wave, t)
+			frames.append(await settled_shot())
+		go_on(wave, WAVE_TOTAL)
+		wave.Advance(1e-6)
+		runs.append(frames)
+	var same := range(WAVE_REPLAY_TIMES.size()).map(func(i: int) -> bool: return same_frame(runs[0][i], runs[1][i]))
+	var shown := range(WAVE_REPLAY_TIMES.size()).map(func(i: int) -> bool: return not same_frame(before, runs[0][i]))
+	check(not same.has(false) and not shown.has(false), "test_a_wave_replays_the_same_frames",
+			"at %s s the runs draw the same frame: %s; the first differs from the one before Play(): %s"
+			% [WAVE_REPLAY_TIMES, same, shown])
+	surface.free()
+
+
+## WAVE_STEPPED_AT reached in steps of 1/60 s, of 1/25 s and in one step gives frames within STEP_TOLERANCE of each other on
+## every pixel, once settled. Guard: there the spray shows: the frame with it differs from the frame without.
+func test_wave_frames_do_not_depend_on_the_step() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, WAVE_KIND, WAVE_SPAWN)
+	place_eye(wave, WAVE_AZIMUTH)
+	var frames := []
+	for step: float in WAVE_STEPS:
+		wave.Play()
+		for i in roundi(WAVE_STEPPED_AT / step):
+			wave.Advance(step)
+		frames.append(await settled_shot())
+		if step != WAVE_STEPS.back():
+			go_on(wave, WAVE_TOTAL)
+			wave.Advance(1e-6)
+	hide(wave, [WAVE_SPRAY])
+	var sprayed := not same_frame(frames.back(), await settled_shot())
+	var alike := range(1, WAVE_STEPS.size()).map(func(i: int) -> float:
+			return share_within(frames[0], frames[i], STEP_TOLERANCE))
+	check(alike.all(func(share: float) -> bool: return share == 1.0) and sprayed, "test_wave_frames_do_not_depend_on_the_step",
+			"at %.0f s after %s steps of %s s, the share of pixels within %d/255 of the 1/60 s frame: %s; the spray %s"
+			% [WAVE_STEPPED_AT, WAVE_STEPS.map(func(step: float) -> int: return roundi(WAVE_STEPPED_AT / step)), WAVE_STEPS,
+			STEP_TOLERANCE, alike, "shows" if sprayed else "does not show"])
+	surface.free()
+
+
+## A wave left disabled at WAVE_STEPPED_AT stands still on the engine's clock. At time_scale 0, where Ève's sea holds still
+## too, FROZEN_FRAMES frames are identical. At time_scale 1 the sea's waves move with TIME, the water's among them (it is
+## the sea's look): there TIME_FRAMES frames may differ from the first only where water shows: the pixels the water changes
+## (its frame against the frame with it hidden), those with a sea hue before Play() and those that moved then, on that
+## clock. Guard: some do differ there, and the wave's frame is not the one before Play().
+func test_a_frozen_wave_stays_still() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, WAVE_KIND, WAVE_SPAWN)
+	place_eye(wave, WAVE_AZIMUTH)
+	var before := await settled_shot()
+	var size := before.get_width() * before.get_height()
+	var allowed := PackedByteArray()
+	allowed.resize(size)
+	Engine.time_scale = 1.0
+	for i in TIME_FRAMES:
+		mark_moved(before, await shot(), allowed)
+	Engine.time_scale = 0.0
+	mark_sea(before, allowed)
+	run_to(wave, WAVE_STEPPED_AT)
+	var patch := wave.get_node("WaterPatch") as Node3D
+	var with_water := await settled_shot()
+	patch.visible = false
+	mark_moved(with_water, await settled_shot(), allowed)
+	patch.visible = true
+	var first := await settled_shot()
+	var moved_still := 0
+	for i in FROZEN_FRAMES:
+		moved_still += 0 if same_frame(first, await shot()) else 1
+	Engine.time_scale = 1.0
+	var inside := 0
+	var outside := 0
+	for i in TIME_FRAMES:
+		var counts := count_moved(first, await shot(), allowed)
+		inside += counts[0]
+		outside += counts[1]
+	Engine.time_scale = 0.0
+	var shown := not same_frame(before, first)
+	check(moved_still == 0 and outside == 0 and inside > 0 and shown, "test_a_frozen_wave_stays_still",
+			("at time scale 0, %d of %d frames moved; at time scale 1 over %d frames %d pixels moved where water shows and %d"
+			+ " elsewhere; the wave's frame %s the one before Play()") % [moved_still, FROZEN_FRAMES, TIME_FRAMES, inside,
+			outside, "differs from" if shown else "is"])
+	surface.free()
+
+
+## Three steps before Gone the wave has all but gone: once settled, the frame is within WAVE_STILL of the one before Play() on
+## at least WAVE_STILL_SHARE of its pixels, so nothing pops away at Gone. Guard: at WAVE_DISSIPATING, with the flood still
+## up, at least SHOWN_SHARE of the pixels differ from it by more than SHOWN.
+func test_a_wave_pops_nothing_at_gone() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, WAVE_KIND, WAVE_SPAWN)
+	place_eye(wave, WAVE_AZIMUTH)
+	var before := await settled_shot()
+	run_to(wave, WAVE_DISSIPATING)
+	var shown := 1.0 - share_within(before, await settled_shot(), SHOWN)
+	go_on(wave, WAVE_TOTAL - 3.0 * STEP)
+	var still := share_within(before, await settled_shot(), WAVE_STILL)
+	check(shown >= SHOWN_SHARE and still >= WAVE_STILL_SHARE, "test_a_wave_pops_nothing_at_gone",
+			("%.1f %% of the pixels moved by more than %d/255 at %.1f s; %.2f %% are within %d/255 three steps before"
+			+ " Gone") % [shown * 100.0, SHOWN, WAVE_DISSIPATING, still * 100.0, WAVE_STILL])
+	surface.free()
+
+
+## One step into the run nothing has popped in, seen by the wave's eye and from WAVE_FROM_ABOVE m above the spawn: once
+## settled, each frame is within WAVE_STILL of the one before Play() on at least WAVE_STILL_SHARE of its pixels. Guard: at 3 s
+## neither frame is the one before Play().
+func test_a_wave_pops_nothing_in_at_play() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, WAVE_KIND, WAVE_SPAWN)
+	var befores := []
+	for view: int in VIEWS:
+		aim_wave(wave, view)
+		befores.append(await settled_shot())
+	run_to(wave, STEP)
+	var stills := []
+	for view: int in VIEWS:
+		aim_wave(wave, view)
+		stills.append(share_within(befores[view], await settled_shot(), WAVE_STILL))
+	go_on(wave, 3.0)
+	var moved := []
+	for view: int in VIEWS:
+		aim_wave(wave, view)
+		moved.append(not same_frame(befores[view], await settled_shot()))
+	check(stills.all(func(still: float) -> bool: return still >= WAVE_STILL_SHARE) and not moved.has(false),
+			"test_a_wave_pops_nothing_in_at_play",
+			("from the eye and from above the spawn, %s of the pixels are within %d/255 one step in; at 3 s the frames"
+			+ " moved: %s") % [stills.map(func(still: float) -> String: return "%.2f %%" % (still * 100.0)), WAVE_STILL,
+			moved])
+	surface.free()
+
+
+## The spray's and the mist's fields are born at the preview's peak rates, 170 and 26 a second.
+func test_the_wave_fields_carry_the_preview_rates() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, WAVE_KIND, WAVE_SPAWN)
+	wave.Play()
+	var rates := [WAVE_SPRAY, WAVE_MIST].map(func(name: String) -> float: return peak_rate(wave.get_node_or_null(name)))
+	check(absf(rates[0] - SPRAY_RATE) <= RATE_TOLERANCE and absf(rates[1] - MIST_RATE) <= RATE_TOLERANCE,
+			"test_the_wave_fields_carry_the_preview_rates",
+			"the spray is born at %s a second (%s wanted), the mist at %s (%s)" % [rates[0], SPRAY_RATE, rates[1], MIST_RATE])
+	surface.free()
+
+
+## What a wave sends reaches its shaders (Ruling O), as for the storm (sent_uniform_faults()), and the water's keys, WAVE_KEYS,
+## reach a material. The sprites are unlit: no light key is wanted.
+func test_every_wave_uniform_reaches_a_material() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, WAVE_KIND, WAVE_SPAWN)
+	run_to(wave, WAVE_STEPPED_AT)
+	var faults := sent_uniform_faults(wave, WAVE_KEYS)
+	check(faults[0] > 0 and faults[1].is_empty(), "test_every_wave_uniform_reaches_a_material",
+			"%d keys sent; %s" % [faults[0], "; ".join(faults[1]) if faults[1] else "each reached what declares it"])
+	surface.free()
+
+
+## A wave at Adam's ClimateSpawn3, which has no sea, no ground to read a shore from and no palms, still runs: it says four
+## phases and one Finished, and logs nothing.
+func test_a_wave_on_adam_still_runs() -> void:
+	var surface := await new_surface("adam")
+	var wave := new_effect(surface, WAVE_KIND, SPAWN)
+	var heard := listen(wave)
+	run_to(wave, 40.0)
+	check(heard == WAVE_ONE_RUN, "test_a_wave_on_adam_still_runs", "heard %s" % [heard])
+	surface.free()
+
+
+## A wave in its crash makes no garbage: GARBAGE_FRAMES frames of Advance(STEP) from WAVE_GARBAGE_FROM ask the main thread for
+## no C# memory, after a warm second of the same and less what reading the meter itself asks for.
+func test_waves_make_no_garbage() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, WAVE_KIND, WAVE_SPAWN)
+	place_eye(wave, WAVE_AZIMUTH)
+	run_to(wave, WAVE_GARBAGE_FROM - WARM_FRAMES * STEP)
+	await advance_frames(wave, WARM_FRAMES)
+	var meter: RefCounted = load(GARBAGE_METER).new()
+	var reading: int = -meter.AllocatedBytes() + meter.AllocatedBytes() # what reading the meter itself makes
+	var before: int = meter.AllocatedBytes()
+	await advance_frames(wave, GARBAGE_FRAMES)
+	var made: int = meter.AllocatedBytes() - before - reading
+	check(made == 0, "test_waves_make_no_garbage", "%d bytes in %d frames from %.0f s" % [made, GARBAGE_FRAMES,
+			WAVE_GARBAGE_FROM])
+	surface.free()
+
+
+## The MeshInstance3D of every palm of the surface's scenery.
+func scenery_palms(surface: Node3D) -> Array:
+	var palms := []
+	for child in surface.get_node(SCENERY).get_children():
+		if child.scene_file_path == PALM_SCENE:
+			palms.append(child.get_node(PALM_MESH))
+	return palms
+
+
+## Puts the surface's Eye where the view says: EYE_VIEW as place_eye() does at WAVE_AZIMUTH, START_VIEW (here the view from
+## above) WAVE_FROM_ABOVE m above the wave's root on its +Z side, looking WAVE_ABOVE_PITCH degrees down at it.
+func aim_wave(wave: Node3D, view: int) -> void:
+	if view == EYE_VIEW:
+		place_eye(wave, WAVE_AZIMUTH)
+	else:
+		var centre := wave.global_position
+		look(wave.get_parent() as Node3D, centre + Vector3(0.0, WAVE_FROM_ABOVE, WAVE_FROM_ABOVE / tan(deg_to_rad(WAVE_ABOVE_PITCH))),
+				centre)
+
+
+## Marks (1) in `marks` each pixel of `frame` that has a sea hue.
+func mark_sea(frame: Image, marks: PackedByteArray) -> void:
+	var colours := frame.get_data()
+	for i in marks.size():
+		var at := 4 * i
+		if is_sea(Color8(colours[at], colours[at + 1], colours[at + 2])):
+			marks[i] = 1
+
+
+## Marks (1) in `marks` each pixel of `frame` that differs from `first` by more than 1/255 on a channel.
+func mark_moved(first: Image, frame: Image, marks: PackedByteArray) -> void:
+	var from := first.get_data()
+	var to := frame.get_data()
+	for i in marks.size():
+		var at := 4 * i
+		if absi(to[at] - from[at]) > 1 or absi(to[at + 1] - from[at + 1]) > 1 or absi(to[at + 2] - from[at + 2]) > 1:
+			marks[i] = 1
+
+
+## How many pixels of `frame` differ from `first` by more than 1/255 on a channel, as [those marked in `marks`, the rest].
+func count_moved(first: Image, frame: Image, marks: PackedByteArray) -> Array:
+	var from := first.get_data()
+	var to := frame.get_data()
+	var counts := [0, 0]
+	for i in marks.size():
+		var at := 4 * i
+		if absi(to[at] - from[at]) > 1 or absi(to[at + 1] - from[at + 1]) > 1 or absi(to[at + 2] - from[at + 2]) > 1:
+			counts[0 if marks[i] == 1 else 1] += 1
+	return counts

@@ -8,19 +8,27 @@ namespace CapitalSpatial.Climate;
 /// <summary>
 /// Ève's great wave: the sea draws back off the beach while a swell climbs offshore, then one tall wall breaks over the
 /// zone, floods it and drains. Its scene holds the warning disc and a <see cref="WaterPatch"/> "WaterPatch", the water
-/// that takes the sea's place over the shore its run reads; a <see cref="SeaCut"/> cuts the sea away under it. The
-/// base tints the sky.
+/// that takes the sea's place over the shore its run reads, and two <see cref="SpriteField"/>s, "Spray" and "Mist", which
+/// the crash throws off its crest; a <see cref="SeaCut"/> cuts the sea away under the water. The base tints the sky.
 /// </summary>
 [Tool]
 public partial class TidalWave : ClimateEffect
 {
     static readonly NodePath PatchPath = "WaterPatch";
+    static readonly NodePath SprayPath = "Spray";
+    static readonly NodePath MistPath = "Mist";
     // The water's curves, as water.gdshaderinc declares them.
     static readonly StringName CrestAlong = "crest_along";
     static readonly StringName CrestHeight = "crest_height";
     static readonly StringName DrawBack = "draw_back";
     static readonly StringName FloodRise = "flood_rise";
     static readonly StringName Build = "build";
+
+    // Where spray and mist draw, in the root's frame: born up to 17 m either side of the crest's middle and 1 m along it,
+    // where the crash runs from 10.6 m seaward to 22.7 m landward of the waterline, they fly up to 13 m more landward; up
+    // to 6 m above the ground or the sea and 8 m/s up. The shore frame turns on the root, so the box is square about it,
+    // 44 m either way, and as high as the spray flies.
+    static readonly Aabb CrashBox = new(new Vector3(-44, -12, -44), new Vector3(88, 42, 88));
 
     /// <summary>A wave of its own durations: 10 s of warning, 15 active, 3 dissipating.</summary>
     public TidalWave() => UseDefaults();
@@ -36,11 +44,14 @@ public partial class TidalWave : ClimateEffect
 
     /// <summary>
     /// Lays the water over the shore the run read and, on a surface with a Sea, returns the cut that takes the sea away
-    /// under it. The palms in reach lean landward as the wave breaks (<see cref="PalmBend"/>). With no WaterPatch and no
-    /// palms it changes nothing but the sky, which the base tints.
+    /// under it. The palms in reach lean landward as the wave breaks (<see cref="PalmBend"/>). It also configures the
+    /// "Spray" and "Mist" fields, which a scene may leave out. With no WaterPatch and no palms it changes nothing but the
+    /// sky, which the base tints.
     /// </summary>
     protected override IEffectPart[] Begin(EffectRun run)
     {
+        GetNodeOrNull<SpriteField>(SprayPath)?.Configure(TidalWaveLook.Spray, CrashBox);
+        GetNodeOrNull<SpriteField>(MistPath)?.Configure(TidalWaveLook.Mist, CrashBox);
         var parts = new List<IEffectPart>();
         if (GetNodeOrNull<WaterPatch>(PatchPath) is { } patch)
         {
@@ -60,6 +71,10 @@ public partial class TidalWave : ClimateEffect
         return new PalmBend(run.Place.Palms,
             (_, t) => (float)TidalWaveLook.PalmLean(run.Timeline, t) * seawardWorld);
     }
+
+    /// <summary>The curve table's row 1 is the wave's own: <see cref="TidalWaveLook.Extra"/>, which the crash's sprites read.</summary>
+    protected override (double, double, double, double) ExtraCurves(EventTimeline timeline, double t) =>
+        TidalWaveLook.Extra(timeline, t);
 
     /// <summary>Sends the water the crest, the draw-back, the flood and Build at run time <paramref name="t"/>.</summary>
     protected override void OnFrame(EffectRun run, double t)

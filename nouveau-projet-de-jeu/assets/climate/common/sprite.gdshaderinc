@@ -14,9 +14,9 @@ uniform float life; // s a particle lives
 uniform float slots; // the field's instances
 uniform float accept_scale; // a cycle lives when its hash is below the rate curve times this
 uniform int rate_curve; // the curve that scales the rate: row × 4 + channel of the curve table (Emitter.Rate)
-uniform int spawn; // where particles are born: 0 in a disc round the root, the only spawn drawn yet; 1 on the crest
-uniform float reach; // m: the disc's radius
-uniform float along; // m: how far along the shore the crest's particles spread
+uniform int spawn; // where particles are born: 0 in a disc round the root; 1 on the crest, in the shore frame
+uniform float reach; // m: the disc's radius, or how far either side of the crest's middle the crest's particles spread
+uniform float along; // m: how far, either way, the crest's particles spread along the shore frame's x from the crash
 uniform vec2 height; // m above the ground or the sea at birth: from, to
 uniform vec2 velocity_x; // m/s along the event frame's x at birth: from, to
 uniform vec2 velocity_y;
@@ -37,6 +37,8 @@ uniform float spin; // rad/s
 // Above 0, a sprite fades out as the camera comes near it: from 3 × near_fade × its size away to near_fade × its size.
 uniform float near_fade;
 
+const int CREST = 1; // spawn: on the crest
+const float CREST_FALL = 3.4; // s the crest takes to fall (TidalWaveLook.CrestHeight): the spray's height shrinks over it
 const int SOFT = 1;
 const int HEX = 2;
 const int SOFT_SQUARE = 3;
@@ -66,12 +68,29 @@ void vertex() {
 	sprite_alpha = alpha * min(1.0, lived * fade_in) * min(1.0, (1.0 - lived) * fade_out) * presence;
 	sprite_colour = mix(colour0, colour1, climate_random(id, cycle, 8u));
 
-	// Born in the disc round the root, `height` above the ground or the sea under its birthplace.
-	float turn = climate_random(id, cycle, 2u) * TAU;
-	vec2 born = vec2(cos(turn), sin(turn)) * sqrt(climate_random(id, cycle, 3u)) * reach;
 	vec3 velocity = vec3(spread(velocity_x, id, cycle, 5u), spread(velocity_y, id, cycle, 6u),
 		spread(velocity_z, id, cycle, 7u));
-	vec3 at = vec3(born.x, max(ground_at(born), sea_level) + spread(height, id, cycle, 4u), born.y) + velocity * age;
+	vec3 at;
+	if (spawn == CREST) {
+		// Born on the crest, in the shore frame: along the shore frame's x within `along` of where the crash is at its
+		// birth, across it within `reach` either side, `height` above the ground or the sea, the height spread shrinking as
+		// the crest falls. Its velocity is the shore frame's too: both are turned into the event frame.
+		float cos_turn = cos(shore_angle);
+		float sin_turn = sin(shore_angle);
+		vec2 crest = vec2(curve(1, 1, birth) + spread(vec2(-along, along), id, cycle, 2u),
+			spread(vec2(-reach, reach), id, cycle, 3u));
+		float shrink = max(1.0 - (birth - phase_times.x) / CREST_FALL, 0.0);
+		float lift = height.x + (height.y - height.x) * climate_random(id, cycle, 4u) * shrink;
+		float base = max(patch_ground_at(crest), sea_level);
+		velocity.xz = vec2(cos_turn * velocity.x + sin_turn * velocity.z, -sin_turn * velocity.x + cos_turn * velocity.z);
+		at = vec3(cos_turn * crest.x + sin_turn * crest.y, base + lift, -sin_turn * crest.x + cos_turn * crest.y);
+	} else {
+		// Born in the disc round the root, `height` above the ground or the sea under its birthplace.
+		float turn = climate_random(id, cycle, 2u) * TAU;
+		vec2 born = vec2(cos(turn), sin(turn)) * sqrt(climate_random(id, cycle, 3u)) * reach;
+		at = vec3(born.x, max(ground_at(born), sea_level) + spread(height, id, cycle, 4u), born.y);
+	}
+	at += velocity * age;
 	at.y += 0.5 * gravity * age * age;
 	vec3 centre = (MODELVIEW_MATRIX * vec4(at, 1.0)).xyz;
 	float near_edge = near_fade * size;
