@@ -12,8 +12,14 @@ config_version=5
 
 config/name="Nouveau projet de jeu"
 run/main_scene="uid://byt0rpesdy6o7"
-config/features=PackedStringArray("4.7", "GL Compatibility")
+config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[autoload]
+
+AudioManager="*res://assets/audio/audio_manager.tscn"
+GameManager="*res://scripts/game/GameManager.cs"
+CameraManager="*res://scripts/game/CameraManager.cs"
 
 [display]
 
@@ -114,6 +120,10 @@ skip_cinematic={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":4194309)]
 }
+
+[layer_names]
+
+3d_render/layer_20="cutscene_cabin"
 
 [physics]
 
