@@ -67,11 +67,6 @@ def heading(degrees):
     return math.sin(math.radians(degrees)), math.cos(math.radians(degrees))
 
 
-def heading(degrees):
-    """The Godot (x, z) a yaw in degrees turns +Z to."""
-    return math.sin(math.radians(degrees)), math.cos(math.radians(degrees))
-
-
 def bearing(a, b):
     """The yaw in degrees that turns +Z to point from a to b."""
     return math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])) % 360.0
