@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://ccsg20xs0mq8y"]
+
+[ext_resource type="PackedScene" uid="uid://cjhebnc3qmpi0" path="res://assets/characters/main_character/main_character_business.glb" id="1_glb"]
+
+[node name="MainCharacterBusiness" instance=ExtResource("1_glb")]
+
+[node name="AnimationPlayer" parent="." index="1"]
+autoplay = &"Idle"
+playback_default_blend_time = 0.25
