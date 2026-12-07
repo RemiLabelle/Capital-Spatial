@@ -31,7 +31,26 @@ public partial class TitanFlight : CharacterBody3D
     /// <summary>The exponential decay of the speed per second when neither thrust nor brake is held.</summary>
     [Export] public float Damping { get; set; } = 0.4f;
 
+    /// <summary>The engine flames' Length at rest in Gameplay: a short glow.</summary>
+    [Export(PropertyHint.Range, "0,1,0.01")] public float IdleFlame { get; set; } = 0.15f;
+
+    /// <summary>How fast the flames follow the speed, per second (the higher, the quicker).</summary>
+    [Export] public float FlameResponse { get; set; } = 4f;
+
     private float _speed;
+    private float _flame;
+    private bool _flameFromScene = true;
+    private readonly System.Collections.Generic.List<TitanThrust> _thrusts = new();
+
+    // Made by Claude.
+    public override void _Ready()
+    {
+        foreach (Node node in FindChildren("*", nameof(Node3D), true, false))
+        {
+            if (node is TitanThrust thrust)
+                _thrusts.Add(thrust);
+        }
+    }
 
     // Made by Claude.
     public override void _PhysicsProcess(double delta)
@@ -40,12 +59,15 @@ public partial class TitanFlight : CharacterBody3D
         {
             _speed = 0f;
             Velocity = Vector3.Zero;
+            // The flames are not ours out of Gameplay: a cutscene may key them. Gameplay starts from what they show.
+            _flameFromScene = true;
             return;
         }
 
         float dt = (float)delta;
         Turn(dt);
         Accelerate(dt);
+        DriveFlames(dt);
 
         Vector3 nose = -GlobalTransform.Basis.Z;
         Velocity = nose * _speed;
@@ -53,6 +75,29 @@ public partial class TitanFlight : CharacterBody3D
         // A body in the way takes the speed with it: what the ship really moved along the nose is its speed now.
         _speed = Mathf.Max(0f, GetRealVelocity().Dot(nose));
         Velocity = nose * _speed;
+    }
+
+    /// <summary>
+    /// Sets the Length of the engine flames from the speed and the thrust key, eased by FlameResponse: IdleFlame at rest,
+    /// 1 at MaxSpeed. The thrust key lifts it at once, ahead of the speed it is building.
+    /// </summary>
+    // Made by Claude.
+    private void DriveFlames(float dt)
+    {
+        if (_thrusts.Count == 0) return;
+
+        if (_flameFromScene)
+        {
+            _flame = _thrusts[0].Length;
+            _flameFromScene = false;
+        }
+
+        float level = Mathf.Max(_speed / MaxSpeed, 0.6f * Input.GetActionStrength("move_forward"));
+        float wanted = Mathf.Lerp(IdleFlame, 1f, Mathf.Clamp(level, 0f, 1f));
+        _flame = Mathf.Lerp(_flame, wanted, 1f - Mathf.Exp(-FlameResponse * dt));
+
+        foreach (TitanThrust thrust in _thrusts)
+            thrust.Length = _flame;
     }
 
     // Made by Claude.

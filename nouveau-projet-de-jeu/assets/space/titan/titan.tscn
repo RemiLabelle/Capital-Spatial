@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/ship/TitanFlight.cs" id="2_flight"]
 [ext_resource type="PackedScene" path="res://assets/space/titan/titan_pilot_controls.tscn" id="3_pilot"]
 [ext_resource type="Script" path="res://scripts/ship/ShipCamera.cs" id="4_camera"]
+[ext_resource type="PackedScene" path="res://assets/space/titan/titan_thrust.tscn" id="5_thrust"]
 
 [sub_resource type="SphereShape3D" id="Shape_CameraArm"]
 radius = 0.3
@@ -249,6 +250,18 @@ update_scale = false
 [node name="FollowEngineRearRight" type="RemoteTransform3D" parent="Model/EngineRearRight"]
 remote_path = NodePath("../../../EngineRearRightShape")
 update_scale = false
+
+[node name="Thrust" parent="Model/EngineFrontLeft" instance=ExtResource("5_thrust")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.6)
+
+[node name="Thrust" parent="Model/EngineFrontRight" instance=ExtResource("5_thrust")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.6)
+
+[node name="Thrust" parent="Model/EngineRearLeft" instance=ExtResource("5_thrust")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.6)
+
+[node name="Thrust" parent="Model/EngineRearRight" instance=ExtResource("5_thrust")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.6)
 
 [node name="FollowLegFrontRight" type="RemoteTransform3D" parent="Model/LandingGear"]
 remote_path = NodePath("../../../LegFrontRightShape")
