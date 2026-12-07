@@ -20,6 +20,8 @@ public partial class IntroLevel : Node3D
 {
     // The level the ending needs, whatever the timeline asked for.
     static readonly StringName BeltLevel = "belt";
+    // The level the hidden paths are from.
+    static readonly StringName CityLevel = "city";
 
     // The player's collision layer and mask as the scene has them, which it gets back in the game.
     uint _playerLayer;
@@ -60,7 +62,7 @@ public partial class IntroLevel : Node3D
     /// <summary>
     /// What the city holds that is not where it was last time (its cars on the kerb lane drive from a random start) and
     /// passes the stage the opening is shot on: hidden and still for the run, so that nobody drives through the taxi.
-    /// Paths from the city's root.
+    /// Paths from the root of the level named "city".
     /// </summary>
     [Export]
     public Godot.Collections.Array<NodePath> HiddenInTheCity { get; set; } = new();
@@ -136,7 +138,7 @@ public partial class IntroLevel : Node3D
     // Made by Claude.
     void HideFromTheCity()
     {
-        var city = Levels.GetChildOrNull<Node>(0);
+        var city = Levels.Instance(CityLevel);
         foreach (var path in HiddenInTheCity)
         {
             if (city?.GetNodeOrNull<Node3D>(path) is not { } hidden)

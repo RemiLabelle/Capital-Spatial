@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/characters/main_character/main_character_business.glb" id="1_jl230"]
+[ext_resource type="Script" path="res://scripts/cutscenes/Glance.cs" id="2_3kh6r"]
+
+[node name="MainCharacterBusiness" unique_id=1191743932 instance=ExtResource("1_jl230")]
+
+[node name="Glance" type="SkeletonModifier3D" parent="MainCharacter/Skeleton3D" parent_id_path=PackedInt32Array(683094963) index="2" unique_id=1410593617]
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 0
+auto_translate_mode = 0
+editor_description = ""
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+rotation_edit_mode = 0
+rotation_order = 2
+top_level = false
+visible = true
+visibility_parent = NodePath("")
+active = true
+influence = 1.0
+script = ExtResource("2_3kh6r")
+
+[node name="AnimationPlayer" parent="." index="1" unique_id=612110242]
+autoplay = &"Idle"
+playback_default_blend_time = 0.25

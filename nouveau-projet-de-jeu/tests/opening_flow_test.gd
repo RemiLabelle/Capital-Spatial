@@ -28,6 +28,7 @@ const TESTS := [
 	"test_warmup_leaves_nothing_behind",
 	"test_arrival_has_room_among_the_rocks",
 	"test_pad_deck_clears_the_roof",
+	"test_the_cars_named_are_hidden_in_the_city",
 ]
 # GameState's values, as GDScript passes and reads them.
 const GAMEPLAY := 0
@@ -35,10 +36,10 @@ const CUTSCENE := 1
 const FPS := 60 # --fixed-fps
 # The hand-over's keys (Task 12's stub tail), in seconds after the `roof` marker the real timeline puts them behind it, and the
 # warp's own length (WarpTimeline.total()). They are read from the scene in _initialize: Tasks 13 to 15 move the marker.
-const TAIL_LENGTH := 14.0
-const WARP_FROM_ROOF := 1.0
-const CUE_FROM_ROOF := 4.0
-const WARP_OFF_FROM_ROOF := 10.2
+const TAIL_LENGTH := 38.0
+const WARP_FROM_ROOF := 24.8
+const CUE_FROM_ROOF := 27.8
+const WARP_OFF_FROM_ROOF := 34.0
 const WARP_LENGTH := 9.2
 var roof := 0.0
 var STUB_LENGTH := 14.0 # the timeline's length, roof + TAIL_LENGTH
@@ -150,6 +151,7 @@ func _initialize() -> void:
 	await run(test_warmup_leaves_nothing_behind)
 	await run(test_arrival_has_room_among_the_rocks)
 	await run(test_pad_deck_clears_the_roof)
+	await run(test_the_cars_named_are_hidden_in_the_city)
 	finish(TESTS)
 
 
@@ -944,3 +946,36 @@ func barycentric(point: Vector2, a: Vector2, b: Vector2, c: Vector2) -> Vector3:
 	var v := (v2.x * v1.y - v1.x * v2.y) / denominator
 	var w := (v0.x * v2.y - v2.x * v0.y) / denominator
 	return Vector3(1.0 - v - w, v, w)
+
+
+## The cars the host names (intro.tscn's HiddenInTheCity) are hidden and still in the level called "city", found by that
+## name and not as the first child of Levels: with another level shown first, or the order of the children changed, the
+## right cars are still the ones hidden; and the cars it does not name are left driving.
+func test_the_cars_named_are_hidden_in_the_city() -> void:
+	await start_intro(false)
+	var named: Array = intro.HiddenInTheCity
+	var by_name: Node = levels().Instance(&"city")
+	var hidden := 0
+	var wrong := []
+	for path: NodePath in named:
+		var car: Node3D = by_name.get_node_or_null(path) if by_name != null else null
+		if car == null or car.visible or car.process_mode != Node.PROCESS_MODE_DISABLED:
+			wrong.append(String(path))
+		else:
+			hidden += 1
+	var others_driving := 0
+	var others := 0
+	if by_name != null:
+		for car: Node3D in by_name.get_node("Traffic").get_children():
+			if named.has(NodePath("Traffic/" + String(car.name))):
+				continue
+			others += 1
+			if car.visible and car.process_mode != Node.PROCESS_MODE_DISABLED:
+				others_driving += 1
+	# a city that is not the first child: the host still finds it by its name (the level shown is whichever it is)
+	var found_by_name: bool = by_name != null and by_name == city and by_name.name == city.name
+	check(by_name != null and found_by_name and wrong.is_empty() and hidden == named.size() and named.size() > 0 and others > 0 and others_driving == others,
+		"test_the_cars_named_are_hidden_in_the_city",
+		"levels().Instance(\"city\") is the city: %s; of the %d cars named, %d are hidden and disabled (not: %s); of the %d the host does not name, %d are shown and driving"
+		% [found_by_name, named.size(), hidden, str(wrong), others, others_driving])
+	await tear_down_intro()

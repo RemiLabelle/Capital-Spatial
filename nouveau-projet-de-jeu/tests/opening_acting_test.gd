@@ -15,6 +15,9 @@ const CITY := "res://neon_city.tscn"
 const INTRO := "res://intro.tscn"
 const TESTS := [
 	"test_no_self_clipping",
+	"test_chin_stays_out_of_collar",
+	"test_hands_do_not_pass_through_each_other",
+	"test_speakers_head_is_in_the_picture",
 	"test_no_actor_in_another_or_the_taxi",
 	"test_feet_on_the_ground_and_not_sliding",
 	"test_bill_is_always_in_a_hand",
@@ -55,18 +58,45 @@ const WALKING_SPEED := 2.5 # the fastest an actor's root goes, m/s: a bigger ste
 const CUT_JUMP := 0.15
 # test_bill_is_always_in_a_hand: how far the bill's grip edge may be from the palm, in metres, and how closed the fingers
 # must be (their tip's distance to the palm against the open hand's).
-const BILL_FROM_PALM := 0.02
+const BILL_FROM_HAND_SKIN := 0.02 # from the nearest vertex of the hand's skin (the palm and the right fingers), not from a bone or a placing constant
 const FINGERS_CLOSED_AT_LEAST := 60.0 # degrees the index and the middle finger are bent from the open hand, both joints together; the clips bend them about 95
 # test_bills_meet_at_the_swap: the two bills' distance in metres and angle in degrees at the give.
 const MEET_WITHIN := 0.01
 const MEET_ANGLE := 5.0
 const GIVE_AFTER_BILL := 2.5
+# test_hands_do_not_pass_through_each_other: the span after the `bill` marker the two arms are measured over (the manager's
+# PayBill and the driver's TakeBill: from the arms coming out to the hands back), and how deep an arm or hand vertex of one
+# may be inside the other's skin, in metres.
+const HANDS_FROM := 1.0
+const HANDS_TO := 3.6
+const HANDS_INSIDE_AT_MOST := 0.002
+# test_chin_stays_out_of_collar: as Task 4's test of Glance (tests/opening_parts_test.gd) has it, on the opening's own frames:
+# how deep a face vertex may be inside the torso, how much deeper one already inside in the clip pose may go, how far a
+# vertex may be to count, how many must be near for the measure to mean something, and the control's pitch in degrees.
+const COLLAR_INSIDE_AT_MOST := 0.002
+const COLLAR_DEEPER_AT_MOST := 0.005
+const COLLAR_NEAR := 0.05
+const COLLAR_REACH := 0.16 # metres from the Neck bone: the collar and the chin are within it, the top of the head is not
+const COLLAR_DEPTH_PER_MOVE := 1.5 # a vertex's depth changes by at most this times how far it moved (the torso moves a little too) plus COLLAR_DEPTH_SLACK; more is a flipped sign (see collar_measure)
+const COLLAR_DEPTH_SLACK := 0.002
+const COLLAR_MIN_NEAR := 50
+const COLLAR_CONTROL_PITCH := 30.0
+const COLLAR_CONTROL_EVERY := 4 # a control every this-many-th collar sample
+# test_speakers_head_is_in_the_picture: the head's sphere about the Head bone (raised to the middle of the head), and how much of the picture must be left around it.
+const HEAD_RADIUS := 0.13
+const HEAD_RAISE := 0.12
+const HEAD_MARGIN := 0.04
+const SPEAKERS := {"CHAUFFEUR": "Driver", "HÉROS": "Hero", "DIRECTEUR": "Manager"}
 # test_glances_within_limits: Glance's limits (yaw either way, pitch up and down) in degrees, the slack, and the fastest
 # the head may turn, degrees per second.
 const MAX_YAW := 50.0
 const MAX_UP := 12.0
 const MAX_DOWN := 8.0
 const LIMIT_SLACK := 0.5
+# test_glances_within_limits is also not vacuous: the heads really turn, by at least this many degrees somewhere (a glance a viewer sees),
+# and some head pitches down or up by at least GLANCE_PITCH_SEEN.
+const GLANCE_SEEN := 20.0
+const GLANCE_PITCH_SEEN := 4.0
 const MAX_TURN_SPEED := 260.0
 # test_nobody_from_the_city_in_the_way: how close a person may come to an actor, in metres, how close to the line of
 # sight, and how far two runs of the city may differ.
@@ -82,6 +112,7 @@ var city_b: Node
 var anim: Animation
 var roof := 0.0
 var give_at := 0.0
+var bill_at := 0.0
 var camera: Node
 var body_of_taxi: Object
 var taxi_box: AABB
@@ -92,13 +123,16 @@ var in_another := {"worst": -INF, "where": "", "pairs": 0}
 var feet := {"by_clip": {}, "slide_by_clip": {}, "gap_worst": 0.0, "gap_where": "", "slide_worst": 0.0, "slide_where": "", "planted": 0, "airborne": 0}
 var bills := {"worst": 0.0, "where": "", "seen": 0, "curl_least": 360.0, "curl_where": "", "hidden_but_held": ""}
 var meet := {"distance": INF, "angle": INF, "frames": 0}
+var hands := {"worst": -INF, "where": "", "samples": 0}
+var collar := {"samples": 0, "near_least": 100000, "inside": -INF, "inside_where": "", "deeper": -INF, "deeper_where": "", "control_fails": 0, "controls": 0, "control_inside": -INF, "control_deeper": -INF, "hesitate": 0}
+var head := {"samples": 0, "least": INF, "where": "", "hidden": []}
+var spoken := []
 var glances := {"yaw_where": "", "yaw": 0.0, "up": 0.0, "down": 0.0, "speed": 0.0, "where": "", "samples": 0}
 var city := {"car_gap": INF, "car_where": "", "nearest": INF, "nearest_where": "", "sight": INF, "sight_where": "", "apart": 0.0, "apart_where": "", "frames": 0}
 var hidden_count := 0
 var rigs := {} # actor -> what is constant about his skin
 var previous_feet := {} # actor -> {"t", "lows", "spots"}
 var previous_head := {} # actor -> {"t", "head"}
-var pending_glance := {} # actor -> the glanced pose, to be set against the clip's own on the next frame
 var seen_names := {} # a person or a car of the city -> {apart, near, group}
 
 
@@ -110,6 +144,9 @@ func _initialize() -> void:
 	await process_frame # the autoloads are ready only from here
 	await collect()
 	await run(test_no_self_clipping)
+	await run(test_chin_stays_out_of_collar)
+	await run(test_hands_do_not_pass_through_each_other)
+	await run(test_speakers_head_is_in_the_picture)
 	await run(test_no_actor_in_another_or_the_taxi)
 	await run(test_feet_on_the_ground_and_not_sliding)
 	await run(test_bill_is_always_in_a_hand)
@@ -134,7 +171,9 @@ func collect() -> void:
 	var timeline: AnimationPlayer = scene.get_node("Timeline")
 	anim = timeline.get_animation("opening")
 	roof = anim.get_marker_time("roof")
-	give_at = anim.get_marker_time("bill") + GIVE_AFTER_BILL
+	spoken = shown_lines()
+	bill_at = anim.get_marker_time("bill")
+	give_at = bill_at + GIVE_AFTER_BILL
 	camera = scene.get_node("Camera")
 	body_of_taxi = taxi_body(scene.get_node("Stage/City/Taxi/Car"))
 	taxi_box = bounds_of(body_of_taxi.vertices).grow(0.05)
@@ -146,17 +185,17 @@ func collect() -> void:
 		var t: float = timeline.current_animation_position
 		if t >= roof or not timeline.is_playing():
 			break
-		if frame % 120 == 0:
-			print("  pass at %.1f s of %.1f, %d samples, %.0f s of wall time, costs in s %s" % [t, roof, samples, Time.get_ticks_msec() / 1000.0, costs.keys().map(func(k): return "%s %.1f" % [k, costs[k] / 1e6])])
 		if absf(t - give_at) <= 1.5 / FPS:
 			measure_meet()
-		finish_glance()
 		measure_city(t, frame)
 		if frame % FEET_STEP_FRAMES == 0:
 			measure_feet_pass(t)
+			measure_head(t)
 		if frame % STEP_FRAMES == 0:
 			samples += 1
 			measure(t)
+			if t >= bill_at + HANDS_FROM and t <= bill_at + HANDS_TO:
+				measure_hands(t)
 	timeline.stop()
 
 
@@ -173,18 +212,14 @@ func measure(t: float) -> void:
 			continue
 		var rig: Dictionary = rig_of(who, skeleton)
 		rig["skin"] = SkinProbe.skinned_vertices(rig.body, skeleton) # skeleton space, once for every measure below
+		rig.erase("box") # what was built from the last sample's skin
+		rig.erase("solid")
 		in_view[who] = rig
-		var stamp := Time.get_ticks_usec()
 		measure_self(who, rig, t)
-		stamp = spent("self", stamp)
 		measure_bill(who, rig, t)
-		stamp = spent("bill", stamp)
 		measure_glance(who, skeleton, t)
-		spent("glance", stamp)
-	var others_stamp := Time.get_ticks_usec()
 	for who in in_view:
 		measure_others(who, in_view, t)
-	spent("others", others_stamp)
 
 
 ## Every FEET_STEP_FRAMES frames: each actor in the picture's feet.
@@ -195,23 +230,12 @@ func measure_feet_pass(t: float) -> void:
 		if not actor.is_visible_in_tree() or not seen(skeleton):
 			previous_feet.erase(who)
 			continue
-		var stamp := Time.get_ticks_usec()
 		var rig: Dictionary = rig_of(who, skeleton)
 		rig["skin"] = SkinProbe.skinned_vertices(rig.body, skeleton)
 		measure_feet(who, rig, t)
-		spent("feet", stamp)
 
 
 ## What does not change from frame to frame about one actor's skin: which vertices and triangles his bones carry.
-var costs := {}
-
-
-func spent(name: String, since: int) -> int:
-	var now := Time.get_ticks_usec()
-	costs[name] = costs.get(name, 0) + now - since
-	return now
-
-
 func rig_of(who: String, skeleton: Skeleton3D) -> Dictionary:
 	if rigs.has(who):
 		return rigs[who]
@@ -237,6 +261,7 @@ func rig_of(who: String, skeleton: Skeleton3D) -> Dictionary:
 				hair.append(indices[triangle * 3 + corner])
 	var arm_vertices := PackedInt32Array()
 	var hand_vertices := PackedInt32Array()
+	var hand_skin := PackedInt32Array()
 	var feet := {"Left": PackedInt32Array(), "Right": PackedInt32Array()}
 	for vertex in owners.size():
 		var name := skeleton.get_bone_name(owners[vertex])
@@ -244,6 +269,8 @@ func rig_of(who: String, skeleton: Skeleton3D) -> Dictionary:
 			arm_vertices.append(vertex)
 		if name == "RightHand":
 			hand_vertices.append(vertex)
+		if name == "RightHand" or (name.begins_with("Right") and (name.contains("Index") or name.contains("Middle") or name.contains("Ring") or name.contains("Little") or name.contains("Thumb"))):
+			hand_skin.append(vertex)
 		for side in ["Left", "Right"]:
 			if name == side + "Foot" or name == side + "Toes":
 				feet[side].append(vertex)
@@ -253,7 +280,7 @@ func rig_of(who: String, skeleton: Skeleton3D) -> Dictionary:
 		var face_arrays := face.mesh.surface_get_arrays(surface)
 		face_indices.append_array(face_arrays[Mesh.ARRAY_INDEX])
 	rigs[who] = {"skeleton": skeleton, "body": body, "face": face, "torso": torso, "hair": hair, "every": every,
-		"arms": arm_vertices, "hand": hand_vertices, "feet": feet, "face_indices": face_indices}
+		"arms": arm_vertices, "hand": hand_vertices, "hand_skin": hand_skin, "feet": feet, "face_indices": face_indices}
 	return rigs[who]
 
 
@@ -546,12 +573,43 @@ func commit_travel(who: String, side: String, travel: float, t: float, clip_name
 		feet.slide_where = "%s's %s foot at %.2f s, clip %s" % [who, side, t, clip_name]
 
 
-## The palm: the centre of the Body skin the right hand's own bone carries, in the world.
-func palm_of(rig: Dictionary) -> Vector3:
-	var sum := Vector3.ZERO
-	for vertex: int in rig.hand:
-		sum += rig.skin[vertex]
-	return rig.skeleton.global_transform * (sum / maxf(rig.hand.size(), 1))
+## How near the nearest vertex of the right hand's skin (the Body skin the hand bone and the right fingers carry, skinned
+## in this pose) is to `point` in the world: it does not depend on where the staging put the bill.
+func distance_to_hand_skin(rig: Dictionary, point: Vector3) -> float:
+	var local: Vector3 = rig.skeleton.global_transform.affine_inverse() * point
+	var best := INF
+	for vertex: int in rig.hand_skin:
+		best = minf(best, local.distance_squared_to(rig.skin[vertex]))
+	return sqrt(best)
+
+
+## Every sample over the pay and take clips, both arms (the skin of the forearm, the hand and the fingers) against the
+## other's whole skin: the deepest vertex inside it. Both are skinned here, in the picture or not.
+func measure_hands(t: float) -> void:
+	var rig_by := {}
+	for who in HOLDERS:
+		var skeleton: Skeleton3D = scene.get_node(ACTORS[who])
+		var rig: Dictionary = rig_of(who, skeleton)
+		rig["skin"] = SkinProbe.skinned_vertices(rig.body, skeleton)
+		rig.erase("box")
+		rig.erase("solid")
+		rig_by[who] = rig
+	hands.samples += 1
+	for who in HOLDERS:
+		var other_name: String = "Driver" if who == "Manager" else "Manager"
+		var rig: Dictionary = rig_by[who]
+		var other: Dictionary = rig_by[other_name]
+		var other_solid := solid_of(other.skin, other.every)
+		var other_box := bounds_of(other.skin).grow(0.02)
+		for vertex: int in rig.arms:
+			var world: Vector3 = rig.skeleton.global_transform * rig.skin[vertex]
+			var local: Vector3 = other.skeleton.global_transform.affine_inverse() * world
+			if not other_box.has_point(local):
+				continue
+			var depth := strict_depth(other_solid, local)
+			if depth > hands.worst:
+				hands.worst = depth
+				hands.where = "%s's %s inside %s at %.2f s" % [who, rig.skeleton.get_bone_name(owner_of(rig, vertex)), other_name, t]
 
 
 ## The visible bill's grip edge against the holder's palm, and his fingers closed on it.
@@ -563,12 +621,11 @@ func measure_bill(who: String, rig: Dictionary, t: float) -> void:
 	if not attach.is_visible_in_tree():
 		return
 	var bill: Node3D = attach.get_node("Bill")
-	var palm := palm_of(rig)
-	var apart := bill.global_position.distance_to(palm)
+	var apart := distance_to_hand_skin(rig, bill.global_position)
 	bills.seen += 1
 	if apart > bills.worst:
 		bills.worst = apart
-		bills.where = "%s at %.2f s: %.1f cm from the palm" % [who, t, apart * 100.0]
+		bills.where = "%s at %.2f s: %.1f cm from the nearest skin" % [who, t, apart * 100.0]
 	var curl := 360.0
 	for finger in ["Index", "Middle"]:
 		var bent := 0.0
@@ -594,51 +651,131 @@ func measure_meet() -> void:
 
 
 ## How far the head is turned from the clip's own pose, in the clip's chest frame, and how fast it turns. The glanced
-## pose is read now and the Glance switched off for the next frame (finish_glance), whose pose is the clip's own, a sixtieth
-## of a second on.
+## pose is read inside the modifier's modification_processed (outside it the skeleton holds the clip's own pose again).
 func measure_glance(who: String, skeleton: Skeleton3D, t: float) -> void:
 	var glance: SkeletonModifier3D = skeleton.get_node("Glance")
+	# the modifier's output is visible only inside its modification_processed: outside it the skeleton holds the clip's pose
+	var glanced: Array[Transform3D] = []
+	var copy := func() -> void: glanced.assign(poses_of(skeleton))
+	glance.modification_processed.connect(copy, CONNECT_ONE_SHOT)
+	skeleton.set_bone_pose_position(0, skeleton.get_bone_pose_position(0)) # marks the skeleton as changed, so that the update runs the modifiers
+	skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+	if glance.modification_processed.is_connected(copy):
+		glance.modification_processed.disconnect(copy)
+	if glanced.is_empty():
+		return
+	record_glance(who, skeleton, t, glanced, poses_of(skeleton))
+
+
+func poses_of(skeleton: Skeleton3D) -> Array[Transform3D]:
+	var poses: Array[Transform3D] = []
+	for bone in skeleton.get_bone_count():
+		poses.append(skeleton.get_bone_global_pose(bone))
+	return poses
+
+
+## The collar measure of Task 4's test (tests/opening_parts_test.gd) for the glanced `poses` against the clip's own `clip`
+## poses (read a sixtieth of a second later, with Glance off): the face vertices near the torso (the Body's first surface
+## without the triangles the Head bone owns), how many, the deepest a vertex outside it in the clip pose is inside it now
+## (inside) and the most a vertex inside it in the clip pose is deeper now (deeper). Depths by strict_depth: the torso is an
+## open shell, its neck a hole, where the plain nearest-triangle sign flips and put vertices 30 to 50 mm "inside".
+func collar_measure(rig: Dictionary, clip: Array[Transform3D], poses: Array[Transform3D]) -> Dictionary:
+	var skeleton: Skeleton3D = rig.skeleton
+	var torso = SkinProbe.solid(rig.body, skeleton, poses, [0], ["Head"])
+	var clip_torso = SkinProbe.solid(rig.body, skeleton, clip, [0], ["Head"])
+	var now := SkinProbe.skinned_vertices(rig.face, skeleton, poses)
+	var was := SkinProbe.skinned_vertices(rig.face, skeleton, clip)
+	var found := {"near": 0, "inside": -INF, "deeper": -INF}
+	var neck: Vector3 = poses[skeleton.find_bone("Neck")].origin
+	var neck_in_clip: Vector3 = clip[skeleton.find_bone("Neck")].origin
+	for vertex in now.size():
+		# only the face skin about the collar: farther than this from the Neck bone it is no nearer than COLLAR_NEAR to the torso
+		if now[vertex].distance_to(neck) > COLLAR_REACH or was[vertex].distance_to(neck_in_clip) > COLLAR_REACH:
+			continue
+		var before: float = strict_depth(clip_torso, was[vertex])
+		var depth: float = strict_depth(torso, now[vertex])
+		if absf(before) > COLLAR_NEAR or absf(depth) > COLLAR_NEAR:
+			continue
+		# a vertex's depth changes by about as much as it moved: a far bigger change is the nearest-triangle sign flipping (a vertex inside the collar's tube, equally far from both walls), which says nothing about the chin
+		if absf(depth - before) > COLLAR_DEPTH_PER_MOVE * now[vertex].distance_to(was[vertex]) + COLLAR_DEPTH_SLACK:
+			continue
+		found.near += 1
+		if before > COLLAR_INSIDE_AT_MOST:
+			found.deeper = maxf(found.deeper, depth - before)
+		else:
+			found.inside = maxf(found.inside, depth)
+	return found
+
+
+## One collar sample of `who`: the glanced pose against the clip's, and every COLLAR_CONTROL_EVERY-th time the same measure
+## with his Head pitched COLLAR_CONTROL_PITCH down by hand (no Glance), which must fail (the control).
+func measure_collar(who: String, skeleton: Skeleton3D, glanced: Array[Transform3D], clip: Array[Transform3D], t: float) -> void:
+	var rig: Dictionary = rig_of(who, skeleton)
+	var found := collar_measure(rig, clip, glanced)
+	collar.samples += 1
+	collar.near_least = mini(collar.near_least, found.near) if found.near > 0 else collar.near_least
+	if found.inside > collar.inside:
+		collar.inside = found.inside
+		collar.inside_where = "%s at %.2f s, clip %s" % [who, t, clip_of(skeleton)]
+	if found.deeper > collar.deeper:
+		collar.deeper = found.deeper
+		collar.deeper_where = "%s at %.2f s, clip %s" % [who, t, clip_of(skeleton)]
+	if collar.samples % COLLAR_CONTROL_EVERY == 0 and found.near >= COLLAR_MIN_NEAR:
+		var pitched := collar_measure(rig, clip, baseline_poses(skeleton, clip, COLLAR_CONTROL_PITCH))
+		collar.controls += 1
+		collar.control_inside = maxf(collar.control_inside, pitched.inside)
+		collar.control_deeper = maxf(collar.control_deeper, pitched.deeper)
+		if pitched.inside > COLLAR_INSIDE_AT_MOST or pitched.deeper > COLLAR_DEEPER_AT_MOST:
+			collar.control_fails += 1
+	if clip_of(skeleton) in ["Hesitate", "Accept"]:
+		collar.hesitate += 1
+
+
+## The clip's own pose `base` with the Neck's subtree (Neck, Head, the face's bones) rebuilt from the local poses the skeleton holds
+## (the clip's, outside the modifier) and `pitch` degrees of pitch about the Head's own X axis added by hand: the control.
+func baseline_poses(skeleton: Skeleton3D, base: Array[Transform3D], pitch: float) -> Array[Transform3D]:
+	var neck := skeleton.find_bone("Neck")
+	var head := skeleton.find_bone("Head")
+	var poses: Array[Transform3D] = base.duplicate()
+	var in_subtree := {}
+	for bone in skeleton.get_bone_count():
+		var parent := skeleton.get_bone_parent(bone)
+		if bone == neck or (parent >= 0 and in_subtree.has(parent)):
+			in_subtree[bone] = true
+			var local := skeleton.get_bone_pose(bone)
+			if bone == head:
+				local.basis = local.basis * Basis(Vector3.RIGHT, deg_to_rad(pitch))
+			poses[bone] = poses[parent] * local
+	return poses
+
+
+## One sample of a head turn: `glanced` is the pose with Glance on, `clip` the clip's own at the same moment (both in the
+## skeleton's space); the collar measure on the two, and the head's yaw and pitch between them in the chest's frame.
+func record_glance(who: String, skeleton: Skeleton3D, t: float, glanced: Array[Transform3D], clip: Array[Transform3D]) -> void:
 	var head := skeleton.find_bone("Head")
 	var chest_bone := skeleton.get_bone_parent(skeleton.find_bone("Neck"))
-	pending_glance[who] = {"t": t, "head": skeleton.get_bone_global_pose(head), "chest": skeleton.get_bone_global_pose(chest_bone),
-		"skeleton": skeleton}
-	glance.active = false
-
-
-func finish_glance() -> void:
-	for who in pending_glance:
-		var entry: Dictionary = pending_glance[who]
-		var skeleton: Skeleton3D = entry.skeleton
-		var head := skeleton.find_bone("Head")
-		var chest_bone := skeleton.get_bone_parent(skeleton.find_bone("Neck"))
-		var clip_head := skeleton.get_bone_global_pose(head)
-		var clip_chest := skeleton.get_bone_global_pose(chest_bone)
-		(skeleton.get_node("Glance") as SkeletonModifier3D).active = true
-		var ahead := Vector3(0, 0, 1)
-		var rest_inverse := skeleton.get_bone_global_rest(head).basis.orthonormalized().inverse()
-		var frame := clip_chest.basis.get_rotation_quaternion() * skeleton.get_bone_global_rest(chest_bone).basis.get_rotation_quaternion().inverse()
-		var was: Vector3 = frame.inverse() * (clip_head.basis.orthonormalized() * (rest_inverse * ahead)).normalized()
-		var glanced_head: Transform3D = entry.head
-		# each pose in its own chest frame: a clip change that turns the whole skeleton (StopTurn to Idle) is no turn of the head
-		var frame_then: Quaternion = (entry.chest as Transform3D).basis.get_rotation_quaternion() * skeleton.get_bone_global_rest(chest_bone).basis.get_rotation_quaternion().inverse()
-		var now: Vector3 = frame_then.inverse() * (glanced_head.basis.orthonormalized() * (rest_inverse * ahead)).normalized()
-		var yaw := rad_to_deg(wrapf(atan2(now.x, now.z) - atan2(was.x, was.z), -PI, PI))
-		var pitch := rad_to_deg(asin(clampf(now.y, -1.0, 1.0)) - asin(clampf(was.y, -1.0, 1.0)))
-		glances.samples += 1
-		if absf(yaw) > glances.yaw:
-			glances.yaw = absf(yaw)
-			glances.yaw_where = "%s at %.2f s" % [who, entry.t]
-		glances.up = maxf(glances.up, pitch)
-		glances.down = maxf(glances.down, -pitch)
-		var world_head: Vector3 = now # in the chest's frame: a cut that turns the whole body is no turn of the head
-		var last: Dictionary = previous_head.get(who, {})
-		if not last.is_empty() and absf(entry.t - last.t - STEP_FRAMES / FPS) < 0.001:
-			var speed := rad_to_deg(world_head.angle_to(last.head)) * FPS / STEP_FRAMES
-			if speed > glances.speed:
-				glances.speed = speed
-				glances.where = "%s at %.2f s" % [who, entry.t]
-		previous_head[who] = {"t": entry.t, "head": world_head}
-	pending_glance.clear()
+	var ahead := Vector3(0, 0, 1)
+	var rest_inverse := skeleton.get_bone_global_rest(head).basis.orthonormalized().inverse()
+	var chest_rest := skeleton.get_bone_global_rest(chest_bone).basis.get_rotation_quaternion()
+	var frame: Quaternion = clip[chest_bone].basis.get_rotation_quaternion() * chest_rest.inverse()
+	var was: Vector3 = frame.inverse() * (clip[head].basis.orthonormalized() * (rest_inverse * ahead)).normalized()
+	var now: Vector3 = frame.inverse() * (glanced[head].basis.orthonormalized() * (rest_inverse * ahead)).normalized()
+	var yaw := rad_to_deg(wrapf(atan2(now.x, now.z) - atan2(was.x, was.z), -PI, PI))
+	var pitch := rad_to_deg(asin(clampf(now.y, -1.0, 1.0)) - asin(clampf(was.y, -1.0, 1.0)))
+	measure_collar(who, skeleton, glanced, clip, t)
+	glances.samples += 1
+	if absf(yaw) > glances.yaw:
+		glances.yaw = absf(yaw)
+		glances.yaw_where = "%s at %.2f s" % [who, t]
+	glances.up = maxf(glances.up, pitch)
+	glances.down = maxf(glances.down, -pitch)
+	var last: Dictionary = previous_head.get(who, {})
+	if not last.is_empty() and absf(t - last.t - STEP_FRAMES / FPS) < 0.001:
+		var speed := rad_to_deg(now.angle_to(last.head)) * FPS / STEP_FRAMES
+		if speed > glances.speed:
+			glances.speed = speed
+			glances.where = "%s at %.2f s" % [who, t]
+	previous_head[who] = {"t": t, "head": now}
 
 
 ## Every frame: the city's people and cars against the actors and the taxi, and against the same ones in the second copy
@@ -755,10 +892,10 @@ func test_feet_on_the_ground_and_not_sliding() -> void:
 
 
 func test_bill_is_always_in_a_hand() -> void:
-	check(bills.seen > 0 and bills.worst <= BILL_FROM_PALM and bills.curl_least >= FINGERS_CLOSED_AT_LEAST,
+	check(bills.seen > 0 and bills.worst <= BILL_FROM_HAND_SKIN and bills.curl_least >= FINGERS_CLOSED_AT_LEAST,
 		"test_bill_is_always_in_a_hand",
-		"%d samples with a bill showing: its grip edge is at most %.1f cm from the holder's palm (%s), limit %.0f cm; his index and middle fingers are bent at least %.0f degrees (%s), limit %.0f"
-		% [bills.seen, bills.worst * 100.0, bills.where, BILL_FROM_PALM * 100.0, bills.curl_least, bills.curl_where,
+		"%d samples with a bill showing: its grip point is at most %.1f cm from the nearest vertex of the holder's palm or finger skin (%s), limit %.0f cm; his index and middle fingers are bent at least %.0f degrees (%s), limit %.0f"
+		% [bills.seen, bills.worst * 100.0, bills.where, BILL_FROM_HAND_SKIN * 100.0, bills.curl_least, bills.curl_where,
 			FINGERS_CLOSED_AT_LEAST])
 
 
@@ -769,10 +906,10 @@ func test_bills_meet_at_the_swap() -> void:
 
 
 func test_glances_within_limits() -> void:
-	check(glances.samples > 0 and glances.yaw <= MAX_YAW + LIMIT_SLACK and glances.up <= MAX_UP + LIMIT_SLACK
+	check(glances.samples > 0 and glances.yaw >= GLANCE_SEEN and maxf(glances.down, glances.up) >= GLANCE_PITCH_SEEN and glances.yaw <= MAX_YAW + LIMIT_SLACK and glances.up <= MAX_UP + LIMIT_SLACK
 			and glances.down <= MAX_DOWN + LIMIT_SLACK and glances.speed <= MAX_TURN_SPEED, "test_glances_within_limits",
-		"%d samples: head turned at most %.1f degrees (limit %.0f), up %.1f (%.0f), down %.1f (%.0f); fastest turn %.0f degrees a second (%s), limit %.0f"
-		% [glances.samples, glances.yaw, MAX_YAW, glances.up, MAX_UP, glances.down, MAX_DOWN, glances.speed, glances.where,
+		"%d samples: head turned at most %.1f degrees (limit %.0f, and at least %.0f must be seen), up %.1f (%.0f), down %.1f (%.0f); fastest turn %.0f degrees a second (%s), limit %.0f"
+		% [glances.samples, glances.yaw, MAX_YAW, GLANCE_SEEN, glances.up, MAX_UP, glances.down, MAX_DOWN, glances.speed, glances.where,
 			MAX_TURN_SPEED])
 
 
@@ -789,3 +926,85 @@ func test_nobody_from_the_city_in_the_way() -> void:
 		"%d frames, %d people and cars: the nearest person to an actor is %.1f m (%s), limit %.1f m; the nearest to a line of sight %.1f m (%s), limit %.1f m; the nearest car's box to the taxi's %.1f m (%s), limit %.1f m; the nearest car to the stage %.1f m; those that came within %.0f m and were not in the same place in two copies of the city: %s"
 		% [city.frames, seen_names.size(), city.nearest, city.nearest_where, PERSON_CLEARANCE, city.sight, city.sight_where,
 			SIGHT_CLEARANCE, city.car_gap, city.car_where, CAR_CLEARANCE, nearest_group.Traffic, RISK_RADIUS, str(risky) if not risky.is_empty() else "none"])
+
+
+## The face against the collar: on every sample the actors are in the picture (the hero's Hesitate and Accept among them),
+## Task 4's differential measure, on the opening's own Glance targets. Not vacuous: enough vertices near the torso, the hero's
+## Hesitate and Accept sampled, and the same measure with the head pitched 30 degrees by hand fails.
+func test_chin_stays_out_of_collar() -> void:
+	var control_fails: bool = collar.controls > 0 and collar.control_fails == collar.controls
+	check(collar.samples > 0 and collar.hesitate > 0 and collar.near_least >= COLLAR_MIN_NEAR and collar.inside <= COLLAR_INSIDE_AT_MOST
+			and collar.deeper <= COLLAR_DEEPER_AT_MOST and control_fails, "test_chin_stays_out_of_collar",
+		"%d samples (%d in Hesitate or Accept), at least %d face vertices near the torso (need %d): (1) the deepest vertex outside the torso in the clip pose is %.1f mm inside it with Glance on (%s), limit %.0f mm; (2) a vertex inside it in the clip pose goes at most %.1f mm deeper (%s), limit %.0f mm; control, head pitched %.0f degrees by hand, failed %d of %d times (worst %.1f mm and %.1f mm)"
+		% [collar.samples, collar.hesitate, collar.near_least, COLLAR_MIN_NEAR, collar.inside * 1000.0, collar.inside_where,
+			COLLAR_INSIDE_AT_MOST * 1000.0, collar.deeper * 1000.0, collar.deeper_where, COLLAR_DEEPER_AT_MOST * 1000.0,
+			COLLAR_CONTROL_PITCH, collar.control_fails, collar.controls, collar.control_inside * 1000.0, collar.control_deeper * 1000.0])
+
+
+func test_hands_do_not_pass_through_each_other() -> void:
+	check(hands.samples > 0 and hands.worst <= HANDS_INSIDE_AT_MOST, "test_hands_do_not_pass_through_each_other",
+		"%d samples over the pay and take clips (bill + %.1f to %.1f s): the deepest vertex of one's forearm, hand or fingers inside the other's skin is %.1f mm (%s); limit %.0f mm"
+		% [hands.samples, HANDS_FROM, HANDS_TO, hands.worst * 1000.0, hands.where, HANDS_INSIDE_AT_MOST * 1000.0])
+
+
+# ------------------------------------------------------------------ the speaker's head in the picture
+
+## The lines the timeline shows: {text, start, end, speaker}, from its Subtitles tracks.
+func shown_lines() -> Array:
+	var out := []
+	var line_track := anim.find_track(NodePath("Subtitles:Line"), Animation.TYPE_VALUE)
+	var speaker_track := anim.find_track(NodePath("Subtitles:Speaker"), Animation.TYPE_VALUE)
+	for k in anim.track_get_key_count(line_track):
+		var text: String = anim.track_get_key_value(line_track, k)
+		if text == "":
+			continue
+		var start := anim.track_get_key_time(line_track, k)
+		var end := anim.track_get_key_time(line_track, k + 1) if k + 1 < anim.track_get_key_count(line_track) else anim.length
+		var speaker := ""
+		for s in anim.track_get_key_count(speaker_track):
+			if anim.track_get_key_time(speaker_track, s) <= start + 1e-4:
+				speaker = anim.track_get_key_value(speaker_track, s)
+		out.append({"text": text, "start": start, "end": end, "speaker": speaker})
+	return out
+
+
+## The speaker of the line being said at `t`: his head (a sphere of HEAD_RADIUS about the Head bone raised HEAD_RAISE) must be
+## drawn by his actor (shown in the tree) and lie inside the camera's picture with HEAD_MARGIN of the picture to spare, on
+## every sample from the line's start to its end.
+func measure_head(t: float) -> void:
+	for line: Dictionary in spoken:
+		if t < line.start or t > line.end:
+			continue
+		var who: String = SPEAKERS[line.speaker]
+		var skeleton: Skeleton3D = scene.get_node(ACTORS[who])
+		var actor: Node3D = skeleton.get_parent().get_parent()
+		head.samples += 1
+		var key: String = line.text
+		if not actor.is_visible_in_tree():
+			head.hidden.append("%s at %.2f s: %s is not shown" % [key, t, who])
+			return
+		var centre: Vector3 = skeleton.global_transform * (skeleton.get_bone_global_pose(skeleton.find_bone("Head")).origin + Vector3(0, HEAD_RAISE, 0))
+		var eye: Vector3 = camera.get("Eye")
+		var target: Vector3 = camera.get("Target")
+		var forward := (target - eye).normalized()
+		var right := forward.cross(Vector3.UP).normalized()
+		var up := right.cross(forward)
+		var rel := centre - eye
+		var depth := rel.dot(forward)
+		var half := tan(deg_to_rad(camera.fov) / 2.0)
+		var spare := -INF
+		if depth > 0.05:
+			var across := half * PICTURE_WIDTH * depth
+			var high := half * PICTURE_HEIGHT * depth
+			spare = minf(1.0 - (absf(rel.dot(right)) + HEAD_RADIUS) / across, 1.0 - (absf(rel.dot(up)) + HEAD_RADIUS) / high)
+		if spare < head.least:
+			head.least = spare
+			head.where = "%s's head at %.2f s (%s)" % [who, t, key]
+		return
+
+
+func test_speakers_head_is_in_the_picture() -> void:
+	check(head.samples > 0 and head.hidden.is_empty() and head.least >= HEAD_MARGIN, "test_speakers_head_is_in_the_picture",
+		"%d samples over the %d lines: the speaker is shown on all of them (%s) and the sphere of his head (%.0f cm about the Head bone raised %.0f cm) is inside the picture with at least %.0f %% of it to spare (the least %.0f %%, %s); limit %.0f %%"
+		% [head.samples, spoken.size(), str(head.hidden.slice(0, 3)) if not head.hidden.is_empty() else "yes", HEAD_RADIUS * 100.0, HEAD_RAISE * 100.0,
+			HEAD_MARGIN * 100.0, head.least * 100.0, head.where, HEAD_MARGIN * 100.0])
