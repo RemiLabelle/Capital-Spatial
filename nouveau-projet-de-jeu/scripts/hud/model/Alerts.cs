@@ -4,7 +4,22 @@ using System.Collections.Generic;
 
 namespace CapitalSpatial.Hud.Model;
 
-public enum EventKind { Sandstorm, TidalWave }
+public enum EventKind { Sandstorm, TidalWave, Eruption, Cyclone }
+
+/// <summary>
+/// The eruption is Adam's second picture for the event of the sandstorm, the cyclone is Ève's for the tidal wave: they hurt
+/// and last the same, so the rules ask the planet's event (Dry) and never the picture.
+/// </summary>
+public static class EventKinds
+{
+    /// <summary>Adam's events: the sandstorm and the eruption (20 s active, 5 PV/s to buildings, 3 to colonists).</summary>
+    // Made by Claude.
+    public static bool Dry(this EventKind kind) => kind is EventKind.Sandstorm or EventKind.Eruption;
+
+    /// <summary>The seconds the active phase lasts.</summary>
+    // Made by Claude.
+    public static float ActiveSeconds(this EventKind kind) => kind.Dry() ? 20f : 15f;
+}
 
 /// <summary>GDD table 6. Ended is no phase: the alert is then gone.</summary>
 public enum EventPhase { Warning, Active, Dissipating }
@@ -25,7 +40,13 @@ public sealed record ClimateAlert(Planet Planet, EventKind Kind, string Place, E
     /// <summary>Warning or active: the planet's bracket turns red in space.</summary>
     public bool Threatens => Phase != EventPhase.Dissipating;
 
-    public string Name => Kind == EventKind.Sandstorm ? "Tempête de sable" : "Raz-de-marée";
+    public string Name => Kind switch
+    {
+        EventKind.Sandstorm => "Tempête de sable",
+        EventKind.Eruption => "Éruption",
+        EventKind.Cyclone => "Cyclone",
+        _ => "Raz-de-marée",
+    };
 
     /// <summary>The planet tag's middle line in space: « Tempête de sable · 8 s ».</summary>
     public string SpaceLine => $"{Name} · {SecondsLeft} s";

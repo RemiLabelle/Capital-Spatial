@@ -72,7 +72,7 @@ public partial class GameHudFeed : HudFeed
     static float PhaseSeconds(ClimateEventRecord e) => e.Phase switch
     {
         EventPhase.Warning => ColonyRules.WarningSeconds,
-        EventPhase.Active => e.Kind == EventKind.Sandstorm ? 20f : 15f,
+        EventPhase.Active => e.Kind.ActiveSeconds(),
         _ => ColonyRules.DissipationSeconds,
     };
 

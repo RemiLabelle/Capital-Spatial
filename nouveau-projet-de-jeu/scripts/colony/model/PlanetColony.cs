@@ -70,6 +70,9 @@ public sealed class PlanetColony
         _deposits.AddRange(deposits);
     }
 
+    /// <summary>Where the eruption's zone is centred, if the planet has a volcano.</summary>
+    public (float X, float Z)? EruptionSpawn { get; set; }
+
     /// <summary>Where a climate event may appear (Marker3D points of the level).</summary>
     // Made by Claude.
     public void SetEventSpawns(IEnumerable<(float X, float Z)> spawns)
@@ -489,13 +492,23 @@ public sealed class PlanetColony
     void StartEvent()
     {
         if (_spawns.Count == 0) { _eventCountdown = ColonyRules.EventPeriod; return; }
+        // Half the time the planet shows its second picture: Adam's eruption has its own spot under the volcano.
+        bool second = _random.Next(2) == 0;
         var (x, z) = _spawns[_random.Next(_spawns.Count)];
-        Event = new ClimateEventRecord { Kind = Planet == Planet.Adam ? EventKind.Sandstorm : EventKind.TidalWave, X = x, Z = z };
+        EventKind kind;
+        if (Planet == Planet.Adam)
+        {
+            bool erupt = second && EruptionSpawn is not null;
+            kind = erupt ? EventKind.Eruption : EventKind.Sandstorm;
+            if (erupt) (x, z) = EruptionSpawn!.Value;
+        }
+        else kind = second ? EventKind.Cyclone : EventKind.TidalWave;
+        Event = new ClimateEventRecord { Kind = kind, X = x, Z = z };
         EventStarted?.Invoke(Event);
     }
 
     // Made by Claude.
-    float ActiveSeconds(EventKind kind) => kind == EventKind.Sandstorm ? 20f : 15f;
+    float ActiveSeconds(EventKind kind) => kind.ActiveSeconds();
 
     // Made by Claude.
     void StepEvent(ClimateEventRecord e, float dt)
@@ -534,7 +547,7 @@ public sealed class PlanetColony
     // Made by Claude.
     void Hurt(ClimateEventRecord e, float dt)
     {
-        bool storm = e.Kind == EventKind.Sandstorm;
+        bool storm = e.Kind.Dry();
         float buildings = storm ? 5f : 8f, colonists = storm ? 3f : 10f;
         foreach (var b in _buildings.Where(b => Dist(b.X, b.Z, e.X, e.Z) <= ColonyRules.ZoneRadius).ToList())
         {

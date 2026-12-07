@@ -52,6 +52,8 @@ public partial class PlanetSession : Node
         var colony = ColonyManager.Instance.Sim.Of(planet);
         colony.SetDeposits(ReadDeposits());
         colony.SetEventSpawns(ReadSpawns());
+        colony.EruptionSpawn = Level.GetNodeOrNull<Marker3D>("Land/ClimateSpawns/EruptionSpawn") is { } volcano
+            ? (InLevel(volcano).X, InLevel(volcano).Z) : null;
         Listen(colony, true);
         Player = new PlanetPlayer();
         level.AddChild(Player);

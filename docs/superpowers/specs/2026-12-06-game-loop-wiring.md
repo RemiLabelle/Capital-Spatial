@@ -17,4 +17,6 @@ Layout: `scripts/colony/model` (engine-free simulation,), `scripts/colony`, `scr
 
 Removed all dev-only material: Python/shell helpers, unit-test projects, the Blender sources (still in git history), preview scenes, plans and design specs, the headless verification driver. The tree has no .py, .sh or .gd file; every former GDScript asset script is now C# under `scripts/assets_support`.
 
-Before the driver was removed, a headless bot played the whole loop in the real engine: opening, Adam locked and E refused, Eve entry cutscene once (none the second time), delivery dock unlocks Adam, Adam built, first battery produced → victory at 2874 s of play, no engine error. Not wired: eruption and cyclone effects from the climate-fx branch (GDD optional; the HUD event list has no such kinds).
+Before the driver was removed, a headless bot played the whole loop in the real engine: opening, Adam locked and E refused, Eve entry cutscene once (none the second time), delivery dock unlocks Adam, Adam built, first battery produced → victory at 2874 s of play, no engine error.
+
+Climate variants: half of Adam's events are the eruption (zone centred on the volcano's EruptionSpawn) and half of Ève's the cyclone. They keep the planet's damage and durations (sandstorm 20 s, 5/3 PV/s; tidal wave 15 s, 8/10 PV/s); the HUD shows their own names. Both effects were played for 40 s in the engine without errors.
