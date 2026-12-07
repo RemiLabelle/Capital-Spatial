@@ -42,6 +42,9 @@ public partial class HullGlow : PlasmaPart
     readonly List<ShaderMaterial> _materials = new(); // what each copy draws with, kept: reading it back each frame
                                                        // makes a new C# object each time
     readonly List<MeshInstance3D> _sources = new();
+    // The Titan's meshes the copies share, kept: a wrapper C# drops while the engine holds the object can crash the
+    // load.
+    readonly List<Mesh> _meshes = new();
     // The place each copy's material was last given; all zero (no place a mesh can stand at) before the first.
     readonly List<Transform3D> _sent = new();
 
@@ -122,10 +125,12 @@ public partial class HullGlow : PlasmaPart
     // A copy of the mesh, hidden, drawn with its own copy of the material, an internal child of the mesh.
     MeshInstance3D AddCopy(MeshInstance3D source, ShaderMaterial material)
     {
+        Mesh mesh = source.Mesh;
+        _meshes.Add(mesh);
         var copy = new MeshInstance3D
         {
             Name = "HullGlowCopy",
-            Mesh = source.Mesh,
+            Mesh = mesh,
             MaterialOverride = material,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             Visible = false,

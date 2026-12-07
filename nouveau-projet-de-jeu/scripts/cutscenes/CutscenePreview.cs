@@ -27,17 +27,24 @@ public partial class CutscenePreview : Node
 
     async void Run()
     {
-        await WaitForWarmup();
-        Cover.Visible = false;
-        QuitWhenFinished();
-        await Cutscene.PlayOpening();
+        try
+        {
+            await WaitForWarmup();
+            Cover.Visible = false;
+            QuitWhenFinished();
+            await Cutscene.PlayOpening();
+        }
+        catch (Exception exception)
+        {
+            GD.PushError($"CutscenePreview: the run failed: {exception}");
+        }
     }
 
+    // A warm-up that has finished already (it has no Stage, or it ran in the editor) never emits WarmedUp again.
     async Task WaitForWarmup()
     {
-        var warmup = Cutscene.GetNodeOrNull("Warmup");
-        if (warmup != null)
-            await ToSignal(warmup, "WarmedUp");
+        if (Cutscene.GetNodeOrNull("Warmup") is CutsceneWarmup { Done: false } warmup)
+            await ToSignal(warmup, CutsceneWarmup.SignalName.WarmedUp);
     }
 
     void QuitWhenFinished()
@@ -48,7 +55,14 @@ public partial class CutscenePreview : Node
 
     async void Quit()
     {
-        await ToSignal(GetTree().CreateTimer(QuitDelay), SceneTreeTimer.SignalName.Timeout);
-        GetTree().Quit();
+        try
+        {
+            await ToSignal(GetTree().CreateTimer(QuitDelay), SceneTreeTimer.SignalName.Timeout);
+            if (IsInsideTree()) GetTree().Quit();
+        }
+        catch (Exception exception)
+        {
+            GD.PushError($"CutscenePreview: quitting failed: {exception}");
+        }
     }
 }

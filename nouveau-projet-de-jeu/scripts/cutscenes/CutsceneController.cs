@@ -68,6 +68,13 @@ public partial class CutsceneController : Node3D
             return;
 
         _played = true;
+        if (GetNodeOrNull("Warmup") is CutsceneWarmup { Done: false } warmup)
+        {
+            await ToSignal(warmup, CutsceneWarmup.SignalName.WarmedUp);
+            if (!IsInsideTree() || !IsInstanceValid(GameManager.Instance) || !GameManager.Instance.IsGameplay)
+                return;
+        }
+
         await PlayOpening();
     }
 }

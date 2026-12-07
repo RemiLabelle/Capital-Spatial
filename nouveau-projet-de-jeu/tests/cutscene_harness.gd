@@ -4,6 +4,10 @@ extends SceneTree
 ## awaits run() for each test, then calls finish(TESTS).
 ## A test also fails when the engine logged an error or a warning while it ran, its frees included,
 ## and anything logged after the last test fails the file.
+## After each test, and before quitting, it drains the .NET finalizers on the main thread: a scene a test frees leaves
+## wrappers of the resources it shared for the finalizer thread to dispose, and the next test's instancing fetches the
+## same cached resources at the same moment ("Handle is not initialized"); and at quit the engine would shut down with
+## wrappers left to dispose ("ObjectDB instances were leaked" after the verdict). It also removes its logger first.
 ## Under coverlet (unit-tests/tools/crap.py --godot) it writes the coverage hits before quitting.
 ## Quits with 1 if a test fails or never reported.
 
@@ -26,6 +30,7 @@ func run(test: Callable) -> void:
 	await test.call()
 	await process_frame
 	fail_if_logged(func(late: String) -> String: return "FAIL  %s  (after its check%s)" % [test.get_method(), late])
+	drain_finalizers()
 
 
 ## After the last test: every name in tests that never reported fails, and so does anything logged
@@ -33,6 +38,9 @@ func run(test: Callable) -> void:
 func finish(tests: Array) -> void:
 	fail_unreported(tests)
 	fail_if_logged(func(late: String) -> String: return "FAIL  after the last test  (%s)" % late.trim_prefix("; "))
+	OS.remove_logger(logged)
+	logged = null
+	drain_finalizers()
 	load("res://tests/CoverageFlush.cs").new().Flush()
 	quit(1 if failed else 0)
 
@@ -58,6 +66,11 @@ func check(ok: bool, name: String, detail: String) -> void:
 	print("%s  %s  (%s%s)" % ["PASS" if passed else "FAIL", name, detail, errors])
 	reported.append(name)
 	failed = failed or not passed
+
+
+## Runs every pending .NET finalizer now, on this thread.
+func drain_finalizers() -> void:
+	load("res://tests/CutsceneProbe.cs").new().DrainFinalizers()
 
 
 ## The start effect's pool player stops: a playback still on at quit() leaks.

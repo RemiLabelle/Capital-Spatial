@@ -39,6 +39,8 @@ public partial class CloudDeck : Node3D
     ];
 
     ShaderMaterial _material; // the copy of PuffMaterial the puffs draw with
+    // The puffs' shape and instances, kept: a wrapper C# drops while the engine holds the object can crash the load.
+    readonly List<Resource> _kept = new();
 
     /// <summary>The puffs' material (cloud_puff.tres). They draw with a copy, so the scene's stays as saved.</summary>
     [Export] public ShaderMaterial PuffMaterial { get; set; }
@@ -234,14 +236,17 @@ public partial class CloudDeck : Node3D
     }
 
     // Enough facets that a puff seen from below, close, still reads as a rounded cloud and not as a flat slab.
-    static MultiMesh MakeMultiMesh(Transform3D[] puffs)
+    MultiMesh MakeMultiMesh(Transform3D[] puffs)
     {
+        var sphere = new SphereMesh { Radius = 1f, Height = 2f, RadialSegments = 14, Rings = 8 };
         var multimesh = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-            Mesh = new SphereMesh { Radius = 1f, Height = 2f, RadialSegments = 14, Rings = 8 },
+            Mesh = sphere,
             InstanceCount = puffs.Length,
         };
+        _kept.Add(sphere);
+        _kept.Add(multimesh);
         for (int i = 0; i < puffs.Length; i++) multimesh.SetInstanceTransform(i, puffs[i]);
         return multimesh;
     }

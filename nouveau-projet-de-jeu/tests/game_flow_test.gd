@@ -9,6 +9,7 @@ extends "res://tests/cutscene_harness.gd"
 
 const AUDIO_CUE := "res://scripts/audio/AudioCue.cs"
 const CONTROLLER := "res://scripts/cutscenes/CutsceneController.cs"
+const WARMUP := "res://scripts/cutscenes/CutsceneWarmup.cs"
 const PROBE := "res://tests/CutsceneProbe.cs"
 const EVE_ENTRY := "res://assets/cutscenes/eve_entry/eve_entry.tscn"
 const PREVIEW := "res://assets/cutscenes/eve_entry/eve_entry_preview.tscn"
@@ -38,6 +39,11 @@ const TESTS := [
 	"test_freed_before_playing_changes_nothing",
 	"test_warmup_restores",
 	"test_freed_on_the_warmup_frame",
+	"test_trigger_waits_for_the_warmup",
+	"test_warmup_without_a_camera_faces_the_host_camera",
+	"test_warmup_with_the_host_camera_straight_above",
+	"test_warmup_survives_the_stage_freed_alone",
+	"test_preview_without_a_stage_plays",
 	"test_preview_covers_the_warmup",
 	"test_inert_until_played",
 	"test_full_run_hands_back",
@@ -127,6 +133,11 @@ func _initialize() -> void:
 	await run(test_freed_before_playing_changes_nothing)
 	await run(test_warmup_restores)
 	await run(test_freed_on_the_warmup_frame)
+	await run(test_trigger_waits_for_the_warmup)
+	await run(test_warmup_without_a_camera_faces_the_host_camera)
+	await run(test_warmup_with_the_host_camera_straight_above)
+	await run(test_warmup_survives_the_stage_freed_alone)
+	await run(test_preview_without_a_stage_plays)
 	await run(test_preview_covers_the_warmup)
 	await run(test_inert_until_played)
 	await run(test_full_run_hands_back)
@@ -483,6 +494,127 @@ func test_freed_on_the_warmup_frame() -> void:
 		"test_freed_on_the_warmup_frame", "state %d, transitions %s, %d Finished; host camera current %s"
 		% [game().State, probe.Transitions, finished.size(), gameplay_camera.current])
 	tear_down_real()
+
+
+## The trigger sees a body before the warm-up is done: the state stays Gameplay until WarmedUp, then the run starts (the
+## Stage shown, the cutscene's camera current) and hands back as any run does.
+func test_trigger_waits_for_the_warmup() -> void:
+	add_real()
+	var warmup := real.get_node("Warmup")
+	var body := Node3D.new()
+	real.get_node("Trigger").body_entered.emit(body)
+	var waiting: bool = not warmup.Done and game().State == GAMEPLAY and probe.Transitions.is_empty()
+	await warmup.WarmedUp
+	await process_frame
+	var stage := real.get_node("Stage") as Node3D
+	var started: bool = game().State == CUTSCENE and stage.visible and (real.get_node("Camera") as Camera3D).current
+	await seconds(RUN_SECONDS)
+	var handed_back: bool = game().State == GAMEPLAY and gameplay_camera.current and finished.size() == 1 \
+		and probe.Transitions == ["Gameplay>Cutscene", "Cutscene>Gameplay"]
+	check(waiting and started and handed_back, "test_trigger_waits_for_the_warmup",
+		("Gameplay until WarmedUp %s; then the Stage shown and the cutscene camera current %s; handed back %s "
+		+ "(state %d, %d Finished, transitions %s)") % [waiting, started, handed_back, game().State,
+		finished.size(), probe.Transitions])
+	body.free()
+	tear_down_real()
+
+
+## A warm-up on a stage of one box, in a bare holder, with no Camera of its own, under a host camera at a place: the
+## holder, the stage and the warm-up. The warm-up starts as its parent becomes ready, so the quads are in the stage
+## when this returns.
+func add_warmup_rig(camera_at: Vector3) -> Array:
+	gameplay_camera = Camera3D.new()
+	gameplay_camera.position = camera_at
+	root.add_child(gameplay_camera)
+	gameplay_camera.make_current()
+	var stage := Node3D.new()
+	stage.name = "Stage"
+	var box := MeshInstance3D.new()
+	box.mesh = BoxMesh.new()
+	box.material_override = StandardMaterial3D.new()
+	stage.add_child(box)
+	var warmup: Node = load(WARMUP).new()
+	warmup.name = "Warmup"
+	warmup.Stage = stage
+	var holder := Node3D.new()
+	holder.add_child(warmup)
+	holder.add_child(stage)
+	root.add_child(holder)
+	return [holder, stage, warmup]
+
+
+## The warm-up's quads under the stage, and the smallest cosine between where one faces and the way to the host camera.
+func quads_facing_the_host_camera(stage: Node3D) -> Array:
+	var quads := stage.find_children("*", "MeshInstance3D", true, false).filter(func(node: Node) -> bool:
+		return node.mesh is QuadMesh and node.mesh.size == Vector2(QUAD_SIDE, QUAD_SIDE))
+	var least := 1.0
+	for quad: MeshInstance3D in quads:
+		var to_eye := (gameplay_camera.global_position - quad.global_position).normalized()
+		least = minf(least, -quad.global_basis.z.dot(to_eye))
+	return [quads.size(), least]
+
+
+## A Stage with no Camera: the quads face the host's current camera (not a made-up direction), the warm-up finishes and
+## the host camera is current again.
+func test_warmup_without_a_camera_faces_the_host_camera() -> void:
+	var rig := add_warmup_rig(Vector3(7, 3, 5))
+	var facing := quads_facing_the_host_camera(rig[1])
+	await frames(3)
+	var warmup: Node = rig[2]
+	check(warmup.Done and facing[0] == 3 and facing[1] > 0.999 and gameplay_camera.current
+		and root.get_camera_3d() == gameplay_camera, "test_warmup_without_a_camera_faces_the_host_camera",
+		"done %s; %d quads, least cosine to the host camera %s; host camera current %s"
+		% [warmup.Done, facing[0], facing[1], gameplay_camera.current])
+	rig[0].free()
+	gameplay_camera.free()
+
+
+## The host camera straight above the draw point: the quads still face it, and nothing is logged for a look-at whose
+## up vector is parallel to its direction.
+func test_warmup_with_the_host_camera_straight_above() -> void:
+	var rig := add_warmup_rig(Vector3(-0.62, 50, -1.95))
+	var facing := quads_facing_the_host_camera(rig[1])
+	await frames(3)
+	var warmup: Node = rig[2]
+	check(warmup.Done and facing[0] == 3 and facing[1] > 0.999, "test_warmup_with_the_host_camera_straight_above",
+		"done %s; %d quads, least cosine to the host camera %s" % [warmup.Done, facing[0], facing[1]])
+	rig[0].free()
+	gameplay_camera.free()
+
+
+## The Stage freed alone while the warm-up waits for its frame: the warm-up still finishes (WarmedUp comes, so a host
+## waiting on it does not hang) and the host camera is current again.
+func test_warmup_survives_the_stage_freed_alone() -> void:
+	var rig := add_warmup_rig(Vector3(7, 3, 5))
+	rig[1].free()
+	await frames(3)
+	var warmup: Node = rig[2]
+	check(warmup.Done and gameplay_camera.current and root.get_camera_3d() == gameplay_camera,
+		"test_warmup_survives_the_stage_freed_alone", "done %s; host camera current %s"
+		% [warmup.Done, gameplay_camera.current])
+	rig[0].free()
+	gameplay_camera.free()
+
+
+## The preview whose warm-up has no Stage finishes it at once, before the preview looks: the opening plays and the
+## Cover goes (the preview must not wait for a WarmedUp that already came).
+func test_preview_without_a_stage_plays() -> void:
+	var preview: Node = load(PREVIEW).instantiate()
+	preview.get_node("EveEntry/Warmup").Stage = null
+	root.add_child(preview)
+	var warmup := preview.get_node("EveEntry/Warmup")
+	var cover := preview.get_node("Cover") as CanvasLayer
+	var timeline := preview.get_node("EveEntry/Timeline") as AnimationPlayer
+	var waited := 0
+	while not timeline.is_playing() and waited < 60:
+		await process_frame
+		waited += 1
+	check(warmup.Done and timeline.is_playing() and not cover.visible, "test_preview_without_a_stage_plays",
+		"warm-up done %s; opening playing %s after %d frames; Cover visible %s"
+		% [warmup.Done, timeline.is_playing(), waited, cover.visible])
+	preview.free()
+	stop(effect_players())
+	await frames(2)
 
 
 ## The preview, the cutscene's only host: its black Cover is in the tree and visible while the warm-up runs, and gone

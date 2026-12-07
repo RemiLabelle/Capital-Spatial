@@ -57,6 +57,9 @@ public partial class CanopyGlow : PlasmaPart
     readonly List<float> _cabinLightEnergies = new();
     readonly List<BaseMaterial3D> _cabinGlows = new();
     readonly List<float> _cabinGlowEnergies = new();
+    // The Titan's meshes and the cockpit's built materials, kept: a wrapper C# drops while the engine holds the object
+    // can crash the load.
+    readonly List<Resource> _kept = new();
 
     /// <summary>The Titan (the titan.glb instance): its glass glows and its cabin dims.</summary>
     [Export] public Node3D Titan { get; set; }
@@ -173,10 +176,12 @@ public partial class CanopyGlow : PlasmaPart
     MeshInstance3D AddGlassCopy(MeshInstance3D source)
     {
         _material = (ShaderMaterial)Material.Duplicate();
+        Mesh mesh = source.Mesh;
+        _kept.Add(mesh);
         var copy = new MeshInstance3D
         {
             Name = "CanopyGlowCopy",
-            Mesh = source.Mesh,
+            Mesh = mesh,
             MaterialOverride = _material,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             Visible = false,
@@ -207,6 +212,7 @@ public partial class CanopyGlow : PlasmaPart
     void CollectCabinGlows()
     {
         if (Titan.GetNodeOrNull<MeshInstance3D>("Cockpit") is not { Mesh: { } mesh } cockpit) return;
+        _kept.Add(mesh);
         for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
             CopyIfGlowing(cockpit, mesh, surface);
     }
@@ -219,6 +225,7 @@ public partial class CanopyGlow : PlasmaPart
 
     void CopyGlow(MeshInstance3D cockpit, int surface, BaseMaterial3D built)
     {
+        _kept.Add(built);
         var copy = (BaseMaterial3D)built.Duplicate();
         cockpit.SetSurfaceOverrideMaterial(surface, copy);
         _cabinGlows.Add(copy);

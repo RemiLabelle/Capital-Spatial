@@ -35,6 +35,9 @@ public partial class PlasmaSparks : PlasmaPart
     MultiMeshInstance3D _streaks; // null until _Ready, and when Material was not set then
     ShaderMaterial _material; // the copy of Material the quads draw with
     Aabb _shock; // the bow shock's outer shell's box, where the sparks start, in this node's space
+    // The shapes the sparks are built from, kept: a wrapper C# drops while the engine holds the object can crash the
+    // load.
+    readonly List<Resource> _kept = new();
     float _amount;
     float _lifetime = 1.2f;
     float _speedMin = 30f;
@@ -57,7 +60,9 @@ public partial class PlasmaSparks : PlasmaPart
         }
     }
 
-    /// <summary>How many sparks there are at Amount 1: one quad each, made when the sparks are built, at ready.</summary>
+    /// <summary>
+    /// How many sparks there are at Amount 1: one quad each, made when the sparks are built, at ready.
+    /// </summary>
     [ExportGroup("Flight")]
     [Export(PropertyHint.Range, "0,4096,1")]
     public int Count { get; set; } = 180;
@@ -149,6 +154,7 @@ public partial class PlasmaSparks : PlasmaPart
         if (Material == null) return null;
         // The bow shock's outer shell, as a tube's defaults draw it: the sparks start on it.
         var shock = new PlasmaTubeMesh();
+        _kept.Add(shock);
         _shock = shock.GetAabb();
         _material = (ShaderMaterial)Material.Duplicate();
         _material.SetShaderParameter(ShockTipZUniform, shock.TipZ);
@@ -156,12 +162,15 @@ public partial class PlasmaSparks : PlasmaPart
         _material.SetShaderParameter(ShockWidthUniform, new Vector2(shock.StartWidth, shock.EndWidth));
         _material.SetShaderParameter(ShockHeightRatioUniform, new Vector2(shock.HeightRatioFrom, shock.HeightRatioTo));
         _material.SetShaderParameter(ShockAxisYUniform, new Vector2(shock.AxisYFrom, shock.AxisYTo));
+        var quad = new QuadMesh();
         var multimesh = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-            Mesh = new QuadMesh(),
+            Mesh = quad,
             InstanceCount = Mathf.Max(Count, 0),
         };
+        _kept.Add(quad);
+        _kept.Add(multimesh);
         // Each quad at this node: the shader places it from there.
         for (int i = 0; i < multimesh.InstanceCount; i++) multimesh.SetInstanceTransform(i, Transform3D.Identity);
         var streaks = new MultiMeshInstance3D

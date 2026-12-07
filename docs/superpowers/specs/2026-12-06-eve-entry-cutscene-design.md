@@ -198,7 +198,7 @@ Each is the slide's code, byte for byte apart from indentation and these deviati
 | `GameState` | 24 | Namespace. |
 | `GameManager` | 25 | Namespace; `#nullable enable`; `using Godot;` and `public partial class GameManager : Node` around the members the slide shows. |
 | `CameraManager` | 26 | Namespace; `#nullable enable`; `using Godot;` (the slide shows no `using`). |
-| `CutsceneController` | 28 | Namespace; `#nullable enable`; `using` lines for `System.Threading.Tasks`, `CapitalSpatial.Audio`, `CapitalSpatial.Game` and `Godot` (the slide shows none). Additions, each because slide 29 or the GDD asks for it and no slide shows the code: `[Export] Area3D _trigger`, `_Ready` connecting `BodyEntered`, `OnTriggerBodyEntered`; `[Signal] Finished`, emitted after `SetState(GameState.Gameplay)`; skip; the cut-off guard. |
+| `CutsceneController` | 28 | Namespace; `#nullable enable`; `using` lines for `System.Threading.Tasks`, `CapitalSpatial.Audio`, `CapitalSpatial.Game` and `Godot` (the slide shows none). Additions, each because slide 29 or the GDD asks for it and no slide shows the code: `[Export] Area3D _trigger`, `_Ready` connecting `BodyEntered`, `OnTriggerBodyEntered`, which waits for the `Warmup` child (when there is one and it is not `Done`) before `PlayOpening`; `[Signal] Finished`, emitted after `SetState(GameState.Gameplay)`; skip; the cut-off guard. |
 
 The namespaces are forced: the HUD already has `CapitalSpatial.Hud.Model.GameState` (seven states), and a global
 `GameState` hides it and breaks `Hud.cs` (checked by compiling). The slides' `private` fields and `[Export] private`
@@ -207,7 +207,9 @@ stay in these classes only.
 **The controller's additions.**
 - **Trigger.** `OnTriggerBodyEntered` is `async void` and awaits `PlayOpening()`, so an exception reaches Godot's
   log instead of vanishing with a discarded task. It plays once per instance and only while
-  `GameManager.Instance.IsGameplay`.
+  `GameManager.Instance.IsGameplay`. When a child `CutsceneWarmup` named `Warmup` exists and is not `Done`, it first
+  awaits its `WarmedUp`, then checks that the game is still in `Gameplay` and the node still in the tree, so a body
+  that reaches the trigger during the load never starts a run on cold shaders.
 - **Skip.** In `_UnhandledInput`, while its run is on, `skip_cinematic` seeks the timeline to its end. The timeline
   then finishes as if watched: the end keys apply, `AnimationFinished` fires, and the slide's `PlayOpening` ends
   normally.
@@ -722,11 +724,21 @@ tests with `dotnet test`).
 - **Slides.** Each slide class was diffed against its slide, token by token. Only the deviations the table lists remain,
   plus two the table did not: `CameraManager` has `using Godot;`, and `CutsceneController` has the `using`s for
   `System.Threading.Tasks`, `CapitalSpatial.Audio`, `CapitalSpatial.Game` and `Godot` (they are in the table now).
-- **A latent race, found on the way.** Reading a C# script `Resource` (`PlasmaLook`, `PlasmaTubeMesh`) every frame can
-  hit Godot's garbage-collector finalizer race (`gchandle.is_released`, exit 132, "Handle is not initialized"). It is
-  reproduced on the code as it stood before this task (HEAD, with `DOTNET_GCgen0size=40000`), so it is not new. The
-  refactor first made it frequent in the timeline test; the nested `async void` steps in `CutsceneWarmup` and the
-  cached materials took it back to 0 crashes in 20 runs. A game that plays the opening could still meet it in theory.
+- **A latent race at load, found on the way.** Godot's .NET glue swaps a RefCounted wrapper's GC handle between strong
+  and weak as its native reference count moves, and the finalizer thread disposes wrappers that are garbage. A wrapper
+  that C# drops while the native object lives (a `new QuadMesh()` handed to a `MeshInstance3D`, a glb `Mesh` fetched to
+  be copied) is disposed on the finalizer thread, and if the main thread fetches or instances the same native object
+  at that moment the handle is "not initialized" (`gchandle.is_released`, exit 132). It is not caused by per-frame
+  reads of script Resources: the run allocates nothing, so no collection happens during it; the window is the load
+  (instancing, each part's `Build`, the deck, the warm-up) and, in the tests, the next instancing of a scene a test
+  freed. Two fixes. Every wrapper the plasma, the deck and the warm-up create or fetch and drop is kept in a field for
+  the node's lifetime; and `CutsceneWarmup` drains the finalizers once on the main thread after its drawn frames
+  (`GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect()`), before `WarmedUp`. The test harness drains them after
+  every test and before quitting. `tests/run_eve_entry_gc_stress.sh` runs the timeline and parts tests 20 times each
+  with `DOTNET_GCgen0size` at 40000 (or `$GEN0`). Before the fix: 0 crashes in 40 runs at 40000 and 17 in 40 at 20000
+  (all in the timeline test, 17 of its 20). After: 0 in 40 at 40000 and 0 in 40 at 20000. The old code with only the
+  harness's drain still crashed 1 run in 10 at 20000, so the kept wrappers matter too. The harness's drain also took
+  the post-quit "ObjectDB instances were leaked" lines from 2 of 5 game-flow runs to 0 of 5.
 - **Noise.** After quitting, a headless run may print `ObjectDB instances were leaked` and `resources still in use`
   (the game flow test, the editor runners, the ANGLE look run, which is known); the new `SeatedPose` test makes the
   component log its missing-mark errors on purpose, and the harness counts them.
