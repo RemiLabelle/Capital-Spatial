@@ -253,6 +253,12 @@ public abstract partial class ClimateEffect : Node3D
     /// </summary>
     public Vector2I ReadingPatchRows() => _run is null ? default : new Vector2I(_run.Place.PatchRowsRead, _run.Place.PatchRows);
 
+    /// <summary>
+    /// For tests: the patch's heights as the model holds them (<see cref="HeightGrid.Heights"/>, row-major), empty with no
+    /// patch or while it is still being read. Unlike the texture sent to the water, they need no readback from the GPU.
+    /// </summary>
+    public float[] ReadingPatchHeights() => _run?.Place.Patch?.Heights ?? [];
+
     /// <summary>For tests: the reading's <see cref="PlaceReading.Seaward"/>.</summary>
     public Vector2 ReadingSeaward() => Reading().Seaward;
 

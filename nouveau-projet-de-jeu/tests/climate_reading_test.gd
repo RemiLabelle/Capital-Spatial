@@ -16,6 +16,7 @@ const TESTS := [
 	"test_no_surface_reads_nothing_quietly",
 	"test_props_never_enter_the_map",
 	"test_the_patch_matches_the_ground_under_a_turned_root",
+	"test_the_patch_texture_holds_the_models_heights",
 	"test_a_second_run_on_a_surface_reuses_its_faces",
 	"test_the_patch_is_read_over_the_first_half_second",
 	"test_seeking_past_the_reading_gives_the_stepped_frame",
@@ -60,6 +61,7 @@ func _initialize() -> void:
 	await run(test_no_surface_reads_nothing_quietly)
 	await run(test_props_never_enter_the_map)
 	await run(test_the_patch_matches_the_ground_under_a_turned_root)
+	await run(test_the_patch_texture_holds_the_models_heights)
 	await run(test_a_second_run_on_a_surface_reuses_its_faces)
 	await run(test_the_patch_is_read_over_the_first_half_second)
 	await run(test_seeking_past_the_reading_gives_the_stepped_frame)
@@ -215,7 +217,8 @@ func test_the_patch_matches_the_ground_under_a_turned_root() -> void:
 		check(false, "test_the_patch_matches_the_ground_under_a_turned_root", "the wave's water was sent no patch")
 		surface.free()
 		return
-	var image := heights.get_image()
+	# The model's own heights, not a readback of the texture: a GPU readback is judged by the next test.
+	var model: PackedFloat32Array = wave.ReadingPatchHeights()
 	var box: Vector4 = material.get_shader_parameter(&"patch_box")
 	var to_event := Basis(Vector3.UP, wave.ReadingShoreAngle())
 	var random := RandomNumberGenerator.new()
@@ -228,7 +231,7 @@ func test_the_patch_matches_the_ground_under_a_turned_root() -> void:
 		var cell := Vector2i(random.randi_range(0, PATCH_CELLS.x - 1), random.randi_range(0, PATCH_CELLS.y - 1))
 		var shore := Vector2(box.x, box.y) + (Vector2(cell) + Vector2(0.5, 0.5)) * box.z
 		var hit: Variant = ground_hit(wave, wave.to_global(to_event * Vector3(shore.x, 0.0, shore.y)))
-		var read := image.get_pixelv(cell).r
+		var read := model[cell.y * PATCH_CELLS.x + cell.x] if model.size() == PATCH_CELLS.x * PATCH_CELLS.y else NAN
 		if hit == null:
 			past += 1
 			not_bottomless += 0 if read == BOTTOMLESS else 1
@@ -238,17 +241,55 @@ func test_the_patch_matches_the_ground_under_a_turned_root() -> void:
 	var sea := surface.get_node("Land/Sea") as Node3D
 	var level: float = material.get_shader_parameter(&"sea_level")
 	var level_off := absf(level - (sea.global_position.y - wave.global_position.y))
-	var shaped := image.get_format() == Image.FORMAT_RH and image.get_size() == PATCH_CELLS
+	var shaped: Variant = model.size() == PATCH_CELLS.x * PATCH_CELLS.y
 	check(shaped and worst <= HEIGHT_TOLERANCE and not_bottomless == 0 and on_ground > 0 and past > 0
 			and level_off <= SEA_TOLERANCE, "test_the_patch_matches_the_ground_under_a_turned_root",
 			("the patch is %s; %d cells on the ground are off by %.4f m at worst, %d of the %d past its edge are not"
 			+ " bottomless; sea_level %.4f m is off the Sea's by %.6f m") % [
-			"%d × %d Rh texels" % [image.get_width(), image.get_height()] if shaped else "not 120 × 80 Rh texels",
+			"%d cells" % model.size() if shaped else "not 120 × 80 cells (%d)" % model.size(),
 			on_ground, worst, not_bottomless, past, level, level_off])
 	surface.free()
 
 
-## Two runs of a wave on one surface read identical zone and patch heights, and the second builds no face set: the
+## The texture the wave's water is sent holds the heights the model read: an Rh image of PATCH_CELLS texels, every texel
+## within HEIGHT_TOLERANCE of its cell (half-float rounding), the bottomless cells exactly bottomless. This is the one
+## test that reads the texture back from the GPU, so it is the one a driver's readback fault shows in.
+func test_the_patch_texture_holds_the_models_heights() -> void:
+	if not await readback_is_faithful():
+		# On this machine's ANGLE an Rh texture reads back clamped to 0..1 (a fresh texture of known values shows it, with
+		# no project code in the way), so the texture cannot be judged here: the model-side tests above judge the heights.
+		check(true, "test_the_patch_texture_holds_the_models_heights",
+				"SKIPPED: this driver reads an Rh texture of known values back wrongly, so the readback proves nothing")
+		return
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, WAVE, "ClimateSpawn4")
+	wave.rotate_y(TURNED_ROOT)
+	wave.Play()
+	wave.FinishReading()
+	var model: PackedFloat32Array = wave.ReadingPatchHeights()
+	var image := patch_image(wave)
+	var shaped: Variant = image != null and image.get_format() == Image.FORMAT_RH and image.get_size() == PATCH_CELLS \
+			and model.size() == PATCH_CELLS.x * PATCH_CELLS.y
+	var worst := 0.0
+	var off := 0
+	var bottomless := 0
+	if shaped:
+		for y in PATCH_CELLS.y:
+			for x in PATCH_CELLS.x:
+				var expected: Variant = model[y * PATCH_CELLS.x + x]
+				var diff := absf(image.get_pixel(x, y).r - expected)
+				bottomless += 1 if expected == BOTTOMLESS else 0
+				if diff > HEIGHT_TOLERANCE:
+					off += 1
+				worst = maxf(worst, diff)
+	check(shaped and off == 0 and bottomless > 0, "test_the_patch_texture_holds_the_models_heights",
+			"the texture is %s; %d of %d texels differ from the model by more than %.2f m (%.3f m at worst); %d bottomless" % [
+			"%d × %d Rh" % [image.get_width(), image.get_height()] if shaped else "missing or misshapen",
+			off, PATCH_CELLS.x * PATCH_CELLS.y, HEIGHT_TOLERANCE, worst, bottomless])
+	surface.free()
+
+
+## Two runs of a wave on one surface read identical zone and patch heights (the model's, not a GPU readback), and the second builds no face set: the
 ## faces of each ground shape are kept from the first run (ReadingFaceBuilds counts the sets built). Guard: the first
 ## run did build some, and the zone is not flat. The surface's shapes are copied first, since the kept faces belong to
 ## the shape, which every instance of Ève shares: the copies have none yet.
@@ -263,18 +304,18 @@ func test_a_second_run_on_a_surface_reuses_its_faces() -> void:
 	var builds_before: int = wave.ReadingFaceBuilds()
 	wave.Play()
 	wave.FinishReading()
-	var first := patch_image(wave)
+	var first: PackedFloat32Array = wave.ReadingPatchHeights().duplicate()
 	var zone_first := zone_heights(wave)
 	var builds_first: int = wave.ReadingFaceBuilds() - builds_before
 	wave.Advance(AFTER)
 	wave.Play()
 	wave.FinishReading()
-	var second := patch_image(wave)
+	var second: PackedFloat32Array = wave.ReadingPatchHeights().duplicate()
 	var builds_second: int = wave.ReadingFaceBuilds() - builds_before - builds_first
 	var relief := 0.0
 	for height in zone_first:
 		relief = maxf(relief, absf(height - zone_first[0]))
-	var same_patch := first != null and second != null and first.get_data() == second.get_data()
+	var same_patch: Variant = not first.is_empty() and first == second
 	check(same_patch and zone_first == zone_heights(wave) and builds_first > 0 and builds_second == 0 and relief > 0.0,
 			"test_a_second_run_on_a_surface_reuses_its_faces",
 			"the first run built %d face sets and the second %d; patches %s; zone relief %.3f m" % [
@@ -341,15 +382,15 @@ func test_seeking_past_the_reading_gives_the_stepped_frame() -> void:
 	place_eye(wave, SHORE_AZIMUTH)
 	run_to(wave, SEEK_AT)
 	var stepped := await settled_shot()
-	var stepped_patch := patch_image(wave)
+	var stepped_patch: PackedFloat32Array = wave.ReadingPatchHeights().duplicate()
 	wave.Advance(AFTER)
 	wave.Play()
 	var replayed := reading_state(wave, surface)
 	wave.Advance(SEEK_AT)
 	var seeked := await settled_shot()
-	var seeked_patch := patch_image(wave)
+	var seeked_patch: PackedFloat32Array = wave.ReadingPatchHeights().duplicate()
 	var state := reading_state(wave, surface)
-	var same_patch := stepped_patch != null and seeked_patch != null and stepped_patch.get_data() == seeked_patch.get_data()
+	var same_patch: Variant = not stepped_patch.is_empty() and stepped_patch == seeked_patch
 	check(same_frame(stepped, seeked) and same_patch and state.laid and state.cut
 			and not replayed.laid and not replayed.cut,
 			"test_seeking_past_the_reading_gives_the_stepped_frame",
@@ -392,3 +433,19 @@ func first_hit_under(effect: Node3D, point: Vector2) -> float:
 ## The names of the nodes' parents: Palm1, Palm2...
 func names(nodes: Array) -> Array:
 	return nodes.map(func(node: Node) -> String: return node.get_parent().name)
+
+
+## True when a fresh Rh texture of known heights, negative and large ones among them, reads back as it was made: the
+## driver's readback can be believed. On this machine's ANGLE it cannot (the values come back clamped to 0..1).
+func readback_is_faithful() -> bool:
+	var known := [-3.0, 1.5, 6.0, -1000.0]
+	var image := Image.create(known.size(), 1, false, Image.FORMAT_RH)
+	for i in known.size():
+		image.set_pixel(i, 0, Color(known[i], 0.0, 0.0))
+	var texture := ImageTexture.create_from_image(image)
+	await settle(2)
+	var back := texture.get_image()
+	for i in known.size():
+		if absf(back.get_pixel(i, 0).r - known[i]) > HEIGHT_TOLERANCE:
+			return false
+	return true
