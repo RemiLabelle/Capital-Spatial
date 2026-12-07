@@ -770,12 +770,12 @@ All figures are measured at 1080p with vsync off, on the dev RTX 3060, native GL
 | Case | Budget | Probe |
 |---|---|---|
 | Seen from 28 m at eye level, outside the zone, tint included | ≤ 0.3 ms GPU per event | about 0.1 ms |
-| Anywhere the player can stand: inside the zone, on the beach facing the wave | ≤ 0.5 ms | Sandstorm inside: about 0.8 ms, so it must come down. Wave face filling the screen: 0.38 ms, plus 0.07 ms of tint = 0.45 ms |
+| Anywhere the player can stand: inside the zone, on the beach facing the wave | ≤ 0.5 ms; on the beach facing the wave, ≤ 0.6 ms (ruling AD) | Sandstorm inside: about 0.8 ms, so it must come down. Wave face filling the screen: 0.38 ms, plus 0.07 ms of tint = 0.45 ms |
 | Gone | 0 | Nothing drawn; the original Environment and Sun are back, so no radiance update |
 | ANGLE, each event (wall clock) | ≤ +0.5 ms over the same view without it | |
 | CPU, effect scripts per frame | ≤ 0.1 ms, no garbage | |
 | CPU, `Play()` reading | ≤ 4 ms once, in the ExportRelease build | Rays: 7-17 ms, so faces instead. Faces: 4.5 ms in Debug |
-| The `Play()` frame as a whole: reading, plus the sky copy's first radiance bake | ≤ 8 ms of frame time, once per run | The swap frame took 2.5-3.4 ms of wall clock and +1.4 ms GPU; the first swap in a process took 7.6 ms |
+| The `Play()` frame as a whole: reading, plus the sky copy's first radiance bake | ≤ 8 ms of frame time, once per run; the wave's, ≤ 9 ms (ruling AD) | The swap frame took 2.5-3.4 ms of wall clock and +1.4 ms GPU; the first swap in a process took 7.6 ms |
 | First event after a cold shader cache, after `ClimateWarmup` has run | No frame over 33 ms on GL or ANGLE | Without the warm-up: 0.7 s (GL) and 2.2 s (ANGLE) for the palm shader alone |
 
 To bring the sandstorm inside the zone under 0.5 ms, haze discs fade out as they near the camera, by distance
@@ -973,3 +973,143 @@ game path.
 - The near-camera fade curve for the haze, within the 0.5 ms budget.
 - The order of the build, inside the order the user set: sandstorm and tidal wave, then the eruption, then the
   cyclone.
+
+## As built
+
+Milestone 1 (the sandstorm and the tidal wave, with the kit they share) is built on branch `climate-fx`. The eruption and
+the cyclone are milestone 2 and are not built; the kit keeps the hooks they will use (the curve table's second row, and
+the transparent priorities reserved for the ash blanket and the ribbons).
+
+### Budget, as measured
+
+Measured once on a quiet machine (no other Godot process running) at 1080p, vsync off, RTX 3060, driver 560.94, with
+`tools/climate_cost.gd` and the ExportRelease assembly (the Debug assembly swapped for it in a throwaway copy, as the
+budget says "in the ExportRelease build"). Native GL, the GPU time each event adds:
+
+| Case | Budget | Measured |
+|---|---|---|
+| Sandstorm, 28 m at eye level | ≤ 0.3 ms | +0.06 ms |
+| Sandstorm, inside the zone | ≤ 0.5 ms | +0.25 ms |
+| Wave, 28 m at eye level | ≤ 0.3 ms | +0.25 ms |
+| Wave, on the beach facing the crest | ≤ 0.6 ms (ruling AD) | +0.57 ms (0.54 of it is the patch's own per-pixel work) |
+| ANGLE, wall clock over the same view | ≤ +0.5 ms | wave eye +0.13, wave beach +0.47, sandstorm +0.04 to +0.05 |
+| CPU, effect scripts per frame | ≤ 0.1 ms | +0.03 ms (sandstorm), +0.06 ms (wave) |
+| `Play()` reading | ≤ 4 ms | zone and faces 2.25 ms (wave), 2.17 ms (storm); the wave's shore patch is read in bands over the first 0.5 s, 0.24 ms median and 1.98 ms worst a frame |
+| `Play()` frame, later runs | ≤ 8 ms (wave ≤ 9 ms, ruling AD) | storm 5.8 ms, wave 8.4 ms |
+| `Play()` frame, first use of a process | no bound | storm 10.6 ms, wave 24.5 ms |
+| First event after a cold shader cache, after `ClimateWarmup` | no frame over 33 ms | held on GL and ANGLE (`climate_warmup_test`) |
+
+In the Debug assembly the CPU figures run about twice as high (reading 5.1 ms, wave `Play()` frame 9.4 ms), which is why the
+budget names the release build. One figure is over on ANGLE: the wave's `Play()` frame is 11.5 ms there (the `Play()` budget
+is stated for native GL).
+
+### Tests, as built
+
+- **Model:** 111 xUnit tests, all passing. Stryker.NET: 96.87 % (337 killed and 3 timed out of 351 tested), the same 11
+  survivors argued equivalent (ruling E). Worst CRAP 8.0 over 45 methods. `dry.py`: no pair at 0.8 or above.
+- **Godot, windowed, on native GL and on ANGLE, the same counts on both:** `climate_fields_test` 13, `climate_look_test` 22,
+  `climate_reading_test` 11, `climate_run_test` 35, `climate_sea_test` 14, `climate_sky_test` 7, `climate_warmup_test` 4,
+  `surface_scenes_test` 1, `warp_test` 22. `route_test` (headless, `--fixed-fps 240`, as its header says): 81.
+  `test_the_new_sea_draws_the_stock_sea` is one of `climate_sea_test`'s 14.
+- **Shader mutants** (hand-run, on a throwaway copy, each paired with the test that must fail):
+
+  | Mutant | Test | Result |
+  |---|---|---|
+  | the rate's envelope → 1 in `slot_alive` (every sprite's, the Haze's included) | `test_the_haze_and_grit_wait_for_the_storm` | killed |
+  | `slot_alive` ignores `accept_scale` | `test_slots_match_the_rule` | killed (512 slots drawn alive where the rule has 7) |
+  | no floor on the curve lookup's divisor | `test_zero_uniforms_draw_nothing` | **survived**: a NaN or infinite coordinate reads the curve's edge texel on GL and on ANGLE, so the picture is the same. Killed by a new text scan, `test_no_climate_shader_divides_by_a_bare_uniform` |
+  | no edge fade in `water_height` | `test_no_seam_at_the_patch_edge` | killed (93.8 % of places, 137/255 at worst) |
+  | `depth_draw_never` on the patch | `test_a_sprite_behind_the_wave_is_hidden` | killed (65 pixels move behind the wave) |
+  | no `(1 − Clearing)` in the disc | `test_the_disc_fades_out` | killed |
+  | no Presence on sprites | `test_nothing_pops_at_gone` | killed (63.4 % of pixels jump at Gone) |
+  | `SkyTint.Restore` skips the Sun | `test_gone_puts_the_sky_back` | **survived**: at Gone the last tint update already writes the Sun's full energy, so Restore's own line is redundant there. Killed by `test_freeing_the_effect_mid_run_puts_the_sky_back` (the Sun stays at 0.302 against 0.360), which frees the effect before Gone |
+  | the sea cut ignores `cut_angle` | `test_a_cut_removes_the_sea_inside_its_box` | killed |
+
+### Rulings that changed the design or the plan
+
+Each is recorded, with its reasons, in the build ledger. One line each:
+
+- **A.** The harness's `place_eye` calls `ReadingShoreAngle()` when the effect has it, else uses 0: the harness landed before the reading did.
+- **B.** `SkyTint` exposes `Light`, the last computed mood light (1 before the first update); the base sends it as the `light` uniform, or 1 with no tint.
+- **C.** `test_a_frozen_wave_stays_still` runs at `time_scale` 0 with the effect disabled; a climate shader that reads `TIME` is caught by the text scan, not by a picture.
+- **D.** The side-by-side page is published as a private artifact without a stop: artifacts start private.
+- **E.** The model's mutation score is 96.81 %, not 100 %: 11 survivors are named and argued equivalent (`>>` against `>>>` on a `uint`, edge comparisons at exactly 1e-9, the `Ceiling` widening).
+- **F.** The model's `.cs.uid` files are committed with the first node task, as the project does.
+- **G.** `Play()` ends with a zero-length frame from before the run (`Frame(run, -inf)`), not `Advance(0)`, so the Warning phase is signalled.
+- **H.** From Gone on, `Advance` sends no uniforms and calls no `OnFrame`: a gone effect costs nothing.
+- **I.** The turned-cut check uses centre (-18.71, 55), where both points are under water and on screen; the plan's centre put one on the beach.
+- **J.** The sea-hue guard is 160 to 210 degrees: deep sea renders at 203 to 209.
+- **K.** Task 9's cameras are an eye 1.7 m above `ClimateSpawn4` and one 80 m above at 60 degrees down.
+- **L.** `wave()`'s bare `wavelength / pixel` stays unfloored: `pixel` comes from `fwidth`, not a uniform, and a floor would void the byte-identical proof.
+- **M.** `sun_dir` points toward the Sun (`+Sun.GlobalBasis.Z`), not along its light (the plan's `-Z` pointed below the horizon).
+- **N.** Per frame the base sends run time, calls `OnFrame`, then the parts, then the light, so light matches the same frame's sky tint.
+- **O.** The wiring test asserts that every sent key is declared somewhere and every Configure or instance key on its target; shared keys an all-sprite event does not use reach nothing, by design.
+- **P.** A pixel "moves toward red" when it comes 0.05 closer in RGB distance to `#ff3b30`: Adam's fogged sand is already saturated red.
+- **Q.** The disc's eight sectors are those of its footprint on the ground, not of the frame.
+- **R.** Every "above 0" guard uses a floor of 1e-5: ANGLE noise reaches 1e-7.
+- **S.** The disc's alpha is `disc_alpha(t, rim)` in `warning_disc.gdshaderinc`, probed directly; the settle test could not tell a settled disc from the storm's fog.
+- **T.** `test_the_wall_starts_far_upwind` frames x from -100 to 20 from about 52 m up, not 150 m (past Adam's fog end).
+- **U.** `water_through` marches along the view ray through the patch's height map, not the brief's vertical depth over `|view.y|` (off on 35.5 % of pixels from the low eye).
+- **V.** "The patch at rest is the sea" means at least 98.5 % of the frame within 6/255 of the stock frame from each of three cameras.
+- **W.** The patch has a 10 m skirt past its footprint and discards outside `patch_box`: with 2x MSAA the sea's and the patch's discards left a half-pixel gap.
+- **X, Z.** The seam test is enforced from two high cameras (reach 125 m and 90 m), at least 99 % of compared columns within 6/255, leaving out places where the stock sea already steps; the shore eye's seam is reported, not asserted (X was unsatisfiable from there).
+- **Y.** `WaterPatch` copies the sea material's parameters at `Play()`, so `sea_material.tres` stays the one place the sea's look lives.
+- **AA.** The flood applies only where `flood > 0 && flood > height` (not the plain `max`), and the turquoise lift starts above a rise threshold, so ripples do not tint the water or foam their troughs.
+- **AB.** Five judgment calls of Task 17 are accepted: the crest measures 7.34 m; past x = 100 the edge wave is compared by its region's median; the draw-back is seen from the spawn looking at the lagoon; the frozen wave compares only dry pixels at `time_scale` 1; `settle()` is added to the sprite-behind-the-wave test.
+- **AC.** The warm-up test times frames from `Play()`'s return; `Play()`'s own cost belongs to the `Play()` frame budget.
+- **AD.** The tidal wave's beach budget is 0.6 ms of GPU and its `Play()` frame budget is 9 ms; every other budget stands. Reached after the user chose to optimise first: the patch's own per-pixel work is 0.54 ms of the beach figure, and the 4 ms reading was met by reading the zone at `Play()` and the shore patch in bands over the warning's first 0.5 s.
+
+### Other deviations from the design as written
+
+- The tidal wave's patch is read in row bands over the warning's first 0.5 s, not all at `Play()`, and the water and the
+  sea's cut appear when the patch is whole (`ClimateEffect.PatchReadBy`). This is how the 4 ms reading and the 9 ms
+  `Play()` frame were met (ruling AD).
+- The water's view-ray march takes steps that follow the ground (0.5 of the ray's height over it, between 0.25 and 6 m, ending
+  at 24 m of water, at most 64 steps), not a vertical depth (ruling U, then the cost work of Task 19b).
+- The sandstorm's haze near fade is 1.0, as in the first placeholder; the budget held without tuning it.
+- Gone effects send nothing and call nothing (ruling H), so a finished effect left in the tree costs nothing.
+- `sun_dir` points toward the Sun (ruling M).
+
+## Known leftovers
+
+For the final review. None blocks the milestone's use; each is open.
+
+- **A GL replay flake.** `test_a_wave_replays_the_same_frames` fails about one run in three on native GL: a 3 by 2 pixel
+  spot is off by 1/255, and where it lies varies with real time. It passed on both drivers in the last full runs. A frame that
+  depends on real time is what the anti-goals forbid, so it needs a root cause, not a retry.
+- **ANGLE skips one readback.** `test_the_patch_texture_holds_the_models_heights` reads the patch's half-float texture back;
+  ANGLE reads an Rh texture of known values back wrongly, so there the test reports SKIPPED. The rendered pictures still check
+  the patch.
+- **A thin ANGLE margin at rest.** `test_the_patch_at_rest_is_the_sea` holds 98.54 % on ANGLE against the 98.5 % bar (GL 98.67 %).
+- **The crest's height margin.** `test_the_crest_stands_8_metres_at_the_zone` measures 7.34 m against 7.8 ± 0.5 (ruling AB): the 1.5 m
+  grid cuts the apex, and from the side the crest reads 7.7 m. The margin is 0.04 m; a finer grid near the zone or a side-on
+  camera would widen it.
+- **Far-field glare (Tasks 15 and 20).** From the shore eye at W + 4 the wave's water reads 20 to 70/255 darker in red than the stock
+  sea beyond about 95 m, and ripple glints differ at grazing angles. Judged in the side-by-side frames from the player's eye
+  (Task 20): not visible at W + 2, W + A/2 and W + A + 0.5. W + 4 is not one of the six moments, and no pixel was
+  measured. The fix, if wanted, is in the water shader.
+- **The wave's `Play()` frame on ANGLE** is 11.5 ms (budget 9 ms for native GL); its first use in a process takes 24 to 33 ms.
+- **The wave's beach on ANGLE** adds +0.47 ms of wall clock against 0.5: thin.
+- **The wave's timing** is 0.44 s ahead of the preview's at the zone centre (the anchors, as the design says).
+- **Deferred minors from the build** (each is in the ledger with its task):
+  - model: `EventTimeline.Clearing` can sit 1 ulp below 1 at `Total` for odd durations; `Emitter.AcceptScale` is NaN when
+    `PeakRate × Life ≤ 0`; `CurveTable.Sample` does not check `Total > 0`; `CrestHeight`'s `t < 3` guard holds the crest at 0
+    until 3 s on a Warning shorter than that; `HeightRaster`'s edge-on handling relies on NaN weights being rejected;
+    `WallTests` pins billows 0, 1 and 53 only, and the mood tests do not assert `GroundBottom`.
+  - nodes: `SkyTint` hard-casts the sky material and is built before `Begin`; `_ExitTree` ends the tint but not the run;
+    nothing pins "writes only values that changed"; `WaterPatch.Build` returns silently with no patch and `Begin` can still
+    make a `SeaCut` of an empty box; `PalmBend` takes textures from the first palm only and `SetInstanceUniform` runs per
+    palm per frame even at lean 0; `ClimateWarmup` skips `palm_bend` silently if `PalmEve` is not found; the face cache is
+    keyed by shape and evicts when two holders share a shape at different transforms; `ReadingAtPlay()` is public for the
+    bench; the zone's extent and `Patch`, `PatchTexture`, `SeaLevel` under a turned root have no committed test.
+  - shaders: the patch-box far corner is computed in `water_patch.gdshader` and `water.gdshaderinc`; the march's 64-step limit
+    reads as deep water; the view-ray march costs up to 160 steps of 4 fetches before its early outs; `sand_wall`'s
+    `eased(delay, W, t)` inverts when the warning is shorter than a billow's delay (up to 1.6 s); `sprite.gdshaderinc`
+    holds a copy of the model's crest fall time (`CREST_FALL` 3.4); a shader must include `sea_look.gdshaderinc` before
+    declaring anything named `place`; an undeclared instance uniform set from C# fails silently.
+  - tests: nothing pins how `warning_disc.gdshader` calls `disc_alpha`; `SpriteField.Keys` repeats `Configure`'s key list; the
+    slot test does not pin the random share of the slot offset; a few long lines in `climate_sea_test.gd` and
+    `climate_fields_test.gd`; the moved-by-more-than-1/255 loop is written three times; the pixel helpers
+    (`moved_by`, `share_within`, `changed_share`) belong in the harness; each `WarningDisc` builds its own identical
+    1056-vertex mesh; the divisor floors are checked by a text scan, not by a picture, for the reason given in the
+    mutants table.

@@ -234,6 +234,18 @@ func shot_of(view: SubViewport) -> Image:
 	return image
 
 
+## A 2 × 2 quad drawn by a probe, which stretches it over its whole view. It stands in front of the view's camera,
+## so that the camera does not cull it.
+func probe_quad(material: ShaderMaterial) -> MeshInstance3D:
+	var quad := MeshInstance3D.new()
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(2.0, 2.0)
+	quad.mesh = mesh
+	quad.material_override = material
+	quad.position = Vector3(0.0, 0.0, -2.0)
+	return quad
+
+
 ## Every .gdshader and .gdshaderinc under the folder, its subfolders' included.
 func shader_files(folder: String) -> Array[String]:
 	var found: Array[String] = []

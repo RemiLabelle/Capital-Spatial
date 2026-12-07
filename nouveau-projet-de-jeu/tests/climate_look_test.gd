@@ -696,18 +696,6 @@ func sea_level(surface: Node3D, effect: Node3D) -> float:
 	return sea.global_position.y - effect.global_position.y if sea else -INF
 
 
-## A 2 × 2 quad drawn by the probe, which stretches it over its whole view. It stands in front of the view's camera,
-## so that the camera does not cull it.
-func probe_quad(material: ShaderMaterial) -> MeshInstance3D:
-	var quad := MeshInstance3D.new()
-	var mesh := QuadMesh.new()
-	mesh.size = Vector2(2.0, 2.0)
-	quad.mesh = mesh
-	quad.material_override = material
-	quad.position = Vector3(0.0, 0.0, -2.0)
-	return quad
-
-
 ## The columns of the image that are white all the way down, their pixels' red above one half, in order.
 func white_columns(image: Image) -> Array:
 	return range(image.get_width()).filter(func(x: int) -> bool:

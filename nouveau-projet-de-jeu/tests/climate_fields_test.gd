@@ -13,6 +13,7 @@ extends "res://tests/climate_harness.gd"
 const TESTS := [
 	"test_slots_match_the_rule",
 	"test_zero_uniforms_draw_nothing",
+	"test_no_climate_shader_divides_by_a_bare_uniform",
 	"test_billows_face_the_sun",
 	"test_no_climate_shader_reads_time_or_depth",
 	"test_a_billow_field_lays_the_previews_icosahedron",
@@ -44,6 +45,9 @@ const FEWEST_ALIVE := 3 # slots alive at 15 s, at least: the guard that the sets
 const BIRTHS := Vector2(12.0, 20.0) # s: the births counted, from..to, while Strength is 1
 const BIRTHS_WANTED := 64 # 8 a second for 8 s
 const BIRTHS_SPREAD := 24
+
+## The scan for bare divisors: the climate shaders declare well over this many uniforms.
+const MOST_UNIFORMS := 40
 
 ## Every shader under CLIMATE_SHADERS drawn with zero uniforms, then with valid ones as the guard.
 const NOT_DRAWN_ON_ZEROS := ["palm_bend.gdshader"] # the palm's own material, drawn by the scene's light
@@ -165,6 +169,7 @@ func _initialize() -> void:
 	begin()
 	await run(test_slots_match_the_rule)
 	await run(test_zero_uniforms_draw_nothing)
+	await run(test_no_climate_shader_divides_by_a_bare_uniform)
 	await run(test_billows_face_the_sun)
 	await run(test_no_climate_shader_reads_time_or_depth)
 	await run(test_a_billow_field_lays_the_previews_icosahedron)
@@ -254,6 +259,28 @@ func test_zero_uniforms_draw_nothing() -> void:
 				"untouched" if untouched else "changed", changed * 100.0])
 		view.free()
 	check(ok, "test_zero_uniforms_draw_nothing", "; ".join(seen))
+
+
+## No climate shader divides by a bare uniform: the editor sends zeros, so each divisor of a uniform is floored (with
+## max()). A picture cannot tell: a NaN or infinite coordinate reads the curve's edge texel on GL and on ANGLE, and a
+## zero size draws nothing anyway, so a lookup with its floor removed draws what it drew. The scan reads the code, with
+## its comments cut. Guards: it finds at least MOST_UNIFORMS uniforms, and it flags a divisor planted in a line.
+func test_no_climate_shader_divides_by_a_bare_uniform() -> void:
+	var files := shader_files(CLIMATE_SHADERS)
+	var texts := files.map(code_of)
+	var declaration := RegEx.create_from_string("uniform\\s+\\w+\\s+(\\w+)")
+	var names := []
+	for text: String in texts:
+		for found in declaration.search_all(text):
+			names.append(found.get_string(1))
+	var bare := []
+	for i in files.size():
+		for divisor in bare_divisors(texts[i], names):
+			bare.append("%s: / %s" % [files[i].get_file(), divisor])
+	var planted := bare_divisors("float u = t / total;\nfloat v = t / max(total, 1e-3);", names)
+	check(bare.is_empty() and names.size() >= MOST_UNIFORMS and planted == ["total"],
+			"test_no_climate_shader_divides_by_a_bare_uniform", "%d files, %d uniforms; bare divisors %s; the planted one is found as %s" % [
+			files.size(), names.size(), bare, planted])
 
 
 ## One billow at yaw 0, lit by the sun overhead with ambient 0.52, light 1 and no emissive share: each face seen,
@@ -678,6 +705,24 @@ func wrong_gaps(lines: Array, from: float, to: float) -> Array:
 		if gap > spacing + 1e-3 or gap <= SPLIT_SHARE * spacing:
 			wrong.append("%.3f to %.3f" % [lines[i - 1], lines[i]])
 	return wrong
+
+
+## The file's text with its // comments cut.
+func code_of(path: String) -> String:
+	var kept := []
+	for line in text_of(path).split("\n"):
+		kept.append(line.split("//")[0])
+	return "\n".join(kept)
+
+
+## The names among `names` that `text` divides by or takes a modulus of, with nothing around them: `/ total` or
+## `% slots`, with or without a member (`/ box.z`), not `/ max(total, 1e-3)`.
+func bare_divisors(text: String, names: Array) -> Array:
+	var found := []
+	for hit in RegEx.create_from_string("[/%]\\s*(\\w+)\\b").search_all(text):
+		if names.has(hit.get_string(1)):
+			found.append(hit.get_string(1))
+	return found
 
 
 func declared_uniforms(shader: Shader) -> Array:

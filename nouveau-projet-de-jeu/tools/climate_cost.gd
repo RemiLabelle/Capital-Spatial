@@ -35,9 +35,11 @@ const READING_RUNS := 12
 const BAND_FRAMES := 32 # frames of 1/60 s: a little past the 0.5 s by which the patch is read
 const AFTER := 600.0 # s: past Gone
 const BUDGET_EYE := 0.3 # ms of gpu, from 28 m at eye level
-const BUDGET_INSIDE := 0.5 # ms of gpu, inside the zone or on the beach
+const BUDGET_INSIDE := 0.5 # ms of gpu, inside the zone
+const BUDGET_BEACH := 0.6 # ms of gpu, on the beach facing the wave (ruling AD: the patch's own per-pixel work is 0.54)
 const BUDGET_ANGLE := 0.5 # ms of wall clock on ANGLE
-const BUDGET_PLAY := 8.0 # ms of frame time
+const BUDGET_PLAY_STORM := 8.0 # ms of frame time
+const BUDGET_PLAY_WAVE := 9.0 # ms of frame time (ruling AD)
 const BUDGET_READING := 4.0 # ms
 
 var viewport: RID
@@ -67,7 +69,7 @@ func eve() -> void:
 	var wave := new_effect(surface, "tidal_wave", WAVE_SPAWN_NAME)
 	place_eye(wave, -0.8)
 	await settle(SETTLE)
-	await play_frames("wave", wave)
+	await play_frames("wave", wave, BUDGET_PLAY_WAVE)
 	await reading_times("wave", surface, "tidal_wave", WAVE_SPAWN_NAME)
 	band_times("wave patch band", wave)
 	wave.Play()
@@ -78,7 +80,7 @@ func eve() -> void:
 	var beach := wave.to_global(to_world * Vector3(BEACH_X, 0.0, 0.0))
 	var crest := wave.to_global(Vector3(0.0, sea_height(surface, wave) + BEACH_LOOK_HEIGHT, 0.0))
 	look(surface, Vector3(beach.x, ground_height(wave, beach) + EYE_HEIGHT, beach.z), crest)
-	await compare("wave at W + 0.78, beach", wave, WAVE_HOVER, BUDGET_INSIDE)
+	await compare("wave at W + 0.78, beach", wave, WAVE_HOVER, BUDGET_BEACH)
 	surface.free()
 	await process_frame
 
@@ -90,7 +92,7 @@ func adam() -> void:
 	var storm := new_effect(surface, "sandstorm", STORM_SPAWN_NAME)
 	place_eye(storm, 0.8)
 	await settle(SETTLE)
-	await play_frames("storm", storm)
+	await play_frames("storm", storm, BUDGET_PLAY_STORM)
 	await reading_times("storm", surface, "sandstorm", STORM_SPAWN_NAME)
 	storm.Play()
 	go_on(storm, STORM_AT)
@@ -149,7 +151,7 @@ func run_frames(effect: Node3D, hover: float, with_effect: bool, into: Dictionar
 
 ## PLAY_RUNS runs of the effect: Play() on the wall clock, then the frame drawn after it (wall and gpu), then to Gone.
 ## The first run is the first of the process after the warm-up; the others are on a warm JIT.
-func play_frames(label: String, effect: Node3D) -> void:
+func play_frames(label: String, effect: Node3D, budget: float) -> void:
 	var calls := []
 	var frames := []
 	var gpus := []
@@ -169,7 +171,7 @@ func play_frames(label: String, effect: Node3D) -> void:
 	print("%s Play() frame: first %.1f ms (Play() %.1f ms, gpu %.2f); later median %.1f ms (Play() %.1f ms); all runs %s" % [
 		label, frames[0], calls[0], gpus[0], median(rest_frames), median(rest_calls), ", ".join(frames.map(func(f): return "%.1f" % f))])
 	table.append({"case": "%s Play() frame" % label, "first": frames[0], "first_call": calls[0], "later": median(rest_frames),
-			"later_call": median(rest_calls), "budget": BUDGET_PLAY})
+			"later_call": median(rest_calls), "budget": budget})
 
 
 ## The reading alone: what Play() makes of the place at once (the zone and the faces; a wave's patch is read later, in
