@@ -176,14 +176,22 @@ public abstract partial class ClimateEffect : Node3D
     public bool IsPlaying() => _run is not null && IsOn(_run.Timeline.PhaseAt(RunTime));
 
     /// <summary>
-    /// The surface whose place <see cref="Play"/> reads: <see cref="Surface"/>, else the nearest ancestor with a
-    /// WorldEnvironment child named Environment; null when there is none.
+    /// The surface whose place <see cref="Play"/> reads: the node with a WorldEnvironment child named Environment that
+    /// is <see cref="Surface"/> or its nearest ancestor (the game gives the level's Land, whose Environment, Sun and
+    /// Sea paths start at the level above it), else the nearest ancestor of the effect with one; <see cref="Surface"/>
+    /// itself when none has, null with no Surface either.
     /// </summary>
     // Made by Claude.
     public Node3D? FindSurface()
     {
-        if (Surface is not null) return Surface;
-        for (var node = GetParent(); node is not null; node = node.GetParent())
+        return WithEnvironment(Surface) ?? WithEnvironment(GetParent()) ?? Surface;
+    }
+
+    // `from` or its nearest ancestor that is a Node3D with a WorldEnvironment child named Environment; null when none is.
+    // Made by Claude.
+    static Node3D? WithEnvironment(Node? from)
+    {
+        for (var node = from; node is not null; node = node.GetParent())
         {
             if (node is Node3D surface
                 && surface.GetNodeOrNull<WorldEnvironment>(PlaceReading.EnvironmentPath) is not null)
