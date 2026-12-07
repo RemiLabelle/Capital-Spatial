@@ -54,6 +54,7 @@ public partial class WarpView : Control
     // Made by Claude.
     public override void _Ready()
     {
+        GetNode<TextureRect>("Picture").Texture = GetNode<SubViewport>("Viewport").GetTexture();
         Resized += Resize;
         GetWindow().SizeChanged += Resize;
         Resize();

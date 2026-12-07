@@ -3,9 +3,6 @@
 [ext_resource type="Script" path="res://scripts/assets_support/Warp/WarpView.cs" id="1_view"]
 [ext_resource type="PackedScene" path="res://assets/space/warp/warp_tunnel.tscn" id="2_tunnel"]
 
-[sub_resource type="ViewportTexture" id="ViewportTexture_picture"]
-viewport_path = NodePath("Viewport")
-
 [node name="WarpView" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -31,5 +28,4 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = SubResource("ViewportTexture_picture")
 expand_mode = 1
