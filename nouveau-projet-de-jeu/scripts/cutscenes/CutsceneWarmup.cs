@@ -14,6 +14,9 @@ namespace CapitalSpatial.Cutscenes;
 /// MultiMesh of the same flags instead (instancing is a variant too). With them goes one black canvas pixel, for the
 /// canvas shader of the overlay. After a few drawn frames (the sky's reflection map takes several) it frees them all,
 /// hides the Stage, gives the camera back and emits WarmedUp.
+/// Hosting rule: for those DrawnFrames frames (ten: 21.8 s on a cold ANGLE shader cache, under half a second on GL)
+/// the Stage's opening shot is on screen, with one black pixel in the screen's corner. The host must cover the
+/// picture (a loading screen or a black fade) from the scene's entering the tree until WarmedUp.
 /// A headless run never draws and RenderingServer.FramePostDraw never fires there, so it waits one ProcessFrame
 /// instead. In the editor Done is true at once and nothing is drawn.
 /// The variants it compiles are those of the light types present at load. A host light of another type (a spot light,
@@ -175,9 +178,12 @@ public partial class CutsceneWarmup : Node
         return draws;
     }
 
-    // What an instance draws: its override, else for each surface its override, else its mesh's material.
+    // What an instance draws: its override, else for each surface its override, else its mesh's material; and its
+    // overlay, drawn over every surface whatever the rest.
     static IEnumerable<Material> MaterialsOf(GeometryInstance3D instance, MultiMesh source)
     {
+        if (instance.MaterialOverlay != null)
+            yield return instance.MaterialOverlay;
         if (instance.MaterialOverride != null)
         {
             yield return instance.MaterialOverride;

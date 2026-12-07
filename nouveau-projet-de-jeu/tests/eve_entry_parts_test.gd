@@ -1743,9 +1743,12 @@ func test_warmup_gathers_every_material() -> void:
 ## What an instance draws: its override, else for each surface its override or its mesh's material (a MultiMesh's
 ## mesh for a MultiMeshInstance3D).
 func materials_drawn_by(instance: GeometryInstance3D) -> Array:
-	if instance.material_override != null:
-		return [instance.material_override]
 	var found := []
+	if instance.material_overlay != null:
+		found.append(instance.material_overlay)
+	if instance.material_override != null:
+		found.append(instance.material_override)
+		return found
 	if instance is MeshInstance3D and instance.mesh != null:
 		for surface in instance.mesh.get_surface_count():
 			found.append(instance.get_active_material(surface))

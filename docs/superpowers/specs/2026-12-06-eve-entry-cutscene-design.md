@@ -563,3 +563,25 @@ preview's own frames first; the WAV import mode.
 Placing the cutscene at Eve in the space scene and following the hosting rule there; naming a physics layer for the
 player's ship; changing to the surface scene on `Finished`; remembering that the entry was seen; mapping `Cutscene`
 to the HUD's `Cinematic` and choosing one set of bars; the player reading `IsGameplay`.
+
+## As built
+
+### Shader warm-up (Task 16)
+
+The warm-up differs from "one frame, two layers" in three ways, each forced by a measurement on a cold ANGLE shader
+cache (the brief's mechanism alone left a 139 ms frame at 11.3 s, 63 ms at 2.2 s, 42 ms on the run's first frame and
+about eight frames of 22 to 40 ms):
+
+- **A third quad per material, beyond every light.** Besides layer 1 and layer 20 at DrawPoint, one quad on layer 1
+  is drawn beyond twice the longest light range, on the same line of sight and the same size on the screen. A
+  material drawn outside every positional light's range is a variant of its own (clouds, land and sea enter that
+  state at 2.2 s and 11.3 s).
+- **Ten drawn frames, not one.** The sky's reflection map is filtered one level per frame (about eight) and a cold
+  ANGLE spends 20 ms or more on each. A headless run still waits one ProcessFrame.
+- **One black canvas pixel**, for the canvas shader of the overlay: a host that draws no canvas item before the run
+  (the preview) would compile it in the run's first frame (40 ms).
+
+Hosting consequence: the opening shot is visible for those ten frames (21.8 s on a cold ANGLE cache, under half a
+second on GL, with a 1 px black pixel in the corner), so the host covers the picture from the scene's entering the
+tree until `WarmedUp`. The class comment of `CutsceneWarmup` states this rule. Materials used as a
+`MaterialOverlay` are gathered and drawn too.
