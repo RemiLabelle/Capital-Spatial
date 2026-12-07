@@ -34,13 +34,14 @@ public sealed class PlaceReading
     const double PatchOut = 115.0; // m out to sea, along its +X
     const double PatchAcross = 50.0; // m to each side, along its z
 
-    PlaceReading(HeightGrid zone, HeightGrid? patch, Vector2 seaward, float seaLevel, WorldEnvironment? environment,
+    readonly PatchReader? _patch;
+
+    PlaceReading(HeightGrid zone, PatchReader? patch, Vector2 seaward, float seaLevel, WorldEnvironment? environment,
         DirectionalLight3D? sun, GeometryInstance3D? sea, MeshInstance3D[] palms)
     {
         Zone = zone;
-        Patch = patch;
+        _patch = patch;
         ZoneTexture = Texture(zone);
-        PatchTexture = patch is null ? null : Texture(patch);
         Seaward = seaward;
         ShoreAngle = ShoreAngleOf(seaward);
         SeaLevel = seaLevel;
@@ -54,16 +55,33 @@ public sealed class PlaceReading
     public HeightGrid Zone { get; }
 
     /// <summary>
-    /// The ground along the shore, only when <see cref="ReadingNeeds.Patch"/> asks for it: 1.25 m cells in the shore
-    /// frame (+X seaward), from 35 m inland to 115 m out and 50 m to each side.
+    /// The ground along the shore, only when <see cref="ReadingNeeds.Patch"/> asks for it and once it is read
+    /// (<see cref="PatchPending"/> is false): 1.25 m cells in the shore frame (+X seaward), from 35 m inland to 115 m
+    /// out and 50 m to each side.
     /// </summary>
-    public HeightGrid? Patch { get; }
+    public HeightGrid? Patch => _patch is { Done: true } ? _patch.Grid : null;
 
     /// <summary><see cref="Zone"/>'s heights as an <see cref="Image.Format.Rh"/> texture, a texel per cell.</summary>
     public ImageTexture ZoneTexture { get; }
 
     /// <summary><see cref="Patch"/>'s heights as an <see cref="Image.Format.Rh"/> texture, when there is a patch.</summary>
-    public ImageTexture? PatchTexture { get; }
+    public ImageTexture? PatchTexture => _patch?.Texture;
+
+    /// <summary>True while the patch is asked for and not yet read in full: <see cref="ReadPatch"/> goes on with it.</summary>
+    public bool PatchPending => _patch is { Done: false };
+
+    /// <summary>How many rows of the patch's grid have been read; 0 with no patch.</summary>
+    public int PatchRowsRead => _patch?.RowsRead ?? 0;
+
+    /// <summary>How many rows the patch's grid has; 0 with no patch.</summary>
+    public int PatchRows => _patch?.Grid.Rows ?? 0;
+
+    /// <summary>
+    /// Reads the patch's rows up to row <paramref name="upTo"/> (all of them for a number past its end), the rows
+    /// already read left as they are; once the last is read the patch's grid and texture are there. Rows read in any
+    /// number of calls come out exactly as read at once.
+    /// </summary>
+    public void ReadPatch(int upTo) => _patch?.ReadTo(upTo);
 
     /// <summary>
     /// The unit direction, on the event frame's x/z plane (Y is z), in which the zone falls below the root: +X, (1, 0),
@@ -97,6 +115,17 @@ public sealed class PlaceReading
     /// </summary>
     public static PlaceReading Read(Node3D root, Node3D? surface, ReadingNeeds needs)
     {
+        var place = ReadZone(root, surface, needs);
+        place.ReadPatch(int.MaxValue);
+        return place;
+    }
+
+    /// <summary>
+    /// <see cref="Read"/>, but the patch the needs ask for is left to <see cref="ReadPatch"/>: only the zone, the
+    /// seaward side and the rest are read at once.
+    /// </summary>
+    public static PlaceReading ReadZone(Node3D root, Node3D? surface, ReadingNeeds needs)
+    {
         float[] faces = GroundFaces(root, surface);
         var zone = Rasterised(faces,
             new HeightGrid(-ZoneCells * ZoneStep / 2, -ZoneCells * ZoneStep / 2, ZoneStep, ZoneCells, ZoneCells));
@@ -105,7 +134,7 @@ public sealed class PlaceReading
         var sea = surface?.GetNodeOrNull<GeometryInstance3D>(SeaPath);
         return new PlaceReading(
             zone,
-            needs.Patch ? PatchOf(faces, seaward) : null,
+            needs.Patch ? new PatchReader(faces, seaward) : null,
             seaward,
             sea is null ? HeightGrid.Bottomless : sea.GlobalPosition.Y - root.GlobalPosition.Y,
             surface?.GetNodeOrNull<WorldEnvironment>(EnvironmentPath),
@@ -176,38 +205,74 @@ public sealed class PlaceReading
     // Godot's turn about +Y that takes +X onto the seaward vector: Basis(Up, a) * Right is (cos a, 0, −sin a).
     static float ShoreAngleOf(Vector2 seaward) => Mathf.Atan2(-seaward.Y, seaward.X);
 
-    // The ground along the shore: the faces turned from the event frame into the shore frame, whose +X is seaward.
-    // It turns the faces in place.
-    static HeightGrid PatchOf(float[] faces, Vector2 seaward)
+    // The ground along the shore, read in bands of rows: the faces, which it keeps from the zone's reading, are turned
+    // from the event frame into the shore frame, whose +X is seaward, in place, as its first band begins.
+    sealed class PatchReader(float[] faces, Vector2 seaward)
     {
-        var toShore = new Basis(Vector3.Up, ShoreAngleOf(seaward)).Inverse();
-        for (int i = 0; i + 2 < faces.Length; i += 3)
+        float[]? _faces = faces;
+        readonly List<float> _touching = new();
+
+        public HeightGrid Grid { get; } = new(-PatchInland, -PatchAcross, PatchStep,
+            (int)Math.Round((PatchInland + PatchOut) / PatchStep), (int)Math.Round(2 * PatchAcross / PatchStep));
+
+        public int RowsRead { get; private set; }
+
+        public bool Done => RowsRead >= Grid.Rows;
+
+        /// <summary>The heights as a texture, there once the last row is read.</summary>
+        public ImageTexture? Texture { get; private set; }
+
+        public void ReadTo(int upTo)
         {
-            var p = toShore * new Vector3(faces[i], faces[i + 1], faces[i + 2]);
-            faces[i] = p.X;
-            faces[i + 2] = p.Z;
+            int to = Math.Min(upTo, Grid.Rows);
+            if (_faces is null || to <= RowsRead) return;
+            if (RowsRead == 0) TurnToShore(_faces);
+            Rasterised(_faces, Grid, RowsRead, to - RowsRead, _touching);
+            RowsRead = to;
+            if (!Done) return;
+            Texture = PlaceReading.Texture(Grid);
+            _faces = null;
+            _touching.Clear();
+            _touching.Capacity = 0;
         }
-        return Rasterised(faces, new HeightGrid(-PatchInland, -PatchAcross, PatchStep,
-            (int)Math.Round((PatchInland + PatchOut) / PatchStep), (int)Math.Round(2 * PatchAcross / PatchStep)));
+
+        void TurnToShore(float[] corners)
+        {
+            var toShore = new Basis(Vector3.Up, ShoreAngleOf(seaward)).Inverse();
+            for (int i = 0; i + 2 < corners.Length; i += 3)
+            {
+                var p = toShore * new Vector3(corners[i], corners[i + 1], corners[i + 2]);
+                corners[i] = p.X;
+                corners[i + 2] = p.Z;
+            }
+        }
     }
 
     // The grid with the faces rasterised into it: only the triangles whose x/z bounds touch its box, since no other
     // can cover one of its cell centres.
     static HeightGrid Rasterised(float[] faces, HeightGrid grid)
     {
+        Rasterised(faces, grid, 0, grid.Rows, new List<float>());
+        return grid;
+    }
+
+    // The `rows` rows of the grid from `first` with the faces rasterised into them: only the triangles whose bounds
+    // touch those rows' box.
+    static void Rasterised(float[] faces, HeightGrid grid, int first, int rows, List<float> touching)
+    {
         double right = grid.MinX + grid.Columns * grid.Step;
-        double far = grid.MinZ + grid.Rows * grid.Step;
-        var touching = new List<float>();
+        double near = grid.MinZ + first * grid.Step;
+        double far = grid.MinZ + (first + rows) * grid.Step;
+        touching.Clear();
         for (int i = 0; i + 8 < faces.Length; i += 9)
         {
             float x0 = faces[i], x1 = faces[i + 3], x2 = faces[i + 6];
             float z0 = faces[i + 2], z1 = faces[i + 5], z2 = faces[i + 8];
             if (Math.Max(x0, Math.Max(x1, x2)) < grid.MinX || Math.Min(x0, Math.Min(x1, x2)) > right) continue;
-            if (Math.Max(z0, Math.Max(z1, z2)) < grid.MinZ || Math.Min(z0, Math.Min(z1, z2)) > far) continue;
+            if (Math.Max(z0, Math.Max(z1, z2)) < near || Math.Min(z0, Math.Min(z1, z2)) > far) continue;
             touching.AddRange(faces.AsSpan(i, 9));
         }
-        HeightRaster.Rasterise(CollectionsMarshal.AsSpan(touching), grid);
-        return grid;
+        HeightRaster.Rasterise(CollectionsMarshal.AsSpan(touching), grid, first, rows);
     }
 
     // The PalmEve mesh of each palm scene among the scenery's children whose origin is within PalmReach of the root.

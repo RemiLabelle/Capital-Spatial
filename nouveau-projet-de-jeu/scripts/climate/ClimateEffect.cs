@@ -40,6 +40,9 @@ public abstract partial class ClimateEffect : Node3D
     /// <summary>The surface whose ground, sky and sea the effect plays on.</summary>
     [Export] public Node3D? Surface { get; set; }
 
+    /// <summary>The run time, in seconds, by which the shore's patch is read in full, however the clock got there.</summary>
+    public const double PatchReadBy = 0.5;
+
     // ReadingFound's keys.
     const string FoundEnvironment = "environment";
     const string FoundSun = "sun";
@@ -114,9 +117,11 @@ public abstract partial class ClimateEffect : Node3D
     public override void _ExitTree() => Restore();
 
     /// <summary>
-    /// Starts a run with the durations set now, reading its place once (<see cref="PlaceReading"/>) and sampling its
-    /// curves before the run is wired, then sends its shaders what holds for the whole run. It does nothing outside the
-    /// tree or while a run plays; after Gone it plays again.
+    /// Starts a run with the durations set now, reading its place (<see cref="PlaceReading"/>) and sampling its
+    /// curves before the run is wired, then sends its shaders what holds for the whole run. The ground round the root
+    /// is read at once; the shore's patch, when the event needs it, is read in bands over the next frames and is whole by
+    /// <see cref="PatchReadBy"/> s of run time, when <see cref="BeginPatch"/> wires what stands on it. It does nothing
+    /// outside the tree or while a run plays; after Gone it plays again.
     /// </summary>
     public void Play()
     {
@@ -132,6 +137,15 @@ public abstract partial class ClimateEffect : Node3D
         SendOnce(_run);
         _playedAt = _clock;
         Frame(_run, double.NegativeInfinity); // from before the run, so that it enters the warning
+    }
+
+    /// <summary>
+    /// For tests, and what a frame at <see cref="PatchReadBy"/> does itself: reads what is left of the patch now and
+    /// wires what stands on it. Does nothing with no run or no patch to read.
+    /// </summary>
+    public void FinishReading()
+    {
+        if (_run is { } run) ReadPatchUpTo(run, int.MaxValue);
     }
 
     /// <summary>True from <see cref="Play"/> until the run reaches Gone.</summary>
@@ -168,6 +182,14 @@ public abstract partial class ClimateEffect : Node3D
     /// each frame and puts them back at Gone, the last one first.
     /// </summary>
     protected virtual IEffectPart[] Begin(EffectRun run) => [];
+
+    /// <summary>
+    /// Wires what stands on the shore's patch, once it is read: called when the last of its rows is, which is no later
+    /// than <see cref="PatchReadBy"/> s into the run, on the frame that reads it and before that frame is shown. Returns
+    /// the parts of the world it changes, which the run updates and puts back like the others. Only an event that needs
+    /// the patch (<see cref="Needs"/>) is called.
+    /// </summary>
+    protected virtual IEffectPart[] BeginPatch(EffectRun run) => [];
 
     /// <summary>Sends the event's own uniforms for run time <paramref name="t"/>, each frame of a run until Gone.</summary>
     protected virtual void OnFrame(EffectRun run, double t) { }
@@ -225,6 +247,12 @@ public abstract partial class ClimateEffect : Node3D
     /// <summary>For tests: how many ground shapes' face sets every reading so far has built.</summary>
     public int ReadingFaceBuilds() => PlaceReading.FaceBuilds;
 
+    /// <summary>
+    /// For tests: how many rows of the patch the current or last run has read, and how many it has to read in all:
+    /// (0, 0) with no patch or no run.
+    /// </summary>
+    public Vector2I ReadingPatchRows() => _run is null ? default : new Vector2I(_run.Place.PatchRowsRead, _run.Place.PatchRows);
+
     /// <summary>For tests: the reading's <see cref="PlaceReading.Seaward"/>.</summary>
     public Vector2 ReadingSeaward() => Reading().Seaward;
 
@@ -280,7 +308,7 @@ public abstract partial class ClimateEffect : Node3D
     PlaceReading ReadPlace()
     {
         long start = Stopwatch.GetTimestamp();
-        var place = PlaceReading.Read(this, FindSurface(), Needs);
+        var place = PlaceReading.ReadZone(this, FindSurface(), Needs);
         if (OS.IsStdOutVerbose())
             GD.Print($"{Name}: read its place in {Stopwatch.GetElapsedTime(start).TotalMilliseconds:F2} ms");
         return place;
@@ -301,6 +329,7 @@ public abstract partial class ClimateEffect : Node3D
         bool on = IsOn(run.Timeline.PhaseAt(t));
         if (on)
         {
+            if (run.Place.PatchPending) ReadPatchUpTo(run, PatchRowsDue(run.Place, t));
             SendToAll(Uniform.RunTime, t);
             OnFrame(run, t);
             foreach (var part in _parts) part.Update(run, t);
@@ -314,6 +343,21 @@ public abstract partial class ClimateEffect : Node3D
         if (last == ClimatePhase.Gone) EmitSignalFinished();
     }
 
+    // How many rows of the patch run time t has to have read: an even share of them to PatchReadBy s, all from then on.
+    static int PatchRowsDue(PlaceReading place, double t) =>
+        t >= PatchReadBy ? place.PatchRows : (int)System.Math.Ceiling(place.PatchRows * System.Math.Max(t, 0.0) / PatchReadBy);
+
+    // Reads the patch's rows up to `rows`; when that is the last, sends the patch and wires what stands on it.
+    void ReadPatchUpTo(EffectRun run, int rows)
+    {
+        var place = run.Place;
+        if (!place.PatchPending) return;
+        place.ReadPatch(rows);
+        if (place.PatchPending || place.Patch is not { } patch || place.PatchTexture is not { } texture) return;
+        SendGrid(Uniform.PatchHeights, Uniform.PatchBox, Uniform.PatchRows, patch, texture);
+        _parts = [.. _parts, .. BeginPatch(run)];
+    }
+
     // Puts back what the parts changed, the last one made first, once.
     void Restore()
     {
@@ -321,8 +365,8 @@ public abstract partial class ClimateEffect : Node3D
         _parts = [];
     }
 
-    // What holds for the whole run, sent once at Play(): the curves and durations, the ground's grids (the patch's only
-    // when it was read), the shore's turn, the sea's level, the sun's direction and the event's ambient.
+    // What holds for the whole run, sent once at Play(): the curves and durations, the zone's grid (the patch's follows
+    // when it is read), the shore's turn, the sea's level, the sun's direction and the event's ambient.
     void SendOnce(EffectRun run)
     {
         var timeline = run.Timeline;
@@ -332,8 +376,6 @@ public abstract partial class ClimateEffect : Node3D
         SendToAll(Uniform.PhaseTimes,
             new Vector3((float)timeline.Warning, (float)timeline.Active, (float)timeline.Dissipation));
         SendGrid(Uniform.ZoneHeights, Uniform.ZoneBox, Uniform.ZoneRows, place.Zone, place.ZoneTexture);
-        if (place.Patch is { } patch && place.PatchTexture is { } patchTexture)
-            SendGrid(Uniform.PatchHeights, Uniform.PatchBox, Uniform.PatchRows, patch, patchTexture);
         SendToAll(Uniform.ShoreAngle, place.ShoreAngle);
         SendToAll(Uniform.SeaLevel, place.SeaLevel);
         SendToAll(Uniform.SunDir, TowardSun(place.Sun));

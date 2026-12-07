@@ -133,6 +133,42 @@ public class HeightTests
     }
 
     [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(17)]
+    public void Rasterising_in_bands_of_rows_gives_the_same_grid_as_all_at_once(int bandRows)
+    {
+        var rng = new Mulberry32(777);
+        var faces = new float[9 * 60];
+        for (int i = 0; i < faces.Length; i += 3)
+        {
+            faces[i] = (float)(-4 + 16 * rng.Next());
+            faces[i + 1] = (float)(-2 + 4 * rng.Next());
+            faces[i + 2] = (float)(0.5 + 12 * rng.Next());
+        }
+        var whole = new HeightGrid(-3.2, 1.7, 0.6, 20, 17);
+        HeightRaster.Rasterise(faces, whole);
+
+        var banded = new HeightGrid(-3.2, 1.7, 0.6, 20, 17);
+        for (int row = 0; row < banded.Rows; row += bandRows)
+            HeightRaster.Rasterise(faces, banded, row, Math.Min(bandRows, banded.Rows - row));
+
+        Assert.Equal(whole.Heights, banded.Heights);
+        Assert.Contains(whole.Heights, h => h > HeightGrid.Bottomless);
+        Assert.Contains(whole.Heights, h => h == HeightGrid.Bottomless);
+    }
+
+    [Fact]
+    public void A_band_touches_only_its_own_rows()
+    {
+        var grid = Unit8();
+        HeightRaster.Rasterise(Square(-5, 5, -5, 5, (_, _) => 1.5f), grid, 2, 3);
+        for (int r = 0; r < grid.Rows; r++)
+            for (int c = 0; c < grid.Columns; c++)
+                Assert.Equal(r is >= 2 and < 5 ? 1.5f : HeightGrid.Bottomless, grid.Heights[r * grid.Columns + c]);
+    }
+
+    [Theory]
     [InlineData(0, 1, 2)]
     [InlineData(0, 2, 1)]
     [InlineData(1, 0, 2)]

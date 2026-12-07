@@ -32,6 +32,7 @@ const FRAMES := 300
 const ROUNDS := 3
 const PLAY_RUNS := 6
 const READING_RUNS := 12
+const BAND_FRAMES := 32 # frames of 1/60 s: a little past the 0.5 s by which the patch is read
 const AFTER := 600.0 # s: past Gone
 const BUDGET_EYE := 0.3 # ms of gpu, from 28 m at eye level
 const BUDGET_INSIDE := 0.5 # ms of gpu, inside the zone or on the beach
@@ -68,6 +69,7 @@ func eve() -> void:
 	await settle(SETTLE)
 	await play_frames("wave", wave)
 	await reading_times("wave", surface, "tidal_wave", WAVE_SPAWN_NAME)
+	band_times("wave patch band", wave)
 	wave.Play()
 	go_on(wave, WAVE_AT)
 	await settle(SETTLE)
@@ -183,6 +185,21 @@ func reading_times(label: String, surface: Node3D, kind: String, spawn: String) 
 	print("%s reading: first %.2f ms, median %.2f ms, worst %.2f ms" % [label, times[0], median(times.slice(1)), maximum(times)])
 	table.append({"case": "%s reading" % label, "first": times[0], "median": median(times.slice(1)), "worst": maximum(times),
 			"budget": BUDGET_READING})
+
+
+## The rest of the reading, which a wave makes in bands over the frames after Play(): the Advance() of each of BAND_FRAMES
+## frames of 1/60 s, which take the patch's rows up to PatchReadBy. Its cost is the median and the worst of those frames.
+func band_times(label: String, effect: Node3D) -> void:
+	effect.Play()
+	var times := []
+	for _n in BAND_FRAMES:
+		var started := Time.get_ticks_usec()
+		effect.Advance(STEP)
+		times.append((Time.get_ticks_usec() - started) / 1000.0)
+	effect.Advance(AFTER)
+	print("%s: median %.2f ms, worst %.2f ms, over %d frames (the Advance() of each, the patch's rows read in bands)" % [
+		label, median(times), maximum(times), BAND_FRAMES])
+	table.append({"case": label, "first": times[0], "median": median(times), "worst": maximum(times), "budget": BUDGET_READING})
 
 
 ## The table, as a markdown table for a commit message, with each measure against its budget.

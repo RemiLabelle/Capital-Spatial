@@ -871,6 +871,7 @@ func test_palms_lean_landward_as_the_wave_hits() -> void:
 	for palm: MeshInstance3D in palms:
 		palm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	wave.Play()
+	wave.FinishReading() # the cut stands from the first frame, as in the frames compared: the patch is hidden, not absent
 	var frame: Image = null
 	var masks := []
 	for t: float in [0.0, LEAN_AT, LEAN_BACK]:

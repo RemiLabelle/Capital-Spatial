@@ -43,23 +43,27 @@ public partial class TidalWave : ClimateEffect
     protected override ReadingNeeds Needs => new(Patch: true);
 
     /// <summary>
-    /// Lays the water over the shore the run read and, on a surface with a Sea, returns the cut that takes the sea away
-    /// under it. The palms in reach lean landward as the wave breaks (<see cref="PalmBend"/>). It also configures the
-    /// "Spray" and "Mist" fields, which a scene may leave out. With no WaterPatch and no palms it changes nothing but the
-    /// sky, which the base tints.
+    /// Takes away the water of the run before, which stays laid until the patch of this one is read. The palms in reach
+    /// lean landward as the wave breaks (<see cref="PalmBend"/>). It also configures the "Spray" and "Mist" fields,
+    /// which a scene may leave out. With no palms it changes nothing but the sky, which the base tints.
     /// </summary>
     protected override IEffectPart[] Begin(EffectRun run)
     {
         GetNodeOrNull<SpriteField>(SprayPath)?.Configure(TidalWaveLook.Spray, CrashBox);
         GetNodeOrNull<SpriteField>(MistPath)?.Configure(TidalWaveLook.Mist, CrashBox);
-        var parts = new List<IEffectPart>();
-        if (GetNodeOrNull<WaterPatch>(PatchPath) is { } patch)
-        {
-            patch.Build(run.Place);
-            if (run.Place.Sea is { } sea) parts.Add(new SeaCut(run, sea, patch));
-        }
-        if (run.Place.Palms.Length > 0) parts.Add(LeaningPalms(run));
-        return parts.ToArray();
+        GetNodeOrNull<WaterPatch>(PatchPath)?.Clear();
+        return run.Place.Palms.Length > 0 ? [LeaningPalms(run)] : [];
+    }
+
+    /// <summary>
+    /// Lays the water over the shore the run read and, on a surface with a Sea, returns the cut that takes the sea away
+    /// under it. Until then there is neither: at rest the water draws exactly the sea, so that laying it is not seen.
+    /// </summary>
+    protected override IEffectPart[] BeginPatch(EffectRun run)
+    {
+        if (GetNodeOrNull<WaterPatch>(PatchPath) is not { } patch) return [];
+        patch.Build(run.Place);
+        return run.Place.Sea is { } sea ? [new SeaCut(run, sea, patch)] : [];
     }
 
     // The palms in reach, leaning landward as the wave breaks: TidalWaveLook.PalmLean metres per metre of height along the

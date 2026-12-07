@@ -246,6 +246,7 @@ func test_the_water_takes_the_seas_look() -> void:
 	sea.material_override = own
 	var wave := new_effect(surface, KIND, SPAWN)
 	wave.Play()
+	wave.FinishReading() # the patch is read over the first frames: from here the water is laid and the sea cut
 	var patch := wave.get_node_or_null(PATCH) as GeometryInstance3D
 	var water := patch.material_override as ShaderMaterial if patch else null
 	var wrong := []
@@ -270,6 +271,7 @@ func test_the_patch_at_rest_is_the_sea() -> void:
 	var seen_from := wave_views(surface, wave)
 	var stocks := await shots_of(surface, seen_from)
 	wave.Play()
+	wave.FinishReading() # the patch is read over the first frames: from here the water is laid and the sea cut
 	var ok := true
 	var seen := []
 	for view: String in seen_from:
@@ -328,6 +330,7 @@ func test_a_sprite_in_front_of_the_sea_shows() -> void:
 	look(surface, eye[0], eye[1])
 	var stock := await settled_shot()
 	wave.Play()
+	wave.FinishReading() # the patch is read over the first frames: from here the water is laid and the sea cut
 	var ahead: Vector3 = eye[1] - eye[0]
 	ahead = Vector3(ahead.x, 0.0, ahead.z).normalized() * SPRITE_AHEAD
 	var sea_y := (surface.get_node(SEA) as Node3D).global_position.y
@@ -413,6 +416,7 @@ func test_the_sea_draws_back_below_its_level() -> void:
 	look(surface, at + Vector3(0.0, DRAWN_HEIGHT, 6.0), at)
 	var stock := await settled_shot()
 	wave.Play()
+	wave.FinishReading() # the patch is read over the first frames: from here the water is laid and the sea cut
 	var sprite := magenta_sprite(surface, at, SPRITE_SIZE)
 	var control := sprite_cover(surface, sprite, await settled_shot())
 	go_on(wave, DRAW_BACK_AT)

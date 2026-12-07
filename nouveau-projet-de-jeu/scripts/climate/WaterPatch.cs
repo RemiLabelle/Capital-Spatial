@@ -50,6 +50,9 @@ public partial class WaterPatch : MeshInstance3D
         if (place.Sea?.MaterialOverride is ShaderMaterial sea) TakeLook(sea);
     }
 
+    /// <summary>Takes the grid away: nothing is drawn until the next <see cref="Build"/>.</summary>
+    public void Clear() => Mesh = null;
+
     /// <summary>
     /// Turns the patch by <paramref name="shoreAngle"/> about the root's +Y and lays a flat grid over
     /// <paramref name="footprint"/> and 10 m past it: lines 1.5 m apart at most within 25 m of the zone's centre, 4 m

@@ -17,6 +17,8 @@ const TESTS := [
 	"test_props_never_enter_the_map",
 	"test_the_patch_matches_the_ground_under_a_turned_root",
 	"test_a_second_run_on_a_surface_reuses_its_faces",
+	"test_the_patch_is_read_over_the_first_half_second",
+	"test_seeking_past_the_reading_gives_the_stepped_frame",
 ]
 const KIND := "sandstorm"
 const WAVE := "tidal_wave"
@@ -30,6 +32,9 @@ const ZONE_CELLS := 36 # along x and along z, of 1 m, centred on the root
 const HALF_ZONE := 17.5 # m: the zone's outermost cell centres stand this far from its root along x and z
 const POINTS := 20
 const AFTER := 600.0 # s: past Gone
+const READ_BY := 0.5 # s of run time: the patch is read in full by then
+const SEEK_AT := 11.0 # s: a second into the wave's crash, when the wave is drawn
+const SHORE_AZIMUTH := -0.8 # rad
 const SEED := 20261206
 const HEIGHT_TOLERANCE := 0.05 # m
 const RELIEF := 0.5 # m: the dune's points span at least this much height, so that a flat reading cannot pass
@@ -56,6 +61,8 @@ func _initialize() -> void:
 	await run(test_props_never_enter_the_map)
 	await run(test_the_patch_matches_the_ground_under_a_turned_root)
 	await run(test_a_second_run_on_a_surface_reuses_its_faces)
+	await run(test_the_patch_is_read_over_the_first_half_second)
+	await run(test_seeking_past_the_reading_gives_the_stepped_frame)
 	finish(TESTS)
 
 
@@ -200,6 +207,7 @@ func test_the_patch_matches_the_ground_under_a_turned_root() -> void:
 	var wave := new_effect(surface, WAVE, "ClimateSpawn4")
 	wave.rotate_y(TURNED_ROOT)
 	wave.Play()
+	wave.FinishReading() # the patch is read over the first frames; this reads what is left now
 	var patch := wave.get_node_or_null("WaterPatch") as GeometryInstance3D
 	var material: ShaderMaterial = patch.material_override as ShaderMaterial if patch else null
 	var heights: Texture2D = material.get_shader_parameter(&"patch_heights") if material else null
@@ -254,11 +262,13 @@ func test_a_second_run_on_a_surface_reuses_its_faces() -> void:
 	var wave := new_effect(surface, WAVE, "ClimateSpawn4")
 	var builds_before: int = wave.ReadingFaceBuilds()
 	wave.Play()
+	wave.FinishReading()
 	var first := patch_image(wave)
 	var zone_first := zone_heights(wave)
 	var builds_first: int = wave.ReadingFaceBuilds() - builds_before
 	wave.Advance(AFTER)
 	wave.Play()
+	wave.FinishReading()
 	var second := patch_image(wave)
 	var builds_second: int = wave.ReadingFaceBuilds() - builds_before - builds_first
 	var relief := 0.0
@@ -269,6 +279,84 @@ func test_a_second_run_on_a_surface_reuses_its_faces() -> void:
 			"test_a_second_run_on_a_surface_reuses_its_faces",
 			"the first run built %d face sets and the second %d; patches %s; zone relief %.3f m" % [
 			builds_first, builds_second, "equal" if same_patch else "differ", relief])
+	surface.free()
+
+
+## A wave's patch is read in row bands over the frames after Play(), and is whole by READ_BY s. Until it is whole the
+## water is not laid, its heights are not sent and the sea is not cut; the moment the last row is read all three are
+## there. Guards: the rows read never fall; the reading is seen part-way, over at least 3 frames; none of it is read at
+## Play().
+func test_the_patch_is_read_over_the_first_half_second() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, WAVE, "ClimateSpawn4")
+	wave.Play()
+	var states := [reading_state(wave, surface)]
+	while wave.RunTime + STEP < READ_BY:
+		wave.Advance(STEP)
+		states.append(reading_state(wave, surface))
+	wave.Advance(READ_BY - wave.RunTime)
+	states.append(reading_state(wave, surface))
+	var first: Dictionary = states[0]
+	var last: Dictionary = states[states.size() - 1]
+	var rises := 0
+	var part_way := 0
+	var falls := false
+	var early_wiring := false
+	var late_wiring := false
+	for i in states.size():
+		var state: Dictionary = states[i]
+		var whole: bool = state.read == state.total and state.total > 0
+		var wired: bool = state.sent and state.laid and state.cut
+		early_wiring = early_wiring or (not whole and (state.sent or state.laid or state.cut))
+		late_wiring = late_wiring or (whole and not wired)
+		if state.read > 0 and not whole:
+			part_way += 1
+		if i > 0:
+			falls = falls or state.read < states[i - 1].read
+			rises += 1 if state.read > states[i - 1].read else 0
+	check(first.read == 0 and first.total > 0 and last.read == last.total and not falls and rises >= 3
+			and part_way >= 1 and not early_wiring and not late_wiring, "test_the_patch_is_read_over_the_first_half_second",
+			("at Play() %d of %d rows are read, at %.1f s %d; %d frames read some, %d frames saw it part-way; rows fell: %s;"
+			+ " wired before it was whole: %s; not wired once whole: %s") % [first.read, first.total, READ_BY,
+			last.read, rises, part_way, falls, early_wiring, late_wiring])
+	surface.free()
+
+
+## The state of a wave's patch reading: the rows read of the rows it has, whether its heights were sent to its water,
+## whether the water is laid (it has a mesh) and whether the Sea is cut.
+func reading_state(wave: Node3D, surface: Node3D) -> Dictionary:
+	var rows: Vector2i = wave.ReadingPatchRows()
+	var water := wave.get_node(PATCH) as MeshInstance3D
+	var cut: Variant = (surface.get_node(SEA) as GeometryInstance3D).get_instance_shader_parameter(&"cut")
+	return {"read": rows.x, "total": rows.y, "sent": patch_image(wave) != null, "laid": water.mesh != null,
+			"cut": cut is Vector4 and cut != Vector4.ZERO}
+
+
+## A run taken to SEEK_AT in one Advance, which crosses the reading's READ_BY, draws the same frame as one stepped
+## there frame by frame, and sends the same patch. A run played again does not keep the last one's water or cut while
+## it reads. Guards: the water is laid and the sea cut in both.
+func test_seeking_past_the_reading_gives_the_stepped_frame() -> void:
+	var surface := await new_surface("eve")
+	var wave := new_effect(surface, WAVE, "ClimateSpawn4")
+	place_eye(wave, SHORE_AZIMUTH)
+	run_to(wave, SEEK_AT)
+	var stepped := await settled_shot()
+	var stepped_patch := patch_image(wave)
+	wave.Advance(AFTER)
+	wave.Play()
+	var replayed := reading_state(wave, surface)
+	wave.Advance(SEEK_AT)
+	var seeked := await settled_shot()
+	var seeked_patch := patch_image(wave)
+	var state := reading_state(wave, surface)
+	var same_patch := stepped_patch != null and seeked_patch != null and stepped_patch.get_data() == seeked_patch.get_data()
+	check(same_frame(stepped, seeked) and same_patch and state.laid and state.cut
+			and not replayed.laid and not replayed.cut,
+			"test_seeking_past_the_reading_gives_the_stepped_frame",
+			("the frames %s, the patches %s; the water is %s and the sea %s after the seek; at the second Play() the water"
+			+ " is %s and the sea %s") % ["match" if same_frame(stepped, seeked) else "differ",
+			"match" if same_patch else "differ", "laid" if state.laid else "not laid", "cut" if state.cut else "not cut",
+			"laid" if replayed.laid else "not laid", "cut" if replayed.cut else "not cut"])
 	surface.free()
 
 

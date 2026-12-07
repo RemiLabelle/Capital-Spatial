@@ -12,19 +12,30 @@ public static class HeightRaster
     /// <see cref="HeightGrid.Bottomless"/>. <paramref name="faces"/> is x, y, z for three corners per triangle,
     /// in the grid's frame.
     /// </summary>
-    public static void Rasterise(ReadOnlySpan<float> faces, HeightGrid grid)
+    public static void Rasterise(ReadOnlySpan<float> faces, HeightGrid grid) =>
+        Rasterise(faces, grid, 0, grid.Rows);
+
+    /// <summary>
+    /// <see cref="Rasterise(ReadOnlySpan{float}, HeightGrid)"/> into the <paramref name="rowCount"/> rows from
+    /// <paramref name="firstRow"/> only. The rows of a grid taken in bands, in any number of calls, come out exactly as
+    /// they do all at once: a cell takes its height from the same arithmetic whichever band it is in.
+    /// </summary>
+    public static void Rasterise(ReadOnlySpan<float> faces, HeightGrid grid, int firstRow, int rowCount)
     {
+        int lastRow = Math.Min(firstRow + rowCount, grid.Rows) - 1;
         for (int i = 0; i + 8 < faces.Length; i += 9)
-            Triangle(faces.Slice(i, 9), grid);
+            Triangle(faces.Slice(i, 9), grid, Math.Max(firstRow, 0), lastRow);
     }
 
-    private static void Triangle(ReadOnlySpan<float> t, HeightGrid grid)
+    private static void Triangle(ReadOnlySpan<float> t, HeightGrid grid, int firstRow, int lastRow)
     {
         var tri = new Corners(t);
         // An edge-on triangle (Det 0) needs no guard: its weights are infinite or NaN, so no centre passes
         // TryHeight, and a NaN height never beats a stored one.
         var (c0, c1) = Cells(Math.Min(tri.Ax, Math.Min(tri.Bx, tri.Cx)), Math.Max(tri.Ax, Math.Max(tri.Bx, tri.Cx)), grid.MinX, grid.Step, grid.Columns);
         var (r0, r1) = Cells(Math.Min(tri.Az, Math.Min(tri.Bz, tri.Cz)), Math.Max(tri.Az, Math.Max(tri.Bz, tri.Cz)), grid.MinZ, grid.Step, grid.Rows);
+        r0 = Math.Max(r0, firstRow);
+        r1 = Math.Min(r1, lastRow);
 
         for (int r = r0; r <= r1; r++)
         {
