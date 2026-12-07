@@ -11,7 +11,8 @@ const AUDIO_CUE := "res://scripts/audio/AudioCue.cs"
 const CONTROLLER := "res://scripts/cutscenes/CutsceneController.cs"
 const PROBE := "res://tests/CutsceneProbe.cs"
 const EVE_ENTRY := "res://assets/cutscenes/eve_entry/eve_entry.tscn"
-const EVE_LAND := "res://assets/surface/eve_land.tscn"
+const PREVIEW := "res://assets/cutscenes/eve_entry/eve_entry_preview.tscn"
+const EVE_LAND :="res://assets/surface/eve_land.tscn"
 const SPACE_ENVIRONMENT := "res://assets/space/sky/space_environment.tres"
 const TESTS := [
 	"test_autoloads_exist_in_order",
@@ -37,6 +38,7 @@ const TESTS := [
 	"test_freed_before_playing_changes_nothing",
 	"test_warmup_restores",
 	"test_freed_on_the_warmup_frame",
+	"test_preview_covers_the_warmup",
 	"test_inert_until_played",
 	"test_full_run_hands_back",
 	"test_a_long_frame_ends_once",
@@ -125,6 +127,7 @@ func _initialize() -> void:
 	await run(test_freed_before_playing_changes_nothing)
 	await run(test_warmup_restores)
 	await run(test_freed_on_the_warmup_frame)
+	await run(test_preview_covers_the_warmup)
 	await run(test_inert_until_played)
 	await run(test_full_run_hands_back)
 	await run(test_a_long_frame_ends_once)
@@ -477,6 +480,36 @@ func test_freed_on_the_warmup_frame() -> void:
 		"test_freed_on_the_warmup_frame", "state %d, transitions %s, %d Finished; host camera current %s"
 		% [game().State, probe.Transitions, finished.size(), gameplay_camera.current])
 	tear_down_real()
+
+
+## The preview, the cutscene's only host: its black Cover is in the tree and visible while the warm-up runs, and gone
+## once WarmedUp has come and by the time the opening plays.
+func test_preview_covers_the_warmup() -> void:
+	var preview: Node = load(PREVIEW).instantiate()
+	root.add_child(preview)
+	var warmup := preview.get_node("EveEntry/Warmup")
+	var cover := preview.get_node_or_null("Cover") as CanvasLayer
+	var covered: bool = cover != null and cover.is_inside_tree() and cover.visible and not warmup.Done
+	var rect: ColorRect = cover.get_node_or_null("Black") if cover != null else null
+	var black: bool = rect != null and rect.color == Color.BLACK and rect.mouse_filter == Control.MOUSE_FILTER_IGNORE
+	var layers: Array = []
+	for layer: CanvasLayer in preview.find_children("*", "CanvasLayer", true, false):
+		if layer != cover:
+			layers.append(layer.layer)
+	var above: bool = cover != null and layers.all(func(n: int) -> bool: return cover.layer > n)
+	await await_warmup(preview.get_node("EveEntry"))
+	var timeline := preview.get_node("EveEntry/Timeline") as AnimationPlayer
+	var waited := 0
+	while not (timeline.is_playing() and timeline.current_animation == "opening") and waited < 60:
+		await process_frame
+		waited += 1
+	var uncovered: bool = cover != null and not cover.visible and timeline.is_playing()
+	check(covered and black and above and uncovered, "test_preview_covers_the_warmup",
+		"covered before WarmedUp %s; black rect ignoring the mouse %s; above the other layers %s %s; hidden once the opening plays %s"
+		% [covered, black, above, layers, uncovered])
+	preview.free()
+	stop(effect_players())
+	await frames(2)
 
 
 ## The scene in its host before it is played: the host's environment, camera and light as they were, the stage hidden

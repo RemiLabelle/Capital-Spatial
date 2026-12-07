@@ -3,8 +3,21 @@
 [ext_resource type="PackedScene" path="res://assets/cutscenes/eve_entry/eve_entry.tscn" id="1_scene"]
 [ext_resource type="Script" path="res://scripts/cutscenes/CutscenePreview.cs" id="2_preview"]
 
-[node name="EveEntryPreview" type="Node" node_paths=PackedStringArray("Cutscene")]
+[node name="EveEntryPreview" type="Node" node_paths=PackedStringArray("Cutscene", "Cover")]
 script = ExtResource("2_preview")
 Cutscene = NodePath("EveEntry")
+Cover = NodePath("Cover")
 
 [node name="EveEntry" parent="." instance=ExtResource("1_scene")]
+
+[node name="Cover" type="CanvasLayer" parent="."]
+layer = 100
+
+[node name="Black" type="ColorRect" parent="Cover"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
