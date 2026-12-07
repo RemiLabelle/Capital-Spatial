@@ -229,6 +229,8 @@ public partial class CloudDeck : Node3D
             float lift = (1f - share) * -0.3f * size + random.Randf() * 0.25f * size;
             var scale = new Vector3(radius * random.RandfRange(1f, 1.4f), radius * random.RandfRange(0.55f, 0.8f),
                 radius * random.RandfRange(1f, 1.4f));
+            // Scaled stretches along the world's x and z whatever the yaw, as C's clouds do: the yaw turns only the
+            // facets. Do not "fix" it to ScaledLocal: every puff, and the deck's measured numbers, would move.
             var basis = new Basis(Vector3.Up, random.Randf() * Mathf.Tau).Scaled(scale);
             puffs.Add(new Transform3D(basis,
                 new Vector3(centre.X + around.X, bottom + radius * 0.35f + lift, centre.Y + around.Y)));

@@ -33,6 +33,7 @@ const TESTS := [
 	"test_eye_acceleration",
 	"test_no_rubber_band",
 	"test_roll_rate",
+	"test_picture_top_never_pops",
 	"test_shake_quiet_on_his_face",
 	"test_feet_hidden",
 	"test_pitch_follows_the_path",
@@ -140,6 +141,8 @@ const TURNAROUND := -60.0
 # The roll's change per 1/60 s sample, in degrees, stays under this.
 const ROLL_STEP := 0.5
 const QUIET_SHAKE := 0.1
+# The picture's top turns by less than this, in degrees, between two 1/60 s samples (test_picture_top_never_pops).
+const TOP_TURN_STEP := 3.0
 const FRAME_SIZE := Vector2i(1280, 720)
 # The flight tests. The nose follows the flown path within this many degrees wherever the flash is not yet white, and
 # turns by less than PITCH_STEP degrees per 1/60 s sample everywhere.
@@ -209,6 +212,7 @@ func _initialize() -> void:
 	await run(test_eye_acceleration)
 	await run(test_no_rubber_band)
 	await run(test_roll_rate)
+	await run(test_picture_top_never_pops)
 	await run(test_shake_quiet_on_his_face)
 	await run(test_feet_hidden)
 	await run(test_pitch_follows_the_path)
@@ -714,6 +718,37 @@ func test_roll_rate() -> void:
 			where = step * SAMPLE
 	check(worst < ROLL_STEP, "test_roll_rate", "the most is %.3f degrees per 1/60 s at %.3f s (under %.1f)"
 		% [worst, where, ROLL_STEP])
+	scene.free()
+
+
+## The picture's top (the camera's Y) turns by under 3 degrees between two 1/60 s samples of the keyed Eye, Target and
+## Roll, wherever the flash is not yet white: a shot that crossed the camera's near-vertical band would flip its up from
+## +Y to +Z and pop the picture. The shake is not part of it (Shake 0 here: its own tests cover it).
+func test_picture_top_never_pops() -> void:
+	var scene := instance()
+	var animation := opening_of(scene)
+	var camera = load(CAMERA_SCRIPT).new()
+	var worst := 0.0
+	var where := 0.0
+	var counted := 0
+	var previous := Vector3.ZERO
+	for step in range(0, roundi(LENGTH / SAMPLE) + 1):
+		var time := step * SAMPLE
+		camera.Eye = camera_at(animation, "Eye", time)
+		camera.Target = camera_at(animation, "Target", time)
+		camera.Roll = camera_at(animation, "Roll", time)
+		var top: Vector3 = (camera.Shot() as Transform3D).basis.y
+		if step > 0 and flash_at(animation, time) < WHITE and flash_at(animation, time - SAMPLE) < WHITE:
+			var turn := rad_to_deg(top.angle_to(previous))
+			counted += 1
+			if turn > worst:
+				worst = turn
+				where = time
+		previous = top
+	check(counted > 0 and worst < TOP_TURN_STEP, "test_picture_top_never_pops",
+		"the most is %.3f degrees per 1/60 s at %.3f s over %d samples (under %.1f)" % [worst, where, counted,
+		TOP_TURN_STEP])
+	camera.free()
 	scene.free()
 
 

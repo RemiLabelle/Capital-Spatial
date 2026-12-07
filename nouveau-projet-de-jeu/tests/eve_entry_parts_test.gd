@@ -57,6 +57,7 @@ const TESTS := [
 	"test_camera_follows_its_parent",
 	"test_camera_shake_zero_is_exact",
 	"test_camera_shake_is_a_function_of_phase",
+	"test_camera_eye_on_target_looks_ahead",
 	"test_camera_straight_down_is_finite",
 	"test_camera_idle_does_not_process",
 	"test_camera_applies_every_frame_in_a_run",
@@ -174,6 +175,7 @@ const SHAKE := 0.6
 const PHASE := 3.2
 const NEXT_PHASE := 3.2001
 const PHASE_STEP := 1e-3
+const RUN_FRAMES := 5
 # test_camera_applies_every_frame_in_a_run keys Eye from EYE_FROM to EYE_TO over RAMP_FRAMES frames, along X only;
 # each frame's transform must be that frame's Shot() within TRANSFORM_EPSILON in every entry.
 const EYE_FROM := Vector3(-3, 2.5, -8)
@@ -694,7 +696,8 @@ func test_camera_shake_zero_is_exact() -> void:
 
 
 ## Two cameras with the same values shake alike (each its own noise, seeded the same), and a phase a hair later
-## moves the eye a hair: the shake is a smooth function of ShakePhase and nothing else.
+## moves the eye a hair: the shake is a smooth function of ShakePhase and nothing else. In the tree, over a few run
+## frames at a fixed phase, the camera stands where its Shot() is and does not move: no clock moves the shake.
 func test_camera_shake_is_a_function_of_phase() -> void:
 	var first = load(CAMERA).new()
 	var second = load(CAMERA).new()
@@ -708,11 +711,41 @@ func test_camera_shake_is_a_function_of_phase() -> void:
 	second.ShakePhase = NEXT_PHASE
 	var next_shot: Transform3D = second.Shot()
 	var step := first_shot.origin.distance_to(next_shot.origin)
-	check(first_shot == second_shot and step <= PHASE_STEP, "test_camera_shake_is_a_function_of_phase",
-		"Shake %s at phase %s: %s and %s; at %s the eye moved %s m" % [SHAKE, PHASE, first_shot, second_shot,
-		NEXT_PHASE, step])
+	var running = add_camera(root)
+	running.Eye = EYE
+	running.Target = OBLIQUE
+	running.Shake = SHAKE
+	running.ShakePhase = PHASE
+	await process_frame
+	game().SetState(CUTSCENE)
+	var drifted := [] # run frames whose transform was not the first frame's
+	var held: Transform3D = running.transform
+	for frame in RUN_FRAMES:
+		await process_frame
+		if running.transform != held:
+			drifted.append(frame)
+	game().SetState(GAMEPLAY)
+	await process_frame
+	check(first_shot == second_shot and step <= PHASE_STEP and held == first_shot and drifted.is_empty(),
+		"test_camera_shake_is_a_function_of_phase", ("Shake %s at phase %s: %s and %s; at %s the eye moved %s m; in the "
+		+ "tree it stood at %s, and its transform changed on run frames %s") % [SHAKE, PHASE, first_shot, second_shot,
+		NEXT_PHASE, step, held, drifted])
+	running.free()
 	first.free()
 	second.free()
+
+
+## An eye on its target has no line of sight: the shot is finite, stands at the eye, looks ahead (-Z) and logs nothing.
+func test_camera_eye_on_target_looks_ahead() -> void:
+	var camera = load(CAMERA).new()
+	camera.Eye = EYE
+	camera.Target = EYE
+	var shot: Transform3D = camera.Shot()
+	var looking := -shot.basis.z
+	check(shot.is_finite() and shot.origin == EYE and looking.is_equal_approx(Vector3.FORWARD)
+		and shot.basis.is_conformal(), "test_camera_eye_on_target_looks_ahead",
+		"eye and target %s: %s, looking along %s" % [EYE, shot, looking])
+	camera.free()
 
 
 ## Straight down, where looking at the target with up = Y has no answer, the shot is still finite and looks down.

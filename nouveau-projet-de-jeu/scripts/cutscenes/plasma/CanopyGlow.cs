@@ -42,12 +42,7 @@ public partial class CanopyGlow : PlasmaPart
     const float FillRow = 500f;
     const float FillLeast = 0.35f;
 
-    readonly FastNoiseLite _noise = new()
-    {
-        Seed = 5,
-        NoiseType = FastNoiseLite.NoiseTypeEnum.Simplex,
-        Frequency = 1f,
-    };
+    readonly FastNoiseLite _noise = SeededNoise.Simplex(5);
     MeshInstance3D _glass; // null until _Ready, and when Titan or Material was not set then
     ShaderMaterial _material; // the copy of Material the glass draws with
     float _glow;

@@ -30,12 +30,7 @@ public partial class HullGlow : PlasmaPart
     const float FlickerBase = 0.7f;
     const float FlickerDepth = 0.3f;
 
-    readonly FastNoiseLite _noise = new()
-    {
-        Seed = 5,
-        NoiseType = FastNoiseLite.NoiseTypeEnum.Simplex,
-        Frequency = 1f,
-    };
+    readonly FastNoiseLite _noise = SeededNoise.Simplex(5);
     // The copies, each drawn with its own material, and the Titan's mesh each shares. Empty until _Ready, and when
     // Titan or Material was not set then.
     readonly List<MeshInstance3D> _copies = new();
