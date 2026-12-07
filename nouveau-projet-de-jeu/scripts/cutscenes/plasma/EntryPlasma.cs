@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace CapitalSpatial.Cutscenes.Plasma;
@@ -27,9 +28,7 @@ public partial class EntryPlasma : Node3D
         get => _look;
         set
         {
-            if (value == _look) return;
-            _look = value;
-            Stored();
+            if (Keyed.Store(ref _look, value)) Stored();
         }
     }
 
@@ -49,9 +48,7 @@ public partial class EntryPlasma : Node3D
         get => _heat;
         set
         {
-            if (value == _heat) return;
-            _heat = value;
-            Stored();
+            if (Keyed.Store(ref _heat, value)) Stored();
         }
     }
 
@@ -67,9 +64,7 @@ public partial class EntryPlasma : Node3D
         get => _brightness;
         set
         {
-            if (value == _brightness) return;
-            _brightness = value;
-            Stored();
+            if (Keyed.Store(ref _brightness, value)) Stored();
         }
     }
 
@@ -86,14 +81,10 @@ public partial class EntryPlasma : Node3D
     public float Clock => (float)(Seconds * (_look != null ? _look.FlickerSpeed : 1f));
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
-    public override string[] _GetConfigurationWarnings()
-    {
-        var warnings = new List<string>();
-        if (Look == null) warnings.Add("Look is not set: the plasma draws nothing.");
-        if (Timeline == null) warnings.Add("Timeline is not set: the plasma's clocks read 0, so it stands still.");
-        if (ContactLight == null) warnings.Add("ContactLight is not set: no light takes the look's MidColor.");
-        return warnings.ToArray();
-    }
+    public override string[] _GetConfigurationWarnings() => Warnings.Of(
+        (Look == null, "Look is not set: the plasma draws nothing."),
+        (Timeline == null, "Timeline is not set: the plasma's clocks read 0, so it stands still."),
+        (ContactLight == null, "ContactLight is not set: no light takes the look's MidColor."));
 
     public override void _Ready()
     {
@@ -107,13 +98,16 @@ public partial class EntryPlasma : Node3D
     // needs no frame; the game applies it on the next pass, each part in its own _Process.
     void Stored()
     {
-        if (!Engine.IsEditorHint() || !IsInsideTree()) return;
-        ApplyContactLight();
-        foreach (Node child in GetChildren())
-        {
-            if (child is PlasmaPart part) part.Stored();
-        }
+        if (Engine.IsEditorHint() && IsInsideTree()) ShowAtOnce();
     }
+
+    void ShowAtOnce()
+    {
+        ApplyContactLight();
+        GetChildren().OfType<PlasmaPart>().ToList().ForEach(StorePart);
+    }
+
+    static void StorePart(PlasmaPart part) => part.Stored();
 
     void ApplyContactLight()
     {

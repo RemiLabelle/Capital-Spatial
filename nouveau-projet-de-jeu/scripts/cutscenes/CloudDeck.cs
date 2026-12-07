@@ -134,17 +134,11 @@ public partial class CloudDeck : Node3D
     }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
-    public override string[] _GetConfigurationWarnings()
-    {
-        var warnings = new List<string>();
-        if (PuffMaterial == null)
-            warnings.Add("PuffMaterial is not set: the puffs draw plain, without facets or a fade near the camera.");
-        if (Sun == null)
-            warnings.Add("Sun is not set: the puffs' sun side stays where the puff shader's default puts it.");
-        if (World == null)
-            warnings.Add("World is not set: no lane is kept clear along the ship's course.");
-        return warnings.ToArray();
-    }
+    public override string[] _GetConfigurationWarnings() => Warnings.Of(
+        (PuffMaterial == null,
+            "PuffMaterial is not set: the puffs draw plain, without facets or a fade near the camera."),
+        (Sun == null, "Sun is not set: the puffs' sun side stays where the puff shader's default puts it."),
+        (World == null, "World is not set: no lane is kept clear along the ship's course."));
 
     public override void _Ready()
     {
@@ -177,22 +171,33 @@ public partial class CloudDeck : Node3D
         bool hasLane = IsInstanceValid(World);
         Vector2 islandOffset = hasLane ? World.IslandOffset : Vector2.Zero;
         int made = 0;
-        for (int tries = 0; made < Count && tries < Count * TriesPerCloud; tries++)
+        for (int tries = 0; Wanted(made, tries); tries++)
         {
-            float angle = random.Randf() * Mathf.Tau;
-            float distance = Mathf.Sqrt(random.Randf()) * Radius;
-            Vector2 centre = Centre + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
-            if (centre.DistanceTo(ClearCentre) < ClearRadius || (hasLane && InLane(centre, islandOffset))) continue;
+            Vector2 centre = DeckPlace(random);
+            if (InClearing(centre) || InLane(hasLane, centre, islandOffset)) continue;
             made++;
             float bottom = BaseHeight + random.Randf() * Thickness * 0.4f;
             AddCloud(random, puffs, centre, bottom, PuffSize * random.RandfRange(0.6f, 1.5f));
         }
     }
 
+    // Whether the deck wants another try: fewer than Count made, and not more tries than TriesPerCloud for each.
+    bool Wanted(int made, int tries) => made < Count && tries < Count * TriesPerCloud;
+
+    // A place drawn evenly over the deck's disc.
+    Vector2 DeckPlace(RandomNumberGenerator random)
+    {
+        float angle = random.Randf() * Mathf.Tau;
+        float distance = Mathf.Sqrt(random.Randf()) * Radius;
+        return Centre + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
+    }
+
+    bool InClearing(Vector2 centre) => centre.DistanceTo(ClearCentre) < ClearRadius;
+
     // Whether a deck cloud centred here would stand in C's lane: within LaneHalfWidth of the course, where the ship
     // passes before it has flown LaneEnd. At Distance d the ship is over z = -(IslandOffset.Y + d).
-    bool InLane(Vector2 centre, Vector2 islandOffset) =>
-        Mathf.Abs(centre.X + islandOffset.X) < LaneHalfWidth && -islandOffset.Y - centre.Y < LaneEnd;
+    bool InLane(bool hasLane, Vector2 centre, Vector2 islandOffset) =>
+        hasLane && Mathf.Abs(centre.X + islandOffset.X) < LaneHalfWidth && -islandOffset.Y - centre.Y < LaneEnd;
 
     // C's dive cloud: the middle cloud, then the three around it, in that order.
     void AddDiveCloud(List<Transform3D> puffs)

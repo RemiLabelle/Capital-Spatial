@@ -36,9 +36,7 @@ public partial class FlightWorld : Node3D
         get => _altitude;
         set
         {
-            if (value == _altitude) return;
-            _altitude = value;
-            Stored();
+            if (Keyed.Store(ref _altitude, value)) Stored();
         }
     }
 
@@ -49,9 +47,7 @@ public partial class FlightWorld : Node3D
         get => _distance;
         set
         {
-            if (value == _distance) return;
-            _distance = value;
-            Stored();
+            if (Keyed.Store(ref _distance, value)) Stored();
         }
     }
 
@@ -65,9 +61,7 @@ public partial class FlightWorld : Node3D
         get => _pitch;
         set
         {
-            if (value == _pitch) return;
-            _pitch = value;
-            Stored();
+            if (Keyed.Store(ref _pitch, value)) Stored();
         }
     }
 
@@ -81,9 +75,7 @@ public partial class FlightWorld : Node3D
         get => _heading;
         set
         {
-            if (value == _heading) return;
-            _heading = value;
-            Stored();
+            if (Keyed.Store(ref _heading, value)) Stored();
         }
     }
 
@@ -98,9 +90,7 @@ public partial class FlightWorld : Node3D
         get => _islandOffset;
         set
         {
-            if (value == _islandOffset) return;
-            _islandOffset = value;
-            Stored();
+            if (Keyed.Store(ref _islandOffset, value)) Stored();
         }
     }
 
@@ -118,13 +108,8 @@ public partial class FlightWorld : Node3D
     public static float PathPitch(float climb, float forward) => Mathf.RadToDeg(Mathf.Atan2(-climb, forward));
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
-    public override string[] _GetConfigurationWarnings()
-    {
-        var warnings = new List<string>();
-        if (Ground == null)
-            warnings.Add("Ground is not set: the world only turns; Altitude, Distance and IslandOffset place nothing.");
-        return warnings.ToArray();
-    }
+    public override string[] _GetConfigurationWarnings() => Warnings.Of(
+        (Ground == null, "Ground is not set: the world only turns; Altitude, Distance and IslandOffset place nothing."));
 
     public override void _Ready()
     {

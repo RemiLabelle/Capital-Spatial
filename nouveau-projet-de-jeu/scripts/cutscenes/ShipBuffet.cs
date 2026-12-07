@@ -41,18 +41,13 @@ public partial class ShipBuffet : Node3D
         get => _buffet;
         set
         {
-            if (value == _buffet) return;
-            _buffet = value;
-            if (Engine.IsEditorHint() && IsInsideTree()) Apply();
+            if (Keyed.Store(ref _buffet, value) && Engine.IsEditorHint() && IsInsideTree()) Apply();
         }
     }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
-    public override string[] _GetConfigurationWarnings()
-    {
-        if (Timeline != null) return [];
-        return ["Timeline is not set: the shake reads 0 s, so it stands still."];
-    }
+    public override string[] _GetConfigurationWarnings() => Warnings.Of(
+        (Timeline == null, "Timeline is not set: the shake reads 0 s, so it stands still."));
 
     public override void _Ready()
     {

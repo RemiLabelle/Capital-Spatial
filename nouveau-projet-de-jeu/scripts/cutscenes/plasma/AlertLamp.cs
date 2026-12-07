@@ -29,9 +29,7 @@ public partial class AlertLamp : PlasmaPart
         get => _alert;
         set
         {
-            if (value == _alert) return;
-            _alert = value;
-            Stored();
+            if (Keyed.Store(ref _alert, value)) Stored();
         }
     }
 
@@ -42,12 +40,9 @@ public partial class AlertLamp : PlasmaPart
     [Export(PropertyHint.Range, "0,16,0.1")] public float Energy { get; set; } = 4f;
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
-    public override string[] _GetConfigurationWarnings()
-    {
-        var warnings = new List<string>(base._GetConfigurationWarnings());
-        if (Lamp == null) warnings.Add("Lamp is not set: there is no light to blink.");
-        return warnings.ToArray();
-    }
+    public override string[] _GetConfigurationWarnings() => Warnings.Of(
+        base._GetConfigurationWarnings(),
+        (Lamp == null, "Lamp is not set: there is no light to blink."));
 
     protected override void Apply()
     {

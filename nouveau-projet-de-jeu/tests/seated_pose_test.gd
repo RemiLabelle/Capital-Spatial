@@ -20,6 +20,7 @@ const TESTS := [
 	"test_clear_of_the_seat",
 	"test_clip_change_is_a_cut",
 	"test_seated_after_a_script_reload",
+	"test_missing_mark_leaves_him_to_his_clip",
 ]
 const SKELETON := "Astronaut/MainCharacter/Skeleton3D"
 const PLAYER := "Astronaut/AnimationPlayer"
@@ -258,6 +259,37 @@ func test_seated_after_a_script_reload() -> void:
 	check(posed and changed.is_empty() and off_seat <= HIPS_EPSILON, "test_seated_after_a_script_reload",
 		("posed before and after: %s; bones not as before: %s; hips %.5f m from the seat (most %.3f); " +
 			"%s at %.1f s, Brace %.1f") % [posed, changed, off_seat, HIPS_EPSILON, RELOAD_CLIP, RELOAD_AT, RELOAD_BRACE])
+
+
+## A mark freed after he was seated is one error (the log only counts them), and he is left to his clip from then on (the hips off the
+## seat); the editor's warning names each mark not set, and says nothing when all seven are.
+func test_missing_mark_leaves_him_to_his_clip() -> void:
+	var problems := []
+	for mark: String in MARKS:
+		var pilot: Node3D = await seat_pilot()
+		var skeleton: Skeleton3D = pilot.get_node(SKELETON)
+		var modifier: Node = pilot.get_node(MODIFIER)
+		var seat: Vector3 = pilot.get_node("Marks/Seat").global_position
+		sample(pilot, RELOAD_CLIP, RELOAD_AT, 0.0) # it binds and seats him
+		var seated := miss(sample(pilot, RELOAD_CLIP, RELOAD_AT, 0.0), skeleton, skeleton.find_bone("Hips"), seat)
+		modifier.set(mark, null)
+		var left := miss(sample(pilot, RELOAD_CLIP, RELOAD_AT, 0.0), skeleton, skeleton.find_bone("Hips"), seat)
+		var errors := logged.take()
+		var warnings: PackedStringArray = modifier.call("_GetConfigurationWarnings")
+		if not (seated <= HIPS_EPSILON and left > HIPS_EPSILON and errors.contains("logged 1 ")):
+			problems.append("%s: seated %.5f m off, then %.5f m off, and the log said \"%s\"" % [mark, seated, left, errors])
+		if not (warnings.size() == 1 and warnings[0].contains(mark)):
+			problems.append("%s: warned %s" % [mark, warnings])
+		pilot.free()
+	var whole: Node = load(SEATED_POSE).new()
+	var said: PackedStringArray = whole.call("_GetConfigurationWarnings")
+	whole.free()
+	var pilot: Node3D = PILOT.instantiate()
+	var set_up: PackedStringArray = pilot.get_node(MODIFIER).call("_GetConfigurationWarnings")
+	pilot.free()
+	check(problems.is_empty() and said.size() == 1 and set_up.is_empty(), "test_missing_mark_leaves_him_to_his_clip",
+		"%d marks tried; problems: %s; a bare SeatedPose warns %s; the pilot's warns %s"
+		% [MARKS.size(), problems, said, set_up])
 
 
 ## The pilot at his seat in the Titan's frame, a frame later: global transforms are read only after one.

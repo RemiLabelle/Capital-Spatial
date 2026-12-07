@@ -39,6 +39,8 @@ public partial class HullGlow : PlasmaPart
     // The copies, each drawn with its own material, and the Titan's mesh each shares. Empty until _Ready, and when
     // Titan or Material was not set then.
     readonly List<MeshInstance3D> _copies = new();
+    readonly List<ShaderMaterial> _materials = new(); // what each copy draws with, kept: reading it back each frame
+                                                       // makes a new C# object each time
     readonly List<MeshInstance3D> _sources = new();
     // The place each copy's material was last given; all zero (no place a mesh can stand at) before the first.
     readonly List<Transform3D> _sent = new();
@@ -53,22 +55,14 @@ public partial class HullGlow : PlasmaPart
     [Export] public ShaderMaterial Material { get; set; }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
-    public override string[] _GetConfigurationWarnings()
-    {
-        var warnings = new List<string>(base._GetConfigurationWarnings());
-        if (Titan == null) warnings.Add("Titan is not set: the hull does not glow.");
-        string[] missing = TitanParts.Missing(Titan, MeshNames);
-        if (missing.Length > 0) warnings.Add(TitanParts.Message(missing));
-        if (Material == null) warnings.Add("Material is not set: the hull does not glow.");
-        if (HullLight == null) warnings.Add("HullLight is not set: the hull throws no light.");
-        return warnings.ToArray();
-    }
+    public override string[] _GetConfigurationWarnings() => Warnings.Of(
+        base._GetConfigurationWarnings(),
+        (Titan == null, "Titan is not set: the hull does not glow."),
+        TitanParts.Check(Titan, MeshNames),
+        (Material == null, "Material is not set: the hull does not glow."),
+        (HullLight == null, "HullLight is not set: the hull throws no light."));
 
-    public override void _Ready()
-    {
-        BuildCopies();
-        base._Ready();
-    }
+    protected override void Build() => BuildCopies();
 
     protected override void Apply()
     {
@@ -76,22 +70,29 @@ public partial class HullGlow : PlasmaPart
         PlasmaLook look = plasma.Look;
         bool shown = look != null && plasma.Heat > ColdHeat;
         for (int i = 0; i < _copies.Count; i++)
+            ApplyCopy(i, plasma, shown);
+        if (look != null && IsInstanceValid(HullLight)) ApplyLight(plasma, look);
+    }
+
+    void ApplyCopy(int i, EntryPlasma plasma, bool shown)
+    {
+        MeshInstance3D copy = _copies[i];
+        copy.Visible = shown;
+        ShaderMaterial material = _materials[i];
+        // The mesh's place in the ship's space (this node's parent's): the plasma's inverse times the mesh's. Sent
+        // when it has moved, shown or not: a matrix handed to a material makes 112 bytes of garbage each time, and
+        // the Titan stands still in the ship's space for the whole run, so the one send is made before it glows.
+        Transform3D toShip = plasma.GlobalTransform.AffineInverse() * _sources[i].GlobalTransform;
+        if (!_sent[i].IsEqualApprox(toShip))
         {
-            MeshInstance3D copy = _copies[i];
-            copy.Visible = shown;
-            var material = (ShaderMaterial)copy.MaterialOverride;
-            // The mesh's place in the ship's space (this node's parent's): the plasma's inverse times the mesh's. Sent
-            // when it has moved, shown or not: a matrix handed to a material makes 112 bytes of garbage each time, and
-            // the Titan stands still in the ship's space for the whole run, so the one send is made before it glows.
-            Transform3D toShip = plasma.GlobalTransform.AffineInverse() * _sources[i].GlobalTransform;
-            if (!_sent[i].IsEqualApprox(toShip))
-            {
-                _sent[i] = toShip;
-                material.SetShaderParameter(ToShipUniform, new Projection(toShip));
-            }
-            if (shown) SetShared(material);
+            _sent[i] = toShip;
+            material.SetShaderParameter(ToShipUniform, new Projection(toShip));
         }
-        if (look == null || !IsInstanceValid(HullLight)) return;
+        if (shown) SetShared(material);
+    }
+
+    void ApplyLight(EntryPlasma plasma, PlasmaLook look)
+    {
         float flicker = FlickerBase + FlickerDepth * _noise.GetNoise2D(FlickerRate * plasma.Clock, 0f);
         HullLight.LightColor = look.MidColor.Lerp(look.CoreColor, LightWhite);
         HullLight.LightEnergy = plasma.Heat * plasma.Heat * look.HullLightEnergy * flicker;
@@ -102,23 +103,34 @@ public partial class HullGlow : PlasmaPart
     void BuildCopies()
     {
         if (Titan == null || Material == null) return;
-        string[] missing = TitanParts.Missing(Titan, MeshNames);
-        if (missing.Length > 0) GD.PushError($"{GetPath()}: {TitanParts.Message(missing)}");
+        TitanParts.Report(this, Titan, MeshNames);
         foreach (string name in MeshNames)
         {
-            if (Titan.GetNodeOrNull<MeshInstance3D>(name) is not { } source) continue;
-            var copy = new MeshInstance3D
-            {
-                Name = "HullGlowCopy",
-                Mesh = source.Mesh,
-                MaterialOverride = (ShaderMaterial)Material.Duplicate(),
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-                Visible = false,
-            };
-            source.AddChild(copy, false, InternalMode.Front);
-            _copies.Add(copy);
-            _sources.Add(source);
-            _sent.Add(default);
+            if (Titan.GetNodeOrNull<MeshInstance3D>(name) is { } source) AddGlow(source);
         }
+    }
+
+    void AddGlow(MeshInstance3D source)
+    {
+        var material = (ShaderMaterial)Material.Duplicate();
+        _copies.Add(AddCopy(source, material));
+        _materials.Add(material);
+        _sources.Add(source);
+        _sent.Add(default);
+    }
+
+    // A copy of the mesh, hidden, drawn with its own copy of the material, an internal child of the mesh.
+    MeshInstance3D AddCopy(MeshInstance3D source, ShaderMaterial material)
+    {
+        var copy = new MeshInstance3D
+        {
+            Name = "HullGlowCopy",
+            Mesh = source.Mesh,
+            MaterialOverride = material,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Visible = false,
+        };
+        source.AddChild(copy, false, InternalMode.Front);
+        return copy;
     }
 }

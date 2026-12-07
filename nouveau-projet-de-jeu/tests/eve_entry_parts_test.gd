@@ -39,6 +39,8 @@ const HULL_SHADER := PLASMA_ASSETS + "hull_glow.gdshader"
 const CANOPY_SHADER := PLASMA_ASSETS + "canopy_glow.gdshader"
 const HULL_GLOW := "res://scripts/cutscenes/plasma/HullGlow.cs"
 const CANOPY_GLOW := "res://scripts/cutscenes/plasma/CanopyGlow.cs"
+const WARMUP := "res://scripts/cutscenes/CutsceneWarmup.cs"
+const CLOUD_DECK := "res://scripts/cutscenes/CloudDeck.cs"
 const TESTS := [
 	"test_position_reads_the_timeline",
 	"test_overlay_idle_does_not_process",
@@ -93,9 +95,11 @@ const TESTS := [
 	"test_lights_stay_shown",
 	"test_no_ship_physics",
 	"test_warmup_gathers_every_material",
+	"test_warmup_gathers_each_way_of_drawing",
 	"test_draw_point_in_every_light",
 	"test_no_garbage_per_frame",
 	"test_no_global_state_in_code",
+	"test_configuration_warnings",
 ]
 # test_no_garbage_per_frame plays the whole opening, in seconds; the last frames it leaves out (the one that reaches the
 # end, and the one before it, whose reading would still count the end's work).
@@ -321,6 +325,18 @@ const STILL_AT := [0.0, 0.37, 1.1, 2.9]
 # test_lights_stay_shown: every light the ship has (the Titan's three cabin lights, the contact light, the hull light,
 # the key and fill lights and the lamp).
 const SHIP_LIGHTS := 8
+# test_configuration_warnings: what each node that warns in the editor needs set, by its script. A part also needs an
+# EntryPlasma for its parent.
+const WARNING_NEEDS := {
+	WARMUP: ["Stage", "Camera"],
+	CLOUD_DECK: ["PuffMaterial", "Sun", "World"],
+	PLASMA: ["Look", "Timeline", "ContactLight"],
+	BOW_SHOCK: ["Outer", "OuterMaterial", "Inner", "InnerMaterial"],
+	WAKE: ["Mesh", "Material"],
+	HULL_GLOW: ["Titan", "Material", "HullLight"],
+	CANOPY_GLOW: ["Titan", "Material", "KeyLight", "FillLight"],
+}
+const PLASMA_PARTS_WARNING := [BOW_SHOCK, WAKE, HULL_GLOW, CANOPY_GLOW]
 
 
 func _initialize() -> void:
@@ -1740,6 +1756,49 @@ func test_warmup_gathers_every_material() -> void:
 	stop_effects()
 
 
+## A warm-up gathers a material once however it is drawn: by a mesh's surface, a surface's override, an instance's
+## override, an overlay on top, or a MultiMesh's mesh; and nothing from an instance with no mesh, a mesh with no
+## material or a MultiMeshInstance3D without a MultiMesh.
+func test_warmup_gathers_each_way_of_drawing() -> void:
+	var warmup: Node = load(WARMUP).new()
+	var stage := Node3D.new()
+	warmup.Stage = stage
+	var surface := StandardMaterial3D.new()
+	var overlay := StandardMaterial3D.new()
+	var overriding := StandardMaterial3D.new()
+	var surface_override := StandardMaterial3D.new()
+	var instanced := StandardMaterial3D.new()
+	var by_mesh := MeshInstance3D.new()
+	by_mesh.mesh = QuadMesh.new()
+	by_mesh.mesh.material = surface
+	by_mesh.material_overlay = overlay
+	var by_override := MeshInstance3D.new()
+	by_override.mesh = by_mesh.mesh
+	by_override.material_override = overriding
+	var by_surface_override := MeshInstance3D.new()
+	by_surface_override.mesh = by_mesh.mesh
+	by_surface_override.set_surface_override_material(0, surface_override)
+	var by_multimesh := MultiMeshInstance3D.new()
+	by_multimesh.multimesh = MultiMesh.new()
+	by_multimesh.multimesh.mesh = QuadMesh.new()
+	by_multimesh.multimesh.mesh.material = instanced
+	var by_shared_multimesh := MultiMeshInstance3D.new()
+	by_shared_multimesh.multimesh = MultiMesh.new()
+	by_shared_multimesh.multimesh.mesh = by_mesh.mesh
+	var empty := [MeshInstance3D.new(), MultiMeshInstance3D.new(), MeshInstance3D.new()]
+	empty[2].mesh = QuadMesh.new()
+	for instance: Node in [by_mesh, by_override, by_surface_override, by_multimesh, by_shared_multimesh] + empty:
+		stage.add_child(instance)
+	var gathered: Array = warmup.Gather()
+	var wanted := [surface, overlay, overriding, surface_override, instanced]
+	var same := gathered.size() == wanted.size() and wanted.all(func(material: Material) -> bool:
+		return gathered.has(material))
+	warmup.free()
+	stage.free()
+	check(same, "test_warmup_gathers_each_way_of_drawing",
+		"%d materials gathered, %d wanted, each once: %s" % [gathered.size(), wanted.size(), same])
+
+
 ## What an instance draws: its override, else for each surface its override or its mesh's material (a MultiMesh's
 ## mesh for a MultiMeshInstance3D).
 func materials_drawn_by(instance: GeometryInstance3D) -> Array:
@@ -1852,6 +1911,95 @@ func test_no_global_state_in_code() -> void:
 				found.append("%s has %s" % [file.get_file(), name])
 	check(found.is_empty() and scripts.size() >= 20 and shaders.size() >= 8, "test_no_global_state_in_code",
 		"%d scripts and %d shaders scanned; found: %s" % [scripts.size(), shaders.size(), found])
+
+
+## Each node that warns in the editor says nothing when it has all it needs; with one thing not set it gives one warning
+## naming it; a part whose parent is no EntryPlasma gives one; a Titan without the nodes a glow reads gives one that
+## names them. A CutsceneWarmup without a Stage gathers no material.
+func test_configuration_warnings() -> void:
+	var problems := []
+	var spare: Array[Node] = []
+	for script: String in WARNING_NEEDS:
+		for missing: String in [""] + WARNING_NEEDS[script]:
+			var node := configured(script, missing, spare, true)
+			var warnings: PackedStringArray = node.call("_GetConfigurationWarnings")
+			var right: bool = warnings.is_empty() if missing.is_empty() 				else warnings.size() == 1 and warnings[0].contains(missing)
+			if not right:
+				problems.append("%s without %s: %s" % [script.get_file(), missing, warnings])
+			release(node)
+	for script: String in PLASMA_PARTS_WARNING:
+		var node := configured(script, "", spare, false)
+		var warnings: PackedStringArray = node.call("_GetConfigurationWarnings")
+		if not (warnings.size() == 1 and warnings[0].contains("EntryPlasma")):
+			problems.append("%s under no EntryPlasma: %s" % [script.get_file(), warnings])
+		release(node)
+	for script: String in [HULL_GLOW, CANOPY_GLOW]:
+		var node := configured(script, "Titan", spare, true)
+		var bare := Node3D.new()
+		spare.append(bare)
+		node.set("Titan", bare)
+		var warnings: PackedStringArray = node.call("_GetConfigurationWarnings")
+		if not (warnings.size() == 1 and warnings[0].contains("no node named")):
+			problems.append("%s with a bare Titan: %s" % [script.get_file(), warnings])
+		release(node)
+	var warmup: Node = load(WARMUP).new()
+	var gathered: Array = warmup.Gather()
+	warmup.free()
+	for node: Node in spare:
+		node.free()
+	check(problems.is_empty() and gathered.is_empty(), "test_configuration_warnings",
+		"%d scripts checked; problems: %s; a warm-up without a Stage gathers %d materials"
+		% [WARNING_NEEDS.size(), problems, gathered.size()])
+
+
+## A new node of the script with everything WARNING_NEEDS lists set but `missing`; a part is a child of a new
+## EntryPlasma when under_plasma. What it holds is added to spare, to be freed.
+func configured(script: String, missing: String, spare: Array[Node], under_plasma: bool) -> Node:
+	var node: Node = load(script).new()
+	for property: String in WARNING_NEEDS[script]:
+		if property != missing:
+			node.set(property, needed(property, spare))
+	if under_plasma and PLASMA_PARTS_WARNING.has(script):
+		var plasma: Node = load(PLASMA).new()
+		plasma.add_child(node)
+	return node
+
+
+## Frees the node, and its plasma when it has one.
+func release(node: Node) -> void:
+	var parent := node.get_parent()
+	(parent if parent != null else node).free()
+
+
+## A new value for the export of that name; a node is added to spare.
+func needed(property: String, spare: Array[Node]) -> Variant:
+	match property:
+		"Look":
+			return load(PLASMA_NEON)
+		"Outer", "Inner", "Mesh":
+			return load(TUBE).new()
+		"Material", "OuterMaterial", "InnerMaterial", "PuffMaterial":
+			return ShaderMaterial.new()
+		"Titan":
+			var titan: Node = TITAN.instantiate()
+			spare.append(titan)
+			return titan
+	var node: Node
+	match property:
+		"Stage":
+			node = Node3D.new()
+		"Camera":
+			node = Camera3D.new()
+		"Sun":
+			node = DirectionalLight3D.new()
+		"World":
+			node = load(WORLD).new()
+		"Timeline":
+			node = AnimationPlayer.new()
+		_:
+			node = OmniLight3D.new()
+	spare.append(node)
+	return node
 
 
 ## The files under a folder, subfolders included, with one of these extensions.

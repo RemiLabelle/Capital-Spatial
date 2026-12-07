@@ -35,9 +35,7 @@ public partial class CinemaOverlay : CanvasLayer
         get => _flash;
         set
         {
-            if (value == _flash) return;
-            _flash = value;
-            Stored();
+            if (Keyed.Store(ref _flash, value)) Stored();
         }
     }
 
@@ -48,9 +46,7 @@ public partial class CinemaOverlay : CanvasLayer
         get => _fade;
         set
         {
-            if (value == _fade) return;
-            _fade = value;
-            Stored();
+            if (Keyed.Store(ref _fade, value)) Stored();
         }
     }
 
@@ -61,9 +57,7 @@ public partial class CinemaOverlay : CanvasLayer
         get => _letterbox;
         set
         {
-            if (value == _letterbox) return;
-            _letterbox = value;
-            Stored();
+            if (Keyed.Store(ref _letterbox, value)) Stored();
         }
     }
 
@@ -77,9 +71,7 @@ public partial class CinemaOverlay : CanvasLayer
         get => _targetAspect;
         set
         {
-            if (value == _targetAspect) return;
-            _targetAspect = value;
-            Stored();
+            if (Keyed.Store(ref _targetAspect, value)) Stored();
         }
     }
 
@@ -115,19 +107,14 @@ public partial class CinemaOverlay : CanvasLayer
     // back subscribes again, once. The instance check covers the game quitting, which frees the autoloads too.
     public override void _ExitTree()
     {
-        if (!Engine.IsEditorHint() && IsInstanceValid(GameManager.Instance))
-        {
-            GameManager.Instance.StateChanged -= OnStateChanged;
-            RequestReady();
-        }
+        if (CutsceneRun.Unsubscribe(OnStateChanged)) RequestReady();
     }
 
     // Outside a run it stops after applying: the next setter that stores a new value switches it on again.
     public override void _Process(double delta)
     {
         Apply();
-        if (!IsInstanceValid(GameManager.Instance) || GameManager.Instance.State != GameState.Cutscene)
-            SetProcess(false);
+        CutsceneRun.Rest(this);
     }
 
     void OnStateChanged(GameState previous, GameState current)
@@ -140,8 +127,7 @@ public partial class CinemaOverlay : CanvasLayer
     // its next pass.
     void Stored()
     {
-        if (Engine.IsEditorHint() && IsInsideTree()) Apply();
-        else SetProcess(true);
+        if (CutsceneRun.ShowAtOnce(this)) Apply();
     }
 
     void BuildRects()

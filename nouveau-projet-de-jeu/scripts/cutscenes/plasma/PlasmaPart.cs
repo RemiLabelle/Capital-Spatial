@@ -26,16 +26,23 @@ public abstract partial class PlasmaPart : Node3D
     protected EntryPlasma Plasma => GetParent() as EntryPlasma;
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
-    public override string[] _GetConfigurationWarnings()
-    {
-        if (GetParent() is EntryPlasma) return [];
-        return ["The parent is not an EntryPlasma: this part has no look, heat or clock, and draws nothing."];
-    }
+    public override string[] _GetConfigurationWarnings() => Warnings.Of(
+        (GetParent() is not EntryPlasma,
+            "The parent is not an EntryPlasma: this part has no look, heat or clock, and draws nothing."));
 
     public override void _Ready()
     {
         ProcessPriority = CutsceneTiming.AfterTimeline;
+        Build();
         ApplyUnderPlasma();
+    }
+
+    /// <summary>
+    /// Builds what the part draws (internal children, with copies of its exported materials), once, in _Ready, before
+    /// the first Apply. Nothing by default.
+    /// </summary>
+    protected virtual void Build()
+    {
     }
 
     public override void _Process(double delta) => ApplyUnderPlasma();
@@ -73,6 +80,17 @@ public abstract partial class PlasmaPart : Node3D
         material.SetShaderParameter(FxSecondsUniform, plasma.Seconds);
         material.SetShaderParameter(NoiseScaleUniform, look.NoiseScale);
         material.SetShaderParameter(BrightnessUniform, look.Brightness * plasma.Brightness);
+    }
+
+    /// <summary>
+    /// Shows the drawn node when it is shown, and gives its material the shared values then; hides it otherwise.
+    /// Returns shown, so the part gives the rest of its values after.
+    /// </summary>
+    protected bool Show(GeometryInstance3D drawn, ShaderMaterial material, bool shown)
+    {
+        drawn.Visible = shown;
+        if (shown) SetShared(material);
+        return shown;
     }
 
     void ApplyUnderPlasma()

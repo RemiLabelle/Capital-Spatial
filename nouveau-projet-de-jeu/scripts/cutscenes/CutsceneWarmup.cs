@@ -63,65 +63,99 @@ public partial class CutsceneWarmup : Node
     [Signal]
     public delegate void WarmedUpEventHandler();
 
-    public override string[] _GetConfigurationWarnings()
+    public override string[] _GetConfigurationWarnings() => Warnings.Of(
+        (Stage == null, "Stage is not set: nothing is warmed up."),
+        (Camera == null, "Camera is not set: the shaders compile without the run's fog and glow."));
+
+    public override void _Ready()
     {
-        var warnings = new List<string>();
-        if (Stage == null)
-            warnings.Add("Stage is not set: nothing is warmed up.");
-        if (Camera == null)
-            warnings.Add("Camera is not set: the shaders compile without the run's fog and glow.");
-        return warnings.ToArray();
+        if (Engine.IsEditorHint()) _done = true;
+        else WaitForParent();
     }
 
-    public override async void _Ready()
+    // Its parent's ready comes after its own, and the internal children it must find (the shells, the sparks, the
+    // puffs, the glow copies) exist only then.
+    async void WaitForParent()
     {
-        if (Engine.IsEditorHint())
-        {
-            _done = true;
-            return;
-        }
-
-        // Its parent's ready comes after its own, and the internal children it must find (the shells, the sparks, the
-        // puffs, the glow copies) exist only then.
         Node parent = GetParent();
         if (parent != null && !parent.IsNodeReady())
             await ToSignal(parent, Node.SignalName.Ready);
-        if (!IsInstanceValid(this)) return;
+        if (IsInstanceValid(this)) WarmUp();
+    }
+
+    async void WarmUp()
+    {
         if (Stage == null)
         {
             Finish();
             return;
         }
 
-        // What the frame changes is kept in locals: the scene may be freed while it waits.
+        Frame frame = ShowStage();
+        (GodotObject source, StringName signal, int count) = DrawnFrame();
+        for (int drawn = 0; drawn < count; drawn++)
+            await ToSignal(source, signal);
+        Restore(frame);
+    }
+
+    // What the frame changes, kept in locals: the scene may be freed while it waits.
+    readonly struct Frame
+    {
+        public readonly Camera3D Before;
+        public readonly Camera3D Camera;
+        public readonly Node3D Stage;
+        public readonly List<Node> Quads;
+
+        public Frame(Camera3D before, Camera3D camera, Node3D stage, List<Node> quads)
+        {
+            Before = before;
+            Camera = camera;
+            Stage = stage;
+            Quads = quads;
+        }
+    }
+
+    // Shows the Stage, makes the camera current and draws the quads and the canvas pixel.
+    Frame ShowStage()
+    {
         Camera3D before = GetViewport().GetCamera3D();
         Camera3D camera = Camera;
         Node3D stage = Stage;
-        SceneTree tree = GetTree();
         stage.Visible = true;
         if (camera != null) camera.MakeCurrent();
         List<Node> quads = AddQuads();
         quads.Add(AddCanvasPixel());
+        return new Frame(before, camera, stage, quads);
+    }
 
-        if (DisplayServer.GetName() == HeadlessDisplay)
-            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-        else
-            for (int frame = 0; frame < DrawnFrames; frame++)
-                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+    // What it waits for to have drawn the quads, and how many times: a headless run never draws and FramePostDraw
+    // never fires there, so it waits one ProcessFrame instead.
+    (GodotObject Source, StringName Signal, int Count) DrawnFrame() =>
+        DisplayServer.GetName() == HeadlessDisplay
+            ? (GetTree(), SceneTree.SignalName.ProcessFrame, 1)
+            : (RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw, DrawnFrames);
 
+    // Frees the quads and hides the Stage (unless the scene was freed meanwhile), gives the camera back, then finishes.
+    void Restore(Frame frame)
+    {
         bool alive = IsInstanceValid(this);
         if (alive)
         {
-            foreach (Node quad in quads)
+            foreach (Node quad in frame.Quads)
                 if (IsInstanceValid(quad)) quad.Free();
-            stage.Visible = false;
+            frame.Stage.Visible = false;
         }
-        if (IsInstanceValid(before) && before.IsInsideTree())
-            before.MakeCurrent();
-        else if (IsInstanceValid(camera) && camera.IsInsideTree())
-            camera.ClearCurrent();
+        GiveCameraBack(frame.Before, frame.Camera);
         if (alive) Finish();
     }
+
+    static void GiveCameraBack(Camera3D before, Camera3D camera)
+    {
+        if (InTree(before)) before.MakeCurrent();
+        else if (InTree(camera)) camera.ClearCurrent();
+    }
+
+    static bool InTree(Camera3D camera) => IsInstanceValid(camera) && camera.IsInsideTree();
 
     /// <summary>
     /// Every distinct material drawn by a GeometryInstance3D under the Stage, internal children and hidden instances
@@ -180,24 +214,32 @@ public partial class CutsceneWarmup : Node
 
     // What an instance draws: its override, else for each surface its override, else its mesh's material; and its
     // overlay, drawn over every surface whatever the rest.
-    static IEnumerable<Material> MaterialsOf(GeometryInstance3D instance, MultiMesh source)
+    static List<Material> MaterialsOf(GeometryInstance3D instance, MultiMesh source)
     {
-        if (instance.MaterialOverlay != null)
-            yield return instance.MaterialOverlay;
-        if (instance.MaterialOverride != null)
-        {
-            yield return instance.MaterialOverride;
-            yield break;
-        }
+        var drawn = new List<Material>();
+        AddIfSet(drawn, instance.MaterialOverlay);
+        if (instance.MaterialOverride != null) AddIfSet(drawn, instance.MaterialOverride);
+        else AddSurfaces(drawn, instance as MeshInstance3D, source);
+        return drawn;
+    }
 
-        Mesh mesh = (instance as MeshInstance3D)?.Mesh ?? source?.Mesh;
-        if (mesh == null) yield break;
-        for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
-        {
-            Material material = (instance as MeshInstance3D)?.GetSurfaceOverrideMaterial(surface)
-                ?? mesh.SurfaceGetMaterial(surface);
-            if (material != null) yield return material;
-        }
+    static void AddSurfaces(List<Material> drawn, MeshInstance3D meshInstance, MultiMesh source)
+    {
+        Mesh mesh = MeshOf(meshInstance, source);
+        for (int surface = 0; mesh != null && surface < mesh.GetSurfaceCount(); surface++)
+            AddIfSet(drawn, SurfaceMaterial(meshInstance, mesh, surface));
+    }
+
+    static Mesh MeshOf(MeshInstance3D meshInstance, MultiMesh source) =>
+        meshInstance != null ? meshInstance.Mesh : source?.Mesh;
+
+    // A surface's override, else its mesh's material.
+    static Material SurfaceMaterial(MeshInstance3D meshInstance, Mesh mesh, int surface) =>
+        meshInstance?.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
+
+    static void AddIfSet(List<Material> drawn, Material material)
+    {
+        if (material != null) drawn.Add(material);
     }
 
     // For each draw, one quad on each of the two layers at DrawPoint, and one on layer 1 beyond the reach of every

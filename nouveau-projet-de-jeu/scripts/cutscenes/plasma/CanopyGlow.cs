@@ -78,9 +78,7 @@ public partial class CanopyGlow : PlasmaPart
         get => _glow;
         set
         {
-            if (value == _glow) return;
-            _glow = value;
-            Stored();
+            if (Keyed.Store(ref _glow, value)) Stored();
         }
     }
 
@@ -93,35 +91,23 @@ public partial class CanopyGlow : PlasmaPart
         get => _cabinLights;
         set
         {
-            if (value == _cabinLights) return;
-            _cabinLights = value;
-            Stored();
+            if (Keyed.Store(ref _cabinLights, value)) Stored();
         }
     }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
-    public override string[] _GetConfigurationWarnings()
-    {
-        var warnings = new List<string>(base._GetConfigurationWarnings());
-        if (Titan == null) warnings.Add("Titan is not set: the glass does not glow and the cabin lights do not dim.");
-        string[] missing = TitanParts.Missing(Titan, NodeNames);
-        if (missing.Length > 0) warnings.Add(TitanParts.Message(missing));
-        if (Material == null) warnings.Add("Material is not set: the glass does not glow.");
-        if (KeyLight == null || FillLight == null)
-            warnings.Add("KeyLight or FillLight is not set: that light is not lit.");
-        return warnings.ToArray();
-    }
+    public override string[] _GetConfigurationWarnings() => Warnings.Of(
+        base._GetConfigurationWarnings(),
+        (Titan == null, "Titan is not set: the glass does not glow and the cabin lights do not dim."),
+        TitanParts.Check(Titan, NodeNames),
+        (Material == null, "Material is not set: the glass does not glow."),
+        (KeyLight == null || FillLight == null, "KeyLight or FillLight is not set: that light is not lit."));
 
-    public override void _Ready()
+    protected override void Build()
     {
-        if (Titan != null)
-        {
-            string[] missing = TitanParts.Missing(Titan, NodeNames);
-            if (missing.Length > 0) GD.PushError($"{GetPath()}: {TitanParts.Message(missing)}");
-        }
+        TitanParts.Report(this, Titan, NodeNames);
         _glass = BuildGlass();
         if (!Engine.IsEditorHint()) CollectCabin();
-        base._Ready();
     }
 
     protected override void Apply()
@@ -178,7 +164,14 @@ public partial class CanopyGlow : PlasmaPart
     // until applied. None without a Titan with a glass, or a material.
     MeshInstance3D BuildGlass()
     {
-        if (Material == null || Titan?.GetNodeOrNull<MeshInstance3D>("Glass") is not { } source) return null;
+        MeshInstance3D source = GlassOf();
+        return source == null ? null : AddGlassCopy(source);
+    }
+
+    MeshInstance3D GlassOf() => Material == null ? null : Titan?.GetNodeOrNull<MeshInstance3D>("Glass");
+
+    MeshInstance3D AddGlassCopy(MeshInstance3D source)
+    {
         _material = (ShaderMaterial)Material.Duplicate();
         var copy = new MeshInstance3D
         {
@@ -197,20 +190,38 @@ public partial class CanopyGlow : PlasmaPart
     void CollectCabin()
     {
         if (Titan == null) return;
+        CollectCabinLights();
+        CollectCabinGlows();
+    }
+
+    void CollectCabinLights()
+    {
         foreach (string name in CabinLightNames)
         {
             if (Titan.GetNodeOrNull<Light3D>(name) is not { } light) continue;
             _cabinLightNodes.Add(light);
             _cabinLightEnergies.Add(light.LightEnergy);
         }
+    }
+
+    void CollectCabinGlows()
+    {
         if (Titan.GetNodeOrNull<MeshInstance3D>("Cockpit") is not { Mesh: { } mesh } cockpit) return;
         for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
-        {
-            if (mesh.SurfaceGetMaterial(surface) is not BaseMaterial3D { EmissionEnabled: true } built) continue;
-            var copy = (BaseMaterial3D)built.Duplicate();
-            cockpit.SetSurfaceOverrideMaterial(surface, copy);
-            _cabinGlows.Add(copy);
-            _cabinGlowEnergies.Add(built.EmissionEnergyMultiplier);
-        }
+            CopyIfGlowing(cockpit, mesh, surface);
+    }
+
+    void CopyIfGlowing(MeshInstance3D cockpit, Mesh mesh, int surface)
+    {
+        if (mesh.SurfaceGetMaterial(surface) is BaseMaterial3D { EmissionEnabled: true } built)
+            CopyGlow(cockpit, surface, built);
+    }
+
+    void CopyGlow(MeshInstance3D cockpit, int surface, BaseMaterial3D built)
+    {
+        var copy = (BaseMaterial3D)built.Duplicate();
+        cockpit.SetSurfaceOverrideMaterial(surface, copy);
+        _cabinGlows.Add(copy);
+        _cabinGlowEnergies.Add(built.EmissionEnergyMultiplier);
     }
 }
