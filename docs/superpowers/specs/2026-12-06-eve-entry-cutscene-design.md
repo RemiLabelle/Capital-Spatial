@@ -501,6 +501,8 @@ repo's pattern (`extends SceneTree`, `check()`, `const TESTS`, `logged_errors.gd
 - `tools/render_eve_entry.sh <godot> <ffmpeg> <out.mp4>`: Movie Maker at 60 fps and 1280×720 through
   `eve_entry_preview.tscn`, muxed to mp4 with sound.
 - `tools/make_eve_entry_sounds.sh <ffmpeg>`: regenerates the eight sounds.
+- `tools/eve_entry_proof_sheet.sh <ffmpeg> <port folder> <C folder> <out.png>`: rebuilds the proof sheet from the two
+  folders of stills (ffmpeg `hstack`, `vstack` and `drawtext`).
 
 ## Proof against the preview
 
@@ -593,8 +595,9 @@ The preview scene puts a black `Cover` (canvas layer 100) over the picture from 
 `WarmedUp`, so a render or a run never shows the opening shot while the ten warm-up frames draw. Measured on a cold
 ANGLE shader cache: the warm-up takes 22.1 s (22.2 s in the earlier run) and the run's slowest frame is 16.2 ms
 (13.6 ms in the earlier run; the spread is the GPU being shared, and both are under 16.7 ms); on GL the warm-up takes
-0.4 s and the slowest frame is 6.4 ms (5.2 ms earlier). The brief's sentence "the warm-up shows the stage under its
-own camera for one frame" is ten frames: what is written above is what is true. The GL run is nearly warm whatever
+0.4 s and the slowest frame is 6.4 ms (5.2 ms earlier). This corrects the design's earlier text, which says the
+warm-up shows the stage for one frame (How it runs step 0, Goal 10 and the open assumption about one warm-up frame):
+it is ten drawn frames. The GL run is nearly warm whatever
 Godot's cache holds, because NVIDIA's driver keeps its own cache under `%LOCALAPPDATA%/NVIDIA/GLCache`; only the
 ANGLE run proves a cold start.
 
@@ -610,10 +613,10 @@ Rows that match the spec's allowed differences:
 - **2.6 s** the strut is clear of his face; the camera does not slide sideways as C's does, so less of the corridor
   behind him is in view.
 - **5.0, 6.8 s** the core is cyan with a small white tip.
-- **8.5, 9.8 s** a flat sea under haze and Eve's day sky, where C has the small planet and a dusk sky. The same sky
-  and haze are behind the ship from 5.0 s on, because the design removed the space sky for the whole run: 5.0 to
-  8.2 s therefore show a pale sky where C shows slate and orange. The spec lists the sky under 8.5 and 9.8 only; this is
-  the same change seen earlier.
+- **5.0 to 9.8 s** a flat sea under haze and Eve's day sky, where C has the small planet and a dusk sky (C's dusk is
+  its small planet's limb, which the "one flat sea" choice removed). The spec lists this at 8.5 and 9.8 s; ruled: the
+  same change extends to 5.0 to 9.8 s, because the design removed the space sky for the whole run, so 5.0 to 8.2 s
+  show a pale sky where C shows slate and orange.
 - **10.4 s** the fire reads over the cloud: a cyan core and rim against the pale cloud (`test_fire_reads_over_cloud`).
 - **12.5, 14.0 s** the ship has moved in the frame, banks slightly, and its lit side faces us
   (`test_reveal_lit_side`: mean luma 0.567 against C's 0.536, 36.6 degrees between the sun and the camera seen from
@@ -622,9 +625,11 @@ Rows that match the spec's allowed differences:
 Differences beyond the list, and what was done:
 
 - **Pull-out, 5.0 to 8.5 s.** The apex is 90 m, not C's 117 m: the camera's dynamics limits make C's out-and-back
-  unreachable. The ship reads about 60 to 80 percent of C's size at 6.8 to 8.2 s. `scratch/t19/pullout.png` holds 6.0,
-  6.8, 7.5 and 8.2 s side by side.
-- **The pull-out from his face at 3.5 s** starts 0.1 to 0.15 s later than C's: the eye's and fov's keys hold from
+  unreachable. The ship reads about 60 to 80 percent of C's size at 6.8 to 8.2 s. The port and C at 6.0, 6.8, 7.5 and 8.2 s
+  were shown to the user side by side with the build. Ruled: this stands, as does the 10.4 s framing below, the same
+  consequence of the eye's acceleration cap (no rubber band).
+- **The pull-out from his face at 3.5 s** starts 0.1 to 0.15 s later than C's (ruled: this stands, the 3.5 s hold keeps the push-in
+  steady): the eye's and fov's keys hold from
   3.1 to 3.5 s so the push-in stays steady to 3.3 s (`test_push_in_is_steady`). Dropping the 3.5 s key, or moving it
   to 3.4 s, makes that test fail (the eye starts to creep at 3.25 s), so the key stays: at 3.5 s the port is still close
   on his face where C is already drawing back.
@@ -639,9 +644,26 @@ Differences beyond the list, and what was done:
   saturation, value: at 11.4 s the port 200, 0.62, 0.80 and C 206, 0.64, 0.85; at 12.5 s the port 201, 0.50, 0.57 and
   C 206, 0.57, 0.65; at 14.0 s the port 200, 0.46, 0.68 and C 205, 0.58, 0.88 (the patches also catch some of the
   ship and the haze, so read the trend, not the digits). Linear would give C's colours but clips the core (Task 13
-  measured 6.5 percent of the frame clipped against 0.9 percent for AgX; the spec allows 3). **Open decision for the user, not settled by the build:** (a) accept
-  AgX's greyer sky as the Eve day sky (as built), or (b) switch the sky to Linear tonemapping, which gives C's colours,
-  and cap the core another way so clipping stays under 3 percent of the frame. Nothing was changed pending that choice.
+  measured 6.5 percent of the frame clipped against 0.9 percent for AgX; the spec allows 3).
+
+  **Linear measured with the core capped (fix round 2).** Linear (tonemap mode 0, no adjustment) with the core's cyan
+  cap (`CoreColor` (0.45, 0.92, 1)) clips 5.9 percent of the frame at 6.0 s on GL: most of it is the sunlit cloud tops,
+  the rest the head flare's glare and the sparks. Taking the clouds' `cloud_color` from (0.97, 0.98, 1.0) to
+  (0.84, 0.85, 0.87) brings it to 2.0 percent (limit 3), and `test_reveal_lit_side`, `test_frozen_moment_is_still`
+  and `test_frame_rate_does_not_matter` pass. The palette then matches C: at 12.5 s the sky band is (163, 208, 241)
+  S0.33 V0.95 against C's (171, 212, 240) S0.29 V0.94 (AgX: (154, 188, 208) S0.26 V0.82); the sea under the ship
+  (80, 125, 157) against C's (71, 125, 165) (AgX (72, 120, 145)); at 11.4 s the sky band (193, 245, 252) against C's
+  (194, 245, 252) (AgX (178, 207, 218)); at 14.0 s (140, 191, 238) against C's (137, 187, 236) (AgX (136, 179, 210));
+  the 6.8 s sky above the ship (169, 214, 242) where C has dusk slate (83, 91, 107) (AgX (159, 190, 206), the same
+  listed change). But `test_fire_reads_over_cloud` fails with Linear: the fire's pixels at 10.0 s are 520 as keyed
+  against 268 for C's pure light (3 times is required, 804), where AgX gave 431 against 87, because Linear shows C's
+  own light over the cloud (as C does) and so raises the baseline. The smallest changes did not reach 3 times:
+  `cover_gain` 0.5, 1, 2, 4 gave 496, 590, 520, 299 pixels; the look's `Brightness` 0.6 and 0.45 gave ratios of 2.5
+  and 2.4; `face_glow` 0.5 gave 620 against 272 and clipped 2.4 percent. The best is 2.2 times C's pure light. The fire
+  does read (cyan over the cloud at 6.8 and 10.4 s); the rule that fails is the test's 3 times.
+  **Open decision for the user, not settled by the build:** AgX stays (the committed look, the greyer sky), because
+  Linear does not pass `test_fire_reads_over_cloud` as written. Switching to Linear needs the test's `FIRE_OVER_C`
+  lowered to 2 (the fire still reads about 2 times C's own light), plus the cloud colour above.
 - **10.4 s framing.** The ship is smaller (about 130 px wide against C's 190) and seen from above, with the clouds
   hazed blue, where C skims low beside a white cloud top. The dive cloud moved to (-190, 235, 1340) and its base
   height of 254 leaves a 3 m window (Task 12). The beat is the same.
