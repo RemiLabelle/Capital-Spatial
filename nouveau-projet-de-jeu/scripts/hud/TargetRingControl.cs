@@ -21,6 +21,7 @@ public partial class TargetRingControl : Control
     Tween _flicker;
     bool _destroyed, _waiting;
 
+    // Made by Claude.
     public TargetRingControl()
     {
         Name = "TargetRing";
@@ -36,6 +37,7 @@ public partial class TargetRingControl : Control
         Visible = false;
     }
 
+    // Made by Claude.
     public void Show(RingView ring)
     {
         Visible = ring != null;
@@ -74,6 +76,7 @@ public partial class TargetRingControl : Control
         }
     }
 
+    // Made by Claude.
     public override void _Draw()
     {
         var shadow = new Vector2(0, 1);

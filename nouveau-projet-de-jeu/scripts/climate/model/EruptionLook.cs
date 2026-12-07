@@ -42,6 +42,7 @@ public static class EruptionLook
     // smoke of the dissipation, 4 c (1 - c) for the clearing c.
 
     /// <summary>The curve table's row 1: (flakes, fountain, embers, cooling smoke).</summary>
+    // Made by Claude.
     public static (double, double, double, double) Extra(EventTimeline tl, double t)
     {
         var b = tl.Build(t);
@@ -70,6 +71,7 @@ public static class EruptionLook
     /// <summary>The crater's smoke while the event is strong.</summary>
     public static readonly Emitter SmokeStrong = Smoke(1.6, RateCurve.Strength);
 
+    // Made by Claude.
     static Emitter Smoke(double rate, RateCurve curve) => new(
         rate, curve, 4, SpawnShape.Spots, 1.5, 0,
         new Span(1, 1), new Span(0.6, 0.6), new Span(3, 3), new Span(0, 0), 0,
@@ -91,6 +93,7 @@ public static class EruptionLook
         SpriteShape.Soft, Facing.Billboard, 0.05, 0.05, 3, 3, 0, true);
 
     /// <summary>Sparks spat by the spurts, 8 a second each at full Strength.</summary>
+    // Made by Claude.
     public static Emitter Sparks(int spurts) => new(
         8.0 * spurts, RateCurve.Strength, 0.9, SpawnShape.Spots, 0, 0,
         new Span(0.2, 0.2), new Span(-1.5, 1.5), new Span(4, 9), new Span(-1.5, 1.5), -12,
@@ -98,6 +101,7 @@ public static class EruptionLook
         SpriteShape.Hard, Facing.Billboard, 0.05, 0.05, 8, 3, 7, true);
 
     /// <summary>Embers drifting up from the spurts.</summary>
+    // Made by Claude.
     public static Emitter Embers(int spurts) => new(
         6.5 * spurts, RateCurve.Extra2, 2.6, SpawnShape.Spots, 1.5, 0,
         new Span(0.2, 0.2), new Span(-0.5, 0.5), new Span(1.2, 2.8), new Span(-0.5, 0.5), 0,
@@ -118,6 +122,7 @@ public static class EruptionLook
     public readonly record struct CloudBillow(double Angle, double Share, double Height, double Size, double Shade);
 
     /// <summary>The preview's 34 billows of the cloud (Vogel disc 24 m across, 30 m up, sizes 3.6-5.4 m).</summary>
+    // Made by Claude.
     public static CloudBillow[] Cloud()
     {
         var cloud = new CloudBillow[CloudBillows];
@@ -145,6 +150,7 @@ public sealed class LavaPaths
     const double Edge = 1.2; // a point stops short of this much inside the zone's rim
     const double PreviewDistance = 52.6; // the preview's crater-to-zone distance
 
+    // Made by Claude.
     LavaPaths(Point3[] river, Fissure[] fissures, Point3[] spurts)
     {
         River = river;
@@ -166,6 +172,7 @@ public sealed class LavaPaths
     /// zone is centred on the origin with radius <paramref name="zoneRadius"/>; <paramref name="height"/> gives the ground
     /// under an (x, z). The walks are the preview's: mulberry32 seed 1454, one draw a step.
     /// </summary>
+    // Made by Claude.
     public static LavaPaths Build(double craterX, double craterZ, double zoneRadius, Func<double, double, double> height)
     {
         var scale = Math.Sqrt(craterX * craterX + craterZ * craterZ) / PreviewDistance;

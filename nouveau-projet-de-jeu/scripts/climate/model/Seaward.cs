@@ -10,6 +10,7 @@ public static class Seaward
     /// (cell centre - grid centre) over those cells. It is (1, 0) when the sum is shorter than 1e-9: no low
     /// cell, or low cells that cancel out, as in a bottomless zone.
     /// </summary>
+    // Made by Claude.
     public static (double X, double Z) From(HeightGrid zone)
     {
         double centreX = zone.MinX + zone.Columns * zone.Step * 0.5;

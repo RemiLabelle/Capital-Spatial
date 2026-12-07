@@ -38,6 +38,7 @@ public sealed record Screen(Stage Stage, Overlay Overlay, Tool Tool, bool Warpin
     public static readonly Screen Start = new(Stage.Menu, Overlay.None, Tool.None, false);
 
     /// <summary>Pause and the endings cover the stage; the other states replace it and close any tablet.</summary>
+    // Made by Claude.
     public Screen After(GameState state) => state switch
     {
         GameState.Paused => this with { Overlay = Overlay.Pause },
@@ -46,6 +47,7 @@ public sealed record Screen(Stage Stage, Overlay Overlay, Tool Tool, bool Warpin
         _ => this with { Stage = (Stage)state, Overlay = Overlay.None },
     };
 
+    // Made by Claude.
     public Screen WithPanel(bool open) => this with { Overlay = open ? Overlay.Panel : Overlay.None };
 
     public TabletKind Tablet => Overlay switch
@@ -88,6 +90,7 @@ public readonly record struct Frame(float Scale, float Width, float Height)
 {
     public const float ReferenceWidth = 1280f, ReferenceHeight = 720f;
 
+    // Made by Claude.
     public static Frame Fit(float width, float height)
     {
         float scale = Math.Min(width / ReferenceWidth, height / ReferenceHeight);

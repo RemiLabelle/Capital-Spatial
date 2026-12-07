@@ -10,6 +10,7 @@ namespace CapitalSpatial.Cutscenes.Plasma;
 static class TitanParts
 {
     /// <summary>The names, of those asked for, that the Titan has no node by; none when the Titan is not set.</summary>
+    // Made by Claude.
     public static string[] Missing(Node titan, string[] names)
     {
         var missing = new List<string>();
@@ -22,6 +23,7 @@ static class TitanParts
     }
 
     /// <summary>The run-time error for the nodes asked for that the Titan lacks: one, naming them and the owner.</summary>
+    // Made by Claude.
     public static void Report(Node owner, Node titan, string[] names)
     {
         string[] missing = Missing(titan, names);
@@ -29,6 +31,7 @@ static class TitanParts
     }
 
     /// <summary>The editor's check of the nodes asked for, for Warnings.Of: wrong when the Titan lacks some.</summary>
+    // Made by Claude.
     public static (bool Wrong, string Message) Check(Node titan, string[] names)
     {
         string[] missing = Missing(titan, names);
@@ -36,5 +39,6 @@ static class TitanParts
     }
 
     /// <summary>The message naming the missing nodes: the editor's warning and the one error at run time.</summary>
+    // Made by Claude.
     public static string Message(string[] missing) => $"The Titan has no node named {string.Join(", ", missing)}.";
 }

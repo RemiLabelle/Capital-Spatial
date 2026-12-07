@@ -9,12 +9,14 @@ public static class CurveTable
     public const int Samples = 256;
 
     /// <summary>The time at the middle of sample <paramref name="i"/> when a row spans <paramref name="total"/> seconds.</summary>
+    // Made by Claude.
     public static double TimeOf(int i, double total) => (i + 0.5) / Samples * total;
 
     /// <summary>
     /// Two rows of <see cref="Samples"/> RGBA floats. Row 0 is Build, Strength, Clearing, Presence;
     /// row 1 is <paramref name="extra"/>.
     /// </summary>
+    // Made by Claude.
     public static float[] Sample(EventTimeline tl, Func<double, (double, double, double, double)> extra)
     {
         var data = new float[2 * Samples * 4];
@@ -28,6 +30,7 @@ public static class CurveTable
         return data;
     }
 
+    // Made by Claude.
     private static void Put(float[] data, int slot, double r, double g, double b, double a)
     {
         var at = slot * 4;

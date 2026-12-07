@@ -30,9 +30,11 @@ public partial class Sandstorm : ClimateEffect
     static readonly Aabb StormBox = new(new Vector3(-22, -12, -26), new Vector3(58, 34, 52));
 
     // The wall's table as sand_wall.gdshader reads it, built once from the preview's generator.
+    // Made by Claude.
     static readonly (Vector4[] A, Vector4[] B) WallTable = Table(SandstormLook.Wall());
 
     /// <summary>A sandstorm of its own durations: 10 s of warning, 20 active, 3 dissipating.</summary>
+    // Made by Claude.
     public Sandstorm() => UseDefaults();
 
     protected override EventTimeline Defaults => SandstormLook.Durations;
@@ -46,6 +48,7 @@ public partial class Sandstorm : ClimateEffect
     /// haze and the grit. A field missing from the scene is left out. It changes nothing of the world but the sky,
     /// which the base tints.
     /// </summary>
+    // Made by Claude.
     protected override IEffectPart[] Begin(EffectRun run)
     {
         if (GetNodeOrNull<BillowField>(WallPath) is { MaterialOverride: ShaderMaterial material } wall)
@@ -62,6 +65,7 @@ public partial class Sandstorm : ClimateEffect
     }
 
     // Each billow as (Angle, Radius, Height, Size) and (Phase, Across, Delay, Shade): its layer is its index modulo 3.
+    // Made by Claude.
     static (Vector4[] A, Vector4[] B) Table(WallBillow[] billows)
     {
         var a = new Vector4[billows.Length];

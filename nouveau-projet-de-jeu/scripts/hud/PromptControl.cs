@@ -12,6 +12,7 @@ public partial class PromptControl : CenterContainer
     Hint _shown;
     Tween _tween;
 
+    // Made by Claude.
     public PromptControl()
     {
         Name = "Prompt";
@@ -23,6 +24,7 @@ public partial class PromptControl : CenterContainer
         AddChild(_panel);
     }
 
+    // Made by Claude.
     public void Show(Hint prompt)
     {
         if (prompt == _shown) return;

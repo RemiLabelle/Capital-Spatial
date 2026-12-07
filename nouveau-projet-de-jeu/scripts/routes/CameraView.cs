@@ -19,6 +19,7 @@ public sealed class CameraView
     public Vector3 Position { get; private set; }
 
     /// <summary>The view of the viewport's current camera this frame, or null when it has none.</summary>
+    // Made by Claude.
     public static CameraView Of(Viewport viewport)
     {
         ulong frame = Engine.GetProcessFrames();
@@ -27,6 +28,7 @@ public sealed class CameraView
     }
 
     /// <summary>Whether any part of a box (world space) is in view.</summary>
+    // Made by Claude.
     public bool Sees(Aabb box)
     {
         foreach (var side in _sides)
@@ -41,6 +43,7 @@ public sealed class CameraView
     }
 
     /// <summary>How many pixels tall a thing <paramref name="metres"/> high at <paramref name="place"/> shows on screen.</summary>
+    // Made by Claude.
     public float PixelsTall(float metres, Vector3 place)
     {
         if (_orthogonal) return metres * _pixelsPerMetre;
@@ -48,6 +51,7 @@ public sealed class CameraView
         return depth > 0f ? metres * _pixelsPerMetre / depth : float.PositiveInfinity;
     }
 
+    // Made by Claude.
     void Look(Viewport viewport, ulong frame)
     {
         (_frame, _viewport) = (frame, viewport);
@@ -65,6 +69,7 @@ public sealed class CameraView
     }
 
     // Pixels of the picture the viewport draws: its window's, or the SubViewport's own.
+    // Made by Claude.
     static float ScreenHeight(Viewport viewport) => viewport switch
     {
         Window window => window.Size.Y,

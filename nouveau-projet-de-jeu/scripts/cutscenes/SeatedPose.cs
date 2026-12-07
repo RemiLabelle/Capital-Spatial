@@ -40,6 +40,7 @@ public partial class SeatedPose : SkeletonModifier3D
     static readonly Vector3 LeftThumbFlexion = new Vector3(-0.200f, -0.447f, 0.872f).Normalized();
     static readonly Vector3 RightThumbFlexion = new Vector3(-0.200f, 0.447f, -0.872f).Normalized();
     // The joints that close as he braces: each bone, the axis it closes about and how far, as a share of GripCurl.
+    // Made by Claude.
     static readonly (string Bone, Vector3 Axis, float Share)[] Grip =
     [
         ("LeftIndexProximal", LeftProximalFlexion, 1f), ("LeftIndexIntermediate", LeftIntermediateFlexion, 1f),
@@ -72,14 +73,18 @@ public partial class SeatedPose : SkeletonModifier3D
         public Transform3D[] Global;
         public int[] Order, OrderAt, Family, Parent;
 
+        // Made by Claude.
         public Transform3D ParentGlobal(int bone) => Parent[bone] < 0 ? Transform3D.Identity : Global[Parent[bone]];
 
         // Fills the cache from the skeleton's poses, which are the clip's when the frame's modification starts.
+        // Made by Claude.
         public void CacheAll() => Recache(0, Order.Length);
 
         // Brings the cache's poses of `bone` and its descendants in step with the skeleton's, after `bone` was written.
+        // Made by Claude.
         public void CacheFrom(int bone) => Recache(OrderAt[bone], OrderAt[bone] + Family[bone]);
 
+        // Made by Claude.
         void Recache(int from, int to)
         {
             for (int i = from; i < to; i++)
@@ -91,6 +96,7 @@ public partial class SeatedPose : SkeletonModifier3D
         }
 
         // Orders the cache: the skeleton's bones depth first, from each bone without a parent.
+        // Made by Claude.
         public void OrderBones()
         {
             int count = Skeleton.GetBoneCount();
@@ -104,6 +110,7 @@ public partial class SeatedPose : SkeletonModifier3D
         }
 
         // Puts `bone`, then its descendants, in Order from `next` on; returns where the next bone goes.
+        // Made by Claude.
         int Visit(int bone, int next)
         {
             int first = next;
@@ -174,6 +181,7 @@ public partial class SeatedPose : SkeletonModifier3D
     [Export] public Vector3 BraceFingers { get; set; } = new(0f, -1f, 0.55f);
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
+    // Made by Claude.
     public override string[] _GetConfigurationWarnings()
     {
         var unset = new List<string>();
@@ -185,6 +193,7 @@ public partial class SeatedPose : SkeletonModifier3D
                 + "it first runs and leaves him standing in his clip."];
     }
 
+    // Made by Claude.
     public override void _ProcessModificationWithDelta(double delta)
     {
         Skeleton3D skeleton = GetSkeleton();
@@ -203,6 +212,7 @@ public partial class SeatedPose : SkeletonModifier3D
     }
 
     // Binds to the skeleton when it has not, or its marks changed; whether it can pose him.
+    // Made by Claude.
     bool IsBound(Skeleton3D skeleton)
     {
         if (_binding == null || _binding.Skeleton != skeleton || (_binding.Complete && !MarksSet()))
@@ -210,6 +220,7 @@ public partial class SeatedPose : SkeletonModifier3D
         return _binding.Complete;
     }
 
+    // Made by Claude.
     void PlaceLimbs(Skeleton3D skeleton, Transform3D toSkeleton, float brace)
     {
         PlaceLeg(skeleton, _binding.LeftLeg, toSkeleton * LeftFoot.GlobalPosition);
@@ -221,6 +232,7 @@ public partial class SeatedPose : SkeletonModifier3D
     }
 
     // The fingers turn from the clip's rotation toward the grip, so the first frame of a brace does not snap them.
+    // Made by Claude.
     void CurlFingers(Skeleton3D skeleton, float brace)
     {
         float curl = Mathf.DegToRad(GripCurl);
@@ -235,15 +247,19 @@ public partial class SeatedPose : SkeletonModifier3D
         (nameof(LeftHandBrace), LeftHandBrace), (nameof(RightHandBrace), RightHandBrace),
     ];
 
+    // Made by Claude.
     bool MarksSet() => BodyMarksSet() && HandMarksSet();
 
+    // Made by Claude.
     bool BodyMarksSet() => IsInstanceValid(Seat) && IsInstanceValid(LeftFoot) && IsInstanceValid(RightFoot);
 
+    // Made by Claude.
     bool HandMarksSet() =>
         IsInstanceValid(LeftHandRest) && IsInstanceValid(RightHandRest)
         && IsInstanceValid(LeftHandBrace) && IsInstanceValid(RightHandBrace);
 
     // A leg: the knee ahead and up, the ankle on `ankle`, the sole flat but for FootPitch.
+    // Made by Claude.
     void PlaceLeg(Skeleton3D skeleton, Limb leg, Vector3 ankle)
     {
         Vector3 hip = _binding.Global[leg.Upper].Origin;
@@ -257,6 +273,7 @@ public partial class SeatedPose : SkeletonModifier3D
     // An arm: the elbow out and back, the wrist on `wrist`, the palm down and the fingers along RestFingers, turning
     // to BraceFingers as he braces. The palm faces the hand bone's -X on his left hand and +X on his right one (their
     // thumbs point forward at rest).
+    // Made by Claude.
     void PlaceArm(Skeleton3D skeleton, Limb arm, Vector3 wrist, float brace)
     {
         Vector3 shoulder = _binding.Global[arm.Upper].Origin;
@@ -272,6 +289,7 @@ public partial class SeatedPose : SkeletonModifier3D
 
     // A finger joint, from the clip's rotation toward its grip, its rest closed `curl` radians about `axis` (in its rest
     // frame), by `brace`.
+    // Made by Claude.
     void Curl(Skeleton3D skeleton, int bone, Vector3 axis, float curl, float brace)
     {
         Quaternion grip = skeleton.GetBoneRest(bone).Basis.GetRotationQuaternion() * new Quaternion(axis, curl);
@@ -280,6 +298,7 @@ public partial class SeatedPose : SkeletonModifier3D
     }
 
     // Where the middle joint (knee, elbow) goes for the limb's end to reach `end` from `start`, bending toward `pole`.
+    // Made by Claude.
     static Vector3 MiddleJoint(Limb limb, Vector3 start, Vector3 end, Vector3 pole)
     {
         float upper = limb.UpperLength, lower = limb.LowerLength;
@@ -294,6 +313,7 @@ public partial class SeatedPose : SkeletonModifier3D
     }
 
     // Turns a bone the shortest way so that it points along `direction` (a bone points along its +Y).
+    // Made by Claude.
     void Aim(Skeleton3D skeleton, int bone, Vector3 direction)
     {
         if (direction.LengthSquared() < 1e-10f) return;
@@ -305,6 +325,7 @@ public partial class SeatedPose : SkeletonModifier3D
     }
 
     // Gives a bone this pose in the skeleton's space; its scale stays the clip's.
+    // Made by Claude.
     void SetGlobal(Skeleton3D skeleton, int bone, Transform3D global)
     {
         Transform3D local = _binding.ParentGlobal(bone).AffineInverse() * global;
@@ -313,10 +334,12 @@ public partial class SeatedPose : SkeletonModifier3D
     }
 
     // Gives a bone this rotation in the skeleton's space.
+    // Made by Claude.
     void SetGlobalBasis(Skeleton3D skeleton, int bone, Basis global) =>
         SetRotation(skeleton, bone, (_binding.ParentGlobal(bone).Basis.Inverse() * global).GetRotationQuaternion());
 
     // Writes a bone's rotation, then brings the cache's poses of the bone and its descendants in step.
+    // Made by Claude.
     void SetRotation(Skeleton3D skeleton, int bone, Quaternion rotation)
     {
         skeleton.SetBonePoseRotation(bone, rotation);
@@ -325,6 +348,7 @@ public partial class SeatedPose : SkeletonModifier3D
 
     // Checks the seven marks, finds every bone it moves on `skeleton` and orders the cache. With a mark or a bone
     // missing, one error, and he is left to his clip: the binding comes back not Complete.
+    // Made by Claude.
     Binding Bind(Skeleton3D skeleton)
     {
         var missing = new List<string>();

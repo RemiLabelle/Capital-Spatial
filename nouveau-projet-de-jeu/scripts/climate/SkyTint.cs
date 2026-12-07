@@ -29,6 +29,7 @@ public sealed class SkyTint : IEffectPart
     /// Reads the planet's sky, fog, ambient and Sun as they are, then makes <paramref name="environment"/> draw a copy
     /// of its Environment, which <paramref name="look"/> tints from the next <see cref="Update"/> on.
     /// </summary>
+    // Made by Claude.
     public SkyTint(WorldEnvironment environment, DirectionalLight3D? sun, MoodLook look)
     {
         _environment = environment;
@@ -59,6 +60,7 @@ public sealed class SkyTint : IEffectPart
     /// Shows the mood at run time <paramref name="t"/>, writing each value only when it changed: any change of the sky
     /// or the Sun makes Godot bake the sky's radiance again.
     /// </summary>
+    // Made by Claude.
     public void Update(EffectRun run, double t)
     {
         var frame = Moods.Frame(_look, _base, run.Timeline.Build(t), run.Timeline.Strength(t));
@@ -73,6 +75,7 @@ public sealed class SkyTint : IEffectPart
     /// <summary>
     /// Puts back the planet's own Environment and the Sun's energy, on the nodes that are still there.
     /// </summary>
+    // Made by Claude.
     public void Restore()
     {
         if (GodotObject.IsInstanceValid(_environment)) _environment.Environment = _original;
@@ -80,6 +83,7 @@ public sealed class SkyTint : IEffectPart
     }
 
     // The haze is one colour in three places, so that the far ground melts into the sky with no seam.
+    // Made by Claude.
     void ShowHaze(Color haze)
     {
         _sky.SkyHorizonColor = haze;
@@ -87,6 +91,7 @@ public sealed class SkyTint : IEffectPart
         _copy.FogLightColor = haze;
     }
 
+    // Made by Claude.
     void ShowFog(double scale)
     {
         _copy.FogDepthBegin = (float)(_fogBegin * scale);
@@ -94,13 +99,16 @@ public sealed class SkyTint : IEffectPart
     }
 
     // The Sun may be freed with its surface while a storm held apart from it runs on.
+    // Made by Claude.
     void ShowLight(double light)
     {
         _copy.AmbientLightEnergy = (float)(_ambientEnergy * light);
         if (GodotObject.IsInstanceValid(_sun)) _sun.LightEnergy = (float)(_sunEnergy * light);
     }
 
+    // Made by Claude.
     static Rgb ToRgb(Color colour) => new(colour.R, colour.G, colour.B);
 
+    // Made by Claude.
     static Color ToColor(Rgb colour) => new((float)colour.R, (float)colour.G, (float)colour.B);
 }

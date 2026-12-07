@@ -156,6 +156,7 @@ public partial class PlasmaTubeMesh : PrimitiveMesh
     /// <summary>Where the tube's open end is on the Z axis, in metres.</summary>
     public float EndZ => TipZ + Length;
 
+    // Made by Claude.
     public override Godot.Collections.Array _CreateMeshArray()
     {
         int sides = Mathf.Max(_sides, 3);
@@ -190,6 +191,7 @@ public partial class PlasmaTubeMesh : PrimitiveMesh
 
     // Each vertex's normal, into the tube: across the differences to its neighbours around and along. The seam's two
     // vertices take the same neighbours, so they get the same normal.
+    // Made by Claude.
     static Vector3[] Normals(Vector3[] vertices, int sides, int rings)
     {
         int across = sides + 1;
@@ -211,9 +213,11 @@ public partial class PlasmaTubeMesh : PrimitiveMesh
     }
 
     // The direction of a normal, forward when it has none (a collapsed ring).
+    // Made by Claude.
     static Vector3 Unit(Vector3 normal) => normal.LengthSquared() < 1e-10f ? Vector3.Forward : normal.Normalized();
 
     // Two triangles for each face between ring j and ring j + 1.
+    // Made by Claude.
     static int[] Indices(int sides, int rings)
     {
         int across = sides + 1;

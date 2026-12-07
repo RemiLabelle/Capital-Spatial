@@ -9,6 +9,7 @@ public partial class ReasonControl : CenterContainer
 
     readonly Label _label = HudStyle.Text("", Face.Barlow600, 20, HudStyle.White);
 
+    // Made by Claude.
     public ReasonControl()
     {
         Name = "ReasonLabel";
@@ -20,6 +21,7 @@ public partial class ReasonControl : CenterContainer
         Visible = false;
     }
 
+    // Made by Claude.
     public void Show(string reason)
     {
         Visible = reason != null;

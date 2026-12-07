@@ -11,9 +11,11 @@ public sealed class Mulberry32
     private uint _state;
 
     /// <summary>Starts the stream at <paramref name="seed"/>.</summary>
+    // Made by Claude.
     public Mulberry32(uint seed) => _state = seed;
 
     /// <summary>The next value in [0, 1).</summary>
+    // Made by Claude.
     public double Next()
     {
         unchecked
@@ -30,6 +32,7 @@ public sealed class Mulberry32
 public static class PreviewRandom
 {
     /// <summary>The preview's <c>hash(n)</c>: the fraction of <c>sin(n*127.1+311.7)*43758.5453</c>.</summary>
+    // Made by Claude.
     public static double Hash(double n)
     {
         var s = Math.Sin(n * 127.1 + 311.7) * 43758.5453;

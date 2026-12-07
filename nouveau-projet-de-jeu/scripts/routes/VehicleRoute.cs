@@ -32,6 +32,7 @@ public partial class VehicleRoute : CheckpointFollower
     float _appliedPower = float.NaN;
     readonly List<GodotObject> _engines = new();
 
+    // Made by Claude.
     protected override void OnReady()
     {
         // Unless set, from where it was placed, so cars do not bob in step, and a filmed shot looks the same every take.
@@ -42,6 +43,7 @@ public partial class VehicleRoute : CheckpointFollower
     }
 
     // Lean of a banked turn, atan(v²·curvature / g), up to BankAngle.
+    // Made by Claude.
     protected override float RollAngle(double delta)
     {
         float most = Mathf.DegToRad(BankAngle);
@@ -50,12 +52,14 @@ public partial class VehicleRoute : CheckpointFollower
         return Mathf.Clamp(_roll, -most, most);
     }
 
+    // Made by Claude.
     protected override Vector3 PoseOffset(double delta)
     {
         _hoverTime += (float)delta;
         return Vector3.Up * HoverAmplitude * Mathf.Sin(Mathf.Tau * HoverFrequency * _hoverTime + _hoverPhase);
     }
 
+    // Made by Claude.
     protected override void AfterPose(double delta)
     {
         float power = IsMoving ? EnginePowerMoving : EnginePowerStopped;
@@ -67,6 +71,7 @@ public partial class VehicleRoute : CheckpointFollower
 
     // Only on a model that already uses the parameter: setting it elsewhere would take one of the
     // renderer's 256 instance-parameter slots for nothing.
+    // Made by Claude.
     void SetEnginePower(GodotObject engine, float power)
     {
         if (!IsInstanceValid(engine)) return;

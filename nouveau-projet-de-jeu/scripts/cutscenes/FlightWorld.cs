@@ -95,22 +95,27 @@ public partial class FlightWorld : Node3D
     }
 
     /// <summary>The world's turn about the ship: Heading about Y, after Pitch about X (nose down positive).</summary>
+    // Made by Claude.
     public Basis WorldBasis() =>
         new Basis(Vector3.Up, Mathf.DegToRad(_heading)) * new Basis(Vector3.Right, Mathf.DegToRad(_pitch));
 
     /// <summary>Where Ground sits in the world's space, in metres: Altitude down, slid back by Distance.</summary>
+    // Made by Claude.
     public Vector3 GroundPosition() => new(_islandOffset.X, -_altitude, _islandOffset.Y + _distance);
 
     /// <summary>
     /// The pitch, in degrees, of a path that climbs climb metres while it goes forward metres: positive going down,
     /// 0 level, negative climbing. What Pitch is keyed to along the flown course.
     /// </summary>
+    // Made by Claude.
     public static float PathPitch(float climb, float forward) => Mathf.RadToDeg(Mathf.Atan2(-climb, forward));
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
+    // Made by Claude.
     public override string[] _GetConfigurationWarnings() => Warnings.Of(
         (Ground == null, "Ground is not set: the world only turns; Altitude, Distance and IslandOffset place nothing."));
 
+    // Made by Claude.
     public override void _Ready()
     {
         ProcessPriority = CutsceneTiming.AfterTimeline;
@@ -118,15 +123,18 @@ public partial class FlightWorld : Node3D
         Apply();
     }
 
+    // Made by Claude.
     public override void _Process(double delta) => Apply();
 
     // A setter stored a new value. The editor shows it at once, so scrubbing needs no frame; the game applies it on its
     // next pass.
+    // Made by Claude.
     void Stored()
     {
         if (Engine.IsEditorHint() && IsInsideTree()) Apply();
     }
 
+    // Made by Claude.
     void Apply()
     {
         Basis = WorldBasis();
@@ -135,6 +143,7 @@ public partial class FlightWorld : Node3D
 
     // The land's colliders would sit in the game's physics space wherever the world puts them: disabled, and removed
     // from the space while disabled, nothing can touch them and they touch nothing.
+    // Made by Claude.
     void TakeCollidersOutOfPhysics()
     {
         foreach (Node node in FindChildren("*", nameof(CollisionObject3D), true, false))

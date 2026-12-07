@@ -11,7 +11,9 @@ namespace CapitalSpatial.Climate;
 public partial class BillowField : ClimateField
 {
     /// <summary>Lays out <paramref name="count"/> billows, drawn while <paramref name="box"/> is in view.</summary>
+    // Made by Claude.
     public void Configure(int count, Aabb box) => Lay(count, box);
 
+    // Made by Claude.
     protected override Mesh NewMesh() => IcosahedronMesh.Build();
 }

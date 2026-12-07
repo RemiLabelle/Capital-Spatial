@@ -8,7 +8,6 @@ namespace CapitalSpatial.Colony.Model;
 /// </summary>
 public static class ColonyRules
 {
-    // Made by Claude.
     public const float ColonistSpeed = 3f;          // m/s
     public const float ColonistMaxHp = 50f;
     public const float ColonistRestBelow = 20f;     // goes home to rest under this

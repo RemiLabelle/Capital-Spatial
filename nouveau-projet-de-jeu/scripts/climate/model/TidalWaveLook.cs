@@ -19,6 +19,7 @@ public static class TidalWaveLook
     // ta is the seconds since the warning ended.
 
     /// <summary>Where the crest is, in metres seaward of the waterline: it closes in during the warning, then runs inland.</summary>
+    // Made by Claude.
     public static double CrestAlong(EventTimeline tl, double t)
     {
         var w = tl.Warning;
@@ -27,6 +28,7 @@ public static class TidalWaveLook
     }
 
     /// <summary>How high the crest stands, in metres: nothing before 3 s, a swell in the warning, then it breaks and collapses.</summary>
+    // Made by Claude.
     public static double CrestHeight(EventTimeline tl, double t)
     {
         if (t < 3.0) return 0.0;
@@ -36,6 +38,7 @@ public static class TidalWaveLook
     }
 
     /// <summary>How far the sea draws back before the wave, in metres; the water shader subtracts it.</summary>
+    // Made by Claude.
     public static double DrawBack(EventTimeline tl, double t)
     {
         var w = tl.Warning;
@@ -43,10 +46,12 @@ public static class TidalWaveLook
     }
 
     /// <summary>The flood: 0 to 1 after the crest passes, draining back with the clearing.</summary>
+    // Made by Claude.
     public static double FloodRise(EventTimeline tl, double t) =>
         Ease.Smooth(0.6, 3.0, t - tl.Warning) * (1.0 - Ease.Smooth(0.0, 1.0, tl.Clearing(t)));
 
     /// <summary>1 while the crest crashes and throws spray and mist, 0 outside.</summary>
+    // Made by Claude.
     public static double CrashWindow(EventTimeline tl, double t)
     {
         var ta = t - tl.Warning;
@@ -54,9 +59,11 @@ public static class TidalWaveLook
     }
 
     /// <summary>Where spray and mist leave, in metres seaward, for the whole crash window.</summary>
+    // Made by Claude.
     public static double CrashAlong(EventTimeline tl, double t) => 7.0 - 9.0 * (t - tl.Warning);
 
     /// <summary>How far the palms lean along the shore frame's +X, in metres; negative is landward.</summary>
+    // Made by Claude.
     public static double PalmLean(EventTimeline tl, double t)
     {
         var d = t - tl.Warning - 1.4;
@@ -64,6 +71,7 @@ public static class TidalWaveLook
     }
 
     /// <summary>The curve table's row 1: (crash window, crash along, crest height, draw-back).</summary>
+    // Made by Claude.
     public static (double, double, double, double) Extra(EventTimeline tl, double t) =>
         (CrashWindow(tl, t), CrashAlong(tl, t), CrestHeight(tl, t), DrawBack(tl, t));
 

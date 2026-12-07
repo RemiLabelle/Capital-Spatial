@@ -32,6 +32,7 @@ public partial class WaterPatch : MeshInstance3D
     /// Casts no shadow, and puts a material of its own in its MaterialOverride, so that no two waves share one:
     /// water_patch.gdshader at priority 3.
     /// </summary>
+    // Made by Claude.
     public override void _Ready()
     {
         CastShadow = ShadowCastingSetting.Off;
@@ -42,6 +43,7 @@ public partial class WaterPatch : MeshInstance3D
     /// Lays the grid over <paramref name="place"/>'s patch, in its shore frame, and gives the water the look its Sea's
     /// material holds; nothing when it read no patch.
     /// </summary>
+    // Made by Claude.
     public void Build(PlaceReading place)
     {
         if (place.Patch is not { } patch) return;
@@ -51,6 +53,7 @@ public partial class WaterPatch : MeshInstance3D
     }
 
     /// <summary>Takes the grid away: nothing is drawn until the next <see cref="Build"/>.</summary>
+    // Made by Claude.
     public void Clear() => Mesh = null;
 
     /// <summary>
@@ -59,6 +62,7 @@ public partial class WaterPatch : MeshInstance3D
     /// beyond. It is drawn while the water <paramref name="seaLevel"/> m above the root, risen or drawn back, is in view.
     /// Tests also call it to draw the water's shader on its grid.
     /// </summary>
+    // Made by Claude.
     public void Lay(Rect2 footprint, float shoreAngle, float seaLevel)
     {
         Footprint = footprint;
@@ -72,6 +76,7 @@ public partial class WaterPatch : MeshInstance3D
     // The sea's look on the water: each uniform of the sea's shader that the water's declares too, at the value the
     // sea's material holds, so that the Sea's material stays the one place it lives. A value the sea leaves unset is
     // unset here too: both shaders take its default from sea_look.gdshaderinc.
+    // Made by Claude.
     void TakeLook(ShaderMaterial sea)
     {
         if (MaterialOverride is not ShaderMaterial { Shader: { } shader } water || sea.Shader is null) return;
@@ -84,10 +89,12 @@ public partial class WaterPatch : MeshInstance3D
         }
     }
 
+    // Made by Claude.
     static StringName NameOf(Variant uniform) => uniform.AsGodotDictionary()["name"].AsStringName();
 
     // The grid lines from `from` to `to`: evenly spaced, Fine apart at most within FineReach of 0 and Coarse beyond, with
     // a line on each end and wherever the spacing changes.
+    // Made by Claude.
     static float[] Lines(float from, float to)
     {
         var stops = new List<float> { from };
@@ -109,6 +116,7 @@ public partial class WaterPatch : MeshInstance3D
 
     // The flat grid at y = 0 through the lines along x and along z, two triangles a cell, their front faces up: Godot's
     // front faces turn clockwise as seen.
+    // Made by Claude.
     static ArrayMesh Grid(float[] xs, float[] zs)
     {
         var corners = new Vector3[xs.Length * zs.Length];

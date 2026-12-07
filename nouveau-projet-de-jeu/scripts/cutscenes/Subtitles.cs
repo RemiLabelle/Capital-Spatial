@@ -59,12 +59,14 @@ public partial class Subtitles : CanvasLayer
     }
 
     /// <summary>Empties the speaker and the line.</summary>
+    // Made by Claude.
     public void Clear()
     {
         Speaker = "";
         Line = "";
     }
 
+    // Made by Claude.
     public override void _EnterTree()
     {
         if (!Engine.IsEditorHint())
@@ -72,12 +74,14 @@ public partial class Subtitles : CanvasLayer
     }
 
     // The instance check covers the game quitting, which frees the autoloads too.
+    // Made by Claude.
     public override void _ExitTree()
     {
         if (!Engine.IsEditorHint() && IsInstanceValid(GameManager.Instance))
             GameManager.Instance.StateChanged -= OnStateChanged;
     }
 
+    // Made by Claude.
     public override void _Ready()
     {
         Layer = CinemaLayer + 1;
@@ -103,6 +107,7 @@ public partial class Subtitles : CanvasLayer
     }
 
     // Outside a run it stops after applying: the next setter that stores a new value switches it on again.
+    // Made by Claude.
     public override void _Process(double delta)
     {
         Apply();
@@ -110,6 +115,7 @@ public partial class Subtitles : CanvasLayer
             SetProcess(false);
     }
 
+    // Made by Claude.
     void OnStateChanged(GameState previous, GameState current)
     {
         if (current == GameState.Cutscene) SetProcess(true);
@@ -118,12 +124,14 @@ public partial class Subtitles : CanvasLayer
 
     // A setter stored a new value. The editor shows it at once, so scrubbing needs no frame; the game applies it on
     // its next pass.
+    // Made by Claude.
     void Stored()
     {
         if (Engine.IsEditorHint() && IsInsideTree()) Apply();
         else SetProcess(true);
     }
 
+    // Made by Claude.
     Label AddLabel(string labelName)
     {
         var label = new Label
@@ -138,6 +146,7 @@ public partial class Subtitles : CanvasLayer
         return label;
     }
 
+    // Made by Claude.
     void Apply()
     {
         if (_lineLabel == null) return; // a setter before _Ready, which applies

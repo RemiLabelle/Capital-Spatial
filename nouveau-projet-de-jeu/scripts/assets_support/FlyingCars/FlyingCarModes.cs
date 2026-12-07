@@ -89,7 +89,6 @@ public static class FlyingCarModes
         var look = player.CreateTween();
         Looks[id] = look;
 
-        // Made by Claude.
         void LookAgain()
         {
             if (!Looks.TryGetValue(id, out var current) || current != look)

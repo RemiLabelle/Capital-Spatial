@@ -12,6 +12,7 @@ public partial class NpcAnimationPass : Node
     static readonly List<NpcRoute> Queued = new();
 
     /// <summary>Puts the pass in the tree, from the next flush of deferred calls on (before the first frame's nodes run).</summary>
+    // Made by Claude.
     public static void Start(SceneTree tree)
     {
         if (IsInstanceValid(_pass)) return;
@@ -25,12 +26,14 @@ public partial class NpcAnimationPass : Node
     }
 
     /// <summary>Has a person animated at the end of this frame's pass over the nodes.</summary>
+    // Made by Claude.
     public static void Queue(NpcRoute person)
     {
         if (!IsInstanceValid(_pass)) Start(person.GetTree());
         Queued.Add(person);
     }
 
+    // Made by Claude.
     public override void _Process(double delta)
     {
         foreach (var person in Queued)

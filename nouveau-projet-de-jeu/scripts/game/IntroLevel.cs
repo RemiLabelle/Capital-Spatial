@@ -25,6 +25,7 @@ public partial class IntroLevel : Node3D
     uint _playerLayer;
     uint _playerMask;
     bool _running;
+    bool _handedOver;
 
     /// <summary>The levels, "city" and "belt": the city shows first.</summary>
     [Export]
@@ -68,6 +69,7 @@ public partial class IntroLevel : Node3D
     [Export]
     public bool PlayOnStart { get; set; } = true;
 
+    // Made by Claude.
     public override void _Ready()
     {
         Levels.Prepare();
@@ -81,6 +83,7 @@ public partial class IntroLevel : Node3D
     }
 
     // The instance check covers the game quitting, which frees the autoloads too.
+    // Made by Claude.
     public override void _ExitTree()
     {
         if (IsInstanceValid(Cue))
@@ -93,6 +96,7 @@ public partial class IntroLevel : Node3D
     /// Plays the opening, unless it is running: a second call during a run does nothing, so it cannot restart the
     /// timeline. The cutscene's own PlayOpening has no such guard, and the host is where it is kept.
     /// </summary>
+    // Made by Claude.
     public async void Play()
     {
         if (_running)
@@ -113,6 +117,7 @@ public partial class IntroLevel : Node3D
     // then the warm-up of the belt and the cutscene's stage (shaders, meshes, shapes: the level change's whole hitch), then
     // the opening. The frame signal, not the renderer's
     // frame_post_draw, which a headless run never emits.
+    // Made by Claude.
     async void Start()
     {
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
@@ -128,6 +133,7 @@ public partial class IntroLevel : Node3D
             Play();
     }
 
+    // Made by Claude.
     void HideFromTheCity()
     {
         var city = Levels.GetChildOrNull<Node>(0);
@@ -140,13 +146,17 @@ public partial class IntroLevel : Node3D
         }
     }
 
+    // Made by Claude.
     void OnRequested(StringName level) => Levels.Show(level);
 
+    // Made by Claude.
     void OnStateChanged(GameState previous, GameState current)
     {
         // A host being freed hears the cutscene's own exit return the state to Gameplay, with its children already gone.
-        if (current != GameState.Gameplay || !IsInsideTree() || !Player.IsInsideTree() || !Arrival.IsInsideTree())
+        if (_handedOver || current != GameState.Gameplay || !IsInsideTree() || !Player.IsInsideTree() || !Arrival.IsInsideTree())
             return;
+
+        _handedOver = true;
 
         StopWarp();
         Trigger.SetDeferred(Area3D.PropertyName.Monitoring, false);
@@ -159,6 +169,7 @@ public partial class IntroLevel : Node3D
     // The warp ends at the hand-over whether the timeline ran its keys or a skip jumped them. The tunnel has no stop, and
     // its scripts are the warp's own: Play() if it never ran, then Advance() by its whole length, which is what the run
     // ends with: gone, hidden, and its viewport drawing once more, then no more. Does nothing for a tunnel already gone.
+    // Made by Claude.
     void StopWarp()
     {
         if (!WarpTunnel.Visible)
@@ -169,6 +180,7 @@ public partial class IntroLevel : Node3D
     }
 
     // In: shown, processing and in physics as the scene has it. Out: none of that.
+    // Made by Claude.
     void PutPlayerInTheGame(bool inTheGame)
     {
         Player.Visible = inTheGame;

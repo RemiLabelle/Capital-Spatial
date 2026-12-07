@@ -47,12 +47,14 @@ public partial class ClimateWarmup : Node3D
     ];
 
     /// <summary>For tests: <see cref="Shaders"/>, which GDScript cannot reach as a static.</summary>
+    // Made by Claude.
     public string[] ReadingShaders() => Shaders;
 
     /// <summary>
     /// Draws each shader once in front of the camera, then frees the node after the frame they are drawn in; at once when
     /// the viewport has no camera.
     /// </summary>
+    // Made by Claude.
     public override void _Ready()
     {
         var camera = GetViewport().GetCamera3D();
@@ -72,14 +74,17 @@ public partial class ClimateWarmup : Node3D
         RenderingServer.Singleton.FramePostDraw += Done;
     }
 
+    // Made by Claude.
     public override void _ExitTree()
     {
         RenderingServer.Singleton.FramePostDraw -= Done;
     }
 
+    // Made by Claude.
     void Done() => QueueFree();
 
     // The node an effect draws this shader on, with its material made as the effect makes it.
+    // Made by Claude.
     static Node3D PartFor(string shader)
     {
         var box = new Aabb(new Vector3(-2, -2, -2), new Vector3(4, 4, 4));
@@ -116,6 +121,7 @@ public partial class ClimateWarmup : Node3D
     }
 
     // A palm of Ève's, in the bend material the wave puts on those in its reach.
+    // Made by Claude.
     static Node3D Palm()
     {
         var palm = GD.Load<PackedScene>(PalmScene).Instantiate<Node3D>();

@@ -18,6 +18,15 @@ public partial class LevelSwitcher : Node3D
     [Export]
     public Godot.Collections.Dictionary<StringName, PackedScene> Levels { get; set; } = new();
 
+    /// <summary>The levels kept alive when another is shown (the planets and the belt keep what stands on them).</summary>
+    [Export]
+    public Godot.Collections.Array<StringName> Persistent { get; set; } = new();
+
+    /// <summary>The instance of a level, in the tree or not; null for an unknown or freed level.</summary>
+    // Made by Claude.
+    public Node GetInstance(StringName level) =>
+        _instances.TryGetValue(level, out Node node) && IsInstanceValid(node) ? node : null;
+
     /// <summary>The level Prepare shows.</summary>
     [Export]
     public StringName First { get; set; }
@@ -26,6 +35,7 @@ public partial class LevelSwitcher : Node3D
     public StringName Current { get; private set; } = new();
 
     /// <summary>Instantiates every level, out of the tree, and shows First. A second call does nothing.</summary>
+    // Made by Claude.
     public void Prepare()
     {
         if (_instances.Count > 0) return;
@@ -38,6 +48,7 @@ public partial class LevelSwitcher : Node3D
     /// Shows the named level in place of the current one, which is freed. Does nothing for the current level, and
     /// logs an error and keeps the current level for a name that is not in Levels.
     /// </summary>
+    // Made by Claude.
     public void Show(StringName level)
     {
         if (level == Current && _shown != null) return;
@@ -50,18 +61,22 @@ public partial class LevelSwitcher : Node3D
         if (_shown != null)
         {
             RemoveChild(_shown);
-            _shown.QueueFree();
-            _instances.Remove(Current);
+            if (!Persistent.Contains(Current))
+            {
+                _shown.QueueFree();
+                _instances.Remove(Current);
+            }
         }
         _shown = next;
         Current = level;
     }
 
     // The levels waiting outside the tree are not freed with it.
+    // Made by Claude.
     public override void _ExitTree()
     {
         foreach (Node instance in _instances.Values)
-            if (instance != _shown && IsInstanceValid(instance))
+            if (instance != _shown && IsInstanceValid(instance) && !instance.IsInsideTree())
                 instance.Free();
     }
 }

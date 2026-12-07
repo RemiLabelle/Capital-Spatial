@@ -41,6 +41,7 @@ public partial class SpaceMarksControl : Control
     public IReadOnlyDictionary<Planet, ClimateAlert> Alerts { get; set; } = new Dictionary<Planet, ClimateAlert>();
     public IReadOnlyDictionary<Planet, Population> Populations { get; set; } = new Dictionary<Planet, Population>();
 
+    // Made by Claude.
     public SpaceMarksControl()
     {
         Name = "SpaceHud";
@@ -59,6 +60,7 @@ public partial class SpaceMarksControl : Control
         }
     }
 
+    // Made by Claude.
     public void Bind(Camera3D camera, Node3D ship, Node3D eve, float eveRadius, Node3D adam, float adamRadius)
     {
         _camera = camera;
@@ -69,18 +71,21 @@ public partial class SpaceMarksControl : Control
 
     public float Speed { set => _speedValue = value; }
 
+    // Made by Claude.
     public void SetLocked(Planet planet, bool locked)
     {
         if (locked) _locked.Add(planet);
         else _locked.Remove(planet);
     }
 
+    // Made by Claude.
     public void SetInside(Planet planet, bool inside)
     {
         if (inside) _inside.Add(planet);
         else _inside.Remove(planet);
     }
 
+    // Made by Claude.
     public void ShowObjective(Objective objective)
     {
         var current = objective.Current;
@@ -88,6 +93,7 @@ public partial class SpaceMarksControl : Control
         _objectiveCount.Text = current?.Count ?? "";
     }
 
+    // Made by Claude.
     public override void _Process(double delta)
     {
         _clock += delta;
@@ -103,6 +109,7 @@ public partial class SpaceMarksControl : Control
         QueueRedraw();
     }
 
+    // Made by Claude.
     void Place(Planet planet, Tracked tracked, Transform2D toLocal)
     {
         if (!IsInstanceValid(tracked.Node)) return;
@@ -120,6 +127,7 @@ public partial class SpaceMarksControl : Control
 
     /// <summary>The planet's bounds on screen: the box round its outline (the circle where the camera's sight lines
     /// touch it). From inside the sphere it fills the view; behind the camera, see <see cref="Behind"/>.</summary>
+    // Made by Claude.
     Box Bounds(Vector3 centre, float radius, Transform2D toLocal)
     {
         if (_camera.IsPositionBehind(centre)) return Behind(centre);
@@ -132,6 +140,7 @@ public partial class SpaceMarksControl : Control
     }
 
     /// <summary>A planet behind the camera: a small box far out on its side, which the clamp puts on that edge.</summary>
+    // Made by Claude.
     Box Behind(Vector3 centre)
     {
         var local = _camera.GlobalTransform.AffineInverse() * centre; // camera space: x right, y up
@@ -140,15 +149,18 @@ public partial class SpaceMarksControl : Control
         return new Box(far.X - BehindSize / 2, far.Y - BehindSize / 2, BehindSize, BehindSize);
     }
 
+    // Made by Claude.
     static System.Numerics.Vector3 Numeric(Vector3 v) => new(v.X, v.Y, v.Z);
 
     /// <summary>Where a planet's bracket stands this frame, in the reference frame.</summary>
+    // Made by Claude.
     public Rect2 BracketOf(Planet planet)
     {
         var box = _planets[planet].Bracket;
         return new Rect2(box.X, box.Y, box.Width, box.Height);
     }
 
+    // Made by Claude.
     public override void _Draw()
     {
         if (!IsInstanceValid(_camera)) return;
@@ -157,6 +169,7 @@ public partial class SpaceMarksControl : Control
         DrawSpeedArc();
     }
 
+    // Made by Claude.
     void DrawBracket(Box box, BracketLook look)
     {
         float arm = Brackets.Arm(box);
@@ -182,8 +195,10 @@ public partial class SpaceMarksControl : Control
     }
 
     /// <summary>The alert bracket's opacity: 1 to 0.35 and back, 500 ms each way.</summary>
+    // Made by Claude.
     float Blink() => Mathf.Lerp(1f, 0.35f, Mathf.PingPong((float)_clock, BlinkSeconds) / BlinkSeconds);
 
+    // Made by Claude.
     static Vector2[] Shifted(Vector2[] points)
     {
         var shifted = new Vector2[points.Length];
@@ -191,6 +206,7 @@ public partial class SpaceMarksControl : Control
         return shifted;
     }
 
+    // Made by Claude.
     void DrawSpeedArc()
     {
         float start = Mathf.DegToRad(SpeedArc.StartDegrees);

@@ -14,8 +14,10 @@ public partial class GameManager : Node
     public GameState State { get; private set; } = GameState.Gameplay;
     public bool IsGameplay => State == GameState.Gameplay;
 
+    // Made by Claude.
     public override void _Ready() => Instance = this;
 
+    // Made by Claude.
     public void SetState(GameState next)
     {
         if (next == State)

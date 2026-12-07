@@ -23,8 +23,10 @@ public partial class CutscenePreview : Node
     /// <summary>The black layer that covers the picture while the warm-up runs; hidden once it is done.</summary>
     [Export] public CanvasLayer Cover { get; set; }
 
+    // Made by Claude.
     public override void _Ready() => Run();
 
+    // Made by Claude.
     async void Run()
     {
         await WaitForWarmup();
@@ -33,6 +35,7 @@ public partial class CutscenePreview : Node
         await Cutscene.PlayOpening();
     }
 
+    // Made by Claude.
     async Task WaitForWarmup()
     {
         var warmup = Cutscene.GetNodeOrNull("Warmup");
@@ -40,12 +43,14 @@ public partial class CutscenePreview : Node
             await ToSignal(warmup, "WarmedUp");
     }
 
+    // Made by Claude.
     void QuitWhenFinished()
     {
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), QuitArgument) >= 0)
             Cutscene.Finished += Quit;
     }
 
+    // Made by Claude.
     async void Quit()
     {
         await ToSignal(GetTree().CreateTimer(QuitDelay), SceneTreeTimer.SignalName.Timeout);

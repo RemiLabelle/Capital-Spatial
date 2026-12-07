@@ -55,6 +55,7 @@ public partial class HullGlow : PlasmaPart
     [Export] public ShaderMaterial Material { get; set; }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
+    // Made by Claude.
     public override string[] _GetConfigurationWarnings() => Warnings.Of(
         base._GetConfigurationWarnings(),
         (Titan == null, "Titan is not set: the hull does not glow."),
@@ -62,8 +63,10 @@ public partial class HullGlow : PlasmaPart
         (Material == null, "Material is not set: the hull does not glow."),
         (HullLight == null, "HullLight is not set: the hull throws no light."));
 
+    // Made by Claude.
     protected override void Build() => BuildCopies();
 
+    // Made by Claude.
     protected override void Apply()
     {
         EntryPlasma plasma = Plasma;
@@ -74,6 +77,7 @@ public partial class HullGlow : PlasmaPart
         if (look != null && IsInstanceValid(HullLight)) ApplyLight(plasma, look);
     }
 
+    // Made by Claude.
     void ApplyCopy(int i, EntryPlasma plasma, bool shown)
     {
         MeshInstance3D copy = _copies[i];
@@ -91,6 +95,7 @@ public partial class HullGlow : PlasmaPart
         if (shown) SetShared(material);
     }
 
+    // Made by Claude.
     void ApplyLight(EntryPlasma plasma, PlasmaLook look)
     {
         float flicker = FlickerBase + FlickerDepth * _noise.GetNoise2D(FlickerRate * plasma.Clock, 0f);
@@ -100,6 +105,7 @@ public partial class HullGlow : PlasmaPart
 
     // One copy on each of the Titan's outer meshes, hidden until applied. A missing node is one error, and a mesh
     // that is not found is left without a glow. None without a Titan or a material.
+    // Made by Claude.
     void BuildCopies()
     {
         if (Titan == null || Material == null) return;
@@ -110,6 +116,7 @@ public partial class HullGlow : PlasmaPart
         }
     }
 
+    // Made by Claude.
     void AddGlow(MeshInstance3D source)
     {
         var material = (ShaderMaterial)Material.Duplicate();
@@ -120,6 +127,7 @@ public partial class HullGlow : PlasmaPart
     }
 
     // A copy of the mesh, hidden, drawn with its own copy of the material, an internal child of the mesh.
+    // Made by Claude.
     MeshInstance3D AddCopy(MeshInstance3D source, ShaderMaterial material)
     {
         var copy = new MeshInstance3D

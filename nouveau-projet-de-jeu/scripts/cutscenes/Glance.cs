@@ -48,6 +48,7 @@ public partial class Glance : SkeletonModifier3D
     [Export(PropertyHint.Range, "0,1")] public float Amount { get; set; }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
+    // Made by Claude.
     public override string[] _GetConfigurationWarnings()
     {
         Skeleton3D skeleton = GetSkeleton();
@@ -58,6 +59,7 @@ public partial class Glance : SkeletonModifier3D
             + "when it first runs and leaves the character to his clip."];
     }
 
+    // Made by Claude.
     public override void _ProcessModificationWithDelta(double delta)
     {
         Skeleton3D skeleton = GetSkeleton();
@@ -108,6 +110,7 @@ public partial class Glance : SkeletonModifier3D
     }
 
     // Finds the bones. With one missing, one error, and he is left to his clip: the binding comes back not Complete.
+    // Made by Claude.
     Binding Bind(Skeleton3D skeleton)
     {
         var binding = new Binding

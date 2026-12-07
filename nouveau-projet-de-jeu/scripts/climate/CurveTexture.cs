@@ -16,6 +16,7 @@ public static class CurveTexture
     /// <see cref="Image.Format.Rgbah"/> texture: half floats, which native GL and ANGLE both filter, and
     /// climate_place.gdshaderinc reads them linearly.
     /// </summary>
+    // Made by Claude.
     public static ImageTexture From(float[] table)
     {
         var halves = new Half[table.Length];

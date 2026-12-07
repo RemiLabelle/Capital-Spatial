@@ -79,10 +79,12 @@ public partial class CinemaOverlay : CanvasLayer
     /// Each bar's share of the view's height that leaves a picture targetAspect wide between the two, in a view
     /// viewAspect wide (both width over height): 0 when the view is as wide or wider.
     /// </summary>
+    // Made by Claude.
     public static float BarShare(float viewAspect, float targetAspect) =>
         Mathf.Max(0f, (1f - viewAspect / targetAspect) / 2f);
 
     /// <summary>Takes every layer off: Flash's alpha, Fade and Letterbox to 0. Flash keeps its colour.</summary>
+    // Made by Claude.
     public void Clear()
     {
         Flash = new Color(_flash, 0f);
@@ -93,6 +95,7 @@ public partial class CinemaOverlay : CanvasLayer
     // It subscribes here, as slide 25's CameraManager does: every autoload's _Ready runs before any _Ready of a main
     // scene's nodes, so GameManager.Instance is set even when the scene is run as the main scene (the preview). An
     // overlay that comes back into the tree runs _Ready again (_ExitTree asks for it); its rects are built already.
+    // Made by Claude.
     public override void _Ready()
     {
         if (!Engine.IsEditorHint())
@@ -105,18 +108,21 @@ public partial class CinemaOverlay : CanvasLayer
 
     // Leaving the tree unsubscribes, and the request makes the next entry run _Ready again, so an overlay that comes
     // back subscribes again, once. The instance check covers the game quitting, which frees the autoloads too.
+    // Made by Claude.
     public override void _ExitTree()
     {
         if (CutsceneRun.Unsubscribe(OnStateChanged)) RequestReady();
     }
 
     // Outside a run it stops after applying: the next setter that stores a new value switches it on again.
+    // Made by Claude.
     public override void _Process(double delta)
     {
         Apply();
         CutsceneRun.Rest(this);
     }
 
+    // Made by Claude.
     void OnStateChanged(GameState previous, GameState current)
     {
         if (current == GameState.Cutscene) SetProcess(true);
@@ -125,11 +131,13 @@ public partial class CinemaOverlay : CanvasLayer
 
     // A setter stored a new value. The editor shows it at once, so scrubbing needs no frame; the game applies it on
     // its next pass.
+    // Made by Claude.
     void Stored()
     {
         if (CutsceneRun.ShowAtOnce(this)) Apply();
     }
 
+    // Made by Claude.
     void BuildRects()
     {
         _flashRect = AddRect("Flash");
@@ -139,6 +147,7 @@ public partial class CinemaOverlay : CanvasLayer
         _topBar.Color = _bottomBar.Color = Colors.Black;
     }
 
+    // Made by Claude.
     ColorRect AddRect(string rectName)
     {
         var rect = new ColorRect { Name = rectName, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
@@ -149,6 +158,7 @@ public partial class CinemaOverlay : CanvasLayer
 
     // An amount past 0 or 1 (a curve's overshoot) counts as that end. The bars follow the view's visible rect, so a
     // window resized during a run keeps a TargetAspect picture.
+    // Made by Claude.
     void Apply()
     {
         if (_black == null) return; // a setter before _Ready, which applies

@@ -35,6 +35,7 @@ public static class IcosahedronMesh
     /// clockwise seen from outside, the preview's the other way. Its three corners carry its outward unit normal and the
     /// grey 0.9 + 0.1·<see cref="PreviewRandom.Hash"/>(f) as their colour.
     /// </summary>
+    // Made by Claude.
     public static ArrayMesh Build()
     {
         var corners = new Vector3[Faces * 3];

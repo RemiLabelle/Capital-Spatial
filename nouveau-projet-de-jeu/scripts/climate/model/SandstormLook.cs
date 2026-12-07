@@ -31,6 +31,7 @@ public static class SandstormLook
     private const int BillowCount = 54;
 
     /// <summary>The preview's 54 billows, drawn from seed 1234 in the preview's own order.</summary>
+    // Made by Claude.
     public static WallBillow[] Wall()
     {
         const double tau = Math.PI * 2.0;

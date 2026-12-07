@@ -12,6 +12,7 @@ public static class HeightRaster
     /// <see cref="HeightGrid.Bottomless"/>. <paramref name="faces"/> is x, y, z for three corners per triangle,
     /// in the grid's frame.
     /// </summary>
+    // Made by Claude.
     public static void Rasterise(ReadOnlySpan<float> faces, HeightGrid grid) =>
         Rasterise(faces, grid, 0, grid.Rows);
 
@@ -20,6 +21,7 @@ public static class HeightRaster
     /// <paramref name="firstRow"/> only. The rows of a grid taken in bands, in any number of calls, come out exactly as
     /// they do all at once: a cell takes its height from the same arithmetic whichever band it is in.
     /// </summary>
+    // Made by Claude.
     public static void Rasterise(ReadOnlySpan<float> faces, HeightGrid grid, int firstRow, int rowCount)
     {
         int lastRow = Math.Min(firstRow + rowCount, grid.Rows) - 1;
@@ -27,6 +29,7 @@ public static class HeightRaster
             Triangle(faces.Slice(i, 9), grid, Math.Max(firstRow, 0), lastRow);
     }
 
+    // Made by Claude.
     private static void Triangle(ReadOnlySpan<float> t, HeightGrid grid, int firstRow, int lastRow)
     {
         var tri = new Corners(t);
@@ -54,6 +57,7 @@ public static class HeightRaster
     {
         public readonly double Ax, Ay, Az, Bx, By, Bz, Cx, Cy, Cz, Det;
 
+        // Made by Claude.
         public Corners(ReadOnlySpan<float> t)
         {
             Ax = t[0]; Ay = t[1]; Az = t[2];
@@ -63,6 +67,7 @@ public static class HeightRaster
         }
 
         /// <summary>The triangle's height above (px, pz), or false when the point is outside it.</summary>
+        // Made by Claude.
         public bool TryHeight(double px, double pz, out float y)
         {
             double wa = ((Bz - Cz) * (px - Cx) + (Cx - Bx) * (pz - Cz)) / Det;
@@ -77,6 +82,7 @@ public static class HeightRaster
     /// The cells that may have their centre in [lo, hi], clamped to the grid: it can include one cell too many
     /// at each end, which <see cref="Corners.TryHeight"/> then rejects.
     /// </summary>
+    // Made by Claude.
     private static (int First, int Last) Cells(double lo, double hi, double origin, double step, int count)
     {
         int first = Math.Max(0, (int)Math.Floor((lo - origin) / step - 0.5));

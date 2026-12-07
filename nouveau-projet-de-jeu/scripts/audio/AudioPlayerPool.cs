@@ -8,6 +8,7 @@ public sealed class AudioPlayerPool
     private readonly AudioStreamPlayer3D[] _players;
     private int _next;
 
+    // Made by Claude.
     public AudioPlayerPool(Node owner, StringName bus, int size)
     {
         _players = new AudioStreamPlayer3D[size];
@@ -18,6 +19,7 @@ public sealed class AudioPlayerPool
         }
     }
 
+    // Made by Claude.
     public void Play(AudioCue? cue, Vector3 position)
     {
         if (cue?.Stream is null)
@@ -33,6 +35,7 @@ public sealed class AudioPlayerPool
         player.Play();
     }
 
+    // Made by Claude.
     private AudioStreamPlayer3D Acquire()
     {
         foreach (AudioStreamPlayer3D player in _players)

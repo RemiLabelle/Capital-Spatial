@@ -31,6 +31,7 @@ public partial class TidalWave : ClimateEffect
     static readonly Aabb CrashBox = new(new Vector3(-44, -12, -44), new Vector3(88, 42, 88));
 
     /// <summary>A wave of its own durations: 10 s of warning, 15 active, 3 dissipating.</summary>
+    // Made by Claude.
     public TidalWave() => UseDefaults();
 
     protected override EventTimeline Defaults => TidalWaveLook.Durations;
@@ -47,6 +48,7 @@ public partial class TidalWave : ClimateEffect
     /// lean landward as the wave breaks (<see cref="PalmBend"/>). It also configures the "Spray" and "Mist" fields,
     /// which a scene may leave out. With no palms it changes nothing but the sky, which the base tints.
     /// </summary>
+    // Made by Claude.
     protected override IEffectPart[] Begin(EffectRun run)
     {
         GetNodeOrNull<SpriteField>(SprayPath)?.Configure(TidalWaveLook.Spray, CrashBox);
@@ -59,6 +61,7 @@ public partial class TidalWave : ClimateEffect
     /// Lays the water over the shore the run read and, on a surface with a Sea, returns the cut that takes the sea away
     /// under it. Until then there is neither: at rest the water draws exactly the sea, so that laying it is not seen.
     /// </summary>
+    // Made by Claude.
     protected override IEffectPart[] BeginPatch(EffectRun run)
     {
         if (GetNodeOrNull<WaterPatch>(PatchPath) is not { } patch) return [];
@@ -68,6 +71,7 @@ public partial class TidalWave : ClimateEffect
 
     // The palms in reach, leaning landward as the wave breaks: TidalWaveLook.PalmLean metres per metre of height along the
     // seaward direction in the world, which is the shore frame's +X turned by the root's basis, taken once.
+    // Made by Claude.
     PalmBend LeaningPalms(EffectRun run)
     {
         var seaward = GlobalBasis * new Vector3(run.Place.Seaward.X, 0f, run.Place.Seaward.Y);
@@ -77,10 +81,12 @@ public partial class TidalWave : ClimateEffect
     }
 
     /// <summary>The curve table's row 1 is the wave's own: <see cref="TidalWaveLook.Extra"/>, which the crash's sprites read.</summary>
+    // Made by Claude.
     protected override (double, double, double, double) ExtraCurves(EventTimeline timeline, double t) =>
         TidalWaveLook.Extra(timeline, t);
 
     /// <summary>Sends the water the crest, the draw-back, the flood and Build at run time <paramref name="t"/>.</summary>
+    // Made by Claude.
     protected override void OnFrame(EffectRun run, double t)
     {
         var timeline = run.Timeline;

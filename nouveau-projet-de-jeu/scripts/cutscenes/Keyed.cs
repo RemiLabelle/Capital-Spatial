@@ -6,6 +6,7 @@ namespace CapitalSpatial.Cutscenes;
 public static class Keyed
 {
     /// <summary>Stores the value in the field and returns true when it differs from what the field holds.</summary>
+    // Made by Claude.
     public static bool Store<T>(ref T field, T value)
     {
         if (EqualityComparer<T>.Default.Equals(field, value)) return false;

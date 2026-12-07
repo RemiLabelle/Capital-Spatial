@@ -18,6 +18,7 @@ public static class Actions
     public const string SkipCinematic = "skip_cinematic";
 
     /// <summary>build_slot_1 to build_slot_8.</summary>
+    // Made by Claude.
     public static string BuildSlot(int number) => $"build_slot_{number}";
 }
 
@@ -34,8 +35,10 @@ public sealed record Binding(string Label, bool IsMouse)
     };
 
     /// <param name="godotName">The key's name as Godot writes it (OS.GetKeycodeString).</param>
+    // Made by Claude.
     public static Binding Key(string godotName) => new(French.GetValueOrDefault(godotName, godotName), false);
 
+    // Made by Claude.
     public static Binding Mouse(MouseButton button) => new(button switch
     {
         MouseButton.Left => "Clic gauche",
@@ -59,6 +62,7 @@ public static class Hints
     /// The parts of a hint line. A key shows as a cap followed by the words; a mouse button is written out,
     /// « Clic droit : annuler ». Hints are joined by « · » and neighbouring texts merged into one.
     /// </summary>
+    // Made by Claude.
     public static IReadOnlyList<HintPart> Line(IEnumerable<Hint> hints, Func<string, Binding?> bindingOf)
     {
         var parts = new List<HintPart>();
@@ -70,6 +74,7 @@ public static class Hints
         return parts;
     }
 
+    // Made by Claude.
     static IEnumerable<HintPart> PartsOf(Hint hint, Binding? binding)
     {
         if (binding is null) return new[] { new HintPart(hint.Words, false) };
@@ -78,6 +83,7 @@ public static class Hints
         return new[] { new HintPart(binding.Label, true), new HintPart(hint.Words, false) };
     }
 
+    // Made by Claude.
     static void Add(List<HintPart> parts, HintPart part)
     {
         if (!part.IsCap && parts.Count > 0 && !parts[^1].IsCap)
@@ -87,6 +93,7 @@ public static class Hints
     }
 
     /// <summary>The strip above the hotbar, after « MODE CONSTRUCTION · ».</summary>
+    // Made by Claude.
     public static IReadOnlyList<Hint> BuildStrip(int rotationDegrees) => new[]
     {
         new Hint(Actions.RotateBuilding, $"tourner ({rotationDegrees}°)"),
@@ -104,6 +111,7 @@ public sealed record ToolTag(string Name, bool Caution, IReadOnlyList<Hint> Hint
 public static class ToolTags
 {
     /// <summary>The ToolTag's content; null for the build tool, whose hotbar takes the tag's place.</summary>
+    // Made by Claude.
     public static ToolTag? For(Tool tool) => tool switch
     {
         Tool.None => new("Aucun", false, new[]
@@ -125,6 +133,7 @@ public enum Placement { Hidden, Valid, OffDeposit, Slope, Overlap, NotEnoughMate
 
 public static class Placements
 {
+    // Made by Claude.
     public static string? Reason(Placement placement) => placement switch
     {
         Placement.OffDeposit => Refused("hors gisement"),
@@ -134,6 +143,7 @@ public static class Placements
         _ => null,
     };
 
+    // Made by Claude.
     static string Refused(string why) => $"Placement impossible : {why}";
 }
 
@@ -157,6 +167,7 @@ public static class Prompts
     };
 
     /// <summary>The prompt for what is aimed at: one at a time, none while the ray is out (its ring shows instead).</summary>
+    // Made by Claude.
     public static Hint? For(Aim aim, Tool tool)
     {
         string? words = tool == Tool.Ray ? null : aim switch

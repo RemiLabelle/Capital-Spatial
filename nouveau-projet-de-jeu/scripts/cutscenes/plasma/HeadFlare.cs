@@ -73,12 +73,15 @@ public partial class HeadFlare : PlasmaPart
     }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
+    // Made by Claude.
     public override string[] _GetConfigurationWarnings() => Warnings.Of(
         base._GetConfigurationWarnings(),
         (Material == null, "Material is not set: the flare is not drawn."));
 
+    // Made by Claude.
     protected override void Build() => _quad = BuildQuad();
 
+    // Made by Claude.
     protected override void Apply()
     {
         if (_quad == null) return;
@@ -91,6 +94,7 @@ public partial class HeadFlare : PlasmaPart
 
     // The quad drawn with a copy of the template, so the scene's material stays as saved; hidden until applied. None
     // without a material.
+    // Made by Claude.
     MeshInstance3D BuildQuad()
     {
         if (Material == null) return null;

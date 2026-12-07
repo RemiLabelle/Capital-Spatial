@@ -14,5 +14,6 @@ public partial class LevelCue : Node
     public delegate void RequestedEventHandler(StringName level);
 
     /// <summary>Asks for the named level: emits Requested once.</summary>
+    // Made by Claude.
     public void Request(StringName level) => EmitSignal(SignalName.Requested, level);
 }

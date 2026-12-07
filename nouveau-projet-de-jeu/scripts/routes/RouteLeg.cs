@@ -33,6 +33,7 @@ public sealed class RouteLeg
     public RoutePath Path { get; }
     public SpeedProfile Profile { get; }
 
+    // Made by Claude.
     RouteLeg(IReadOnlyList<Vector3> positions, int[] order, bool loop, Func<int, bool> waitsAt, RouteMotion motion)
     {
         var stops = Enumerable.Range(0, order.Length).Where(i => IsStop(i, order, loop, waitsAt)).ToArray();
@@ -47,6 +48,7 @@ public sealed class RouteLeg
 
     /// <param name="positions">Checkpoint positions in route order.</param>
     /// <param name="waitsAt">Whether the follower waits at a checkpoint (route order).</param>
+    // Made by Claude.
     public static RouteLeg[] ForEndMode(RouteEndMode mode, IReadOnlyList<Vector3> positions, Func<int, bool> waitsAt, RouteMotion motion)
     {
         int[] forward = Enumerable.Range(0, positions.Count).ToArray();
@@ -60,6 +62,7 @@ public sealed class RouteLeg
     /// The next stop strictly ahead of <paramref name="distance"/>: how far it is, its distance along the leg and its
     /// checkpoint. Ahead is +inf when there is none.
     /// </summary>
+    // Made by Claude.
     public (float Ahead, float At, int Checkpoint) NextStop(float distance)
     {
         for (int s = 0; s < _stopDistances.Length; s++)
@@ -73,6 +76,7 @@ public sealed class RouteLeg
     /// How far ahead of <paramref name="distance"/> the follower next comes to checkpoint <paramref name="checkpoint"/>
     /// (route order; 0 when on it), and its distance along the leg. Ahead is +inf when it is behind on an open leg.
     /// </summary>
+    // Made by Claude.
     public (float Ahead, float At) NextPass(float distance, int checkpoint)
     {
         float at = _checkpointDistances[checkpoint];
@@ -82,6 +86,7 @@ public sealed class RouteLeg
 
     // A follower stops where it waits and at the end of an open leg. The start of an open leg is where it
     // leaves from, so it is not a stop of that leg (it was the end of the one before).
+    // Made by Claude.
     static bool IsStop(int i, int[] order, bool loop, Func<int, bool> waitsAt)
     {
         if (!loop && i == order.Length - 1) return true;

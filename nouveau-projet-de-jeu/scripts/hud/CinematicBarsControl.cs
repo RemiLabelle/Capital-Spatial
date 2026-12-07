@@ -8,6 +8,7 @@ public partial class CinematicBarsControl : Control
 {
     const float Bar = 78, Right = 32, Bottom = 98;
 
+    // Made by Claude.
     public CinematicBarsControl()
     {
         Name = "CinematicBars";
@@ -24,6 +25,7 @@ public partial class CinematicBarsControl : Control
         Visible = false;
     }
 
+    // Made by Claude.
     public override void _Ready()
     {
         var skip = Widgets.HintRow(Hints.Line(new[] { new Hint(Actions.SkipCinematic, "Passer") }, Bindings.Of),

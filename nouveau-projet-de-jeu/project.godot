@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Nouveau projet de jeu"
-run/main_scene="uid://byt0rpesdy6o7"
+run/main_scene="uid://dnou8olme27k0"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 config/icon="res://icon.svg"
 
@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 AudioManager="*res://assets/audio/audio_manager.tscn"
 GameManager="*res://scripts/game/GameManager.cs"
 CameraManager="*res://scripts/game/CameraManager.cs"
+ColonyManager="*res://scripts/colony/ColonyManager.cs"
 
 [display]
 

@@ -16,6 +16,7 @@ public partial class AudioManager : Node
 
     private AudioPlayerPool _effects = null!;
 
+    // Made by Claude.
     public override void _Ready()
     {
         Instance = this;
@@ -24,6 +25,7 @@ public partial class AudioManager : Node
         PlayMusic(_initialMusic);
     }
 
+    // Made by Claude.
     public void PlayMusic(AudioCue? cue)
     {
         if (cue?.Stream is null)
@@ -34,7 +36,9 @@ public partial class AudioManager : Node
         _musicPlayer.Play();
     }
 
+    // Made by Claude.
     public void StopMusic() => _musicPlayer.Stop();
 
+    // Made by Claude.
     public void PlayEffect(AudioCue? cue, Vector3 position) => _effects.Play(cue, position);
 }

@@ -8,8 +8,10 @@ namespace CapitalSpatial.Climate;
 public interface IEffectPart
 {
     /// <summary>Shows the part at run time <paramref name="t"/>.</summary>
+    // Made by Claude.
     void Update(EffectRun run, double t);
 
     /// <summary>Puts back what the part changed.</summary>
+    // Made by Claude.
     void Restore();
 }

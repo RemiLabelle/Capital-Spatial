@@ -180,6 +180,7 @@ public partial class CheckpointFollower : Node3D
         public bool Committed;
     }
 
+    // Made by Claude.
     public override void _Ready()
     {
         if (Engine.IsEditorHint()) return;
@@ -191,13 +192,16 @@ public partial class CheckpointFollower : Node3D
         OnReady();
     }
 
+    // Made by Claude.
     public override void _EnterTree()
     {
         if (_legs != null && !Engine.IsEditorHint()) Register();
     }
 
+    // Made by Claude.
     public override void _ExitTree() => Unregister();
 
+    // Made by Claude.
     public override void _Process(double delta)
     {
         if (Engine.IsEditorHint())
@@ -218,20 +222,25 @@ public partial class CheckpointFollower : Node3D
     }
 
     /// <summary>Called once at run time after the follower is placed at its start.</summary>
+    // Made by Claude.
     protected virtual void OnReady() { }
 
     /// <summary>Lean around the direction of travel (radians), positive lowers the left side.</summary>
+    // Made by Claude.
     protected virtual float RollAngle(double delta) => 0f;
 
     /// <summary>World offset added to the position on the path (for example a hover bob).</summary>
+    // Made by Claude.
     protected virtual Vector3 PoseOffset(double delta) => Vector3.Zero;
 
     /// <summary>Called every frame at run time after the node is posed, to update its look (animation, lights).</summary>
+    // Made by Claude.
     protected virtual void AfterPose(double delta) { }
 
     /// <summary>Seconds it stands still before it turns on the spot to leave a stop (an NPC ends its action first).</summary>
     protected virtual float PauseBeforeTurningOut => 0f;
 
+    // Made by Claude.
     RouteLeg[] BuildLegs()
     {
         _checkpointIndex = UsableCheckpoints();
@@ -243,9 +252,11 @@ public partial class CheckpointFollower : Node3D
         return _markers.Length == 0 ? null : LegsThrough(_checkpointIndex);
     }
 
+    // Made by Claude.
     RouteMotion Motion() => new(Speed, Acceleration, Braking, CornerRadius, CornerGrip);
 
     // The legs of the route through these checkpoints (indices in Checkpoints), as the settings are now.
+    // Made by Claude.
     RouteLeg[] LegsThrough(int[] index)
     {
         var positions = Array.ConvertAll(index, i => Checkpoints[i].GlobalPosition);
@@ -254,6 +265,7 @@ public partial class CheckpointFollower : Node3D
 
     // The indices in Checkpoints of its usable markers: empty slots (not filled in the Inspector), and markers gone or
     // out of the tree, are skipped.
+    // Made by Claude.
     int[] UsableCheckpoints()
     {
         var checkpoints = Checkpoints ?? [];
@@ -261,20 +273,25 @@ public partial class CheckpointFollower : Node3D
             .Where(i => IsInstanceValid(checkpoints[i]) && checkpoints[i].IsInsideTree()).ToArray();
     }
 
+    // Made by Claude.
     float WaitAt(int slot) => _waits[slot];
 
+    // Made by Claude.
     float WaitFor(int checkpoint) => WaitTimes != null && checkpoint < WaitTimes.Length ? WaitTimes[checkpoint] : 0f;
 
     // The slot it starts from: StartCheckpoint, or the first one when that slot is empty.
+    // Made by Claude.
     int StartSlot(int[] index) => Math.Max(0, Array.IndexOf(index, StartCheckpoint));
 
     // StartOffset past its start slot; on an open path, never past the end.
+    // Made by Claude.
     float StartDistance(RoutePath path, int slot)
     {
         float distance = path.Wrap(path.CheckpointDistance(slot) + StartOffset);
         return path.Loop ? distance : Mathf.Min(distance, Mathf.Max(0f, path.Length - EndMargin));
     }
 
+    // Made by Claude.
     void Start()
     {
         _leg = 0;
@@ -289,6 +306,7 @@ public partial class CheckpointFollower : Node3D
     }
 
     // A route of one checkpoint (or all on one spot): stand there for good.
+    // Made by Claude.
     void StayForGood()
     {
         _stopSlot = 0;
@@ -298,6 +316,7 @@ public partial class CheckpointFollower : Node3D
     }
 
     // Starting on a stop it stands there as if it had just arrived, for StartDelay.
+    // Made by Claude.
     void StartOnStop(int slot)
     {
         _stopSlot = slot;
@@ -307,6 +326,7 @@ public partial class CheckpointFollower : Node3D
         _phase = Phase.Waiting;
     }
 
+    // Made by Claude.
     void Depart(float delay)
     {
         _heading = HeadingAt(_distance);
@@ -315,6 +335,7 @@ public partial class CheckpointFollower : Node3D
     }
 
     // Plays `delta` seconds in steps; returns the time it did not use (finished).
+    // Made by Claude.
     float Advance(float delta)
     {
         int budget = Mathf.CeilToInt(delta / MaxStep) + SpareSteps;
@@ -332,6 +353,7 @@ public partial class CheckpointFollower : Node3D
     int Activity => (int)_phase * 2 + (IsMoving ? 1 : 0);
 
     // Adds time spent doing what it does; a change starts the count again (the time was spent before the change).
+    // Made by Claude.
     void Track(float spent)
     {
         int now = Activity;
@@ -345,6 +367,7 @@ public partial class CheckpointFollower : Node3D
     }
 
     /// <summary>Runs the current phase for up to <paramref name="dt"/> seconds; returns the time it did not use.</summary>
+    // Made by Claude.
     float Step(float dt) => _phase switch
     {
         Phase.Delay or Phase.Waiting => CountDown(dt),
@@ -354,6 +377,7 @@ public partial class CheckpointFollower : Node3D
     };
 
     // The start delay, or the wait at a stop.
+    // Made by Claude.
     float CountDown(float dt)
     {
         _timer -= dt;
@@ -364,6 +388,7 @@ public partial class CheckpointFollower : Node3D
         return unused;
     }
 
+    // Made by Claude.
     float Move(float dt)
     {
         var line = NextLine();
@@ -390,26 +415,33 @@ public partial class CheckpointFollower : Node3D
 
     // Fastest allowed both here and `reach` metres on, where this step ends. Braking for a limit only once standing
     // on it would lag a step behind the braking curve, and that lag grows until the follower hits a stop at speed.
+    // Made by Claude.
     float AllowedSpeed(float room, float reach)
     {
         float profile = Mathf.Min(ProfileSpeed(_distance), ProfileSpeed(_distance + reach));
         return Mathf.Min(profile, RoomSpeed(room - reach));
     }
 
+    // Made by Claude.
     float ProfileSpeed(float distance) => Mathf.Max(Leg.Profile.MaxSpeedAt(distance), Mathf.Min(CreepSpeed, _motion.Speed));
 
     // Fastest speed that still stops within `room` metres when braking at Braking.
+    // Made by Claude.
     float RoomSpeed(float room) => room > 0f ? Mathf.Sqrt(2f * Rate(_motion.Braking) * room) : 0f;
 
     // How far it may still go before it must stand: FollowDistance behind the follower ahead, or on a closed stop line.
+    // Made by Claude.
     float Room() => Mathf.Min(FollowRoom(), LineRoom());
 
+    // Made by Claude.
     float FollowRoom() => FollowDistance > 0f ? NearestAhead(_distance) - FollowDistance : float.PositiveInfinity;
 
     // The stop line last watched stands in the way while it does not let the follower across, unless the follower
     // is going through.
+    // Made by Claude.
     float LineRoom() => _watch.Line == null || _watch.MayGo || _watch.Committed ? float.PositiveInfinity : _watch.Ahead;
 
+    // Made by Claude.
     LineAhead NextLine()
     {
         var next = LineAhead.None;
@@ -424,6 +456,7 @@ public partial class CheckpointFollower : Node3D
     // Going through a line whatever its light is decided once, when the line stops letting it across: a follower that
     // could not stop on the line braking at Braking goes on, as drivers do on a yellow light. A new line (or the same
     // one a lap later: it is farther away again) starts undecided, and a follower that comes to rest waits for green.
+    // Made by Claude.
     void Watch(LineAhead line)
     {
         bool mayGo = line.Line?.LetsCross(_motion.Speed) ?? true;
@@ -433,14 +466,17 @@ public partial class CheckpointFollower : Node3D
         (_watch.Line, _watch.Ahead, _watch.MayGo) = (line.Line, line.Ahead, mayGo);
     }
 
+    // Made by Claude.
     void ChangeSpeed(float dt, float target)
     {
         float rate = Rate(target > CurrentSpeed ? _motion.Acceleration : _motion.Braking);
         CurrentSpeed = Mathf.MoveToward(CurrentSpeed, target, rate * dt);
     }
 
+    // Made by Claude.
     static float Rate(float perSecond) => perSecond > 0f ? perSecond : float.PositiveInfinity; // 0 = no limit
 
+    // Made by Claude.
     float Arrive(float at, int slot, float unused)
     {
         _distance = at;
@@ -453,6 +489,7 @@ public partial class CheckpointFollower : Node3D
 
     // Nothing to turn (a stop on a straight line) is over at once, even with no time left in the frame: the follower
     // never ends a frame turning on the spot by nothing, which an NPC shows as Idle.
+    // Made by Claude.
     void TurnTo(Quaternion target, Phase turning)
     {
         _turnTarget = target;
@@ -467,6 +504,7 @@ public partial class CheckpointFollower : Node3D
     }
 
     // The pause before a turn out of a stop, then the turn.
+    // Made by Claude.
     float Turn(float dt)
     {
         if (_timer > 0f)
@@ -488,6 +526,7 @@ public partial class CheckpointFollower : Node3D
         return unused;
     }
 
+    // Made by Claude.
     void EndTurn()
     {
         if (_phase == Phase.TurningOut)
@@ -500,6 +539,7 @@ public partial class CheckpointFollower : Node3D
         _timer = WaitAt(_stopSlot);
     }
 
+    // Made by Claude.
     void LeaveStop()
     {
         if (AtLegEnd() && _endMode == RouteEndMode.Restart)
@@ -512,6 +552,7 @@ public partial class CheckpointFollower : Node3D
     }
 
     // PingPong: the same checkpoints the other way.
+    // Made by Claude.
     void TurnAround()
     {
         _leg = (_leg + 1) % _legs.Length;
@@ -519,6 +560,7 @@ public partial class CheckpointFollower : Node3D
     }
 
     // Back to checkpoint 0 in one jump, from rest. Only for ends no camera sees.
+    // Made by Claude.
     void Restart()
     {
         if (!StartIsClear())
@@ -534,17 +576,22 @@ public partial class CheckpointFollower : Node3D
     }
 
     // Measured from just behind the start, so a follower standing on it counts.
+    // Made by Claude.
     bool StartIsClear() => FollowDistance <= 0f || NearestAhead(-EndMargin) >= FollowDistance;
 
+    // Made by Claude.
     bool AtLegEnd() => !Leg.Path.Loop && _distance >= Leg.Path.Length - EndMargin;
 
+    // Made by Claude.
     Quaternion HeadingAt(float distance) => HeadingFrom(Leg.Path.Sample(distance).Tangent);
 
     // A marker freed in play leaves the facing as it is.
+    // Made by Claude.
     Quaternion MarkerHeading(int slot) =>
         IsInstanceValid(_markers[slot]) ? HeadingFrom(-_markers[slot].GlobalBasis.Z) : _heading;
 
     // Facing along a direction; level unless PitchWithSlope. Straight up or down keeps the last facing.
+    // Made by Claude.
     Quaternion HeadingFrom(Vector3 direction)
     {
         Vector3 look = PitchWithSlope ? direction : new Vector3(direction.X, 0f, direction.Z);
@@ -552,6 +599,7 @@ public partial class CheckpointFollower : Node3D
         return new Quaternion(Basis.LookingAt(look, Vector3.Up));
     }
 
+    // Made by Claude.
     void ApplyPose(double delta)
     {
         Vector3 position = Travel().Place + PoseOffset(delta);
@@ -575,6 +623,7 @@ public partial class CheckpointFollower : Node3D
     /// Distance from <paramref name="from"/> to the nearest other follower ahead: on this leg of its route, or of
     /// another route in its lane. Standing, waiting or finished, a follower counts where it is.
     /// </summary>
+    // Made by Claude.
     float NearestAhead(float from)
     {
         float nearest = float.PositiveInfinity;
@@ -592,18 +641,22 @@ public partial class CheckpointFollower : Node3D
         return nearest;
     }
 
+    // Made by Claude.
     float AheadOnRoute(CheckpointFollower other, float from) =>
         other._leg == _leg ? Leg.Path.DistanceAhead(from, PlaceOf(other)) : float.PositiveInfinity;
 
     // Where another follower of the route is, as a distance along this follower's own path.
+    // Made by Claude.
     float PlaceOf(CheckpointFollower other) => Leg.Path.DistanceAtProgress(other.Leg.Path.Progress(other._distance));
 
     // How far it looks before a place: far enough to stop FollowDistance before it from full speed.
+    // Made by Claude.
     float Window() => FollowDistance + _motion.Speed * _motion.Speed / (2f * Rate(_motion.Braking)) + LookAheadMargin;
 
     // Once a frame, before the first follower moves: every follower of a route with others goes in the map where it is.
     // A follower that matters to another is within that one's window and the widest window of all (plus half a lane)
     // of it, give or take a frame's travel.
+    // Made by Claude.
     static void MapFollowers(float delta)
     {
         if (Engine.GetProcessFrames() == _mappedFrame) return;
@@ -624,6 +677,7 @@ public partial class CheckpointFollower : Node3D
     }
 
     // How far ahead a follower of another route is where their lanes are one.
+    // Made by Claude.
     float AheadInLane(CheckpointFollower other, float from)
     {
         var (lane, side) = LaneWith(Leg.Path, other, other.Leg.Path);
@@ -655,6 +709,7 @@ public partial class CheckpointFollower : Node3D
     // Every lane its paths share with the paths of the followers of other routes, worked out as it comes into the
     // scene: one takes up to a few milliseconds, too long for a frame in play. Those it shares a stretch with are its
     // partners.
+    // Made by Claude.
     void BuildLanes()
     {
         foreach (var followers in Routes.Values)
@@ -666,6 +721,7 @@ public partial class CheckpointFollower : Node3D
                 }
     }
 
+    // Made by Claude.
     bool SharesLaneWith(CheckpointFollower other)
     {
         bool shares = false;
@@ -679,6 +735,7 @@ public partial class CheckpointFollower : Node3D
     // the stretch is ahead or behind. Before it, both have yet to come in: the one that goes first is ahead of the
     // other at the join, so the other keeps FollowDistance before the join until it is in. A stretch its own stop or
     // closed line keeps it out of does not matter.
+    // Made by Claude.
     float GapIn(SharedLane.Stretch stretch, int side, CheckpointFollower other, float from)
     {
         float[] mine = stretch.Along(side), theirs = stretch.Along(1 - side);
@@ -691,17 +748,21 @@ public partial class CheckpointFollower : Node3D
 
     // How far a place is into a stretch (metres past its first place on this path), or before it minus how far it
     // still has to go to come in: -inf when it never comes in (past it on an open path).
+    // Made by Claude.
     static float Past(float[] stretch, RoutePath path, float at) =>
         at >= stretch[0] && at <= stretch[^1] ? at - stretch[0] : -path.DistanceAhead(at, stretch[0]);
 
     // On the same spot neither is ahead: the first to move goes on, and the other is then behind it.
+    // Made by Claude.
     static float AheadOf(float place, float me) => place > me ? place - me : float.PositiveInfinity;
 
     // Both before the join: by rank, then the nearer one, then the older one. A held follower ranks last, so the
     // others do not wait for it.
+    // Made by Claude.
     bool GoesFirst(CheckpointFollower other, float[] theirs, float[] mine) => other.TurnAt(theirs).CompareTo(TurnAt(mine)) < 0;
 
     // Its next stop, or the closed line it watches, comes before the place `toJoin` metres on from `at`.
+    // Made by Claude.
     bool StopsBefore(float at, float toJoin) => Leg.NextStop(at).Ahead < toJoin || LineRoom() < toJoin;
 
     (JoinRank Rank, float ToJoin, ulong Id) TurnAt(float[] stretch)
@@ -710,6 +771,7 @@ public partial class CheckpointFollower : Node3D
         return (RankBefore(toJoin), toJoin, _id);
     }
 
+    // Made by Claude.
     JoinRank RankBefore(float toJoin)
     {
         if (!Playing || _phase != Phase.Moving || StopsBefore(_distance, toJoin)) return JoinRank.Held;
@@ -717,6 +779,7 @@ public partial class CheckpointFollower : Node3D
         return canStop ? JoinRank.TakesTurns : JoinRank.Committed;
     }
 
+    // Made by Claude.
     void Register()
     {
         _id = GetInstanceId();
@@ -729,10 +792,12 @@ public partial class CheckpointFollower : Node3D
     }
 
     // Going back and forth on one line, two followers must meet head-on: no gap keeping can prevent it.
+    // Made by Claude.
     static string SharedPingPong(CheckpointFollower other) =>
         $"Its PingPong route is also used by {other.Name}. Followers going back and forth on the same markers meet "
         + "head-on: give each one its own markers.";
 
+    // Made by Claude.
     void Unregister()
     {
         if (_route == null) return;
@@ -751,6 +816,7 @@ public partial class CheckpointFollower : Node3D
     }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
+    // Made by Claude.
     public override string[] _GetConfigurationWarnings()
     {
         var warnings = new List<string>();
@@ -759,6 +825,7 @@ public partial class CheckpointFollower : Node3D
     }
 
     /// <summary>Adds the setting mistakes of this kind of follower to <paramref name="warnings"/>.</summary>
+    // Made by Claude.
     protected virtual void AddWarnings(List<string> warnings)
     {
         int count = (Checkpoints ?? []).Length;
@@ -786,6 +853,7 @@ public partial class CheckpointFollower : Node3D
     }
 
     // Another PingPong follower of the scene on the same markers in the same order.
+    // Made by Claude.
     CheckpointFollower PingPongPartner(int[] index)
     {
         var scene = !IsInsideTree() ? null : Engine.IsEditorHint() ? GetTree().EditedSceneRoot : GetTree().Root;
@@ -799,6 +867,7 @@ public partial class CheckpointFollower : Node3D
     }
 
     // Editor only: the warnings again when what they read changed (a marker or the node moved, a setting was edited).
+    // Made by Claude.
     void RefreshWarnings()
     {
         var hash = new HashCode();
@@ -818,9 +887,11 @@ public partial class CheckpointFollower : Node3D
     }
 
     /// <summary>What the warnings of this kind of follower read besides the route (editor only).</summary>
+    // Made by Claude.
     protected virtual int WarningInputs() => 0;
 
     // Editor only: redraws the path line when a marker moved or a route setting changed.
+    // Made by Claude.
     void RefreshPreview()
     {
         var preview = GetNodeOrNull<MeshInstance3D>(PreviewPath);
@@ -835,6 +906,7 @@ public partial class CheckpointFollower : Node3D
         (preview ?? AddPreview()).Mesh = DrawPath();
     }
 
+    // Made by Claude.
     int PreviewSignature()
     {
         var hash = new HashCode();
@@ -850,6 +922,7 @@ public partial class CheckpointFollower : Node3D
     }
 
     // Internal and without owner, the line is never saved in the scene; top level, it is drawn in world space.
+    // Made by Claude.
     MeshInstance3D AddPreview()
     {
         var preview = new MeshInstance3D
@@ -863,6 +936,7 @@ public partial class CheckpointFollower : Node3D
         return preview;
     }
 
+    // Made by Claude.
     Mesh DrawPath()
     {
         var path = BuildLegs()?[0].Path;

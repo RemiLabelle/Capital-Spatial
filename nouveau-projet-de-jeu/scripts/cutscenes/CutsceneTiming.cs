@@ -14,6 +14,7 @@ public static class CutsceneTiming
     /// Where the timeline stands, in seconds: what anything that moves on its own reads instead of adding up deltas.
     /// 0 when the timeline is unset or freed, or has no animation assigned (reading its position then logs an error).
     /// </summary>
+    // Made by Claude.
     public static double Position(AnimationPlayer timeline)
     {
         if (!GodotObject.IsInstanceValid(timeline)) return 0;

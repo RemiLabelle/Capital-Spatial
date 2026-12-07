@@ -40,6 +40,7 @@ public sealed class PlanetColony
     public IReadOnlyList<BuildingRecord> Buildings => _buildings;
     public IReadOnlyList<ColonistRecord> Colonists => _colonists;
     public ClimateEventRecord? Event { get; private set; }
+    public IReadOnlyList<DepositSpot> Deposits => _deposits;
     public int Population => _colonists.Count;
     public int Places => _buildings.Count(b => b.Kind == BuildingKind.House && !b.Destroyed) * ColonyRules.HouseCapacity;
     public int Capacity => Stocks.BaseCapacity + Stocks.BaseCapacity * _buildings.Count(b => b.Kind == BuildingKind.Storage && !b.Destroyed);

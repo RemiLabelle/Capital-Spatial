@@ -30,6 +30,7 @@ public partial class OpeningWarmup : Node
     /// stage a node of the cutscene that stays as it is (it is copied). Either may be null. Does nothing without a
     /// current camera.
     /// </summary>
+    // Made by Claude.
     public async Task Run(PackedScene level, Node stage)
     {
         Camera3D camera = GetViewport().GetCamera3D();
@@ -65,6 +66,7 @@ public partial class OpeningWarmup : Node
             world.Free();
     }
 
+    // Made by Claude.
     static SubViewport BuildWorld(PackedScene level, Node stage)
     {
         var world = new SubViewport
@@ -90,6 +92,7 @@ public partial class OpeningWarmup : Node
         return world;
     }
 
+    // Made by Claude.
     static void Collect(Node root, HashSet<Material> materials)
     {
         foreach (Node node in root.FindChildren("*", "GeometryInstance3D", true, false))
@@ -111,6 +114,7 @@ public partial class OpeningWarmup : Node
         }
     }
 
+    // Made by Claude.
     static void Add(HashSet<Material> materials, Material material)
     {
         if (material != null)

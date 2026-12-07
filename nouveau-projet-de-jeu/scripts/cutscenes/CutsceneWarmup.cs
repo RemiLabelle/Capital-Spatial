@@ -63,10 +63,12 @@ public partial class CutsceneWarmup : Node
     [Signal]
     public delegate void WarmedUpEventHandler();
 
+    // Made by Claude.
     public override string[] _GetConfigurationWarnings() => Warnings.Of(
         (Stage == null, "Stage is not set: nothing is warmed up."),
         (Camera == null, "Camera is not set: the shaders compile without the run's fog and glow."));
 
+    // Made by Claude.
     public override void _Ready()
     {
         if (Engine.IsEditorHint()) _done = true;
@@ -75,6 +77,7 @@ public partial class CutsceneWarmup : Node
 
     // Its parent's ready comes after its own, and the internal children it must find (the shells, the sparks, the
     // puffs, the glow copies) exist only then.
+    // Made by Claude.
     async void WaitForParent()
     {
         Node parent = GetParent();
@@ -83,6 +86,7 @@ public partial class CutsceneWarmup : Node
         if (IsInstanceValid(this)) WarmUp();
     }
 
+    // Made by Claude.
     async void WarmUp()
     {
         if (Stage == null)
@@ -106,6 +110,7 @@ public partial class CutsceneWarmup : Node
         public readonly Node3D Stage;
         public readonly List<Node> Quads;
 
+        // Made by Claude.
         public Frame(Camera3D before, Camera3D camera, Node3D stage, List<Node> quads)
         {
             Before = before;
@@ -116,6 +121,7 @@ public partial class CutsceneWarmup : Node
     }
 
     // Shows the Stage, makes the camera current and draws the quads and the canvas pixel.
+    // Made by Claude.
     Frame ShowStage()
     {
         Camera3D before = GetViewport().GetCamera3D();
@@ -136,6 +142,7 @@ public partial class CutsceneWarmup : Node
             : (RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw, DrawnFrames);
 
     // Frees the quads and hides the Stage (unless the scene was freed meanwhile), gives the camera back, then finishes.
+    // Made by Claude.
     void Restore(Frame frame)
     {
         bool alive = IsInstanceValid(this);
@@ -149,12 +156,14 @@ public partial class CutsceneWarmup : Node
         if (alive) Finish();
     }
 
+    // Made by Claude.
     static void GiveCameraBack(Camera3D before, Camera3D camera)
     {
         if (InTree(before)) before.MakeCurrent();
         else if (InTree(camera)) camera.ClearCurrent();
     }
 
+    // Made by Claude.
     static bool InTree(Camera3D camera) => IsInstanceValid(camera) && camera.IsInsideTree();
 
     /// <summary>
@@ -162,6 +171,7 @@ public partial class CutsceneWarmup : Node
     /// included: its MaterialOverride, else each surface's override, else each surface's mesh material. A material
     /// drawn in two ways (a mesh and a MultiMesh) is listed once.
     /// </summary>
+    // Made by Claude.
     public Material[] Gather()
     {
         var found = new List<Material>();
@@ -176,6 +186,7 @@ public partial class CutsceneWarmup : Node
         public readonly Material Material;
         public readonly MultiMesh Source;
 
+        // Made by Claude.
         public Draw(Material material, MultiMesh source)
         {
             Material = material;
@@ -187,6 +198,7 @@ public partial class CutsceneWarmup : Node
             : 1 + (int)Source.TransformFormat + (Source.UseColors ? 2 : 0) + (Source.UseCustomData ? 4 : 0);
     }
 
+    // Made by Claude.
     void Finish()
     {
         _done = true;
@@ -194,6 +206,7 @@ public partial class CutsceneWarmup : Node
     }
 
     // One draw per distinct material and variant under the Stage.
+    // Made by Claude.
     List<Draw> Draws()
     {
         var draws = new List<Draw>();
@@ -214,6 +227,7 @@ public partial class CutsceneWarmup : Node
 
     // What an instance draws: its override, else for each surface its override, else its mesh's material; and its
     // overlay, drawn over every surface whatever the rest.
+    // Made by Claude.
     static List<Material> MaterialsOf(GeometryInstance3D instance, MultiMesh source)
     {
         var drawn = new List<Material>();
@@ -223,6 +237,7 @@ public partial class CutsceneWarmup : Node
         return drawn;
     }
 
+    // Made by Claude.
     static void AddSurfaces(List<Material> drawn, MeshInstance3D meshInstance, MultiMesh source)
     {
         Mesh mesh = MeshOf(meshInstance, source);
@@ -230,13 +245,16 @@ public partial class CutsceneWarmup : Node
             AddIfSet(drawn, SurfaceMaterial(meshInstance, mesh, surface));
     }
 
+    // Made by Claude.
     static Mesh MeshOf(MeshInstance3D meshInstance, MultiMesh source) =>
         meshInstance != null ? meshInstance.Mesh : source?.Mesh;
 
     // A surface's override, else its mesh's material.
+    // Made by Claude.
     static Material SurfaceMaterial(MeshInstance3D meshInstance, Mesh mesh, int surface) =>
         meshInstance?.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
 
+    // Made by Claude.
     static void AddIfSet(List<Material> drawn, Material material)
     {
         if (material != null) drawn.Add(material);
@@ -244,6 +262,7 @@ public partial class CutsceneWarmup : Node
 
     // For each draw, one quad on each of the two layers at DrawPoint, and one on layer 1 beyond the reach of every
     // light, on the same line of sight and the same size on the screen.
+    // Made by Claude.
     List<Node> AddQuads()
     {
         var quads = new List<Node>();
@@ -266,6 +285,7 @@ public partial class CutsceneWarmup : Node
 
     // One black pixel on the screen's corner, for the canvas shader the overlay's rects use: a host that draws no
     // canvas item before the run (the preview) would compile it in the run's first frame, 40 ms on a cold ANGLE.
+    // Made by Claude.
     Node AddCanvasPixel()
     {
         var layer = new CanvasLayer();
@@ -276,6 +296,7 @@ public partial class CutsceneWarmup : Node
 
     // How far from DrawPoint no positional light of the Stage reaches, in metres: its longest range, doubled, and a
     // margin.
+    // Made by Claude.
     float LightReach()
     {
         float longest = 0f;
@@ -288,6 +309,7 @@ public partial class CutsceneWarmup : Node
     }
 
     // One quad of the draw on a layer, at a place in world space, turned to face the eye.
+    // Made by Claude.
     static GeometryInstance3D AddQuad(Node3D ship, Draw draw, Mesh mesh, uint layer, Vector3 place, float scale,
         Vector3 eye)
     {
@@ -305,6 +327,7 @@ public partial class CutsceneWarmup : Node
     }
 
     // A MultiMeshInstance3D of one instance of the quad, with the source's flags: they pick the instanced variant.
+    // Made by Claude.
     static MultiMeshInstance3D InstancedQuad(MultiMesh source, Mesh quad)
     {
         var multimesh = new MultiMesh

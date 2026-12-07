@@ -17,6 +17,7 @@ public partial class HotbarControl : VBoxContainer
     readonly PanelContainer _strip = HudStyle.Panel(HudStyle.GlassBox(12, 4));
     string _shown = "";
 
+    // Made by Claude.
     public HotbarControl()
     {
         Name = "Hotbar";
@@ -31,6 +32,7 @@ public partial class HotbarControl : VBoxContainer
         AddChild(_slots);
     }
 
+    // Made by Claude.
     public void Show(IReadOnlyList<Slot> slots, int rotationDegrees)
     {
         string key = string.Join(",", slots) + rotationDegrees;
@@ -44,6 +46,7 @@ public partial class HotbarControl : VBoxContainer
         foreach (var slot in slots) _slots.AddChild(SlotPanel(slot));
     }
 
+    // Made by Claude.
     static PanelContainer SlotPanel(Slot slot)
     {
         var panel = HudStyle.Panel(slot.Selected ? SelectedBox() : HudStyle.GlassBox(8, 8));
@@ -59,6 +62,7 @@ public partial class HotbarControl : VBoxContainer
         return panel;
     }
 
+    // Made by Claude.
     static TextureRect Icon(BuildingKind kind) => new()
     {
         Texture = Icons.Of(kind), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
@@ -67,6 +71,7 @@ public partial class HotbarControl : VBoxContainer
     };
 
     /// <summary>16 px, on two lines at most: « Centre de recherche », « Quai de réception ».</summary>
+    // Made by Claude.
     static Label SlotName(string text)
     {
         var name = HudStyle.Text(text, Face.Barlow600, 16, HudStyle.White);
@@ -77,11 +82,13 @@ public partial class HotbarControl : VBoxContainer
     }
 
     /// <summary>Small tiles when the planet can pay; the cost written in alert red when it cannot.</summary>
+    // Made by Claude.
     static Control CostOf(Slot slot) => slot.Affordable
         ? Widgets.CostRow(slot.Cost, 15, HudStyle.White)
         : HudStyle.Text(slot.CostText, Face.Barlow600, 15, HudStyle.Alert);
 
     /// <summary>The slot's key, read from build_slot_N, top right: neon when chosen.</summary>
+    // Made by Claude.
     static Label KeyNumber(Slot slot)
     {
         var number = Bindings.Of(Actions.BuildSlot(slot.Number))?.Label ?? slot.Number.ToString();
@@ -93,6 +100,7 @@ public partial class HotbarControl : VBoxContainer
     }
 
     /// <summary>The chosen slot: deeper glass, a 1 px neon outline and a 4 px neon bottom edge.</summary>
+    // Made by Claude.
     static StyleBoxFlat SelectedBox()
     {
         var box = HudStyle.Fill(HudStyle.SlotSelected, 8, 8);

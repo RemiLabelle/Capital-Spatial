@@ -22,6 +22,7 @@ public partial class TabletControl : Control
     float _left = -1;
     Tween _tween;
 
+    // Made by Claude.
     public TabletControl()
     {
         Name = "Tablet";
@@ -33,6 +34,7 @@ public partial class TabletControl : Control
         Visible = false;
     }
 
+    // Made by Claude.
     static StyleBoxFlat ShellBox()
     {
         var box = HudStyle.Fill(HudStyle.Paper, 0, 0, 10);
@@ -42,6 +44,7 @@ public partial class TabletControl : Control
         return box;
     }
 
+    // Made by Claude.
     public void ShowPanel(PanelView view)
     {
         int focused = Cards().IndexOf(GetViewport().GuiGetFocusOwner() as OptionCard);
@@ -56,15 +59,18 @@ public partial class TabletControl : Control
     }
 
     /// <summary>The card focused before a rebuild keeps focus; else the picked option, else the first.</summary>
+    // Made by Claude.
     static int FocusIndex(PanelView view, int focused, int count)
     {
         int pressed = view.Options.ToList().FindIndex(o => o.Pressed);
         return Math.Min(focused >= 0 ? focused : Math.Max(0, pressed), count - 1);
     }
 
+    // Made by Claude.
     System.Collections.Generic.List<OptionCard> Cards() =>
         _body.FindChildren("*", "", true, false).OfType<OptionCard>().ToList(); // a script class: Godot cannot filter on it
 
+    // Made by Claude.
     public void ShowMenu(MenuView view)
     {
         HudStyle.Clear(_body);
@@ -80,17 +86,20 @@ public partial class TabletControl : Control
     Control _focusTarget;
 
     /// <summary>Focus once the tablet is laid out, unless a newer build has replaced the control meanwhile.</summary>
+    // Made by Claude.
     void FocusLater(Control control)
     {
         _focusTarget = control;
         CallDeferred(MethodName.FocusTarget);
     }
 
+    // Made by Claude.
     void FocusTarget()
     {
         if (IsInstanceValid(_focusTarget) && _focusTarget.IsInsideTree()) _focusTarget.GrabFocus();
     }
 
+    // Made by Claude.
     public void Close()
     {
         Visible = false;
@@ -98,6 +107,7 @@ public partial class TabletControl : Control
     }
 
     /// <summary>Panels hang from (left, top); menus are centred on the window's height by their anchors.</summary>
+    // Made by Claude.
     void Open(float left, float top, float width, bool centred)
     {
         _shell.CustomMinimumSize = new Vector2(width, 0);
@@ -110,6 +120,7 @@ public partial class TabletControl : Control
         if (sliding) SlideIn(left, width);
     }
 
+    // Made by Claude.
     void Anchor(float anchor, GrowDirection grow, float top)
     {
         _shell.AnchorTop = _shell.AnchorBottom = anchor;
@@ -117,10 +128,12 @@ public partial class TabletControl : Control
         _shell.OffsetTop = _shell.OffsetBottom = top;
     }
 
+    // Made by Claude.
     void Place(float left, float width, float back) =>
         (_shell.OffsetLeft, _shell.OffsetRight) = (left - back, left - back + width);
 
     /// <summary>24 px from the left and a fade, 250 ms, ease-out.</summary>
+    // Made by Claude.
     void SlideIn(float left, float width)
     {
         _tween?.Kill();
@@ -131,6 +144,7 @@ public partial class TabletControl : Control
         _tween.TweenProperty(_shell, "offset_right", left + width, SlideSeconds);
     }
 
+    // Made by Claude.
     static PanelContainer Header(string title, string subtitle)
     {
         var box = HudStyle.Fill(HudStyle.Card, 14, 12);
@@ -147,6 +161,7 @@ public partial class TabletControl : Control
         return HudStyle.Panel(box, HudStyle.Row(12, neon, words));
     }
 
+    // Made by Claude.
     PanelContainer OptionsSection(PanelView view)
     {
         var grid = new GridContainer { Columns = view.Columns, MouseFilter = MouseFilterEnum.Ignore };
@@ -161,6 +176,7 @@ public partial class TabletControl : Control
         return HudStyle.Panel(Widgets.Section(14, 10, 10), HudStyle.Column(6, Widgets.TabLabel(view.Section), grid));
     }
 
+    // Made by Claude.
     static PanelContainer PreviewSection(Preview preview)
     {
         var (line, note, gap) = preview switch // the boards space the dock's preview 6 apart, the refinery's 8
@@ -173,9 +189,11 @@ public partial class TabletControl : Control
             HudStyle.Column(gap, Widgets.TabLabel("Aperçu"), line, Small(note, HudStyle.Ink2, wrap: true)));
     }
 
+    // Made by Claude.
     static HBoxContainer DockLine(DockPreview dock) => HudStyle.Row(10, Body(dock.From), Widgets.Tile(dock.Kind),
         Body(dock.PerShipment), new ArrowControl { SizeFlagsVertical = SizeFlags.ShrinkCenter }, Body(dock.To));
 
+    // Made by Claude.
     static HBoxContainer RecipeLine(RecipePreview recipe)
     {
         var row = HudStyle.Row(12);
@@ -192,6 +210,7 @@ public partial class TabletControl : Control
     }
 
     /// <summary>« + » level with the tiles, not with the stock lines under them.</summary>
+    // Made by Claude.
     static Label Plus()
     {
         var plus = Body("+");
@@ -201,6 +220,7 @@ public partial class TabletControl : Control
         return plus;
     }
 
+    // Made by Claude.
     static HBoxContainer Amount(Quantity quantity)
     {
         var amount = HudStyle.Row(5, Body($"{quantity.Amount} ×"), Widgets.Tile(quantity.Kind));
@@ -208,6 +228,7 @@ public partial class TabletControl : Control
         return amount;
     }
 
+    // Made by Claude.
     static PanelContainer PanelFooter(PanelView view)
     {
         var row = HudStyle.Row(0);
@@ -221,6 +242,7 @@ public partial class TabletControl : Control
         return HudStyle.Panel(Widgets.Section(14, 9, 9, rule: false), row);
     }
 
+    // Made by Claude.
     static PanelContainer MenuBody(MenuView view)
     {
         var heading = HudStyle.Text(view.Heading, Face.Sans600, 30, view.HeadingAlert ? HudStyle.AlertInk : HudStyle.Ink);
@@ -229,6 +251,7 @@ public partial class TabletControl : Control
         return HudStyle.Panel(Widgets.Section(14, 14, 12), HudStyle.Column(6, heading, text));
     }
 
+    // Made by Claude.
     static PanelContainer Stats(MenuView view)
     {
         var grid = new GridContainer { Columns = 2, MouseFilter = MouseFilterEnum.Ignore };
@@ -245,6 +268,7 @@ public partial class TabletControl : Control
         return HudStyle.Panel(Widgets.Section(14, 10, 10), grid);
     }
 
+    // Made by Claude.
     PanelContainer MenuButtons(MenuView view, out Button first)
     {
         var column = HudStyle.Column(8);
@@ -255,6 +279,7 @@ public partial class TabletControl : Control
         return HudStyle.Panel(Widgets.Section(14, 12, 12, rule: false), column);
     }
 
+    // Made by Claude.
     Button AddButton(Model.MenuButton spec)
     {
         var button = MenuButtonOf(spec);
@@ -262,6 +287,7 @@ public partial class TabletControl : Control
         return button;
     }
 
+    // Made by Claude.
     static Button MenuButtonOf(Model.MenuButton spec)
     {
         var button = new Button
@@ -277,10 +303,12 @@ public partial class TabletControl : Control
     }
 
     /// <summary>Primary: ink with white text. The others: white with ink text and a grey line.</summary>
+    // Made by Claude.
     static (Color Fill, Color Line, Color Ink) ColoursOf(bool primary) => primary
         ? (HudStyle.Ink, HudStyle.Ink, HudStyle.White)
         : (HudStyle.Card, HudStyle.ButtonLine, HudStyle.Ink);
 
+    // Made by Claude.
     static void Dress(Button button, Color fill, Color line, Color ink)
     {
         var box = HudStyle.Fill(fill, 12, 10, 6);
@@ -299,6 +327,7 @@ public partial class TabletControl : Control
     }
 
     /// <summary>The focus ring: 2 px ink, 2 px outside the button.</summary>
+    // Made by Claude.
     static StyleBoxFlat FocusRing()
     {
         var ring = new StyleBoxFlat { DrawCenter = false, BorderColor = HudStyle.Ink };
@@ -308,6 +337,7 @@ public partial class TabletControl : Control
         return ring;
     }
 
+    // Made by Claude.
     static PanelContainer MenuFooter(string footer)
     {
         var box = Widgets.Section(14, 9, 9, rule: false);
@@ -316,6 +346,7 @@ public partial class TabletControl : Control
         return HudStyle.Panel(box, Small(footer, HudStyle.Ink3));
     }
 
+    // Made by Claude.
     static Label Body(string text, Color? color = null)
     {
         var label = HudStyle.Text(text, Face.Sans500, 14, color ?? HudStyle.Ink);
@@ -324,6 +355,7 @@ public partial class TabletControl : Control
     }
 
     /// <summary>Small text, 13. Wrap only where a column gives it the width: in a row a wrapping label collapses.</summary>
+    // Made by Claude.
     static Label Small(string text, Color color, bool wrap = false)
     {
         var label = HudStyle.Text(text, Face.Sans400, 13, color);

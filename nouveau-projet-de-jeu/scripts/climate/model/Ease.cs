@@ -6,6 +6,7 @@ namespace CapitalSpatial.Climate.Model;
 public static class Ease
 {
     /// <summary>Clamps <paramref name="x"/> to [0, 1]; NaN gives 0.</summary>
+    // Made by Claude.
     public static double Clamp01(double x) => double.IsNaN(x) ? 0.0 : Math.Clamp(x, 0.0, 1.0);
 
     /// <summary>
@@ -13,6 +14,7 @@ public static class Ease
     /// <paramref name="to"/>. It works with <c>from &gt; to</c> (the edges swap sides, as in GLSL), and gives
     /// 0 or 1, never NaN, for infinite x.
     /// </summary>
+    // Made by Claude.
     public static double Smooth(double from, double to, double x)
     {
         if (from == to) return x >= to ? 1.0 : 0.0;
@@ -21,5 +23,6 @@ public static class Ease
     }
 
     /// <summary>Linear interpolation from <paramref name="a"/> to <paramref name="b"/>.</summary>
+    // Made by Claude.
     public static double Lerp(double a, double b, double t) => a + (b - a) * t;
 }

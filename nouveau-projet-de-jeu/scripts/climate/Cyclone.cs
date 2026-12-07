@@ -24,9 +24,11 @@ public partial class Cyclone : ClimateEffect
     // Where the sprites draw: up to 17 m round the root, falling from 23 m, as high as the leaves fly.
     static readonly Aabb StormBox = new(new Vector3(-24, -12, -24), new Vector3(48, 40, 48));
 
+    // Made by Claude.
     static readonly (Vector4[] A, Vector4[] B) DeckTable = Table(CycloneLook.Deck());
 
     /// <summary>A cyclone of its own durations: 10 s of warning, 15 active, 3 dissipating.</summary>
+    // Made by Claude.
     public Cyclone() => UseDefaults();
 
     protected override EventTimeline Defaults => CycloneLook.Durations;
@@ -35,10 +37,12 @@ public partial class Cyclone : ClimateEffect
 
     protected override double Ambient => CycloneLook.Ambient;
 
+    // Made by Claude.
     protected override (double, double, double, double) ExtraCurves(EventTimeline timeline, double t) =>
         CycloneLook.Extra(timeline, t);
 
     /// <summary>Lays the deck and its table and configures the sprites; the palms in reach thrash along the turn.</summary>
+    // Made by Claude.
     protected override IEffectPart[] Begin(EffectRun run)
     {
         if (GetNodeOrNull<BillowField>(DeckPath) is { MaterialOverride: ShaderMaterial material } deck)
@@ -58,6 +62,7 @@ public partial class Cyclone : ClimateEffect
     }
 
     // The palms in reach, sheared along the turn round the root, each with its own phase from where it stands.
+    // Made by Claude.
     PalmBend Thrashing(EffectRun run)
     {
         var centre = GlobalPosition;
@@ -70,6 +75,7 @@ public partial class Cyclone : ClimateEffect
     }
 
     // Each cloud as (angle, radius, height offset, size) and (s, flattening, shade, phase).
+    // Made by Claude.
     static (Vector4[] A, Vector4[] B) Table(CycloneLook.Cloud[] deck)
     {
         const double tau = Math.PI * 2.0;

@@ -27,6 +27,7 @@ public partial class StopLine : Marker3D
     /// Whether a follower going at <paramref name="speed"/> (m/s) may start across now: on green, over the crossing
     /// before the crossing traffic gets green; always without a signal.
     /// </summary>
+    // Made by Claude.
     public bool LetsCross(float speed) => !IsInstanceValid(Signal)
         || (Signal.MayGo(Group) && (CrossingLength <= 0f || Signal.TimeBeforeCrossTraffic(Group) * speed >= CrossingLength));
 }

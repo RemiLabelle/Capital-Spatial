@@ -85,15 +85,18 @@ public partial class TrafficSignal : Node
     float _elapsed; // seconds into the current phase
 
     /// <summary>What a group sees now.</summary>
+    // Made by Claude.
     public LampColor Lamp(TrafficGroup group) => LampIn(Phase, group);
 
     /// <summary>Whether a group may go now: only on green.</summary>
+    // Made by Claude.
     public bool MayGo(TrafficGroup group) => Lamp(group) == LampColor.Green;
 
     /// <summary>
     /// Seconds before the crossing traffic gets green, for a group that may go now: what is left of its green, its
     /// yellow and the all red after it. 0 for a group that may not go; endless while not playing.
     /// </summary>
+    // Made by Claude.
     public float TimeBeforeCrossTraffic(TrafficGroup group)
     {
         if (!MayGo(group)) return 0f;
@@ -102,6 +105,7 @@ public partial class TrafficSignal : Node
         return TimeLeft + Duration(yellow) + Duration(Next(yellow));
     }
 
+    // Made by Claude.
     public override void _Ready()
     {
         Phase = StartPhase;
@@ -109,6 +113,7 @@ public partial class TrafficSignal : Node
         ShowLamps(Phase);
     }
 
+    // Made by Claude.
     public override void _Process(double delta)
     {
         if (Engine.IsEditorHint()) ShowLamps(StartPhase); // the designer may change the phase or the lights any time
@@ -117,12 +122,15 @@ public partial class TrafficSignal : Node
     }
 
     // Phases come in two halves of three, one per group: green, yellow, all red. The other group sees red all along.
+    // Made by Claude.
     static LampColor LampIn(TrafficPhase phase, TrafficGroup group) =>
         (int)phase / PhasesPerGroup == (int)group ? (LampColor)((int)phase % PhasesPerGroup) : LampColor.Red;
 
+    // Made by Claude.
     static TrafficPhase Next(TrafficPhase phase) => (TrafficPhase)(((int)phase + 1) % PhaseCount);
 
     // A time set below 0 counts as 0.
+    // Made by Claude.
     float Duration(TrafficPhase phase) => Mathf.Max(0f, phase switch
     {
         TrafficPhase.NorthSouthGreen => NorthSouthGreenTime,
@@ -131,11 +139,13 @@ public partial class TrafficSignal : Node
         _ => AllRedTime,
     });
 
+    // Made by Claude.
     float CycleTime() => Duration(TrafficPhase.NorthSouthGreen) + Duration(TrafficPhase.EastWestGreen)
         + 2f * (Duration(TrafficPhase.NorthSouthYellow) + Duration(TrafficPhase.AllRedAfterNorthSouth));
 
     // A long frame may pass several phases: each one is entered in turn, so each change is sent. A cycle with no time
     // in it has nothing to go through: the lights stay as they are.
+    // Made by Claude.
     void Advance(float delta)
     {
         if (CycleTime() <= 0f) return;
@@ -148,12 +158,14 @@ public partial class TrafficSignal : Node
     }
 
     // Not playing: it stands in StartPhase, StartTime into it.
+    // Made by Claude.
     void Hold()
     {
         _elapsed = StartTime;
         if (Phase != StartPhase) Enter(StartPhase);
     }
 
+    // Made by Claude.
     void Enter(TrafficPhase phase)
     {
         Phase = phase;
@@ -161,6 +173,7 @@ public partial class TrafficSignal : Node
         EmitSignal(SignalName.PhaseChanged, Variant.From(phase));
     }
 
+    // Made by Claude.
     void ShowLamps(TrafficPhase phase)
     {
         foreach (var light in NorthSouthLights ?? [])
@@ -170,6 +183,7 @@ public partial class TrafficSignal : Node
     }
 
     // One lamp lit, the others off. An empty slot, or a lamp the light does not have, is skipped.
+    // Made by Claude.
     void Show(Node3D light, LampColor color)
     {
         if (!IsInstanceValid(light)) return;
@@ -180,6 +194,7 @@ public partial class TrafficSignal : Node
 
     // Only a lamp that shows the wrong thing is touched: a scene whose lamps already match stays unchanged.
     // An empty name means the lights have no such lamp.
+    // Made by Claude.
     static void SetLit(Node light, string lampName, bool lit)
     {
         if (string.IsNullOrEmpty(lampName)) return;

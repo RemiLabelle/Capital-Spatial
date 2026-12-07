@@ -10,6 +10,7 @@ public partial class ToolTagControl : PanelContainer
 
     readonly VBoxContainer _column = HudStyle.Column(3);
 
+    // Made by Claude.
     public ToolTagControl()
     {
         Name = "ToolTag";
@@ -23,6 +24,7 @@ public partial class ToolTagControl : PanelContainer
         AddChild(_column);
     }
 
+    // Made by Claude.
     public void Show(ToolTag tag)
     {
         Visible = tag != null;

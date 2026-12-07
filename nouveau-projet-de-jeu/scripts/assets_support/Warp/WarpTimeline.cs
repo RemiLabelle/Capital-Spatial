@@ -25,6 +25,7 @@ public partial class WarpTimeline : Resource
     public static readonly PhaseKind[] StepPhases = { PhaseKind.Form, PhaseKind.Travel, PhaseKind.Unravel, PhaseKind.Fade };
 
     // One row per step (form, travel, unravel, fade): (from, to, ease).
+    // Made by Claude.
     static readonly (double From, double To, EaseKind Ease)[] SpeedRows =
     {
         (IdleSpeed, TopSpeed, EaseKind.In),
@@ -32,6 +33,7 @@ public partial class WarpTimeline : Resource
         (TopSpeed, IdleSpeed, EaseKind.Out),
         (IdleSpeed, IdleSpeed, EaseKind.Flat),
     };
+    // Made by Claude.
     static readonly (double From, double To, EaseKind Ease)[] TunnelRows =
     {
         (0.0, 1.0, EaseKind.Smooth),
@@ -39,6 +41,7 @@ public partial class WarpTimeline : Resource
         (1.0, 0.0, EaseKind.Smooth),
         (0.0, 0.0, EaseKind.Flat),
     };
+    // Made by Claude.
     static readonly (double From, double To, EaseKind Ease)[] OpacityRows =
     {
         (1.0, 1.0, EaseKind.Flat),
@@ -47,9 +50,11 @@ public partial class WarpTimeline : Resource
         (1.0, 0.0, EaseKind.Smooth),
     };
     // Indexed by ChannelKind.
+    // Made by Claude.
     static readonly (double From, double To, EaseKind Ease)[][] Channels = { SpeedRows, TunnelRows, OpacityRows };
     // Each ease is a cubic a*p + b*p^2 + c*p^3 of the progress p, held as (a, b, c) and indexed by EaseKind,
     // so that its area is the same cubic integrated: a*p^2/2 + b*p^3/3 + c*p^4/4.
+    // Made by Claude.
     static readonly (double A, double B, double C)[] EaseCubics =
     {
         (0.0, 0.0, 0.0), // Flat: the row holds its from, so it must also end there (from == to)
@@ -161,7 +166,6 @@ public partial class WarpTimeline : Resource
     // This is the only place that walks the durations to find a phase. Before the run t is at the
     // start of the first step, and from Total() on at the end of the last: whether the run is over is
     // PhaseAt()'s call alone.
-    // Made by Claude.
     (int Step, double Progress) Locate(double t)
     {
         var run = Math.Max(t, 0.0);

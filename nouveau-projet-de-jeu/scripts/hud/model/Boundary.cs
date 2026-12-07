@@ -10,6 +10,7 @@ public enum AimKind { Nothing, Building, Ship }
 
 public static class Aims
 {
+    // Made by Claude.
     public static Aim Parse(AimKind kind, BuildingKind building, int hp, int maxHp) => kind switch
     {
         AimKind.Building => new BuildingAimed(building, hp, Math.Max(1, maxHp)),

@@ -118,16 +118,19 @@ public partial class PlasmaSparks : PlasmaPart
     }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
+    // Made by Claude.
     public override string[] _GetConfigurationWarnings() => Warnings.Of(
         base._GetConfigurationWarnings(),
         (Material == null, "Material is not set: the sparks are not drawn."));
 
+    // Made by Claude.
     protected override void Build()
     {
         _streaks = BuildStreaks();
         FitReach();
     }
 
+    // Made by Claude.
     protected override void Apply()
     {
         if (_streaks == null) return;
@@ -144,6 +147,7 @@ public partial class PlasmaSparks : PlasmaPart
 
     // Count quads at this node, drawn with a copy of the template, so the scene's material stays as saved; the copy
     // gets the bow shock's shape once. Hidden until applied. None without a material.
+    // Made by Claude.
     MultiMeshInstance3D BuildStreaks()
     {
         if (Material == null) return null;
@@ -177,6 +181,7 @@ public partial class PlasmaSparks : PlasmaPart
     }
 
     // A setting that moves the sparks' reach changed: the reach follows, then the sparks apply.
+    // Made by Claude.
     void ReachChanged()
     {
         FitReach();
@@ -187,6 +192,7 @@ public partial class PlasmaSparks : PlasmaPart
     // and the bow shock moved as far back as the fastest flies in a life (Lifetime × SpeedMax along +Z), widened on
     // each side by as far as Spread leans that flight. Without it the quads' bounds are one quad at this node, and the
     // whole set is culled whenever this node leaves the view.
+    // Made by Claude.
     void FitReach()
     {
         if (_streaks == null) return;

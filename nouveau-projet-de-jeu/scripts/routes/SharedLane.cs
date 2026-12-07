@@ -18,6 +18,7 @@ public sealed class SharedLane
     /// </summary>
     public readonly record struct Stretch(float[] First, float[] Second)
     {
+        // Made by Claude.
         public float[] Along(int side) => side == 0 ? First : Second;
     }
 
@@ -25,10 +26,12 @@ public sealed class SharedLane
 
     public IReadOnlyList<Stretch> Stretches { get; }
 
+    // Made by Claude.
     SharedLane(List<Stretch> stretches) => Stretches = stretches;
 
     /// <param name="lift">Added to the second path, so both are compared at the height their followers travel at.</param>
     /// <param name="halfWidth">How far from the first path a point of the second may be and still be in its lane.</param>
+    // Made by Claude.
     public static SharedLane Between(RoutePath first, RoutePath second, Vector3 lift, float halfWidth)
     {
         // Paths whose boxes do not meet share nothing: every piece of a path lies in its box, and Beside only looks at
@@ -48,10 +51,12 @@ public sealed class SharedLane
     }
 
     // Beside the first path and going its way. A path of one point has no way: it goes along any path near it.
+    // Made by Claude.
     static bool GoesAlong(float at, Vector3 way, Vector3 secondWay) =>
         !float.IsNaN(at) && (way == Vector3.Zero || secondWay == Vector3.Zero || way.Dot(secondWay) > SameWay);
 
     /// <summary>The value paired with <paramref name="value"/> of <paramref name="from"/> in <paramref name="to"/>, in proportion between pairs.</summary>
+    // Made by Claude.
     public static float Map(float[] from, float[] to, float value)
     {
         if (from.Length < 2) return to[0];
@@ -70,11 +75,13 @@ public sealed class SharedLane
 
         public List<Stretch> Done { get; } = new();
 
+        // Made by Claude.
         public StretchBuilder(float halfWidth) => _halfWidth = halfWidth;
 
         // A point that gets no farther along the first path is passed over, as both columns must increase. One that
         // goes back more than half a lane is beside another part of the first path (round a loop): a new stretch
         // starts there.
+        // Made by Claude.
         public void Add(float at, float along)
         {
             if (_first.Count > 0)
@@ -87,6 +94,7 @@ public sealed class SharedLane
             _second.Add(along);
         }
 
+        // Made by Claude.
         public void Close()
         {
             if (_first.Count > 0) Done.Add(new Stretch(_first.ToArray(), _second.ToArray()));

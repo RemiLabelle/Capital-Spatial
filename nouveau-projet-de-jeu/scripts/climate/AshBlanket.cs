@@ -15,6 +15,7 @@ public partial class AshBlanket : MeshInstance3D
     const float HeightReach = 20f; // m above and below the root the shader may lay it
 
     /// <summary>Builds the mesh, bounded as the warning disc is, and gives it a material of its own.</summary>
+    // Made by Claude.
     public override void _Ready()
     {
         Mesh = WarningDisc.Build();

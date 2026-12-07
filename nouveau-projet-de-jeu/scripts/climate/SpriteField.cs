@@ -65,6 +65,7 @@ public partial class SpriteField : ClimateField
     /// has the peak rate. <paramref name="nearFade"/> above 0 fades a sprite out as the camera comes within a few of its
     /// sizes; 0 is off.
     /// </summary>
+    // Made by Claude.
     public void Configure(Emitter e, Aabb box, float nearFade = 0)
     {
         Lay(e.Slots, box);
@@ -108,6 +109,7 @@ public partial class SpriteField : ClimateField
     /// For an emitter of <see cref="SpawnShape.Spots"/>: the points, in the root's frame, that its particles are born at
     /// (at most 16); a particle picks one at each birth. Call after <see cref="Configure"/>.
     /// </summary>
+    // Made by Claude.
     public void SetSpots(Vector3[] spots)
     {
         if (MaterialOverride is not ShaderMaterial material) return;
@@ -120,9 +122,12 @@ public partial class SpriteField : ClimateField
 
     internal override IReadOnlyCollection<StringName> ConfiguredKeys => _configured ? Keys : [];
 
+    // Made by Claude.
     protected override Mesh NewMesh() => new QuadMesh { Size = new Vector2(2, 2) };
 
+    // Made by Claude.
     static Vector2 Ends(Span span) => new((float)span.Min, (float)span.Max);
 
+    // Made by Claude.
     static Vector3 Colour(Rgb colour) => new((float)colour.R, (float)colour.G, (float)colour.B);
 }

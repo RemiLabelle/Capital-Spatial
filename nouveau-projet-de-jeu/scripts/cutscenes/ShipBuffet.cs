@@ -46,17 +46,21 @@ public partial class ShipBuffet : Node3D
     }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
+    // Made by Claude.
     public override string[] _GetConfigurationWarnings() => Warnings.Of(
         (Timeline == null, "Timeline is not set: the shake reads 0 s, so it stands still."));
 
+    // Made by Claude.
     public override void _Ready()
     {
         ProcessPriority = CutsceneTiming.AfterTimeline;
         Apply();
     }
 
+    // Made by Claude.
     public override void _Process(double delta) => Apply();
 
+    // Made by Claude.
     void Apply()
     {
         float shake = _buffet * _buffet;

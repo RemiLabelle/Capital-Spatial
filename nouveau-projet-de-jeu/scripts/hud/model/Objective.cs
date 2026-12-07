@@ -40,8 +40,10 @@ public sealed record Objective(bool EveFounded, bool AdamFounded, int Docks, int
 
     public ObjectiveStep? Current => Steps.FirstOrDefault(s => s.State == StepState.Current);
 
+    // Made by Claude.
     static string Fraction(int count, int needed) => $"{Math.Min(count, needed)}/{needed}";
 
+    // Made by Claude.
     static StepState StateOf(int index, int current) =>
         current < 0 || index < current ? StepState.Done : index == current ? StepState.Current : StepState.Later;
 }

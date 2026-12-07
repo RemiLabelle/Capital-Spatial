@@ -20,12 +20,14 @@ public partial class DockerImport : EditorScenePostImport
 
     // The colours each of them starts with. They have to be in the model: if not, Godot drops the colours
     // chosen in an open level when the .glb is exported again from Blender.
+    // Made by Claude.
     static readonly (string Setting, Color Value)[] ManColors =
     {
         ("suit_color", new Color("f5b916")), ("skin_color", new Color("e0ac86")),
         ("hair_color", new Color("2a1b17")), ("light_color", new Color("2fdcff")),
     };
 
+    // Made by Claude.
     static readonly (string Setting, Color Value)[] WomanColors =
     {
         ("suit_color", new Color("f5b916")), ("skin_color", new Color("8a5a3c")),

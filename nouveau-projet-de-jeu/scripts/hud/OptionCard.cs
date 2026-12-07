@@ -14,8 +14,10 @@ public partial class OptionCard : PanelContainer
 
     readonly int _choice;
 
+    // Made by Claude.
     public OptionCard() { } // for Godot; the HUD builds cards with the constructor below
 
+    // Made by Claude.
     public OptionCard(PanelOption option)
     {
         _choice = option.Choice;
@@ -40,6 +42,7 @@ public partial class OptionCard : PanelContainer
         FocusExited += QueueRedraw;
     }
 
+    // Made by Claude.
     public override void _GuiInput(InputEvent input)
     {
         if (!Picks(input)) return;
@@ -47,9 +50,11 @@ public partial class OptionCard : PanelContainer
         Picked?.Invoke(_choice);
     }
 
+    // Made by Claude.
     static bool Picks(InputEvent input) =>
         input is InputEventMouseButton { ButtonIndex: Godot.MouseButton.Left, Pressed: true } || input.IsActionPressed("ui_accept");
 
+    // Made by Claude.
     public override void _Draw()
     {
         if (!HasFocus()) return;

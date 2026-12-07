@@ -18,20 +18,26 @@ public sealed class Stocks
     readonly ImmutableDictionary<(Planet, ResourceKind), int> _amounts;
     readonly ImmutableDictionary<Planet, int> _capacities;
 
+    // Made by Claude.
     Stocks(ImmutableDictionary<(Planet, ResourceKind), int> amounts, ImmutableDictionary<Planet, int> capacities)
     {
         _amounts = amounts;
         _capacities = capacities;
     }
 
+    // Made by Claude.
     public int Amount(Planet planet, ResourceKind kind) => _amounts.GetValueOrDefault((planet, kind));
 
+    // Made by Claude.
     public int Capacity(Planet planet) => _capacities.GetValueOrDefault(planet, BaseCapacity);
 
+    // Made by Claude.
     public Stocks With(Planet planet, ResourceKind kind, int amount) => new(_amounts.SetItem((planet, kind), amount), _capacities);
 
+    // Made by Claude.
     public Stocks WithCapacity(Planet planet, int capacity) => new(_amounts, _capacities.SetItem(planet, capacity));
 
+    // Made by Claude.
     public bool CanPay(Planet planet, Cost cost) =>
         Amount(planet, ResourceKind.Fe) >= cost.Iron && Amount(planet, ResourceKind.Pl) >= cost.Plastic;
 }
@@ -47,6 +53,7 @@ public sealed record TopBarView(string Planet, IReadOnlyList<StockItem> Items, i
 
 public static class TopBar
 {
+    // Made by Claude.
     public static TopBarView For(Planet planet, Stocks stocks, Population population)
     {
         int capacity = stocks.Capacity(planet);
@@ -63,6 +70,7 @@ public sealed record Quantity(ResourceKind Kind, int Amount);
 public static class Costs
 {
     /// <summary>Iron then plastic, leaving out what is zero.</summary>
+    // Made by Claude.
     public static IReadOnlyList<Quantity> Parts(Cost cost) =>
         new[] { new Quantity(ResourceKind.Fe, cost.Iron), new Quantity(ResourceKind.Pl, cost.Plastic) }
             .Where(p => p.Amount > 0).ToList();
@@ -79,6 +87,7 @@ public sealed record Slot(int Number, BuildingKind Kind, string Name, IReadOnlyL
 
 public static class Hotbar
 {
+    // Made by Claude.
     public static IReadOnlyList<Slot> For(Planet planet, Stocks stocks, int selected) =>
         Planets.Of(planet).Slots.Select((kind, i) =>
         {
@@ -94,6 +103,7 @@ public sealed record RingView(string Name, string Health, double Fraction, IRead
 
 public static class Rings
 {
+    // Made by Claude.
     public static RingView For(BuildingAimed target)
     {
         var info = Buildings.Of(target.Kind);
@@ -113,6 +123,7 @@ public sealed record Toast(IReadOnlyList<ToastPart> Parts, bool Failure);
 public static class Toasts
 {
     /// <summary>« +12 Fer · +2 Plastique » for collected materials; null when nothing was gained.</summary>
+    // Made by Claude.
     public static Toast? Materials(int iron, int plastic)
     {
         var parts = Costs.Parts(new Cost(iron, plastic))

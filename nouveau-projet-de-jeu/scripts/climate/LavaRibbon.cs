@@ -23,6 +23,7 @@ public partial class LavaRibbon : MeshInstance3D
     /// Lays the strips of <paramref name="paths"/>, <paramref name="lift"/> metres above their points, as river
     /// (<paramref name="river"/>) or fissures, bounded by <paramref name="box"/>.
     /// </summary>
+    // Made by Claude.
     public void Lay(IReadOnlyList<Point3[]> paths, float lift, bool river, Aabb box)
     {
         var vertices = new List<Vector3>();
@@ -75,5 +76,6 @@ public partial class LavaRibbon : MeshInstance3D
         if (MaterialOverride is ShaderMaterial material) material.SetShaderParameter(Kind, river ? 0 : 1);
     }
 
+    // Made by Claude.
     static double Sq(double x) => x * x;
 }

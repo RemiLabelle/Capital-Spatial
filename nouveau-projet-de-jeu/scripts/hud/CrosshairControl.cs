@@ -7,6 +7,7 @@ public partial class CrosshairControl : Control
 {
     bool _amber;
 
+    // Made by Claude.
     public CrosshairControl()
     {
         Name = "Crosshair";
@@ -25,6 +26,7 @@ public partial class CrosshairControl : Control
         }
     }
 
+    // Made by Claude.
     public override void _Draw()
     {
         DrawCircle(Vector2.Zero, 5, HudStyle.Shadow);

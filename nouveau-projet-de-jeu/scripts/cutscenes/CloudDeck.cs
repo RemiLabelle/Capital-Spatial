@@ -31,6 +31,7 @@ public partial class CloudDeck : Node3D
     // C's dive cloud (OrbitClouds): three more clouds around the middle one, to its right and ahead, since the camera
     // comes down on its left and no cloud wall must graze it. Each: where it is from the middle cloud, in ground-space
     // metres (+X right of the course, -Z ahead), and its size as a share of DiveSize.
+    // Made by Claude.
     static readonly (Vector3 Offset, float Share)[] DiveSatellites =
     [
         (new Vector3(70f, -8f, -40f), 0.8f),
@@ -122,6 +123,7 @@ public partial class CloudDeck : Node3D
     /// Every puff as placed in the deck's space (ground space), in metres: the deck's, the low clouds', then the dive
     /// cloud's. The same settings always give the same puffs.
     /// </summary>
+    // Made by Claude.
     public Transform3D[] PuffTransforms()
     {
         var puffs = new List<Transform3D>();
@@ -134,12 +136,14 @@ public partial class CloudDeck : Node3D
     }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
+    // Made by Claude.
     public override string[] _GetConfigurationWarnings() => Warnings.Of(
         (PuffMaterial == null,
             "PuffMaterial is not set: the puffs draw plain, without facets or a fade near the camera."),
         (Sun == null, "Sun is not set: the puffs' sun side stays where the puff shader's default puts it."),
         (World == null, "World is not set: no lane is kept clear along the ship's course."));
 
+    // Made by Claude.
     public override void _Ready()
     {
         ProcessPriority = CutsceneTiming.AfterTimeline;
@@ -155,9 +159,11 @@ public partial class CloudDeck : Node3D
         ApplySun();
     }
 
+    // Made by Claude.
     public override void _Process(double delta) => ApplySun();
 
     // The world, an ancestor processed at the same priority, has turned the sun earlier in this pass.
+    // Made by Claude.
     void ApplySun()
     {
         if (_material != null && IsInstanceValid(Sun) && Sun.IsInsideTree())
@@ -165,6 +171,7 @@ public partial class CloudDeck : Node3D
     }
 
     // The deck: places drawn evenly over its disc, those in the clearing or the lane turned away, until Count stand.
+    // Made by Claude.
     void AddDeck(List<Transform3D> puffs)
     {
         var random = new RandomNumberGenerator { Seed = (ulong)DeckSeed };
@@ -182,9 +189,11 @@ public partial class CloudDeck : Node3D
     }
 
     // Whether the deck wants another try: fewer than Count made, and not more tries than TriesPerCloud for each.
+    // Made by Claude.
     bool Wanted(int made, int tries) => made < Count && tries < Count * TriesPerCloud;
 
     // A place drawn evenly over the deck's disc.
+    // Made by Claude.
     Vector2 DeckPlace(RandomNumberGenerator random)
     {
         float angle = random.Randf() * Mathf.Tau;
@@ -192,14 +201,17 @@ public partial class CloudDeck : Node3D
         return Centre + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
     }
 
+    // Made by Claude.
     bool InClearing(Vector2 centre) => centre.DistanceTo(ClearCentre) < ClearRadius;
 
     // Whether a deck cloud centred here would stand in C's lane: within LaneHalfWidth of the course, where the ship
     // passes before it has flown LaneEnd. At Distance d the ship is over z = -(IslandOffset.Y + d).
+    // Made by Claude.
     bool InLane(bool hasLane, Vector2 centre, Vector2 islandOffset) =>
         hasLane && Mathf.Abs(centre.X + islandOffset.X) < LaneHalfWidth && -islandOffset.Y - centre.Y < LaneEnd;
 
     // C's dive cloud: the middle cloud, then the three around it, in that order.
+    // Made by Claude.
     void AddDiveCloud(List<Transform3D> puffs)
     {
         var random = new RandomNumberGenerator { Seed = (ulong)DiveSeed };
@@ -213,6 +225,7 @@ public partial class CloudDeck : Node3D
 
     // One cloud: a big middle puff of radius size, in metres, and smaller ones around it, their flat bottoms about at
     // bottom. A cloud draws as many numbers whatever its size.
+    // Made by Claude.
     static void AddCloud(
         RandomNumberGenerator random, List<Transform3D> puffs, Vector2 centre, float bottom, float size)
     {
@@ -234,6 +247,7 @@ public partial class CloudDeck : Node3D
     }
 
     // Enough facets that a puff seen from below, close, still reads as a rounded cloud and not as a flat slab.
+    // Made by Claude.
     static MultiMesh MakeMultiMesh(Transform3D[] puffs)
     {
         var multimesh = new MultiMesh

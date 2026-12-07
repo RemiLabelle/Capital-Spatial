@@ -57,16 +57,19 @@ public partial class PlasmaWake : PlasmaPart
     }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
+    // Made by Claude.
     public override string[] _GetConfigurationWarnings() => Warnings.Of(
         base._GetConfigurationWarnings(),
         (Mesh == null || Material == null, "Mesh or Material is not set: the wake is not drawn."));
 
+    // Made by Claude.
     protected override void Build()
     {
         _tube = BuildTube();
         FitLength();
     }
 
+    // Made by Claude.
     protected override void Apply()
     {
         if (_tube == null) return;
@@ -76,6 +79,7 @@ public partial class PlasmaWake : PlasmaPart
 
     // The tube drawn with a copy of the template, so the scene's material stays as saved; hidden until applied. None
     // without a shape or a material.
+    // Made by Claude.
     MeshInstance3D BuildTube()
     {
         if (Mesh == null || Material == null) return null;
@@ -93,6 +97,7 @@ public partial class PlasmaWake : PlasmaPart
     }
 
     // Gives the drawn tube the wake's length, when it has another (a new length rebuilds the mesh).
+    // Made by Claude.
     void FitLength()
     {
         if (_tube != null && _tube.Mesh is PlasmaTubeMesh shape && shape.Length != _length) shape.Length = _length;

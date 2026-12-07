@@ -27,12 +27,14 @@ public partial class CutsceneController : Node3D
     private bool Running => IsInstanceValid(GameManager.Instance) && GameManager.Instance.State == GameState.Cutscene
         && _timeline.CurrentAnimation == "opening";
 
+    // Made by Claude.
     public override void _Ready()
     {
         if (_trigger is not null)
             _trigger.BodyEntered += OnTriggerBodyEntered;
     }
 
+    // Made by Claude.
     public override void _UnhandledInput(InputEvent e)
     {
         if (!Running || !e.IsActionPressed("skip_cinematic"))
@@ -42,12 +44,14 @@ public partial class CutsceneController : Node3D
         GetViewport().SetInputAsHandled();
     }
 
+    // Made by Claude.
     public override void _ExitTree()
     {
         if (Running)
             GameManager.Instance.SetState(GameState.Gameplay);
     }
 
+    // Made by Claude.
     public async Task PlayOpening()
     {
         GameManager.Instance.SetState(GameState.Cutscene);
@@ -60,8 +64,10 @@ public partial class CutsceneController : Node3D
         EmitSignal(SignalName.Finished);
     }
 
+    // Made by Claude.
     public void PlayStartEffect() => AudioManager.Instance.PlayEffect(_startEffect, _camera.GlobalPosition);
 
+    // Made by Claude.
     private async void OnTriggerBodyEntered(Node3D body)
     {
         if (_played || !GameManager.Instance.IsGameplay)

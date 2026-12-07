@@ -16,11 +16,13 @@ public sealed record RecipeInfo(IReadOnlyList<Quantity> Inputs, Quantity Output,
     public string Line =>
         $"{string.Join(" + ", Inputs.Select(Words))} → {Words(Output)} · {Seconds} s";
 
+    // Made by Claude.
     static string Words(Quantity q) => $"{q.Amount} {Resources.Of(q.Kind).Word}";
 }
 
 public static class Recipes
 {
+    // Made by Claude.
     static Quantity Q(int amount, ResourceKind kind) => new(kind, amount);
 
     static readonly Dictionary<Recipe, RecipeInfo> All = new()
@@ -33,9 +35,11 @@ public static class Recipes
             Q(1, ResourceKind.Bn), 10),
     };
 
+    // Made by Claude.
     public static RecipeInfo Of(Recipe recipe) => All[recipe];
 
     /// <summary>What a refinery on the planet can run (GDD table 8).</summary>
+    // Made by Claude.
     public static IReadOnlyList<Recipe> On(Planet planet) => planet == Planet.Eve
         ? new[] { Recipe.Plastic, Recipe.Anode, Recipe.Battery }
         : new[] { Recipe.Plastic, Recipe.Cathode };
@@ -69,6 +73,7 @@ public static class Panels
     public const int SecondsBetweenShipments = 60;
     public const int SecondsInTransit = 20;
 
+    // Made by Claude.
     public static PanelView Dock(Planet planet, Stocks stocks, ResourceKind? chosen, bool receiverReady)
     {
         string from = Planets.Of(planet).Name, to = Planets.Of(Planets.Other(planet)).Name;
@@ -85,6 +90,7 @@ public static class Panels
             "Ressource envoyée", 2, options, preview, footer, !receiverReady);
     }
 
+    // Made by Claude.
     public static PanelView Refinery(Planet planet, Stocks stocks, Recipe? chosen, bool busy)
     {
         var options = Recipes.On(planet).Select(recipe =>
@@ -98,6 +104,7 @@ public static class Panels
             "Sans intrants, la raffinerie attend", false);
     }
 
+    // Made by Claude.
     static RecipePreview RecipePreviewOf(Planet planet, Stocks stocks, RecipeInfo info)
     {
         var inputs = info.Inputs.Select(need =>
@@ -109,6 +116,7 @@ public static class Panels
         return new(inputs, info.Output, $"{info.Seconds} s par unité, tant que le poste est occupé.");
     }
 
+    // Made by Claude.
     static readonly (ResearchKind Research, string Title, string Line)[] Researches =
     {
         (ResearchKind.Extraction, "Extraction +25 %", "1 unité toutes les 4 s au lieu de 5"),
@@ -116,6 +124,7 @@ public static class Panels
         (ResearchKind.BuildingHp, "PV des bâtiments +25 %", "Extracteur : 120 → 150 PV"),
     };
 
+    // Made by Claude.
     public static PanelView Research(ResearchKind? chosen) =>
         new("Centre de recherche", "Une recherche à la fois", "Recherche", 1,
             Researches.Select(r => new PanelOption((int)r.Research, r.Title, r.Line, null, r.Research == chosen)).ToList(),
@@ -145,6 +154,7 @@ public sealed record MissionReport(int PlaySeconds, int Population, int Building
 
 public static class PlayTime
 {
+    // Made by Claude.
     public static string Format(int seconds) => $"{seconds / 60:00}:{seconds % 60:00}";
 }
 
@@ -152,6 +162,7 @@ public static class Menus
 {
     public const string Company = "Neon Énergie";
 
+    // Made by Claude.
     public static MenuView Main(SaveStatus save, bool confirming)
     {
         var buttons = confirming
@@ -168,6 +179,7 @@ public static class Menus
     /// What pressing a main-menu button does: whether the menu now asks for confirmation, and the choice to send to the
     /// game, if any. A new game over a save, readable or not, asks first (GDD 5.5).
     /// </summary>
+    // Made by Claude.
     public static (bool Confirming, MenuChoice? Chosen) Press(SaveStatus save, bool confirming, MenuChoice pressed) =>
         pressed switch
         {
@@ -177,11 +189,13 @@ public static class Menus
             _ => (confirming, pressed),
         };
 
+    // Made by Claude.
     public static MenuView Pause() =>
         new("Mission suspendue", "Pause", "La simulation des deux planètes est en pause.", false, null, new MenuStat[0],
             Buttons((MenuChoice.Resume, "Reprendre", true), (MenuChoice.SaveAndMenu, "Sauvegarder et retourner au menu", true),
                 (MenuChoice.QuitGame, "Quitter le jeu", true)), null);
 
+    // Made by Claude.
     public static MenuView Victory(MissionReport report) =>
         new("Rapport de mission", "Mission accomplie", "La première batterie Neon sort de la raffinerie d'Ève.", false,
             null,
@@ -193,12 +207,14 @@ public static class Menus
             },
             Buttons((MenuChoice.KeepBuilding, "Continuer à bâtir", true)), null);
 
+    // Made by Claude.
     public static MenuView Defeat(Planet planet) =>
         new("Avis de rappel", "Colonie perdue",
             $"Tous les colons {Planets.Of(planet).OfName} sont morts. Neon juge la mission impossible et rappelle son représentant.",
             true, null, new MenuStat[0],
             Buttons((MenuChoice.Restart, "Recommencer à zéro", true), (MenuChoice.MainMenu, "Menu principal", true)), null);
 
+    // Made by Claude.
     static IReadOnlyList<MenuButton> Buttons(params (MenuChoice Choice, string Label, bool Enabled)[] buttons)
     {
         int primary = System.Array.FindIndex(buttons, b => b.Enabled);

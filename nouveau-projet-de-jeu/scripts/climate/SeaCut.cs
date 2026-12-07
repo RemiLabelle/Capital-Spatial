@@ -21,6 +21,7 @@ public sealed class SeaCut : IEffectPart
     /// list the keys. The footprint is read in the world from the patch as it stands, so that the root's turn and the
     /// surface's place count.
     /// </summary>
+    // Made by Claude.
     public SeaCut(EffectRun run, GeometryInstance3D sea, WaterPatch patch)
     {
         _sea = sea;
@@ -32,9 +33,11 @@ public sealed class SeaCut : IEffectPart
     }
 
     /// <summary>The cut holds for the whole run: nothing changes from frame to frame.</summary>
+    // Made by Claude.
     public void Update(EffectRun run, double t) { }
 
     /// <summary>Zeroes the Sea's cut and its turn, while the Sea is still there.</summary>
+    // Made by Claude.
     public void Restore()
     {
         if (!GodotObject.IsInstanceValid(_sea)) return;

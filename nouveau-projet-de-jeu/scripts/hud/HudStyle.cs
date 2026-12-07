@@ -46,6 +46,7 @@ public static class HudStyle
     static readonly Dictionary<(Face, int), Font> Fonts = new();
 
     /// <summary>The face, with <paramref name="tracking"/> extra pixels between letters.</summary>
+    // Made by Claude.
     public static Font Font(Face face, int tracking = 0)
     {
         if (Fonts.TryGetValue((face, tracking), out var font)) return font;
@@ -54,6 +55,7 @@ public static class HudStyle
         return font;
     }
 
+    // Made by Claude.
     static Font Base(Face face) => face switch
     {
         Face.Barlow500 => Load("BarlowCondensed-Medium.ttf", 500, "Barlow Condensed", "Arial Narrow", "Arial"),
@@ -68,6 +70,7 @@ public static class HudStyle
 
     /// <summary>The bundled file, else the family from the system. Barlow Condensed falls back on Arial Narrow, which
     /// Windows files as « Arial » at a condensed stretch.</summary>
+    // Made by Claude.
     static Font Load(string file, int weight, params string[] families) =>
         ResourceLoader.Exists(FontFolder + file)
             ? GD.Load<Font>(FontFolder + file)
@@ -77,6 +80,7 @@ public static class HudStyle
             };
 
     /// <summary>A label in one face, size and colour. Tracking is in pixels.</summary>
+    // Made by Claude.
     public static Label Text(string text, Face face, int size, Color color, int tracking = 0)
     {
         var label = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -84,6 +88,7 @@ public static class HudStyle
         return label;
     }
 
+    // Made by Claude.
     public static void Restyle(Label label, Face face, int size, Color color, int tracking = 0)
     {
         label.AddThemeFontOverride("font", Font(face, tracking));
@@ -92,6 +97,7 @@ public static class HudStyle
     }
 
     /// <summary>Visière text: no panel behind it, a 5 px dark outline instead.</summary>
+    // Made by Claude.
     public static Label Visiere(Label label)
     {
         label.AddThemeConstantOverride("outline_size", 5);
@@ -100,6 +106,7 @@ public static class HudStyle
     }
 
     /// <summary>A flat fill with padding (left/right, top/bottom) and optional rounding.</summary>
+    // Made by Claude.
     public static StyleBoxFlat Fill(Color color, float padX = 0, float padY = 0, int radius = 0)
     {
         var box = new StyleBoxFlat { BgColor = color };
@@ -111,8 +118,10 @@ public static class HudStyle
     }
 
     /// <summary>The Bandeau surface: dark glass, square, no border.</summary>
+    // Made by Claude.
     public static StyleBoxFlat GlassBox(float padX, float padY) => Fill(Glass, padX, padY);
 
+    // Made by Claude.
     public static PanelContainer Panel(StyleBox style, Control child = null)
     {
         var panel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -121,10 +130,13 @@ public static class HudStyle
         return panel;
     }
 
+    // Made by Claude.
     public static HBoxContainer Row(int gap, params Control[] children) => Box<HBoxContainer>(gap, children);
 
+    // Made by Claude.
     public static VBoxContainer Column(int gap, params Control[] children) => Box<VBoxContainer>(gap, children);
 
+    // Made by Claude.
     static T Box<T>(int gap, Control[] children) where T : BoxContainer, new()
     {
         var box = new T { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -134,10 +146,12 @@ public static class HudStyle
     }
 
     /// <summary>A plain coloured rectangle of a fixed size: separators, bars, squares.</summary>
+    // Made by Claude.
     public static ColorRect Block(Color color, float width, float height) =>
         new() { Color = color, CustomMinimumSize = new Vector2(width, height), MouseFilter = Control.MouseFilterEnum.Ignore };
 
     /// <summary>A block centred on its row's height: separators, the failure toast's square.</summary>
+    // Made by Claude.
     public static ColorRect CentredBlock(Color color, float width, float height)
     {
         var block = Block(color, width, height);
@@ -146,6 +160,7 @@ public static class HudStyle
     }
 
     /// <summary>Removes every child of a container, at once.</summary>
+    // Made by Claude.
     public static void Clear(Node node)
     {
         foreach (var child in node.GetChildren())

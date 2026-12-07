@@ -16,6 +16,7 @@ public sealed class SpeedProfile
     /// <param name="cornerGrip">Sideways acceleration allowed in corners (m/s²); 0 ignores corners.</param>
     /// <param name="acceleration">m/s²; 0 or less means no limit.</param>
     /// <param name="braking">m/s²; 0 or less means no limit.</param>
+    // Made by Claude.
     public SpeedProfile(RoutePath path, float speed, float cornerGrip, float acceleration, float braking,
         IEnumerable<float> stopDistances = null)
     {
@@ -29,6 +30,7 @@ public sealed class SpeedProfile
     }
 
     /// <summary>Highest speed allowed at a distance (m/s); v² is linear between sampled points, as under constant acceleration.</summary>
+    // Made by Claude.
     public float MaxSpeedAt(float distance)
     {
         if (_speeds.Length < 2) return 0f;
@@ -37,9 +39,11 @@ public sealed class SpeedProfile
         return Mathf.Sqrt(Mathf.Lerp(from * from, to * to, fraction));
     }
 
+    // Made by Claude.
     static float CornerLimit(float speed, float grip, float radius) =>
         grip > 0f ? Mathf.Min(speed, Mathf.Sqrt(grip * radius)) : speed;
 
+    // Made by Claude.
     void AddStops(IEnumerable<float> stopDistances)
     {
         if (_speeds.Length == 0) return;
@@ -50,6 +54,7 @@ public sealed class SpeedProfile
         _speeds[^1] = 0f;
     }
 
+    // Made by Claude.
     int NearestPoint(float distance)
     {
         var (index, fraction) = _path.Locate(distance);
@@ -60,6 +65,7 @@ public sealed class SpeedProfile
     /// Lowers each speed so the one after it (backward pass) or before it (forward pass) is reachable at
     /// <paramref name="rate"/>. A loop goes round twice, so limits carry across its start.
     /// </summary>
+    // Made by Claude.
     void Pass(bool backward, float rate)
     {
         if (rate <= 0f || _speeds.Length < 2) return;
@@ -75,6 +81,7 @@ public sealed class SpeedProfile
     }
 
     // v_k² <= v_from² + 2·rate·gap: the speed at k can turn into the speed at `from` over the gap between them.
+    // Made by Claude.
     void Reach(int k, int from, float rate)
     {
         float gap = Mathf.Abs(_path.PointDistance(from) - _path.PointDistance(k));
@@ -82,6 +89,7 @@ public sealed class SpeedProfile
     }
 
     // On a loop the last point is the first one again.
+    // Made by Claude.
     void JoinLoopEnds()
     {
         if (!_path.Loop) return;

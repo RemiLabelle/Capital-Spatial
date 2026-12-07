@@ -22,6 +22,7 @@ public sealed class HeightGrid
     public float[] Heights { get; }
 
     /// <summary>Makes a grid whose every cell is <see cref="Bottomless"/>.</summary>
+    // Made by Claude.
     public HeightGrid(double minX, double minZ, double step, int columns, int rows)
     {
         MinX = minX;
@@ -34,12 +35,15 @@ public sealed class HeightGrid
     }
 
     /// <summary>The x of column <paramref name="c"/>'s centre, in metres.</summary>
+    // Made by Claude.
     public double CellX(int c) => MinX + (c + 0.5) * Step;
 
     /// <summary>The z of row <paramref name="r"/>'s centre, in metres.</summary>
+    // Made by Claude.
     public double CellZ(int r) => MinZ + (r + 0.5) * Step;
 
     /// <summary>The height at (x, z): bilinear between cell centres, clamped at the edges.</summary>
+    // Made by Claude.
     public double Sample(double x, double z)
     {
         double gx = Math.Clamp((x - MinX) / Step - 0.5, 0.0, Columns - 1);

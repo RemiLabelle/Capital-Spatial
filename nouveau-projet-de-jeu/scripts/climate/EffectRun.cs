@@ -22,6 +22,7 @@ public sealed class EffectRun
     readonly HashSet<(StringName Key, GeometryInstance3D Target, string Where)> _setOnNodes = new();
 
     /// <summary>A run of these durations, in this place, whose shaders read these curves.</summary>
+    // Made by Claude.
     public EffectRun(EventTimeline timeline, PlaceReading place, ImageTexture curves)
     {
         Timeline = timeline;
@@ -47,6 +48,7 @@ public sealed class EffectRun
     /// Notes that a Configure set <paramref name="key"/> on <paramref name="target"/>'s material, so that a test can
     /// check the material's shader declares it.
     /// </summary>
+    // Made by Claude.
     public void RecordConfigured(GeometryInstance3D target, StringName key) =>
         _setOnNodes.Add((key, target, OnMaterial));
 
@@ -54,6 +56,7 @@ public sealed class EffectRun
     /// Sets <paramref name="key"/> as <paramref name="target"/>'s instance uniform and notes it, so that a test can
     /// check the target's shader declares it. Parts may call it each frame: noting a key again allocates nothing.
     /// </summary>
+    // Made by Claude.
     public void SetInstanceUniform(GeometryInstance3D target, StringName key, Variant value)
     {
         target.SetInstanceShaderParameter(key, value);

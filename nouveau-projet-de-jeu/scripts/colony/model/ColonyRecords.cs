@@ -16,7 +16,6 @@ public readonly record struct PlacementCheck(Placement Result, ResourceKind? Dep
 /// <summary>One building as the simulation knows it: data only, no node.</summary>
 public sealed class BuildingRecord
 {
-    // Made by Claude.
     public int Id { get; init; }
     public BuildingKind Kind { get; init; }
     public float X { get; init; }
@@ -42,7 +41,6 @@ public sealed class BuildingRecord
 /// <summary>One colonist as the simulation knows it.</summary>
 public sealed class ColonistRecord
 {
-    // Made by Claude.
     public int Id { get; init; }
     public float X { get; set; }
     public float Z { get; set; }
@@ -57,7 +55,6 @@ public sealed class ColonistRecord
 /// <summary>A climate event as the simulation knows it, GDD table 6.</summary>
 public sealed class ClimateEventRecord
 {
-    // Made by Claude.
     public EventKind Kind { get; init; }
     public float X { get; init; }
     public float Z { get; init; }
@@ -68,7 +65,6 @@ public sealed class ClimateEventRecord
 /// <summary>A load travelling to the other planet.</summary>
 public sealed class Shipment
 {
-    // Made by Claude.
     public Planet To { get; init; }
     public ResourceKind Kind { get; init; }
     public int Amount { get; set; }

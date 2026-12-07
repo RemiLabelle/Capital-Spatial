@@ -14,6 +14,7 @@ namespace CapitalSpatial.Hud;
 public partial class HudStandIn : HudFeed
 {
     /// <summary>The screen boards of the canvas, in its order, and how the stand-in reaches each.</summary>
+    // Made by Claude.
     static readonly (string Name, Action<HudStandIn> Show)[] Boards =
     {
         ("Menu · main", s => s.Menu()),
@@ -45,6 +46,7 @@ public partial class HudStandIn : HudFeed
     ColorRect _sky, _ground;
     float _speed;
 
+    // Made by Claude.
     public override void _Ready()
     {
         BuildBackdrop();
@@ -52,21 +54,25 @@ public partial class HudStandIn : HudFeed
         CallDeferred(MethodName.ShowScenario, Scenario);
     }
 
+    // Made by Claude.
     public override void _UnhandledKeyInput(InputEvent input)
     {
         int step = StepOf(input);
         if (step != 0) ShowScenario((Scenario + step + Boards.Length) % Boards.Length);
     }
 
+    // Made by Claude.
     static int StepOf(InputEvent input) =>
         input is InputEventKey { Pressed: true, Echo: false } key ? Steps.GetValueOrDefault(key.Keycode) : 0;
 
+    // Made by Claude.
     public override void _Process(double delta)
     {
         if (_world.Visible) EmitSignalShipMoved(_speed);
     }
 
     /// <summary>Puts the HUD in the state of one screen board.</summary>
+    // Made by Claude.
     public void ShowScenario(int index)
     {
         Scenario = index;
@@ -77,8 +83,10 @@ public partial class HudStandIn : HudFeed
 
     const bool Cruise = true;
 
+    // Made by Claude.
     void Approach() => Space(!Cruise);
 
+    // Made by Claude.
     void AimAtDock()
     {
         OnPlanet(Planet.Eve);
@@ -87,6 +95,7 @@ public partial class HudStandIn : HudFeed
     }
 
     /// <summary>On Ève, then one more signal: a panel opening, or a state covering the colony.</summary>
+    // Made by Claude.
     void OnEve(Action<HudStandIn> then)
     {
         OnPlanet(Planet.Eve);
@@ -94,18 +103,21 @@ public partial class HudStandIn : HudFeed
     }
 
     /// <summary>On a planet, then a state over it: pause, an ending, the cinematic.</summary>
+    // Made by Claude.
     void Cover(GameState state, Planet planet = Planet.Eve)
     {
         OnPlanet(planet);
         EmitSignalGameStateChanged(state);
     }
 
+    // Made by Claude.
     void Victory()
     {
         EmitSignalBatteryProduced(28 * 60 + 14, 23, 31);
         Cover(GameState.Victory);
     }
 
+    // Made by Claude.
     void Defeat()
     {
         EmitSignalColonyLost(Planet.Adam);
@@ -113,6 +125,7 @@ public partial class HudStandIn : HudFeed
     }
 
     /// <summary>What every board shares: the stocks, colonists and objective of the canvas, no event, no tool.</summary>
+    // Made by Claude.
     void Baseline()
     {
         EmitSignalWarpChanged(false);
@@ -140,17 +153,20 @@ public partial class HudStandIn : HudFeed
         _world.Visible = false;
     }
 
+    // Made by Claude.
     void Stock(Planet planet, params (ResourceKind Kind, int Amount)[] stocks)
     {
         foreach (var (kind, amount) in stocks) EmitSignalResourceChanged(planet, kind, amount);
     }
 
+    // Made by Claude.
     void Menu()
     {
         Space(cruise: true);
         EmitSignalGameStateChanged(GameState.Menu);
     }
 
+    // Made by Claude.
     void OnPlanet(Planet planet)
     {
         Backdrop(planet);
@@ -158,6 +174,7 @@ public partial class HudStandIn : HudFeed
         EmitSignalGameStateChanged(GameState.Planet);
     }
 
+    // Made by Claude.
     void StormOnAdam()
     {
         OnPlanet(Planet.Adam);
@@ -166,6 +183,7 @@ public partial class HudStandIn : HudFeed
         EmitSignalSaveFailed();
     }
 
+    // Made by Claude.
     void Build(Planet planet, int rotation, Placement placement)
     {
         OnPlanet(planet);
@@ -174,6 +192,7 @@ public partial class HudStandIn : HudFeed
         EmitSignalPlacementChanged(placement);
     }
 
+    // Made by Claude.
     void Ray()
     {
         OnPlanet(Planet.Eve);
@@ -182,6 +201,7 @@ public partial class HudStandIn : HudFeed
         EmitSignalRayFiringChanged(true);
     }
 
+    // Made by Claude.
     void Space(bool cruise)
     {
         _sky.Visible = _ground.Visible = false;
@@ -200,6 +220,7 @@ public partial class HudStandIn : HudFeed
         EmitSignalEventPhaseChanged(Planet.Adam, EventPhase.Warning, 8);
     }
 
+    // Made by Claude.
     void Backdrop(Planet planet)
     {
         _sky.Visible = _ground.Visible = true;
@@ -207,6 +228,7 @@ public partial class HudStandIn : HudFeed
         _ground.Color = Color.FromHtml(planet == Planet.Eve ? "#1FB5B0" : "#D7A35C");
     }
 
+    // Made by Claude.
     void BuildBackdrop()
     {
         var layer = new CanvasLayer { Layer = -1 };
@@ -218,6 +240,7 @@ public partial class HudStandIn : HudFeed
         layer.AddChild(_ground);
     }
 
+    // Made by Claude.
     void BuildSpace()
     {
         _world = new Node3D { Name = "SpaceWorld", Visible = false };
@@ -233,6 +256,7 @@ public partial class HudStandIn : HudFeed
         _adam = Body(new SphereMesh { Radius = 1, Height = 2 }, "#C98A3C");
     }
 
+    // Made by Claude.
     Node3D Body(PrimitiveMesh mesh, string colour)
     {
         mesh.Material = new StandardMaterial3D

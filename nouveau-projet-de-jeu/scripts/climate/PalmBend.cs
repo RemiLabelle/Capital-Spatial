@@ -27,6 +27,7 @@ public sealed class PalmBend : IEffectPart
     /// must not be empty. <paramref name="leanAt"/> gives a palm's lean, the world's x and z, from its position and the
     /// run time.
     /// </summary>
+    // Made by Claude.
     public PalmBend(MeshInstance3D[] palms, Func<Vector3, double, Vector2> leanAt)
     {
         _palms = palms;
@@ -44,6 +45,7 @@ public sealed class PalmBend : IEffectPart
     /// Leans each palm as the event says for its position at run time <paramref name="t"/>. A palm freed mid-run (chopped,
     /// or its scenery chunk unloaded) is skipped, as <see cref="Restore"/> skips it.
     /// </summary>
+    // Made by Claude.
     public void Update(EffectRun run, double t)
     {
         foreach (var palm in _palms)
@@ -54,6 +56,7 @@ public sealed class PalmBend : IEffectPart
     }
 
     /// <summary>Gives each palm still there its MaterialOverride back.</summary>
+    // Made by Claude.
     public void Restore()
     {
         for (int i = 0; i < _palms.Length; i++)
@@ -63,6 +66,7 @@ public sealed class PalmBend : IEffectPart
     }
 
     // The bend material with the albedo, ORM and light strips of a palm's own material.
+    // Made by Claude.
     static ShaderMaterial BendMaterialLike(Material? own)
     {
         var bend = new ShaderMaterial { Shader = GD.Load<Shader>(Shader) };

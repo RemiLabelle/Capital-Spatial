@@ -88,6 +88,7 @@ public partial class NpcRoute : CheckpointFollower
     // Godot only knows the defaults written in the base class (car values): a person set back to a car value
     // (Speed 8, YawOffset 0...) would not be saved, and would load with the person's value instead. So these
     // settings are pinned, always saved, and the Inspector reverts them to the person's values.
+    // Made by Claude.
     public NpcRoute()
     {
         foreach (var (property, value) in PersonDefaults)
@@ -95,12 +96,15 @@ public partial class NpcRoute : CheckpointFollower
         SetMeta(PinnedProperties, new Godot.Collections.Array<StringName>(PersonDefaults.Keys));
     }
 
+    // Made by Claude.
     public override bool _PropertyCanRevert(StringName property) =>
         PersonDefaults.ContainsKey(property) || base._PropertyCanRevert(property);
 
+    // Made by Claude.
     public override Variant _PropertyGetRevert(StringName property) =>
         PersonDefaults.TryGetValue(property, out var value) ? value : base._PropertyGetRevert(property);
 
+    // Made by Claude.
     public override void _ExitTree()
     {
         base._ExitTree();
@@ -113,6 +117,7 @@ public partial class NpcRoute : CheckpointFollower
     // out into Idle: turning while still sitting or holding the tool looks like a turntable.
     protected override float PauseBeforeTurningOut => BlendTime;
 
+    // Made by Claude.
     protected override void OnReady()
     {
         Animator ??= FindAnimator();
@@ -122,6 +127,7 @@ public partial class NpcRoute : CheckpointFollower
         NpcAnimationPass.Start(GetTree());
     }
 
+    // Made by Claude.
     protected override void AfterPose(double delta)
     {
         if (!IsInstanceValid(Animator))
@@ -156,6 +162,7 @@ public partial class NpcRoute : CheckpointFollower
     /// the last update, when the camera sees the person (every frame, or FarAnimationRate times a second when small on
     /// screen).
     /// </summary>
+    // Made by Claude.
     public void Animate()
     {
         double elapsed = _elapsed;
@@ -167,6 +174,7 @@ public partial class NpcRoute : CheckpointFollower
 
     // Takes its AnimationPlayer over: the player no longer plays by itself, the animation pass advances it. A player
     // another person plays already is left to that one, with one warning.
+    // Made by Claude.
     bool Drive()
     {
         if (Animator == _driven) return true;
@@ -187,6 +195,7 @@ public partial class NpcRoute : CheckpointFollower
     }
 
     // Hands its AnimationPlayer back: it plays by itself again, as before the person took it over.
+    // Made by Claude.
     void Release()
     {
         if (_driven == null) return;
@@ -198,6 +207,7 @@ public partial class NpcRoute : CheckpointFollower
 
     // A player it plays for the first time opens on this clip, already AnimationPhase of the way through it, with no blend
     // from the one the model autoplays.
+    // Made by Claude.
     void StartClip(StringName clip, double owed)
     {
         _started = Animator;
@@ -208,6 +218,7 @@ public partial class NpcRoute : CheckpointFollower
 
     // The next clip starts AnimationPhase of the way through it, blending in. The time still owed to the clip it leaves
     // is dropped (that clip only fades out).
+    // Made by Claude.
     void SwitchClip(StringName clip, double owed)
     {
         Animator.Play(_clip = clip, BlendTime);
@@ -218,6 +229,7 @@ public partial class NpcRoute : CheckpointFollower
     // Every frame when the person is tall enough on screen or there is no camera; FarAnimationRate times a second when
     // smaller than FarAnimationHeight; never out of the camera's view (PauseAnimationOffScreen), and at once on coming
     // into view.
+    // Made by Claude.
     bool AnimatesNow(double elapsed)
     {
         var view = CameraView.Of(GetViewport());
@@ -234,6 +246,7 @@ public partial class NpcRoute : CheckpointFollower
     }
 
     // What a camera can see of the person as a box in its own space: its visible parts.
+    // Made by Claude.
     Aabb BodyBox()
     {
         var toBody = GlobalTransform.AffineInverse();
@@ -243,6 +256,7 @@ public partial class NpcRoute : CheckpointFollower
         return box;
     }
 
+    // Made by Claude.
     StringName WantedClip()
     {
         if (IsMoving) return WalkAnimation;
@@ -252,6 +266,7 @@ public partial class NpcRoute : CheckpointFollower
     }
 
     // Each frame would otherwise turn the action's text into a new StringName.
+    // Made by Claude.
     StringName ClipName(string action)
     {
         if (!_clipNames.TryGetValue(action, out var name)) _clipNames[action] = name = action;
@@ -259,6 +274,7 @@ public partial class NpcRoute : CheckpointFollower
     }
 
     // A clip the model does not have falls back to Idle, with one warning per clip.
+    // Made by Claude.
     StringName Playable(StringName clip)
     {
         if (Animator.HasAnimation(clip)) return clip;
@@ -266,6 +282,7 @@ public partial class NpcRoute : CheckpointFollower
         return IdleAnimation;
     }
 
+    // Made by Claude.
     protected override void AddWarnings(List<string> warnings)
     {
         base.AddWarnings(warnings);
@@ -284,6 +301,7 @@ public partial class NpcRoute : CheckpointFollower
             warnings.Add($"Its AnimationPlayer {player.Name} has no clip \"{clip}\": it plays \"{IdleAnimation}\" in its place.");
     }
 
+    // Made by Claude.
     protected override int WarningInputs()
     {
         var hash = new HashCode();
@@ -294,6 +312,7 @@ public partial class NpcRoute : CheckpointFollower
         return hash.ToHashCode();
     }
 
+    // Made by Claude.
     AnimationPlayer FindAnimator()
     {
         var found = FindChildren("*", nameof(AnimationPlayer), true, false);

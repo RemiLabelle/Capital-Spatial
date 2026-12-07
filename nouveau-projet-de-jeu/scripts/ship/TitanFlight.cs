@@ -33,6 +33,7 @@ public partial class TitanFlight : CharacterBody3D
 
     private float _speed;
 
+    // Made by Claude.
     public override void _PhysicsProcess(double delta)
     {
         if (!GameManager.Instance.IsGameplay)
@@ -54,6 +55,7 @@ public partial class TitanFlight : CharacterBody3D
         Velocity = nose * _speed;
     }
 
+    // Made by Claude.
     private void Turn(float dt)
     {
         float step = Mathf.DegToRad(TurnRate) * dt;
@@ -74,6 +76,7 @@ public partial class TitanFlight : CharacterBody3D
             GlobalTransform = GlobalTransform.Orthonormalized();
     }
 
+    // Made by Claude.
     private void Accelerate(float dt)
     {
         float thrust = Input.GetActionStrength("move_forward");

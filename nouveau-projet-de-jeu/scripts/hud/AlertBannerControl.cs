@@ -20,6 +20,7 @@ public partial class AlertBannerControl : Panel
     Tween _slide, _pulse;
     bool _shown;
 
+    // Made by Claude.
     public AlertBannerControl()
     {
         Name = "AlertBanner";
@@ -41,6 +42,7 @@ public partial class AlertBannerControl : Panel
 
     public bool Shown => _shown;
 
+    // Made by Claude.
     public void Show(Banner banner)
     {
         if (banner == null)
@@ -57,6 +59,7 @@ public partial class AlertBannerControl : Panel
         if (!_shown) SlideTo(Top, true);
     }
 
+    // Made by Claude.
     void SetStyle(Banner banner)
     {
         var style = banner.Style == BannerStyle.Danger ? _danger : _notice;
@@ -65,6 +68,7 @@ public partial class AlertBannerControl : Panel
     }
 
     /// <summary>While active: the fill goes between alert-fill and #EB3030, 600 ms each way.</summary>
+    // Made by Claude.
     void Pulse(bool on)
     {
         _pulse?.Kill();
@@ -76,6 +80,7 @@ public partial class AlertBannerControl : Panel
         _pulse.TweenProperty(_danger, "bg_color", HudStyle.AlertFill, PulseSeconds);
     }
 
+    // Made by Claude.
     void SlideTo(float top, bool show)
     {
         _shown = show;

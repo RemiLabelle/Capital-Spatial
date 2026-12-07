@@ -74,6 +74,7 @@ public partial class ShipCamera : Node3D
     private bool _pullingOut;
     private bool _firstFrame;
 
+    // Made by Claude.
     public override void _Ready()
     {
         if (Arm is null || Camera is null)
@@ -96,12 +97,14 @@ public partial class ShipCamera : Node3D
         ApplyChase();
     }
 
+    // Made by Claude.
     public override void _ExitTree()
     {
         if (GameManager.Instance is { } game)
             game.StateChanged -= OnStateChanged;
     }
 
+    // Made by Claude.
     public override void _Process(double delta)
     {
         if (!_pullingOut)
@@ -126,12 +129,14 @@ public partial class ShipCamera : Node3D
         ApplyPath(done * done * (3f - 2f * done));
     }
 
+    // Made by Claude.
     private void OnStateChanged(GameState previous, GameState current)
     {
         if (previous == GameState.Cutscene && current == GameState.Gameplay)
             StartPullOut();
     }
 
+    // Made by Claude.
     private void StartPullOut()
     {
         if (PilotView is null || Arm is null || Camera is null)
@@ -149,6 +154,7 @@ public partial class ShipCamera : Node3D
     }
 
     /// <summary>A smooth curve (Catmull-Rom tangents) through the eyes, the route and the chase position.</summary>
+    // Made by Claude.
     private Curve3D BuildPath(Vector3 eyes)
     {
         var points = new Vector3[Route.Length + 2];
@@ -173,6 +179,7 @@ public partial class ShipCamera : Node3D
     }
 
     /// <summary>The camera at `eased` (0 to 1) of the path's length, the arm a zero-length one standing where it is.</summary>
+    // Made by Claude.
     private void ApplyPath(float eased)
     {
         float offset = eased * _path.GetBakedLength();
@@ -190,6 +197,7 @@ public partial class ShipCamera : Node3D
     /// The chase view, held by the arm: its pivot is where the line from ChaseOffset to ChaseLookAt crosses the ship's
     /// own Z = 0 plane, it points from there to ChaseOffset, and the camera at its end looks back down it, at ChaseLookAt.
     /// </summary>
+    // Made by Claude.
     private void ApplyChase()
     {
         Vector3 toLookAt = ChaseLookAt - ChaseOffset;

@@ -21,6 +21,7 @@ public partial class TopBarControl : PanelContainer
     Label _capacity, _present, _places;
     string _layout = "";
 
+    // Made by Claude.
     public TopBarControl()
     {
         Name = "TopBar";
@@ -34,6 +35,7 @@ public partial class TopBarControl : PanelContainer
         AddChild(_row);
     }
 
+    // Made by Claude.
     public void Show(TopBarView view)
     {
         string layout = view.Planet + string.Concat(view.Items.Select(i => i.Kind.ToString()));
@@ -46,6 +48,7 @@ public partial class TopBarControl : PanelContainer
         if (_row.GetCombinedMinimumSize().X > Size.X - 36) _row.AddThemeConstantOverride("separation", TightGap);
     }
 
+    // Made by Claude.
     void Build(TopBarView view, string layout)
     {
         _layout = layout;
@@ -74,6 +77,7 @@ public partial class TopBarControl : PanelContainer
         _row.AddChild(HudStyle.Row(5, Caption("COLONS"), colonists));
     }
 
+    // Made by Claude.
     static Label Caption(string text)
     {
         var label = HudStyle.Text(text, Face.Barlow600, 13, HudStyle.White70, 2);
@@ -81,8 +85,10 @@ public partial class TopBarControl : PanelContainer
         return label;
     }
 
+    // Made by Claude.
     static ColorRect Separator() => HudStyle.CentredBlock(HudStyle.Separator, 1, 26);
 
+    // Made by Claude.
     void SetNumber(StockItem item)
     {
         var label = _numbers[item.Kind];
@@ -95,6 +101,7 @@ public partial class TopBarControl : PanelContainer
     }
 
     /// <summary>A number that did not change takes its colour at once, ending any flash that would paint over it.</summary>
+    // Made by Claude.
     void Settle(Label label, Color rest)
     {
         if (_flashes.Remove(label, out var flash)) flash.Kill();
@@ -102,6 +109,7 @@ public partial class TopBarControl : PanelContainer
         label.AddThemeColorOverride("font_color", rest);
     }
 
+    // Made by Claude.
     void SetFlashing(Label label, string text)
     {
         bool changed = label.Text != "" && label.Text != text;
@@ -110,6 +118,7 @@ public partial class TopBarControl : PanelContainer
     }
 
     /// <summary>« Changed number »: scale 1.3 → 1, colour neon → its own, 700 ms, ease-out.</summary>
+    // Made by Claude.
     void Flash(Label label, Color rest)
     {
         if (_flashes.Remove(label, out var running)) running.Kill();

@@ -11,15 +11,18 @@ public sealed class GroundGrid<T>
     readonly Dictionary<(int X, int Z), List<T>> _cells = new();
 
     /// <param name="cell">Side of a cell (m).</param>
+    // Made by Claude.
     public GroundGrid(float cell) => _cell = cell;
 
     /// <summary>Takes every thing out. The cells stay, so filling the grid again each frame makes no garbage.</summary>
+    // Made by Claude.
     public void Clear()
     {
         foreach (var things in _cells.Values)
             things.Clear();
     }
 
+    // Made by Claude.
     public void Add(Vector3 place, T thing)
     {
         var key = CellOf(place.X, place.Z);
@@ -31,6 +34,7 @@ public sealed class GroundGrid<T>
     /// Fills <paramref name="found"/> with the things in the cells the square around <paramref name="place"/> with
     /// sides 2 × <paramref name="radius"/> touches: every thing within that radius, and some a little farther.
     /// </summary>
+    // Made by Claude.
     public void Near(Vector3 place, float radius, List<T> found)
     {
         found.Clear();

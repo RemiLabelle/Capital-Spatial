@@ -31,6 +31,7 @@ public static class Moods
     public const double EveDensity = 0.0052;
 
     /// <summary>The sky of one frame, given the event's build and strength envelopes.</summary>
+    // Made by Claude.
     public static MoodFrame Frame(MoodLook look, SkyBase sky, double build, double strength)
     {
         var k = look.BuildWeight * build + look.StrengthWeight * strength;

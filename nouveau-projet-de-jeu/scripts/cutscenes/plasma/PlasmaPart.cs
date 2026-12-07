@@ -26,10 +26,12 @@ public abstract partial class PlasmaPart : Node3D
     protected EntryPlasma Plasma => GetParent() as EntryPlasma;
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
+    // Made by Claude.
     public override string[] _GetConfigurationWarnings() => Warnings.Of(
         (GetParent() is not EntryPlasma,
             "The parent is not an EntryPlasma: this part has no look, heat or clock, and draws nothing."));
 
+    // Made by Claude.
     public override void _Ready()
     {
         ProcessPriority = CutsceneTiming.AfterTimeline;
@@ -41,16 +43,19 @@ public abstract partial class PlasmaPart : Node3D
     /// Builds what the part draws (internal children, with copies of its exported materials), once, in _Ready, before
     /// the first Apply. Nothing by default.
     /// </summary>
+    // Made by Claude.
     protected virtual void Build()
     {
     }
 
+    // Made by Claude.
     public override void _Process(double delta) => ApplyUnderPlasma();
 
     /// <summary>
     /// What a setter calls after storing a new value, the part's own or the hub's: in the editor and in the tree, the
     /// part applies at once, so scrubbing needs no frame. The game applies it on the next pass.
     /// </summary>
+    // Made by Claude.
     internal void Stored()
     {
         if (Engine.IsEditorHint() && IsInsideTree()) ApplyUnderPlasma();
@@ -60,6 +65,7 @@ public abstract partial class PlasmaPart : Node3D
     /// Draws the part from the hub's values (Plasma is set): called once per frame after the timeline, and at once
     /// from setters in the editor.
     /// </summary>
+    // Made by Claude.
     protected abstract void Apply();
 
     /// <summary>
@@ -67,6 +73,7 @@ public abstract partial class PlasmaPart : Node3D
     /// hub's heat, the two clocks (fx_time = Clock, fx_seconds = Seconds) and the brightness, the look's times the
     /// hub's. Needs Plasma and its Look.
     /// </summary>
+    // Made by Claude.
     protected void SetShared(ShaderMaterial material)
     {
         EntryPlasma plasma = Plasma;
@@ -86,6 +93,7 @@ public abstract partial class PlasmaPart : Node3D
     /// Shows the drawn node when it is shown, and gives its material the shared values then; hides it otherwise.
     /// Returns shown, so the part gives the rest of its values after.
     /// </summary>
+    // Made by Claude.
     protected bool Show(GeometryInstance3D drawn, ShaderMaterial material, bool shown)
     {
         drawn.Visible = shown;
@@ -93,6 +101,7 @@ public abstract partial class PlasmaPart : Node3D
         return shown;
     }
 
+    // Made by Claude.
     void ApplyUnderPlasma()
     {
         if (Plasma != null) Apply();

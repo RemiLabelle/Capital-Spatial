@@ -38,6 +38,7 @@ public static class Resources
         [ResourceKind.Bn] = new("Bn", "Batterie Neon", "batterie", "#2EDBFF", false), // the glow of Neon's cyan
     };
 
+    // Made by Claude.
     public static ResourceInfo Of(ResourceKind kind) => All[kind];
 }
 
@@ -65,6 +66,7 @@ public static class Buildings
         [BuildingKind.ResearchCentre] = new("Centre de recherche", new(80, 40), 250),
     };
 
+    // Made by Claude.
     public static BuildingInfo Of(BuildingKind kind) => All[kind];
 }
 
@@ -83,12 +85,14 @@ public static class Planets
 
     static readonly ResourceKind[] Common = { ResourceKind.Fe, ResourceKind.Pe, ResourceKind.Pl };
 
+    // Made by Claude.
     static BuildingKind[] Slots(BuildingKind seventh) => new[]
     {
         BuildingKind.House, BuildingKind.Storage, BuildingKind.Extractor, BuildingKind.Refinery,
         BuildingKind.DeliveryDock, BuildingKind.ReceivingDock, seventh, BuildingKind.ResearchCentre,
     };
 
+    // Made by Claude.
     static ResourceKind[] With(params ResourceKind[] own) => [.. Common, .. own];
 
     static readonly PlanetInfo EveInfo = new("Ève", "ÈVE", "d'Ève",
@@ -101,7 +105,9 @@ public static class Planets
         With(ResourceKind.Ph, ResourceKind.Li, ResourceKind.Ct),
         Slots(BuildingKind.Hangar));
 
+    // Made by Claude.
     public static PlanetInfo Of(Planet planet) => planet == Planet.Eve ? EveInfo : AdamInfo;
 
+    // Made by Claude.
     public static Planet Other(Planet planet) => planet == Planet.Eve ? Planet.Adam : Planet.Eve;
 }

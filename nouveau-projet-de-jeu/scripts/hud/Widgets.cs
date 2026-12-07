@@ -9,6 +9,7 @@ namespace CapitalSpatial.Hud;
 public static class Widgets
 {
     /// <summary>A resource tile: 26 x 26 with a 12 px code, or 18 x 18 with a 9 px code inside costs and recoveries.</summary>
+    // Made by Claude.
     public static PanelContainer Tile(ResourceKind kind, bool small = false)
     {
         var info = Resources.Of(kind);
@@ -24,6 +25,7 @@ public static class Widgets
     }
 
     /// <summary>A light 1 px edge, so a near-black tile (oil, graphite) still shows on the dark glass.</summary>
+    // Made by Claude.
     static void Edge(StyleBoxFlat fill)
     {
         fill.BorderColor = HudStyle.Track;
@@ -34,6 +36,7 @@ public static class Widgets
     /// A key cap: border in the text colour, radius 4. Large: 26 high, 13 px; small: 20 high, 11 px. A Visière cap, with
     /// no panel behind it, gets the outline on its label and a dark 1 px edge round its stroke.
     /// </summary>
+    // Made by Claude.
     public static Control KeyCap(string label, Color color, bool small = false, bool visiere = false)
     {
         var size = small ? SmallCap : LargeCap;
@@ -53,6 +56,7 @@ public static class Widgets
     static readonly CapSize LargeCap = new(13, 7, new Vector2(26, 26));
     static readonly CapSize SmallCap = new(11, 5, new Vector2(0, 20));
 
+    // Made by Claude.
     static StyleBoxFlat CapBox(Color color, float padding)
     {
         var box = new StyleBoxFlat { DrawCenter = false, BorderColor = color };
@@ -63,6 +67,7 @@ public static class Widgets
         return box;
     }
 
+    // Made by Claude.
     static PanelContainer Edged(Control cap)
     {
         var edge = new StyleBoxFlat { DrawCenter = false, BorderColor = HudStyle.Outline };
@@ -76,6 +81,7 @@ public static class Widgets
     }
 
     /// <summary>A hint line (« [Tab] construire · Molette : … ») in one face; caps take the text's colour.</summary>
+    // Made by Claude.
     public static HBoxContainer HintRow(IReadOnlyList<HintPart> parts, Face face, int size, Color color, bool visiere = false,
         bool largeCaps = false)
     {
@@ -93,6 +99,7 @@ public static class Widgets
     }
 
     /// <summary>Small tiles with their numbers: a cost, or a recovery with « + ».</summary>
+    // Made by Claude.
     public static HBoxContainer CostRow(IReadOnlyList<Quantity> parts, int size, Color color, string prefix = "",
         bool visiere = false)
     {
@@ -109,9 +116,11 @@ public static class Widgets
     }
 
     /// <summary>The section label of a tablet: IBM Plex Mono 500, 11, caps, ink-3.</summary>
+    // Made by Claude.
     public static Label TabLabel(string text) => HudStyle.Text(text.ToUpperInvariant(), Face.Mono500, 11, HudStyle.Ink3, 1);
 
     /// <summary>A rectangle with only a bottom rule: the sections of a tablet.</summary>
+    // Made by Claude.
     public static StyleBoxFlat Section(float padX, float padTop, float padBottom, bool rule = true)
     {
         var box = HudStyle.Fill(Colors.Transparent, padX, 0);
@@ -129,6 +138,7 @@ public static class Widgets
 /// <summary>Reads the first input event of an InputMap action, as the player would name it.</summary>
 public static class Bindings
 {
+    // Made by Claude.
     public static Binding Of(string action)
     {
         if (!InputMap.HasAction(action)) return null;
@@ -144,6 +154,7 @@ public static class Bindings
         [Godot.MouseButton.WheelDown] = MouseButton.WheelDown,
     };
 
+    // Made by Claude.
     static Binding Parse(InputEvent input) => input switch
     {
         InputEventKey key => Binding.Key(OS.GetKeycodeString(KeyOf(key))),
@@ -151,14 +162,17 @@ public static class Bindings
         _ => null,
     };
 
+    // Made by Claude.
     static Key KeyOf(InputEventKey key) => key.Keycode != Key.None ? key.Keycode : ThroughLayout(key.PhysicalKeycode);
 
     /// <summary>
     /// A physical key as the keyboard's layout names it. The headless display server has no layout: there the
     /// physical key (US QWERTY) is named.
     /// </summary>
+    // Made by Claude.
     static Key ThroughLayout(Key physical) => DisplayServer.GetName() == "headless" ? physical : Mapped(physical);
 
+    // Made by Claude.
     static Key Mapped(Key physical) => DisplayServer.KeyboardGetKeycodeFromPhysical(physical) is var key && key != Key.None
         ? key : physical;
 }
@@ -184,6 +198,7 @@ public static class Icons
     static readonly Dictionary<BuildingKind, Texture2D> Cache = new();
 
     /// <summary>The icon, white; null (and an error in the log) if it cannot be drawn: the slot carries on without it.</summary>
+    // Made by Claude.
     public static Texture2D Of(BuildingKind kind)
     {
         if (Cache.TryGetValue(kind, out var texture)) return texture;

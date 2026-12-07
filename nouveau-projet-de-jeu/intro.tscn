@@ -6,6 +6,11 @@
 [ext_resource type="PackedScene" path="res://outer_space.tscn" id="4_belt"]
 [ext_resource type="PackedScene" path="res://assets/cutscenes/opening/opening.tscn" id="5_opening"]
 [ext_resource type="PackedScene" path="res://assets/space/titan/titan.tscn" id="6_titan"]
+[ext_resource type="PackedScene" path="res://eve_surface.tscn" id="7_eve"]
+[ext_resource type="PackedScene" path="res://adam_surface.tscn" id="8_adam"]
+[ext_resource type="Script" path="res://scripts/game/GameFlow.cs" id="9_flow"]
+[ext_resource type="PackedScene" path="res://assets/hud/hud.tscn" id="10_hud"]
+[ext_resource type="PackedScene" path="res://assets/cutscenes/eve_entry/eve_entry.tscn" id="11_eve_entry"]
 
 [node name="Intro" type="Node3D" node_paths=PackedStringArray("Levels", "Opening", "Cue", "Arrival", "Player", "Trigger", "WarpTunnel")]
 editor_description = "The level that hosts the opening cutscene: the city and the belt as levels, the cutscene, and the player's Titan, which stays hidden and out of the game until the cutscene ends. Play on start; opening_preview.tscn runs it alone."
@@ -22,11 +27,21 @@ WarpTunnel = NodePath("Opening/Warp/WarpView/Viewport/WarpTunnel")
 [node name="Levels" type="Node3D" parent="."]
 script = ExtResource("2_levels")
 Levels = Dictionary[StringName, PackedScene]({
+&"adam": ExtResource("8_adam"),
 &"belt": ExtResource("4_belt"),
-&"city": ExtResource("3_city")
+&"city": ExtResource("3_city"),
+&"eve": ExtResource("7_eve")
 })
+Persistent = Array[StringName]([&"belt", &"eve", &"adam"])
 First = &"city"
 
 [node name="Opening" parent="." instance=ExtResource("5_opening")]
 
 [node name="Player" parent="." instance=ExtResource("6_titan")]
+
+[node name="Flow" type="Node" parent="." node_paths=PackedStringArray("Levels", "Titan")]
+script = ExtResource("9_flow")
+Levels = NodePath("../Levels")
+Titan = NodePath("../Player")
+HudScene = ExtResource("10_hud")
+EveEntryScene = ExtResource("11_eve_entry")

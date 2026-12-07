@@ -40,6 +40,7 @@ public partial class Eruption : ClimateEffect
     [Export] public Vector3 CraterOffset { get; set; } = new(0, 16.8536f, -36);
 
     /// <summary>An eruption of its own durations: 10 s of warning, 20 active, 3 dissipating.</summary>
+    // Made by Claude.
     public Eruption() => UseDefaults();
 
     protected override EventTimeline Defaults => EruptionLook.Durations;
@@ -48,6 +49,7 @@ public partial class Eruption : ClimateEffect
 
     protected override double Ambient => EruptionLook.Ambient;
 
+    // Made by Claude.
     protected override (double, double, double, double) ExtraCurves(EventTimeline timeline, double t) =>
         EruptionLook.Extra(timeline, t);
 
@@ -55,6 +57,7 @@ public partial class Eruption : ClimateEffect
     /// Lays the lava on the real ground, sends the column and the cloud their tables and configures the sprite fields. A
     /// field missing from the scene is left out. It changes nothing of the world but the sky, which the base tints.
     /// </summary>
+    // Made by Claude.
     protected override IEffectPart[] Begin(EffectRun run)
     {
         var crater = CraterOffset;
@@ -100,6 +103,7 @@ public partial class Eruption : ClimateEffect
 
     // The ground under (x, z) of the root's frame: the zone's grid near the root, else a ray down onto the ground, else a
     // slope from the crater's foot to the root.
+    // Made by Claude.
     Func<double, double, double> GroundHeight(PlaceReading place, Vector3 crater)
     {
         var space = GetWorld3D()?.DirectSpaceState;
@@ -118,9 +122,11 @@ public partial class Eruption : ClimateEffect
         };
     }
 
+    // Made by Claude.
     static Aabb Around(Vector3 at, float across, float below, float above) =>
         new(at + new Vector3(-across, -below, -across), new Vector3(2 * across, below + above, 2 * across));
 
+    // Made by Claude.
     void Ash(string name, int count, Aabb box, EffectRun run, int kind, Vector3 crater, Vector2 bend, Vector2 centre,
         EruptionLook.CloudBillow[]? table)
     {
@@ -142,12 +148,14 @@ public partial class Eruption : ClimateEffect
         Set(run, field, material, CloudB, b);
     }
 
+    // Made by Claude.
     static void Set(EffectRun run, GeometryInstance3D node, ShaderMaterial material, StringName key, Variant value)
     {
         material.SetShaderParameter(key, value);
         run.RecordConfigured(node, key);
     }
 
+    // Made by Claude.
     void Sprites(string name, Emitter emitter, Aabb box, Vector3[]? spots)
     {
         if (GetNodeOrNull<SpriteField>(name) is not { } field) return;
@@ -155,6 +163,7 @@ public partial class Eruption : ClimateEffect
         if (spots is not null) field.SetSpots(spots);
     }
 
+    // Made by Claude.
     void Lava(string name, IReadOnlyList<Point3[]> paths, float lift, bool river, Aabb box, EffectRun run)
     {
         if (GetNodeOrNull<LavaRibbon>(name) is not { } ribbon) return;

@@ -81,34 +81,41 @@ public partial class EntryPlasma : Node3D
     public float Clock => (float)(Seconds * (_look != null ? _look.FlickerSpeed : 1f));
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
+    // Made by Claude.
     public override string[] _GetConfigurationWarnings() => Warnings.Of(
         (Look == null, "Look is not set: the plasma draws nothing."),
         (Timeline == null, "Timeline is not set: the plasma's clocks read 0, so it stands still."),
         (ContactLight == null, "ContactLight is not set: no light takes the look's MidColor."));
 
+    // Made by Claude.
     public override void _Ready()
     {
         ProcessPriority = CutsceneTiming.AfterTimeline;
         ApplyContactLight();
     }
 
+    // Made by Claude.
     public override void _Process(double delta) => ApplyContactLight();
 
     // A setter stored a new value. The editor shows it at once, on the hub's light and on every part, so scrubbing
     // needs no frame; the game applies it on the next pass, each part in its own _Process.
+    // Made by Claude.
     void Stored()
     {
         if (Engine.IsEditorHint() && IsInsideTree()) ShowAtOnce();
     }
 
+    // Made by Claude.
     void ShowAtOnce()
     {
         ApplyContactLight();
         GetChildren().OfType<PlasmaPart>().ToList().ForEach(StorePart);
     }
 
+    // Made by Claude.
     static void StorePart(PlasmaPart part) => part.Stored();
 
+    // Made by Claude.
     void ApplyContactLight()
     {
         if (_look != null && IsInstanceValid(ContactLight)) ContactLight.LightColor = _look.MidColor;

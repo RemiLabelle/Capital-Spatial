@@ -17,6 +17,7 @@ public abstract partial class ClimateField : MultiMeshInstance3D
     /// new MultiMesh's are zero), and the box is set by hand, since the shader moves them where the mesh's own bounds
     /// cannot say. Tests also call it to draw a shader on its field's mesh.
     /// </summary>
+    // Made by Claude.
     public void Lay(int count, Aabb box)
     {
         var multimesh = new MultiMesh
@@ -38,5 +39,6 @@ public abstract partial class ClimateField : MultiMeshInstance3D
     internal virtual IReadOnlyCollection<StringName> ConfiguredKeys => [];
 
     /// <summary>A new mesh for one instance.</summary>
+    // Made by Claude.
     protected abstract Mesh NewMesh();
 }

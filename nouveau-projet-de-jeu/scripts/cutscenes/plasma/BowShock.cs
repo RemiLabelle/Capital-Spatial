@@ -116,17 +116,20 @@ public partial class BowShock : PlasmaPart
     }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
+    // Made by Claude.
     public override string[] _GetConfigurationWarnings() => Warnings.Of(
         base._GetConfigurationWarnings(),
         (Outer == null || OuterMaterial == null, "Outer or OuterMaterial is not set: the outer shell is not drawn."),
         (Inner == null || InnerMaterial == null, "Inner or InnerMaterial is not set: the inner shell is not drawn."));
 
+    // Made by Claude.
     protected override void Build()
     {
         _outerShell = BuildShell("OuterShell", Outer, OuterMaterial);
         _innerShell = BuildShell("InnerShell", Inner, InnerMaterial);
     }
 
+    // Made by Claude.
     protected override void Apply()
     {
         EntryPlasma plasma = Plasma;
@@ -137,6 +140,7 @@ public partial class BowShock : PlasmaPart
 
     // A shell drawn with a copy of the template, so the scene's material stays as saved; hidden until applied. None
     // without a shape or a material.
+    // Made by Claude.
     Shell BuildShell(string name, PlasmaTubeMesh shape, ShaderMaterial template)
     {
         if (shape == null || template == null) return null;
@@ -155,6 +159,7 @@ public partial class BowShock : PlasmaPart
 
     // Shows the shell and gives its material the frame's values, or hides it when there is no look to draw (no look on
     // the hub, or no heat).
+    // Made by Claude.
     void ApplyShell(Shell shell, PlasmaLook look)
     {
         if (shell == null) return;

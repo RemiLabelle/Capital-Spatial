@@ -16,6 +16,7 @@ public partial class ToastControl : PanelContainer
     readonly HBoxContainer _row = HudStyle.Row(14); // between parts: 8 and the 6 before a second tile
     Tween _tween;
 
+    // Made by Claude.
     public ToastControl()
     {
         Name = "Toast";
@@ -29,6 +30,7 @@ public partial class ToastControl : PanelContainer
         AddChild(_row);
     }
 
+    // Made by Claude.
     public void Show(Toast toast)
     {
         if (toast == null) return;
@@ -39,6 +41,7 @@ public partial class ToastControl : PanelContainer
     }
 
     /// <summary>A small tile, if any (a red square for a failure), and the words, 8 apart.</summary>
+    // Made by Claude.
     static HBoxContainer Part(ToastPart part, bool failure)
     {
         var row = HudStyle.Row(8);
@@ -48,6 +51,7 @@ public partial class ToastControl : PanelContainer
         return row;
     }
 
+    // Made by Claude.
     void Play()
     {
         _tween?.Kill();

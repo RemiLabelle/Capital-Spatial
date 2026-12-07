@@ -16,6 +16,7 @@ public partial class ObjectiveCardControl : PanelContainer
     Tween _move;
     float _top = Top;
 
+    // Made by Claude.
     public ObjectiveCardControl()
     {
         Name = "ObjectiveCard";
@@ -30,6 +31,7 @@ public partial class ObjectiveCardControl : PanelContainer
         AddChild(_steps);
     }
 
+    // Made by Claude.
     public void Show(Objective objective)
     {
         HudStyle.Clear(_steps);
@@ -37,6 +39,7 @@ public partial class ObjectiveCardControl : PanelContainer
         foreach (var step in objective.Steps) _steps.AddChild(Step(step));
     }
 
+    // Made by Claude.
     static HBoxContainer Step(ObjectiveStep step)
     {
         var (face, color, countColor) = LookOf(step.State == StepState.Current);
@@ -50,11 +53,13 @@ public partial class ObjectiveCardControl : PanelContainer
     }
 
     /// <summary>The current step at full white, weight 600, its count in neon; the others at 70 %.</summary>
+    // Made by Claude.
     static (Face Face, Color Text, Color Count) LookOf(bool current) => current
         ? (Face.Barlow600, HudStyle.White, HudStyle.Neon)
         : (Face.Barlow500, HudStyle.White70, HudStyle.White70);
 
     /// <summary>Moves under the banner, or back to 68 once it has slid away.</summary>
+    // Made by Claude.
     public void Lower(bool underBanner)
     {
         float top = underBanner ? TopUnderBanner : Top;

@@ -16,6 +16,7 @@ public sealed class EventTimeline
     private readonly double _dissipatingStart;
 
     /// <summary>Floors each duration at <see cref="MinSeconds"/>.</summary>
+    // Made by Claude.
     public EventTimeline(double warning, double active, double dissipation)
     {
         Warning = Math.Max(MinSeconds, warning);
@@ -39,6 +40,7 @@ public sealed class EventTimeline
     public double Total { get; }
 
     /// <summary>The phase at time <paramref name="t"/>; every phase includes its start and excludes its end.</summary>
+    // Made by Claude.
     public ClimatePhase PhaseAt(double t)
     {
         if (t < 0.0) return ClimatePhase.Idle;
@@ -49,6 +51,7 @@ public sealed class EventTimeline
     }
 
     /// <summary>The time a phase begins: Idle is minus infinity, Gone is <see cref="Total"/>.</summary>
+    // Made by Claude.
     public double PhaseStart(ClimatePhase p) => p switch
     {
         ClimatePhase.Idle => double.NegativeInfinity,
@@ -59,6 +62,7 @@ public sealed class EventTimeline
     };
 
     /// <summary>How long a phase lasts; Idle and Gone last 0.</summary>
+    // Made by Claude.
     public double PhaseLength(ClimatePhase p) => p switch
     {
         ClimatePhase.Warning => Warning,
@@ -71,6 +75,7 @@ public sealed class EventTimeline
     /// The first and last phases that start while time goes from <paramref name="before"/> to
     /// <paramref name="after"/>, or null when none does.
     /// </summary>
+    // Made by Claude.
     public (ClimatePhase First, ClimatePhase Last)? Entered(double before, double after)
     {
         var from = PhaseAt(before);
@@ -80,9 +85,11 @@ public sealed class EventTimeline
     }
 
     /// <summary>The warning builds from 0 to 1, then falls away with the clearing.</summary>
+    // Made by Claude.
     public double Build(double t) => Ease.Clamp01(t / Warning) * (1.0 - Clearing(t));
 
     /// <summary>The event's strength: it rises just after the warning and falls over the dissipation.</summary>
+    // Made by Claude.
     public double Strength(double t) =>
         Ease.Smooth(_activeStart, _activeStart + 1.5, t) * (1.0 - Ease.Smooth(_dissipatingStart, Total, t));
 
@@ -90,8 +97,10 @@ public sealed class EventTimeline
     /// 0 until the dissipation starts, then 1 by its end. It divides by <c>Total - start</c>, as Strength and
     /// Presence do, so it is exactly 1 at <see cref="Total"/> even when the durations are not exactly representable.
     /// </summary>
+    // Made by Claude.
     public double Clearing(double t) => Ease.Clamp01((t - _dissipatingStart) / (Total - _dissipatingStart));
 
     /// <summary>1 while the event is on screen, falling to 0 over its last second (or less when it is shorter).</summary>
+    // Made by Claude.
     public double Presence(double t) => 1.0 - Ease.Smooth(Total - Math.Min(1.0, Dissipation), Total, t);
 }

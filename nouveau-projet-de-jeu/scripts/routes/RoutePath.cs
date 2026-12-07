@@ -36,6 +36,7 @@ public sealed class RoutePath
     /// <param name="loop">Join the last checkpoint back to the first.</param>
     /// <param name="cornerRadius">How far before and after a corner the fillet starts (capped at half of each side).</param>
     /// <param name="sharpCheckpoints">Checkpoints whose corner stays sharp, so a follower stops exactly on them.</param>
+    // Made by Claude.
     public RoutePath(IReadOnlyList<Vector3> checkpoints, bool loop, float cornerRadius, ICollection<int> sharpCheckpoints = null)
     {
         var line = new PathBuilder(checkpoints, loop, cornerRadius, sharpCheckpoints ?? Array.Empty<int>()).Build();
@@ -53,20 +54,25 @@ public sealed class RoutePath
         _progress = ProgressTable(checkpoints, checkpointPoints);
     }
 
+    // Made by Claude.
     public Vector3 PointAt(int index) => _points[index];
+    // Made by Claude.
     public float PointDistance(int index) => _distances[index];
 
     /// <summary>Radius of curvature at a sampled point: +inf on a straight, 0 on a sharp corner.</summary>
+    // Made by Claude.
     public float PointRadius(int index) => 1f / _bends[index];
 
     /// <summary>
     /// Distance along the path of checkpoint <paramref name="checkpoint"/>: the middle of its fillet when rounded.
     /// Never decreasing in route order: a loop's last checkpoints on top of checkpoint 0 are at <see cref="Length"/>.
     /// </summary>
+    // Made by Claude.
     public float CheckpointDistance(int checkpoint) =>
         _checkpointDistances.Length == 0 ? 0f : _checkpointDistances[Math.Clamp(checkpoint, 0, _checkpointDistances.Length - 1)];
 
     /// <summary>A distance brought onto the path: wrapped around a loop, clamped to the ends otherwise.</summary>
+    // Made by Claude.
     public float Wrap(float distance)
     {
         if (Length <= 0f) return 0f;
@@ -74,6 +80,7 @@ public sealed class RoutePath
     }
 
     /// <summary>How far ahead <paramref name="to"/> is from <paramref name="from"/> going forward; +inf when behind on an open path.</summary>
+    // Made by Claude.
     public float DistanceAhead(float from, float to)
     {
         if (!Loop) return to > from ? to - from : float.PositiveInfinity;
@@ -82,6 +89,7 @@ public sealed class RoutePath
     }
 
     /// <summary>Position and unit tangent (direction of travel) at a distance along the path. A path of one point has no direction (zero).</summary>
+    // Made by Claude.
     public (Vector3 Position, Vector3 Tangent) Sample(float distance)
     {
         if (_points.Length < 2) return (_points.Length == 1 ? _points[0] : Vector3.Zero, Vector3.Zero);
@@ -95,6 +103,7 @@ public sealed class RoutePath
     /// <paramref name="halfWidth"/> of this path: for each of its points, the distance along this path of the nearest
     /// place and the way this path goes there; NaN (and no way) where no place is that near.
     /// </summary>
+    // Made by Claude.
     public (float At, Vector3 Way)[] Beside(RoutePath other, Vector3 lift, float halfWidth)
     {
         var search = new BesideSearch(this, other, lift, halfWidth);
@@ -108,6 +117,7 @@ public sealed class RoutePath
     }
 
     // Where a point falls on the segment a-b: the fraction of the way (0..1) and how far off the segment the point is.
+    // Made by Claude.
     static (float Fraction, float Distance) OnSegment(Vector3 point, Vector3 a, Vector3 b)
     {
         Vector3 segment = b - a;
@@ -124,8 +134,10 @@ public sealed class RoutePath
         readonly float _halfWidth;
         readonly float[] _off; // how far each point of the other path is from the place found
 
+        // Made by Claude.
         public (float At, Vector3 Way)[] Found { get; }
 
+        // Made by Claude.
         public BesideSearch(RoutePath path, RoutePath other, Vector3 lift, float halfWidth)
         {
             (_path, _other, _lift, _halfWidth) = (path, other, lift, halfWidth);
@@ -137,6 +149,7 @@ public sealed class RoutePath
 
         // The points of piece j of the other path onto piece i of this one. A piece stands for the path within
         // PieceTolerance: distances along it are taken in proportion.
+        // Made by Claude.
         public void Project(int i, int j)
         {
             int start = _path._pieceEnds[i], end = _path._pieceEnds[i + 1];
@@ -152,6 +165,7 @@ public sealed class RoutePath
     }
 
     /// <summary>Radius of curvature at a distance (nearest sample): +inf on straights, 0 on a sharp corner.</summary>
+    // Made by Claude.
     public float RadiusAt(float distance)
     {
         if (_points.Length < 2) return float.PositiveInfinity;
@@ -160,6 +174,7 @@ public sealed class RoutePath
     }
 
     /// <summary>Signed curvature in the ground plane (1/m), positive when the path turns left. Used to bank into turns.</summary>
+    // Made by Claude.
     public float TurnCurvatureAt(float distance)
     {
         if (_points.Length < 2) return 0f;
@@ -168,6 +183,7 @@ public sealed class RoutePath
     }
 
     /// <summary>The segment holding a distance, and how far along it (0..1). A path of one point is all segment 0.</summary>
+    // Made by Claude.
     public (int Index, float Fraction) Locate(float distance) => Bracket(_distances, Wrap(distance));
 
     /// <summary>
@@ -175,6 +191,7 @@ public sealed class RoutePath
     /// line that joins them. The straights of a path lie on those lines, so every path over the same checkpoints
     /// agrees on it whatever its corner radius or sharp stops: followers compare places with it.
     /// </summary>
+    // Made by Claude.
     public float Progress(float distance)
     {
         if (_points.Length < 2) return 0f;
@@ -183,6 +200,7 @@ public sealed class RoutePath
     }
 
     /// <summary>The distance along this path of a <see cref="Progress"/> value.</summary>
+    // Made by Claude.
     public float DistanceAtProgress(float progress)
     {
         if (_points.Length < 2) return 0f;
@@ -191,6 +209,7 @@ public sealed class RoutePath
     }
 
     /// <summary>The span of an ascending table that holds a value, and how far along that span it is (0..1).</summary>
+    // Made by Claude.
     static (int Index, float Fraction) Bracket(float[] table, float value)
     {
         if (table.Length < 2) return (0, 0f);
@@ -205,6 +224,7 @@ public sealed class RoutePath
     // is one piece, a curve a few. A piece goes on through a point while it stays within PieceTolerance of the path:
     // a line cutting a stretch of path that turns by some angle strays from it by at most about the stretch's
     // length × that angle / 4. A path of one point is one piece from that point to itself.
+    // Made by Claude.
     static int[] PieceEnds(Vector3[] points)
     {
         var ends = new List<int> { 0 };
@@ -221,6 +241,7 @@ public sealed class RoutePath
         return ends.ToArray();
     }
 
+    // Made by Claude.
     static Aabb[] PieceBounds(Vector3[] points, int[] ends)
     {
         var bounds = new Aabb[Math.Max(0, ends.Length - 1)];
@@ -234,8 +255,10 @@ public sealed class RoutePath
     }
 
     // Direction of the segment from point k to k + 1.
+    // Made by Claude.
     static Vector3 Direction(Vector3[] points, int k) => (points[k + 1] - points[k]).Normalized();
 
+    // Made by Claude.
     static float[] CumulativeLengths(Vector3[] points)
     {
         var lengths = new float[points.Length];
@@ -245,6 +268,7 @@ public sealed class RoutePath
     }
 
     // A loop's last checkpoints on top of checkpoint 0 are reached at the end of the lap (its last point), not its start.
+    // Made by Claude.
     static int[] InRouteOrder(int[] checkpointPoints, int lastPoint)
     {
         for (int k = 1; k < checkpointPoints.Length; k++)
@@ -253,6 +277,7 @@ public sealed class RoutePath
     }
 
     /// <summary>The <see cref="Progress"/> of each point: k + how far along the line from checkpoint k to the next it is.</summary>
+    // Made by Claude.
     float[] ProgressTable(IReadOnlyList<Vector3> checkpoints, int[] checkpointPoints)
     {
         var progress = new float[_points.Length];
@@ -266,6 +291,7 @@ public sealed class RoutePath
     }
 
     // How far a point is along the line from a to b, measured on that line: 0 at a, 1 at b.
+    // Made by Claude.
     static float AlongLine(Vector3 point, Vector3 a, Vector3 b)
     {
         Vector3 line = b - a;
@@ -293,6 +319,7 @@ public sealed class RoutePath
         readonly Polyline _line = new();
         int[] _cornerPoint = Array.Empty<int>();
 
+        // Made by Claude.
         public PathBuilder(IReadOnlyList<Vector3> checkpoints, bool loop, float radius, ICollection<int> sharp)
         {
             _radius = Mathf.Max(0f, radius);
@@ -303,6 +330,7 @@ public sealed class RoutePath
             _loop = loop && _corners.Count > 1;
         }
 
+        // Made by Claude.
         public Polyline Build()
         {
             _cornerPoint = new int[_corners.Count];
@@ -314,6 +342,7 @@ public sealed class RoutePath
         }
 
         // A checkpoint on the same spot as the one before it adds no corner; it shares that corner.
+        // Made by Claude.
         int AddCorner(Vector3 position, bool sharp)
         {
             if (_corners.Count > 0 && _corners[^1].DistanceTo(position) < SamePoint)
@@ -327,6 +356,7 @@ public sealed class RoutePath
         }
 
         // A loop whose last checkpoint repeats the first one closes on the first corner.
+        // Made by Claude.
         void MergeLoopEnds(int checkpointCount)
         {
             if (_corners.Count < 2 || _corners[^1].DistanceTo(_corners[0]) >= SamePoint) return;
@@ -337,6 +367,7 @@ public sealed class RoutePath
         }
 
         /// <summary>Adds the points of corner c and returns the index of the point that stands for its checkpoint.</summary>
+        // Made by Claude.
         int AddCornerPoints(int c)
         {
             Vector3 corner = _corners[c];
@@ -350,12 +381,15 @@ public sealed class RoutePath
             return AddFillet(corner + (before - corner).Normalized() * cut, corner, corner + (after - corner).Normalized() * cut);
         }
 
+        // Made by Claude.
         bool IsEnd(int c) => _corners.Count < 2 || (!_loop && (c == 0 || c == _corners.Count - 1));
 
         // A stop, no room for a fillet, or a U-turn, whose fillet would fold back on itself.
+        // Made by Claude.
         bool KeepsSharp(int c, float cut, float straightness) => _sharp[c] || cut < SamePoint || straightness < -0.999f;
 
         /// <summary>Adds the quadratic Bezier p0-p1-p2 and returns the index of its middle point.</summary>
+        // Made by Claude.
         int AddFillet(Vector3 p0, Vector3 p1, Vector3 p2)
         {
             AddStraightTo(p0, 0f, 0f);
@@ -373,6 +407,7 @@ public sealed class RoutePath
         }
 
         /// <summary>Adds evenly spaced points up to <paramref name="target"/>, then the target itself; returns its index.</summary>
+        // Made by Claude.
         int AddStraightTo(Vector3 target, float bend, float turn)
         {
             if (_line.Points.Count > 0)
@@ -386,6 +421,7 @@ public sealed class RoutePath
         }
 
         // A point on top of the previous one would make a zero-length segment with no direction: merge them.
+        // Made by Claude.
         int AddPoint(Vector3 position, float bend, float turn)
         {
             int last = _line.Points.Count - 1;
@@ -401,6 +437,7 @@ public sealed class RoutePath
         }
 
         /// <summary>Joins the last corner back to the first, then turns the list so it starts on checkpoint 0.</summary>
+        // Made by Claude.
         void CloseLoop()
         {
             AddStraightTo(_line.Points[0], 0f, 0f);
@@ -413,6 +450,7 @@ public sealed class RoutePath
                 _cornerPoint[c] = (_cornerPoint[c] - shift + count) % count;
         }
 
+        // Made by Claude.
         static void Rotate<T>(List<T> values, int shift, int count)
         {
             var turned = new List<T>(count + 1);
@@ -422,9 +460,11 @@ public sealed class RoutePath
             values.AddRange(turned);
         }
 
+        // Made by Claude.
         static Vector3 Bezier(Vector3 p0, Vector3 p1, Vector3 p2, float t) => p0.Lerp(p1, t).Lerp(p1.Lerp(p2, t), t);
 
         /// <summary>Curvature |B' x B''| / |B'|^3, and its signed part around the up axis (turning left is positive).</summary>
+        // Made by Claude.
         static (float Bend, float Turn) BezierCurvature(Vector3 p0, Vector3 p1, Vector3 p2, float t)
         {
             Vector3 velocity = 2f * (1f - t) * (p1 - p0) + 2f * t * (p2 - p1);

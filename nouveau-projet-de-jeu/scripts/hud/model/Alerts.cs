@@ -30,8 +30,10 @@ public sealed record ClimateAlert(Planet Planet, EventKind Kind, string Place, E
     /// <summary>The planet tag's middle line in space: « Tempête de sable · 8 s ».</summary>
     public string SpaceLine => $"{Name} · {SecondsLeft} s";
 
+    // Made by Claude.
     public ClimateAlert Tick(double seconds) => this with { Elapsed = Elapsed + seconds };
 
+    // Made by Claude.
     public ClimateAlert Enter(EventPhase phase, double length) => this with { Phase = phase, PhaseLength = length, Elapsed = 0 };
 }
 
@@ -47,12 +49,14 @@ public static class Banners
     /// The AlertBanner for someone on foot on <paramref name="here"/>: the local event if there is one, else the other
     /// planet's, else none. The remote one waits while the local one shows.
     /// </summary>
+    // Made by Claude.
     public static Banner? For(Planet here, IReadOnlyDictionary<Planet, ClimateAlert> alerts)
     {
         if (alerts.TryGetValue(here, out var local)) return Local(local);
         return alerts.TryGetValue(Planets.Other(here), out var remote) ? Remote(remote) : null;
     }
 
+    // Made by Claude.
     static Banner Local(ClimateAlert alert)
     {
         var title = alert.Name.ToUpperInvariant();
@@ -64,6 +68,7 @@ public static class Banners
         };
     }
 
+    // Made by Claude.
     static Banner Remote(ClimateAlert alert)
     {
         var title = $"{alert.Name.ToUpperInvariant()} SUR {Planets.Of(alert.Planet).Caps}";
@@ -78,8 +83,10 @@ public static class Banners
 
     const string Dissipating = "se dissipe · kit de réparation au centre de la zone";
 
+    // Made by Claude.
     static string Impact(ClimateAlert alert, string place) =>
         string.IsNullOrEmpty(place) ? $"impact dans {alert.SecondsLeft} s" : $"impact dans {alert.SecondsLeft} s · {place}";
 
+    // Made by Claude.
     static string Ending(ClimateAlert alert) => $"en cours · fin dans {alert.SecondsLeft} s";
 }

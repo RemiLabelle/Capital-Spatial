@@ -15,6 +15,7 @@ public partial class PlanetTag : VBoxContainer
     readonly HBoxContainer _prompt;
     PlanetTagView _shown;
 
+    // Made by Claude.
     public PlanetTag()
     {
         MouseFilter = MouseFilterEnum.Ignore;
@@ -29,6 +30,7 @@ public partial class PlanetTag : VBoxContainer
         AddChild(_colonists);
     }
 
+    // Made by Claude.
     public void Show(PlanetTagView tag)
     {
         if (tag == _shown) return;
@@ -45,6 +47,7 @@ public partial class PlanetTag : VBoxContainer
     }
 
     /// <summary>Name and line turn alert red while the planet's event threatens.</summary>
+    // Made by Claude.
     void Tint(Color color)
     {
         _name.AddThemeColorOverride("font_color", color);

@@ -53,9 +53,11 @@ public static class CycloneLook
         SpriteShape.Soft, Facing.Flat, 0.05, 0.05, 4, 4, 0, false);
 
     /// <summary>The first rain's weight: Build x (1 - Strength).</summary>
+    // Made by Claude.
     public static double FirstRainRate(EventTimeline tl, double t) => tl.Build(t) * (1.0 - tl.Strength(t));
 
     /// <summary>The curve table's row 1: (first rain's weight, 0, 0, 0).</summary>
+    // Made by Claude.
     public static (double, double, double, double) Extra(EventTimeline tl, double t) =>
         (FirstRainRate(tl, t), 0, 0, 0);
 
@@ -63,6 +65,7 @@ public static class CycloneLook
     public readonly record struct Cloud(int Arm, double S, double Da, double Dr, double Dy, double Size, double Flat, double Shade);
 
     /// <summary>The preview's 64 clouds, built with its sin hash in double precision.</summary>
+    // Made by Claude.
     public static Cloud[] Deck()
     {
         var deck = new Cloud[CloudCount];
@@ -85,6 +88,7 @@ public static class CycloneLook
     /// The palm thrash, the world's x and z shear, of a palm at (dx, dz) metres from the eye with its own phase: 0.16-0.44
     /// at 5.5 rad/s (0.9 Hz) along the turn, which is 0 at Gone since Build and Strength are.
     /// </summary>
+    // Made by Claude.
     public static (double X, double Z) PalmThrash(EventTimeline tl, double t, double dx, double dz, double phase)
     {
         var l = Math.Sqrt(dx * dx + dz * dz) + 0.01;

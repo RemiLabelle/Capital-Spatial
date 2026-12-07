@@ -20,16 +20,20 @@ public static class SpeedArc
     public const float SweepDegrees = 223f;
     public const float TopSpeed = 40f; // m/s, GDD 5.1
 
+    // Made by Claude.
     public static float Sweep(float speed) => SweepDegrees * Math.Clamp(speed / TopSpeed, 0f, 1f);
 
+    // Made by Claude.
     public static string Label(float speed) => Round(speed).ToString();
 
+    // Made by Claude.
     internal static int Round(float value) => (int)MathF.Round(value, MidpointRounding.AwayFromZero);
 }
 
 public static class Arrival
 {
     /// <summary>« 212 m · 8 s »; « 212 m · à l'arrêt » when the ship is (as good as) stopped.</summary>
+    // Made by Claude.
     public static string Line(float distance, float speed)
     {
         int metres = SpeedArc.Round(distance);
@@ -48,10 +52,12 @@ public static class Brackets
     public const float TagDrop = 10f; // between the bracket's bottom and a tag placed below it
 
     /// <summary>Alert while an event there is in warning or active; else selected while the ship is in its area.</summary>
+    // Made by Claude.
     public static BracketLook Look(bool shipInside, ClimateAlert? alert) =>
         alert is { Threatens: true } ? BracketLook.Alert : shipInside ? BracketLook.Selected : BracketLook.Idle;
 
     /// <summary>The planet's bounds plus the padding, kept whole inside the screen's margins.</summary>
+    // Made by Claude.
     public static Box Around(Box planet, float screenWidth, float screenHeight)
     {
         float width = Math.Min(planet.Width + 2 * Padding, screenWidth - 2 * Margin);
@@ -61,9 +67,11 @@ public static class Brackets
     }
 
     /// <summary>22, or 40 % of the bracket's half-size when that is smaller.</summary>
+    // Made by Claude.
     public static float Arm(Box bracket) => Math.Min(ArmLength, 0.4f * Math.Min(bracket.Width, bracket.Height) / 2f);
 
     /// <summary>Right of the bracket's top-right corner, or below the bracket when that would leave the screen.</summary>
+    // Made by Claude.
     public static (float X, float Y) TagAt(Box bracket, float tagWidth, float tagHeight, float screenWidth, float screenHeight)
     {
         float x = bracket.Right + TagGap, y = bracket.Y;
@@ -71,6 +79,7 @@ public static class Brackets
         return (Clamp(x, tagWidth, screenWidth), Clamp(y, tagHeight, screenHeight));
     }
 
+    // Made by Claude.
     static float Clamp(float start, float size, float screen) => Math.Clamp(start, Margin, Math.Max(Margin, screen - Margin - size));
 }
 
@@ -78,6 +87,7 @@ public static class Brackets
 public static class Silhouette
 {
     /// <summary><paramref name="count"/> points round the circle of contact; none from inside the sphere.</summary>
+    // Made by Claude.
     public static IReadOnlyList<Vector3> Of(Vector3 eye, Vector3 centre, float radius, int count)
     {
         var toCentre = centre - eye;
@@ -96,6 +106,7 @@ public static class Silhouette
 
     /// <summary>Two unit vectors at right angles to each other and to <paramref name="axis"/> (a unit vector), with no
     /// branch on its direction (Duff et al., « Building an Orthonormal Basis, Revisited », 2017).</summary>
+    // Made by Claude.
     static (Vector3, Vector3) Perpendiculars(Vector3 axis)
     {
         float sign = MathF.CopySign(1f, axis.Z);
@@ -115,6 +126,7 @@ public sealed record PlanetTagView(string Name, string Line, TagLine Kind, strin
 
 public static class PlanetTags
 {
+    // Made by Claude.
     public static PlanetTagView For(Planet planet, float distance, float speed, bool shipInside, ClimateAlert? alert,
         Population population, bool locked = false)
     {

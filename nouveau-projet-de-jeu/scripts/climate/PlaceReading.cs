@@ -36,6 +36,7 @@ public sealed class PlaceReading
 
     readonly PatchReader? _patch;
 
+    // Made by Claude.
     PlaceReading(HeightGrid zone, PatchReader? patch, Vector2 seaward, float seaLevel, WorldEnvironment? environment,
         DirectionalLight3D? sun, GeometryInstance3D? sea, MeshInstance3D[] palms)
     {
@@ -81,6 +82,7 @@ public sealed class PlaceReading
     /// already read left as they are; once the last is read the patch's grid and texture are there. Rows read in any
     /// number of calls come out exactly as read at once.
     /// </summary>
+    // Made by Claude.
     public void ReadPatch(int upTo) => _patch?.ReadTo(upTo);
 
     /// <summary>
@@ -113,6 +115,7 @@ public sealed class PlaceReading
     /// Reads the place of <paramref name="root"/> on <paramref name="surface"/>. With no surface it reads a bottomless
     /// zone, the sea on +X, no palms and nothing to touch, without a word.
     /// </summary>
+    // Made by Claude.
     public static PlaceReading Read(Node3D root, Node3D? surface, ReadingNeeds needs)
     {
         var place = ReadZone(root, surface, needs);
@@ -124,6 +127,7 @@ public sealed class PlaceReading
     /// <see cref="Read"/>, but the patch the needs ask for is left to <see cref="ReadPatch"/>: only the zone, the
     /// seaward side and the rest are read at once.
     /// </summary>
+    // Made by Claude.
     public static PlaceReading ReadZone(Node3D root, Node3D? surface, ReadingNeeds needs)
     {
         float[] faces = GroundFaces(root, surface);
@@ -155,6 +159,7 @@ public sealed class PlaceReading
         public Vector3[] Corners { get; } = corners;
     }
 
+    // Made by Claude.
     static Vector3[] WorldCorners(ConcavePolygonShape3D shape, CollisionShape3D holder)
     {
         var at = holder.GlobalTransform;
@@ -173,6 +178,7 @@ public sealed class PlaceReading
     // The ground's faces in the event frame, x, y, z for three corners per triangle: those of every concave collision
     // shape of the bodies in the group "ground" under the surface. Each shape's faces are built in world space once
     // (WorldCorners); a run only turns them into its event frame.
+    // Made by Claude.
     static float[] GroundFaces(Node3D root, Node3D? surface)
     {
         if (surface is null) return [];
@@ -203,6 +209,7 @@ public sealed class PlaceReading
     }
 
     // Godot's turn about +Y that takes +X onto the seaward vector: Basis(Up, a) * Right is (cos a, 0, −sin a).
+    // Made by Claude.
     static float ShoreAngleOf(Vector2 seaward) => Mathf.Atan2(-seaward.Y, seaward.X);
 
     // The ground along the shore, read in bands of rows: the faces, which it keeps from the zone's reading, are turned
@@ -222,6 +229,7 @@ public sealed class PlaceReading
         /// <summary>The heights as a texture, there once the last row is read.</summary>
         public ImageTexture? Texture { get; private set; }
 
+        // Made by Claude.
         public void ReadTo(int upTo)
         {
             int to = Math.Min(upTo, Grid.Rows);
@@ -236,6 +244,7 @@ public sealed class PlaceReading
             _touching.Capacity = 0;
         }
 
+        // Made by Claude.
         void TurnToShore(float[] corners)
         {
             var toShore = new Basis(Vector3.Up, ShoreAngleOf(seaward)).Inverse();
@@ -250,6 +259,7 @@ public sealed class PlaceReading
 
     // The grid with the faces rasterised into it: only the triangles whose x/z bounds touch its box, since no other
     // can cover one of its cell centres.
+    // Made by Claude.
     static HeightGrid Rasterised(float[] faces, HeightGrid grid)
     {
         Rasterised(faces, grid, 0, grid.Rows, new List<float>());
@@ -258,6 +268,7 @@ public sealed class PlaceReading
 
     // The `rows` rows of the grid from `first` with the faces rasterised into them: only the triangles whose bounds
     // touch those rows' box.
+    // Made by Claude.
     static void Rasterised(float[] faces, HeightGrid grid, int first, int rows, List<float> touching)
     {
         double right = grid.MinX + grid.Columns * grid.Step;
@@ -276,6 +287,7 @@ public sealed class PlaceReading
     }
 
     // The PalmEve mesh of each palm scene among the scenery's children whose origin is within PalmReach of the root.
+    // Made by Claude.
     static MeshInstance3D[] PalmsNear(Node3D root, Node3D? surface)
     {
         if (surface?.GetNodeOrNull(SceneryPath) is not { } scenery) return [];
@@ -290,6 +302,7 @@ public sealed class PlaceReading
     }
 
     // The grid's heights as half floats, a texel per cell: column = x, row = z.
+    // Made by Claude.
     static ImageTexture Texture(HeightGrid grid)
     {
         var halves = new Half[grid.Heights.Length];

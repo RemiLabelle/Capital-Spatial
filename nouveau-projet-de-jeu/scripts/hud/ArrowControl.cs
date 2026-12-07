@@ -5,6 +5,7 @@ namespace CapitalSpatial.Hud;
 /// <summary>The preview's arrow: a 38 px ink line and a head 5 px long and 10 px tall.</summary>
 public partial class ArrowControl : Control
 {
+    // Made by Claude.
     public ArrowControl()
     {
         CustomMinimumSize = new Vector2(43, 26);
@@ -12,6 +13,7 @@ public partial class ArrowControl : Control
         SizeFlagsVertical = SizeFlags.ShrinkBegin;
     }
 
+    // Made by Claude.
     public override void _Draw()
     {
         float y = 13;

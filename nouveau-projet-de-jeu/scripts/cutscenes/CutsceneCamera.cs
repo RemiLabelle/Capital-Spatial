@@ -142,6 +142,7 @@ public partial class CutsceneCamera : Camera3D
     /// The camera's transform in its parent's space for the stored values: at Eye, looking at Target, turned by Roll,
     /// then shaken. It writes this to Transform once per frame.
     /// </summary>
+    // Made by Claude.
     public Transform3D Shot()
     {
         Vector3 forward = _target - _eye;
@@ -164,6 +165,7 @@ public partial class CutsceneCamera : Camera3D
 
     // It subscribes here, as slide 25's CameraManager does: every autoload's _Ready runs before any _Ready of a main
     // scene's nodes, so GameManager.Instance is set even when the scene is run as the main scene (the preview).
+    // Made by Claude.
     public override void _Ready()
     {
         if (!Engine.IsEditorHint())
@@ -174,18 +176,21 @@ public partial class CutsceneCamera : Camera3D
 
     // Leaving the tree unsubscribes, and the request makes the next entry run _Ready again, so a camera that comes back
     // subscribes again, once. The instance check covers the game quitting, which frees the autoloads too.
+    // Made by Claude.
     public override void _ExitTree()
     {
         if (CutsceneRun.Unsubscribe(OnStateChanged)) RequestReady();
     }
 
     // Outside a run it stops after applying: the next setter that stores a new value switches it on again.
+    // Made by Claude.
     public override void _Process(double delta)
     {
         Apply();
         CutsceneRun.Rest(this);
     }
 
+    // Made by Claude.
     void OnStateChanged(GameState previous, GameState current)
     {
         if (current == GameState.Cutscene) SetProcess(true);
@@ -193,14 +198,17 @@ public partial class CutsceneCamera : Camera3D
 
     // A setter stored a new value. The editor shows it at once, so scrubbing needs no frame; the game applies it on
     // its next pass.
+    // Made by Claude.
     void Stored()
     {
         if (CutsceneRun.ShowAtOnce(this)) Apply();
     }
 
+    // Made by Claude.
     void Apply() => Transform = Shot();
 
     // The noise along `along` at three rows, one per axis: each between -1 and 1.
+    // Made by Claude.
     Vector3 Wobble(float along, Vector3 rows) => new(
         _noise.GetNoise2D(along, rows.X), _noise.GetNoise2D(along, rows.Y), _noise.GetNoise2D(along, rows.Z));
 }

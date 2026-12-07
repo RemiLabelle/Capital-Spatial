@@ -65,6 +65,7 @@ public partial class Hud : CanvasLayer
     readonly TabletControl _tablet = new();
     readonly CinematicBarsControl _bars = new();
 
+    // Made by Claude.
     static Control Holder(string name)
     {
         var holder = new Control { Name = name, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -72,6 +73,7 @@ public partial class Hud : CanvasLayer
         return holder;
     }
 
+    // Made by Claude.
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always; // tablets answer while the game is paused
@@ -89,18 +91,21 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>Back in the tree after leaving it: _Ready does not run twice, so listening starts again here.</summary>
+    // Made by Claude.
     public override void _EnterTree()
     {
         if (IsNodeReady()) Attach();
     }
 
     /// <summary>Out of the tree the HUD stops listening (GDD 5.7: unsubscribe in _ExitTree).</summary>
+    // Made by Claude.
     public override void _ExitTree()
     {
         GetViewport().SizeChanged -= Fit;
         if (Feed != null) Listen(false);
     }
 
+    // Made by Claude.
     void Attach()
     {
         GetViewport().SizeChanged += Fit;
@@ -109,6 +114,7 @@ public partial class Hud : CanvasLayer
         else Listen(true);
     }
 
+    // Made by Claude.
     void BuildTree()
     {
         AddChild(_frame);
@@ -130,6 +136,7 @@ public partial class Hud : CanvasLayer
         _frame.AddChild(_bars);
     }
 
+    // Made by Claude.
     void Fit()
     {
         var window = GetViewport().GetVisibleRect().Size;
@@ -138,6 +145,7 @@ public partial class Hud : CanvasLayer
         _frame.Size = new Vector2(fit.Width, fit.Height);
     }
 
+    // Made by Claude.
     void Listen(bool on)
     {
         var f = Feed;
@@ -171,6 +179,7 @@ public partial class Hud : CanvasLayer
 
     // Game flow
 
+    // Made by Claude.
     void OnGameState(GameState state)
     {
         _screen = _screen.After(state);
@@ -182,12 +191,14 @@ public partial class Hud : CanvasLayer
         RefreshLayers();
     }
 
+    // Made by Claude.
     void OnPlanetEntered(Planet planet)
     {
         _here = planet;
         RefreshStocks();
     }
 
+    // Made by Claude.
     void OnWarp(bool playing)
     {
         _screen = _screen with { Warping = playing };
@@ -195,6 +206,7 @@ public partial class Hud : CanvasLayer
         if (!playing) ShowPendingToast();
     }
 
+    // Made by Claude.
     void ShowPendingToast()
     {
         _toast.Show(_pendingToast); // nothing when none waits
@@ -202,6 +214,7 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>Toasts show wherever the player is; one that comes during the warp waits for its end.</summary>
+    // Made by Claude.
     void ShowToast(Toast toast)
     {
         if (toast == null) return;
@@ -209,36 +222,44 @@ public partial class Hud : CanvasLayer
         else _toast.Show(toast);
     }
 
+    // Made by Claude.
     void OnSaveStatus(SaveStatus status)
     {
         _save = status;
         if (_screen.Tablet == TabletKind.MainMenu) RefreshTablet();
     }
 
+    // Made by Claude.
     void OnSaveFailed() => ShowToast(Toasts.SaveFailed);
+    // Made by Claude.
     void OnBattery(int seconds, int population, int buildings) => _report = new MissionReport(seconds, population, buildings);
+    // Made by Claude.
     void OnColonyLost(Planet planet) => _lost = planet;
 
     // Colonies
 
+    // Made by Claude.
     void OnResource(Planet planet, ResourceKind resource, int amount)
     {
         _stocks = _stocks.With(planet, resource, amount);
         RefreshStocks();
     }
 
+    // Made by Claude.
     void OnCapacity(Planet planet, int capacity)
     {
         _stocks = _stocks.WithCapacity(planet, capacity);
         RefreshStocks();
     }
 
+    // Made by Claude.
     void OnPopulation(Planet planet, int present, int places)
     {
         _population[planet] = new Population(present, places);
         RefreshStocks();
     }
 
+    // Made by Claude.
     void OnObjective(bool eveFounded, bool adamFounded, int docks, int batteries)
     {
         _objective = new Objective(eveFounded, adamFounded, docks, batteries);
@@ -246,21 +267,27 @@ public partial class Hud : CanvasLayer
         _space.ShowObjective(_objective);
     }
 
+    // Made by Claude.
     void OnMaterials(int iron, int plastic) => ShowToast(Toasts.Materials(iron, plastic));
+    // Made by Claude.
     void OnRepairKit() => ShowToast(Toasts.RepairKit);
 
     // Climate events
 
+    // Made by Claude.
     void OnEventStarted(Planet planet, EventKind kind, string place) =>
         _alerts[planet] = new ClimateAlert(planet, kind, place, EventPhase.Warning, 0, 0);
 
+    // Made by Claude.
     void OnEventPhase(Planet planet, EventPhase phase, float seconds)
     {
         if (_alerts.TryGetValue(planet, out var alert)) _alerts[planet] = alert.Enter(phase, seconds);
     }
 
+    // Made by Claude.
     void OnEventEnded(Planet planet) => _alerts.Remove(planet);
 
+    // Made by Claude.
     public override void _Process(double delta)
     {
         if (!GetTree().Paused)
@@ -271,6 +298,7 @@ public partial class Hud : CanvasLayer
 
     // Tools and aim
 
+    // Made by Claude.
     void OnTool(Tool tool)
     {
         _screen = _screen with { Tool = tool };
@@ -278,24 +306,28 @@ public partial class Hud : CanvasLayer
         RefreshLayers();
     }
 
+    // Made by Claude.
     void OnBuildSlot(int slot, int rotationDegrees)
     {
         (_slot, _rotation) = (slot, rotationDegrees);
         RefreshStocks();
     }
 
+    // Made by Claude.
     void OnPlacement(Placement placement)
     {
         _placement = placement;
         RefreshTool();
     }
 
+    // Made by Claude.
     void OnAim(AimKind kind, BuildingKind building, int hp, int maxHp)
     {
         _aim = Aims.Parse(kind, building, hp, maxHp);
         RefreshTool();
     }
 
+    // Made by Claude.
     void OnHealth(int hp, int maxHp)
     {
         if (_aim is not BuildingAimed target) return;
@@ -303,28 +335,36 @@ public partial class Hud : CanvasLayer
         RefreshTool();
     }
 
+    // Made by Claude.
     void OnRayFiring(bool firing) => _ring.Firing = firing;
 
     // Space
 
+    // Made by Claude.
     void OnShipMoved(float speed) => _space.Speed = speed;
+    // Made by Claude.
     void OnAtmosphereEntered(Planet planet) => _space.SetInside(planet, true);
+    // Made by Claude.
     void OnAtmosphereExited(Planet planet) => _space.SetInside(planet, false);
 
     // Panels and menus
 
+    // Made by Claude.
     void OnDockOpened(Planet planet, int resource, bool receiverReady) => OpenPanelOf(new OpenPanel(
         (stocks, choice) => Panels.Dock(planet, stocks, Choices.Optional<ResourceKind>(choice), receiverReady),
         choice => EmitSignal(SignalName.DockResourceChosen, choice), resource));
 
+    // Made by Claude.
     void OnRefineryOpened(Planet planet, int recipe, bool busy) => OpenPanelOf(new OpenPanel(
         (stocks, choice) => Panels.Refinery(planet, stocks, Choices.Optional<Recipe>(choice), busy),
         choice => EmitSignal(SignalName.RecipeChosen, choice), recipe));
 
+    // Made by Claude.
     void OnResearchOpened(int research) => OpenPanelOf(new OpenPanel(
         (_, choice) => Panels.Research(Choices.Optional<Research>(choice)),
         choice => EmitSignal(SignalName.ResearchChosen, choice), research));
 
+    // Made by Claude.
     void OpenPanelOf(OpenPanel panel)
     {
         _panel = panel;
@@ -333,6 +373,7 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>One click picks an option and applies it at once: no confirm button.</summary>
+    // Made by Claude.
     void OnOptionPicked(int choice)
     {
         if (_panel == null) return;
@@ -341,6 +382,7 @@ public partial class Hud : CanvasLayer
         RefreshTablet();
     }
 
+    // Made by Claude.
     void OnMenuPressed(MenuChoice choice)
     {
         MenuChoice? chosen = choice;
@@ -353,6 +395,7 @@ public partial class Hud : CanvasLayer
     /// cancel_action (right click) or pause_game closes a config panel. Read before the GUI: the dim and the tablet
     /// would otherwise take the right click.
     /// </summary>
+    // Made by Claude.
     public override void _Input(InputEvent input)
     {
         if (_screen.Tablet != TabletKind.Panel) return;
@@ -366,6 +409,7 @@ public partial class Hud : CanvasLayer
 
     // Refreshing the parts
 
+    // Made by Claude.
     void RefreshStocks()
     {
         _topBar.Show(TopBar.For(_here, _stocks, _population.GetValueOrDefault(_here)));
@@ -373,6 +417,7 @@ public partial class Hud : CanvasLayer
         if (_screen.Tablet == TabletKind.Panel) RefreshTablet();
     }
 
+    // Made by Claude.
     void RefreshTool()
     {
         var tool = _screen.Tool;
@@ -383,6 +428,7 @@ public partial class Hud : CanvasLayer
         _crosshair.Amber = tool == Tool.Ray;
     }
 
+    // Made by Claude.
     void RefreshLayers()
     {
         var layers = _screen.Layers;
@@ -399,6 +445,7 @@ public partial class Hud : CanvasLayer
         RefreshTablet();
     }
 
+    // Made by Claude.
     void ShowDim(bool shown, Color color)
     {
         if (shown && !_dim.Visible)
@@ -411,18 +458,21 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>While a tablet shows the mouse is free; it goes back to what it was when the tablet closes.</summary>
+    // Made by Claude.
     void ReleaseMouse(bool tablet)
     {
         (var set, _mouseBefore) = TabletMouse.Step(tablet, _mouseBefore, Input.MouseMode, Input.MouseModeEnum.Visible);
         if (set is { } mode) Input.MouseMode = mode;
     }
 
+    // Made by Claude.
     void RefreshTablet()
     {
         if (_screen.Layers.HasFlag(Model.Layer.Tablet)) ShowTablet();
         else _tablet.Close(); // the warp hides it too
     }
 
+    // Made by Claude.
     void ShowTablet()
     {
         switch (_screen.Tablet)

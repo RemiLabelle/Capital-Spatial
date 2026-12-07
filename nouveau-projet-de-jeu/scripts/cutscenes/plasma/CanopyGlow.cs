@@ -96,6 +96,7 @@ public partial class CanopyGlow : PlasmaPart
     }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
+    // Made by Claude.
     public override string[] _GetConfigurationWarnings() => Warnings.Of(
         base._GetConfigurationWarnings(),
         (Titan == null, "Titan is not set: the glass does not glow and the cabin lights do not dim."),
@@ -103,6 +104,7 @@ public partial class CanopyGlow : PlasmaPart
         (Material == null, "Material is not set: the glass does not glow."),
         (KeyLight == null || FillLight == null, "KeyLight or FillLight is not set: that light is not lit."));
 
+    // Made by Claude.
     protected override void Build()
     {
         TitanParts.Report(this, Titan, NodeNames);
@@ -110,6 +112,7 @@ public partial class CanopyGlow : PlasmaPart
         if (!Engine.IsEditorHint()) CollectCabin();
     }
 
+    // Made by Claude.
     protected override void Apply()
     {
         EntryPlasma plasma = Plasma;
@@ -129,6 +132,7 @@ public partial class CanopyGlow : PlasmaPart
     }
 
     // The key and fill lights, from the glow, the look and the clock: both surge on the same seeded noise.
+    // Made by Claude.
     void ApplyLights(float clock, PlasmaLook look)
     {
         if (IsInstanceValid(KeyLight))
@@ -149,6 +153,7 @@ public partial class CanopyGlow : PlasmaPart
     }
 
     // The Titan's cabin, dimmed by CabinLights (nothing is collected in the editor).
+    // Made by Claude.
     void ApplyCabin()
     {
         float cabin = Mathf.Clamp(_cabinLights, 0f, 1f);
@@ -162,14 +167,17 @@ public partial class CanopyGlow : PlasmaPart
 
     // The glass drawn again over itself with a copy of the template, so the scene's material stays as saved; hidden
     // until applied. None without a Titan with a glass, or a material.
+    // Made by Claude.
     MeshInstance3D BuildGlass()
     {
         MeshInstance3D source = GlassOf();
         return source == null ? null : AddGlassCopy(source);
     }
 
+    // Made by Claude.
     MeshInstance3D GlassOf() => Material == null ? null : Titan?.GetNodeOrNull<MeshInstance3D>("Glass");
 
+    // Made by Claude.
     MeshInstance3D AddGlassCopy(MeshInstance3D source)
     {
         _material = (ShaderMaterial)Material.Duplicate();
@@ -187,6 +195,7 @@ public partial class CanopyGlow : PlasmaPart
 
     // What the game dims: the Titan's three cabin lights as built, and the emissive surfaces of the Cockpit, each on a
     // copy of its material set on this Titan's mesh alone, so another Titan's cabin stays as it is.
+    // Made by Claude.
     void CollectCabin()
     {
         if (Titan == null) return;
@@ -194,6 +203,7 @@ public partial class CanopyGlow : PlasmaPart
         CollectCabinGlows();
     }
 
+    // Made by Claude.
     void CollectCabinLights()
     {
         foreach (string name in CabinLightNames)
@@ -204,6 +214,7 @@ public partial class CanopyGlow : PlasmaPart
         }
     }
 
+    // Made by Claude.
     void CollectCabinGlows()
     {
         if (Titan.GetNodeOrNull<MeshInstance3D>("Cockpit") is not { Mesh: { } mesh } cockpit) return;
@@ -211,12 +222,14 @@ public partial class CanopyGlow : PlasmaPart
             CopyIfGlowing(cockpit, mesh, surface);
     }
 
+    // Made by Claude.
     void CopyIfGlowing(MeshInstance3D cockpit, Mesh mesh, int surface)
     {
         if (mesh.SurfaceGetMaterial(surface) is BaseMaterial3D { EmissionEnabled: true } built)
             CopyGlow(cockpit, surface, built);
     }
 
+    // Made by Claude.
     void CopyGlow(MeshInstance3D cockpit, int surface, BaseMaterial3D built)
     {
         var copy = (BaseMaterial3D)built.Duplicate();
