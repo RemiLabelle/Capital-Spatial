@@ -54,7 +54,7 @@ _data = {
 mesh = ExtResource("1_mesh")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=738530995]
-editor_description = "Played by FlyingCarModes.to_drive(car) and to_hover(car) (assets/flying_cars/flying_car_modes.gd), not by hand.
+editor_description = "Played by FlyingCarModes.ToDrive(car) and ToHover(car) (scripts/assets_support/FlyingCars/FlyingCarModes.cs), not by hand.
 There is no RESET animation, so a preview leaves its pose on the car (road_landing shows from drive_mode 0.8, fully at 1). Before you save this scene, untick drive_mode and suspension under Instance Shader Parameters: a saved pose would start every copy of the car in it."
 libraries/ = SubResource("AnimationLibrary_spuoa")
 blend_times = [&"road_landing", &"wheels_pivot", 0.3]

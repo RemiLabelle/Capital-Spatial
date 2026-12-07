@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://assets/space/warp/warp_tunnel.gd" id="1_tunnel"]
-[ext_resource type="Script" path="res://assets/space/warp/warp_timeline.gd" id="2_timeline"]
+[ext_resource type="Script" path="res://scripts/assets_support/Warp/WarpTunnel.cs" id="1_tunnel"]
+[ext_resource type="Script" path="res://scripts/assets_support/Warp/WarpTimeline.cs" id="2_timeline"]
 [ext_resource type="Shader" path="res://assets/space/warp/warp_backdrop.gdshader" id="3_backdrop"]
 [ext_resource type="Shader" path="res://assets/space/warp/warp_stars.gdshader" id="4_stars"]
 
@@ -30,7 +30,7 @@ shader = ExtResource("4_stars")
 
 [node name="WarpTunnel" type="Node2D"]
 script = ExtResource("1_tunnel")
-timeline = SubResource("Resource_timeline")
+Timeline = SubResource("Resource_timeline")
 
 [node name="View" type="Node2D" parent="."]
 

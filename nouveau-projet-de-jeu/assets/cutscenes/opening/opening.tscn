@@ -21,7 +21,7 @@
 [ext_resource type="PackedScene" path="res://assets/cutscenes/opening/subtitles.tscn" id="13_nvx36"]
 [ext_resource type="Script" path="res://scripts/cutscenes/Subtitles.cs" id="14_3ard0"]
 [ext_resource type="PackedScene" path="res://assets/space/warp/warp_view.tscn" id="15_g7fny"]
-[ext_resource type="Script" path="res://assets/space/warp/warp_view.gd" id="16_l6hk8"]
+[ext_resource type="Script" path="res://scripts/assets_support/Warp/WarpView.cs" id="16_l6hk8"]
 [ext_resource type="Script" path="res://scripts/cutscenes/LevelCue.cs" id="17_7l6u5"]
 [ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/arrival.wav" id="18_h2u4k"]
 [ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/bill.wav" id="19_klmun"]
@@ -75817,7 +75817,7 @@ tracks/43/keys = {
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [],
-"method": &"play"
+"method": &"Play"
 }]
 }
 tracks/44/type = "method"

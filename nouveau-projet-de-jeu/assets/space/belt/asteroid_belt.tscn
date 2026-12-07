@@ -5,7 +5,7 @@
 [ext_resource type="ArrayMesh" path="res://assets/space/asteroids/asteroid_shard.glb" id="3_0x0h2"]
 [ext_resource type="ArrayMesh" path="res://assets/space/asteroids/asteroid_lumpy.glb" id="4_oh84o"]
 [ext_resource type="ArrayMesh" path="res://assets/space/asteroids/asteroid_chunk.glb" id="5_kvib5"]
-[ext_resource type="Script" uid="uid://dljxodb0chgyl" path="res://assets/space/belt/asteroid_belt.gd" id="6_belt"]
+[ext_resource type="Script" path="res://scripts/assets_support/Belt/AsteroidBelt.cs" id="6_belt"]
 
 [sub_resource type="MultiMesh" id="Sector01_Boulder"]
 instance_count = 0
@@ -1506,7 +1506,7 @@ gi_mode = 0
 multimesh = SubResource("Sector16_Chunk")
 
 [node name="SolidRocks" type="AnimatableBody3D" parent="." unique_id=689273879]
-editor_description = "Colliders of the front row of rocks, which crosses the flight plane Y = 0. Each one lies on a rock drawn in Rocks (these rocks do not spin). asteroid_belt.gd turns this body and Rocks together, so the colliders stay on their rocks. Their sides are sloped: lock the ship to the flight plane (axis_lock_linear_y), or a crash pushes it up or down."
+editor_description = "Colliders of the front row of rocks, which crosses the flight plane Y = 0. Each one lies on a rock drawn in Rocks (these rocks do not spin). AsteroidBelt turns this body and Rocks together, so the colliders stay on their rocks. Their sides are sloped: lock the ship to the flight plane (axis_lock_linear_y), or a crash pushes it up or down."
 physics_material_override = SubResource("Frictionless")
 
 [node name="SolidRock001" type="CollisionShape3D" parent="SolidRocks" unique_id=689273880]

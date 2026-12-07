@@ -15,7 +15,7 @@ transform = Transform3D(-0.707107, -0.354583, 0.611777, 0, 0.865183, 0.501456, -
 light_color = Color(1, 0.968627, 0.929412, 1)
 
 [node name="AsteroidBelt" parent="." unique_id=1791450283 instance=ExtResource("2_belt")]
-laps_per_hour = 0.7
+LapsPerHour = 0.7
 
 [node name="Eve" parent="." unique_id=1009188968 instance=ExtResource("3_eve")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, 120)

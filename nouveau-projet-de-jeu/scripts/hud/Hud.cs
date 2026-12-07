@@ -152,7 +152,7 @@ public partial class Hud : CanvasLayer
             f.PlacementChanged += OnPlacement; f.AimChanged += OnAim; f.HealthChanged += OnHealth;
             f.RayFiringChanged += OnRayFiring; f.DockOpened += OnDockOpened; f.RefineryOpened += OnRefineryOpened;
             f.ResearchOpened += OnResearchOpened; f.SpaceViewChanged += _space.Bind; f.ShipMoved += OnShipMoved;
-            f.AtmosphereEntered += OnAtmosphereEntered; f.AtmosphereExited += OnAtmosphereExited;
+            f.PlanetLockChanged += _space.SetLocked; f.AtmosphereEntered += OnAtmosphereEntered; f.AtmosphereExited += OnAtmosphereExited;
         }
         else
         {
@@ -165,7 +165,7 @@ public partial class Hud : CanvasLayer
             f.PlacementChanged -= OnPlacement; f.AimChanged -= OnAim; f.HealthChanged -= OnHealth;
             f.RayFiringChanged -= OnRayFiring; f.DockOpened -= OnDockOpened; f.RefineryOpened -= OnRefineryOpened;
             f.ResearchOpened -= OnResearchOpened; f.SpaceViewChanged -= _space.Bind; f.ShipMoved -= OnShipMoved;
-            f.AtmosphereEntered -= OnAtmosphereEntered; f.AtmosphereExited -= OnAtmosphereExited;
+            f.PlanetLockChanged -= _space.SetLocked; f.AtmosphereEntered -= OnAtmosphereEntered; f.AtmosphereExited -= OnAtmosphereExited;
         }
     }
 

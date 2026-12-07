@@ -27,6 +27,7 @@ public partial class SpaceMarksControl : Control
 
     readonly Dictionary<Planet, Tracked> _planets = new();
     readonly HashSet<Planet> _inside = new();
+    readonly HashSet<Planet> _locked = new();
     readonly Label _objective = HudStyle.Visiere(HudStyle.Text("", Face.Barlow600, 18, HudStyle.White));
     readonly Label _objectiveCount = HudStyle.Visiere(HudStyle.Text("", Face.Barlow600, 18, HudStyle.Neon));
     readonly Label _speed = HudStyle.Visiere(HudStyle.Text("0", Face.Barlow600, 40, HudStyle.White));
@@ -68,6 +69,12 @@ public partial class SpaceMarksControl : Control
 
     public float Speed { set => _speedValue = value; }
 
+    public void SetLocked(Planet planet, bool locked)
+    {
+        if (locked) _locked.Add(planet);
+        else _locked.Remove(planet);
+    }
+
     public void SetInside(Planet planet, bool inside)
     {
         if (inside) _inside.Add(planet);
@@ -105,7 +112,7 @@ public partial class SpaceMarksControl : Control
         bool inside = _inside.Contains(planet);
         tracked.Look = Brackets.Look(inside, alert);
         float distance = Mathf.Max(0, _ship.GlobalPosition.DistanceTo(centre) - tracked.Radius);
-        tracked.Tag.Show(PlanetTags.For(planet, distance, _speedValue, inside, alert, Populations.GetValueOrDefault(planet)));
+        tracked.Tag.Show(PlanetTags.For(planet, distance, _speedValue, inside, alert, Populations.GetValueOrDefault(planet), _locked.Contains(planet)));
         var size = tracked.Tag.GetCombinedMinimumSize();
         var (x, y) = Brackets.TagAt(tracked.Bracket, size.X, size.Y, Size.X, Size.Y);
         tracked.Tag.Position = new Vector2(x, y);

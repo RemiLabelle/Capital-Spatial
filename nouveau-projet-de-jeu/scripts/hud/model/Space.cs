@@ -116,8 +116,10 @@ public sealed record PlanetTagView(string Name, string Line, TagLine Kind, strin
 public static class PlanetTags
 {
     public static PlanetTagView For(Planet planet, float distance, float speed, bool shipInside, ClimateAlert? alert,
-        Population population)
+        Population population, bool locked = false)
     {
+        if (locked)
+            return new(Planets.Of(planet).Caps, "VERROUILLÉ · quai de livraison requis sur Ève", TagLine.Alert, null);
         // Inside the area the prompt stays even through an alert (GDD 5.1); the bracket still turns red.
         var (line, kind) = shipInside ? (Prompts.EnterAtmosphere.Words, TagLine.Prompt)
             : alert is { Threatens: true } ? (alert.SpaceLine, TagLine.Alert)

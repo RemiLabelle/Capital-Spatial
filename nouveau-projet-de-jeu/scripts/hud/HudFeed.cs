@@ -58,4 +58,6 @@ public partial class HudFeed : Node
     [Signal] public delegate void ShipMovedEventHandler(float speed);
     [Signal] public delegate void AtmosphereEnteredEventHandler(Planet planet);
     [Signal] public delegate void AtmosphereExitedEventHandler(Planet planet);
+    /// <summary>A planet the ship cannot enter yet (Adam, until Ève has a delivery dock): its tag says so and offers no prompt.</summary>
+    [Signal] public delegate void PlanetLockChangedEventHandler(Planet planet, bool locked);
 }

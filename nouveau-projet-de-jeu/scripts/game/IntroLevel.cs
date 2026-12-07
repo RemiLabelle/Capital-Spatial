@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using CapitalSpatial.Cutscenes;
 using CapitalSpatial.Ship;
+using CapitalSpatial.Warp;
 using Godot;
 
 namespace CapitalSpatial.Game;
@@ -50,10 +51,10 @@ public partial class IntroLevel : Node3D
     public Area3D Trigger { get; set; }
 
     /// <summary>
-    /// The warp's tunnel (a WarpTunnel, a GDScript node), which a skip leaves running hidden with its viewport drawing.
+    /// The warp's tunnel (a WarpTunnel), which a skip leaves running hidden with its viewport drawing.
     /// </summary>
     [Export]
-    public Node WarpTunnel { get; set; }
+    public WarpTunnel WarpTunnel { get; set; }
 
     /// <summary>
     /// What the city holds that is not where it was last time (its cars on the kerb lane drive from a random start) and
@@ -156,15 +157,15 @@ public partial class IntroLevel : Node3D
     }
 
     // The warp ends at the hand-over whether the timeline ran its keys or a skip jumped them. The tunnel has no stop, and
-    // its scripts are the warp's own: play() if it never ran, then advance() by its whole length, which is what the run
+    // its scripts are the warp's own: Play() if it never ran, then Advance() by its whole length, which is what the run
     // ends with: gone, hidden, and its viewport drawing once more, then no more. Does nothing for a tunnel already gone.
     void StopWarp()
     {
-        if (!((CanvasItem)WarpTunnel).Visible)
+        if (!WarpTunnel.Visible)
             return;
 
-        WarpTunnel.Call("play");
-        WarpTunnel.Call("advance", WarpTunnel.Get("timeline").AsGodotObject().Call("total"));
+        WarpTunnel.Play();
+        WarpTunnel.Advance(WarpTunnel.Timeline.Total());
     }
 
     // In: shown, processing and in physics as the scene has it. Out: none of that.
