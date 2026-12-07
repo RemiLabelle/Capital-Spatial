@@ -33,21 +33,26 @@ const TESTS := [
 const GAMEPLAY := 0
 const CUTSCENE := 1
 const FPS := 60 # --fixed-fps
-# The stub timeline (Task 12): its length, the key times in seconds, and the warp's own length (WarpTimeline.total()).
-# Tasks 13 to 15 replace the stub; these numbers move with it.
-const STUB_LENGTH := 14.0
-const WARP_AT := 1.0
-const CUE_AT := 4.0
-const WARP_OFF_AT := 10.2
+# The hand-over's keys (Task 12's stub tail), in seconds after the `roof` marker the real timeline puts them behind it, and the
+# warp's own length (WarpTimeline.total()). They are read from the scene in _initialize: Tasks 13 to 15 move the marker.
+const TAIL_LENGTH := 14.0
+const WARP_FROM_ROOF := 1.0
+const CUE_FROM_ROOF := 4.0
+const WARP_OFF_FROM_ROOF := 10.2
 const WARP_LENGTH := 9.2
+var roof := 0.0
+var STUB_LENGTH := 14.0 # the timeline's length, roof + TAIL_LENGTH
+var WARP_AT := 1.0
+var CUE_AT := 4.0
+var WARP_OFF_AT := 10.2
 # The animation's track types it must use now (property and method keys). The finished timeline also holds audio
 # playback and animation playback tracks, and this list gets them when they are keyed.
-const TRACK_TYPES: Array[int] = [Animation.TYPE_VALUE, Animation.TYPE_METHOD]
+const TRACK_TYPES: Array[int] = [Animation.TYPE_VALUE, Animation.TYPE_METHOD, Animation.TYPE_AUDIO, Animation.TYPE_ANIMATION]
 # test_flow: the camera hand-over's tolerance, 1 mm and 0.1 degree.
 const POSITION_EPSILON := 0.001
 const ANGLE_EPSILON := 0.1
 # The frames a run may take from its start to its end, with the first drawn frame and the warm-up before it.
-const RUN_FRAMES := 1500
+const RUN_FRAMES := 7500 # the whole opening is 98.7 s, 5922 frames
 # The levels' names in the host, and the node the belt scene's root is called.
 const CITY := &"city"
 const BELT := &"belt"
@@ -125,6 +130,13 @@ var cue_heard := []
 
 func _initialize() -> void:
 	begin()
+	var packed_root: Node = (load(OPENING) as PackedScene).instantiate()
+	roof = (packed_root.get_node("Timeline") as AnimationPlayer).get_animation("opening").get_marker_time("roof")
+	packed_root.free()
+	STUB_LENGTH = roof + TAIL_LENGTH
+	WARP_AT = roof + WARP_FROM_ROOF
+	CUE_AT = roof + CUE_FROM_ROOF
+	WARP_OFF_AT = roof + WARP_OFF_FROM_ROOF
 	await process_frame # the autoloads are ready only from here
 	await run(test_no_slow_frame_at_the_swap) # first: the shaders and shapes the other tests build are not there yet
 	await run(test_structure_per_slide_29)
@@ -267,6 +279,7 @@ func test_cue_heard_once() -> void:
 	var after_cue: Array = []
 	var seen_at := -1.0
 	await wait_for_state(CUTSCENE)
+	await jump_to(CUE_AT - 2.0) # the cue is the tail's: the 85 s before it are test_flow's
 	for i in RUN_FRAMES:
 		await process_frame
 		var at: float = probe.TimelinePosition(timeline())
@@ -294,9 +307,11 @@ func test_cue_heard_once() -> void:
 func test_skip_reaches_the_same_ending() -> void:
 	var results := []
 	var all_same := true
-	for skip_at: float in [0.5, 2.0, 5.0, STUB_LENGTH - 0.5]:
+	for skip_at: float in [0.5, 2.0, 5.0, 40.0, roof - 0.5, roof + 5.0, STUB_LENGTH - 0.5]:
 		await start_intro()
 		await wait_for_state(CUTSCENE)
+		if skip_at > 5.0: # the early ones are run through, the later ones jumped to (a run is real time: 100 s)
+			await jump_to(skip_at)
 		while probe.TimelinePosition(timeline()) < skip_at and game().State == CUTSCENE:
 			await process_frame
 		var skipped_at: float = probe.TimelinePosition(timeline())
@@ -307,8 +322,8 @@ func test_skip_reaches_the_same_ending() -> void:
 		all_same = all_same and same
 		results.append("%.2f s: %s%s" % [skipped_at, "same" if same else "DIFFERENT", "" if same else " " + str(end)])
 		await tear_down_intro()
-	check(all_same, "test_skip_reaches_the_same_ending", "skipped at stub times 0.5, 2, 5 and %.1f s: %s"
-		% [STUB_LENGTH - 0.5, "; ".join(results)])
+	check(all_same, "test_skip_reaches_the_same_ending", "skipped at 0.5, 2, 5, 40 (run through to 5 s, jumped to the others), %.1f, %.1f and %.1f s: %s"
+		% [roof - 0.5, roof + 5.0, STUB_LENGTH - 0.5, "; ".join(results)])
 
 
 ## The Titan takes no input before the ending, in the city before the run starts or during it, and flies after.
@@ -346,6 +361,7 @@ func test_input_only_after_the_ending() -> void:
 func test_warp_and_timeline_agree_after_a_stall() -> void:
 	await start_intro()
 	await wait_for_state(CUTSCENE)
+	await jump_to(CUE_AT - 2.0) # the stall is at the cue: the run before it is test_flow's
 	while probe.TimelinePosition(timeline()) < CUE_AT - 0.2 and game().State == CUTSCENE:
 		await process_frame
 	var before: float = probe.TimelinePosition(timeline())
@@ -614,7 +630,10 @@ func stub_key_problems(opening: Animation) -> Array:
 		problems.append("LevelCue.Request(belt) is not keyed once at %.1f" % CUE_AT)
 	for property in ["Camera:Eye", "Camera:Target", "Stage/Ship:position", "Stage/Ship:rotation"]:
 		var track := opening.find_track(NodePath(property), Animation.TYPE_VALUE)
-		if track < 0 or not is_equal_approx(opening.track_get_key_time(track, 0), CUE_AT):
+		var keyed_at_cue := false
+		for key in (opening.track_get_key_count(track) if track >= 0 else 0):
+			keyed_at_cue = keyed_at_cue or is_equal_approx(opening.track_get_key_time(track, key), CUE_AT)
+		if not keyed_at_cue:
 			problems.append("%s is not keyed at %.1f" % [property, CUE_AT])
 	return problems
 
@@ -714,6 +733,13 @@ func wait_for_state(state: int) -> bool:
 			return true
 		await process_frame
 	return false
+
+
+## Moves the timeline to `at` s by a seek (twice, as the actors' own players take a position from the second), for the tests of the tail, which a run of 85 s would only delay.
+func jump_to(at: float) -> void:
+	timeline().seek(at, true)
+	timeline().seek(at, true)
+	await process_frame
 
 
 ## Steps frames until the hand-over, noting the cutscene camera's transform while the state is Cutscene and the ship

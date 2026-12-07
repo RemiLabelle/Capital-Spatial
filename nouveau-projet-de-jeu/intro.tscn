@@ -10,6 +10,7 @@
 [node name="Intro" type="Node3D" node_paths=PackedStringArray("Levels", "Opening", "Cue", "Arrival", "Player", "Trigger", "WarpTunnel")]
 editor_description = "The level that hosts the opening cutscene: the city and the belt as levels, the cutscene, and the player's Titan, which stays hidden and out of the game until the cutscene ends. Play on start; opening_preview.tscn runs it alone."
 script = ExtResource("1_intro")
+HiddenInTheCity = [NodePath("Traffic/Car1"), NodePath("Traffic/Car2"), NodePath("Traffic/Car3"), NodePath("Traffic/Car4"), NodePath("Traffic/Car5"), NodePath("Traffic/Car6"), NodePath("Traffic/Car8"), NodePath("Traffic/Car9"), NodePath("Traffic/Car11"), NodePath("Traffic/Car13")]
 Levels = NodePath("Levels")
 Opening = NodePath("Opening")
 Cue = NodePath("Opening/LevelCue")

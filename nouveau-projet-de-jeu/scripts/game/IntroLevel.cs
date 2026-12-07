@@ -55,6 +55,14 @@ public partial class IntroLevel : Node3D
     [Export]
     public Node WarpTunnel { get; set; }
 
+    /// <summary>
+    /// What the city holds that is not where it was last time (its cars on the kerb lane drive from a random start) and
+    /// passes the stage the opening is shot on: hidden and still for the run, so that nobody drives through the taxi.
+    /// Paths from the city's root.
+    /// </summary>
+    [Export]
+    public Godot.Collections.Array<NodePath> HiddenInTheCity { get; set; } = new();
+
     /// <summary>Whether the opening starts by itself once the first frame is drawn.</summary>
     [Export]
     public bool PlayOnStart { get; set; } = true;
@@ -62,6 +70,7 @@ public partial class IntroLevel : Node3D
     public override void _Ready()
     {
         Levels.Prepare();
+        HideFromTheCity();
         _playerLayer = Player.CollisionLayer;
         _playerMask = Player.CollisionMask;
         PutPlayerInTheGame(false);
@@ -116,6 +125,18 @@ public partial class IntroLevel : Node3D
             warmup.QueueFree();
         if (IsInstanceValid(this) && IsInsideTree() && PlayOnStart)
             Play();
+    }
+
+    void HideFromTheCity()
+    {
+        var city = Levels.GetChildOrNull<Node>(0);
+        foreach (var path in HiddenInTheCity)
+        {
+            if (city?.GetNodeOrNull<Node3D>(path) is not { } hidden)
+                continue;
+            hidden.Visible = false;
+            hidden.ProcessMode = ProcessModeEnum.Disabled;
+        }
     }
 
     void OnRequested(StringName level) => Levels.Show(level);
