@@ -137,6 +137,17 @@ public sealed class PlanetColony
     // Made by Claude.
     public PlacementCheck Check(BuildingKind kind, float x, float z)
     {
+        if (Planet == Planet.Eve)
+        {
+            int island = IslandOf(x, z);
+            if (island != 0)
+            {
+                if (PortOn(0) is null)
+                    return new(Placement.PortRequired, null);
+                if (kind != BuildingKind.Port && PortOn(island) is null)
+                    return new(Placement.IslandPortRequired, null);
+            }
+        }
         var cost = Buildings_Cost(kind);
         if (_stock.GetValueOrDefault(ResourceKind.Fe) < cost.Iron || _stock.GetValueOrDefault(ResourceKind.Pl) < cost.Plastic)
             return new(Placement.NotEnoughMaterials, null);
@@ -331,17 +342,63 @@ public sealed class PlanetColony
         PopulationChanged?.Invoke();
     }
 
+    /// <summary>Identifies which island on Ève a point lies on (0 = main, 1 = NE graphite, 2 = SE cobalt); Adam is 0.</summary>
+    public int IslandOf(float x, float z)
+    {
+        if (Planet != Planet.Eve) return 0;
+        if (x >= 18f && z <= -25f) return 1;
+        if (x >= 18f && z >= 25f) return 2;
+        return 0;
+    }
+
+    BuildingRecord? PortOn(int island) =>
+        _buildings.FirstOrDefault(b => b.Kind == BuildingKind.Port && !b.Destroyed && IslandOf(b.X, b.Z) == island);
+
+    /// <summary>True when a colonist can travel between two points without crossing deep water (GDD 5.3: requires a Port on both islands on Ève).</summary>
+    public bool CanReach(float fromX, float fromZ, float toX, float toZ)
+    {
+        if (Planet != Planet.Eve) return true;
+        int fromIsland = IslandOf(fromX, fromZ), toIsland = IslandOf(toX, toZ);
+        return fromIsland == toIsland || (PortOn(fromIsland) is not null && PortOn(toIsland) is not null);
+    }
+
     // Made by Claude.
     void Seek(ColonistRecord colonist)
     {
         if (colonist.Hp < ColonyRules.ColonistRestBelow) { GoHome(colonist); return; }
-        var post = _buildings.Where(b => b.Posts > b.Workers.Count && IsStaffed(b))
-            .OrderBy(b => HasInputs(b) ? 0 : 1).ThenBy(b => Dist(b.X, b.Z, colonist.X, colonist.Z)).FirstOrDefault();
+        var post = _buildings.Where(b => b.Posts > b.Workers.Count && IsStaffed(b) && CanReach(colonist.X, colonist.Z, b.X, b.Z))
+            .OrderBy(b => HasInputs(b) ? 0 : 1).ThenBy(b => TravelDist(colonist.X, colonist.Z, b.X, b.Z)).FirstOrDefault();
         if (post is null) return;
         post.Workers.Add(colonist.Id);
         colonist.PostId = post.Id;
         colonist.State = ColonistState.Moving;
         colonist.Inside = false;
+    }
+
+    // Effective walking distance, accounting for Adam's Hangar shuttle shortcut when >= 2 Hangars stand.
+    float TravelDist(float fromX, float fromZ, float toX, float toZ)
+    {
+        float direct = Dist(fromX, fromZ, toX, toZ);
+        if (Planet != Planet.Adam || !TryGetHangarShortcut(fromX, fromZ, toX, toZ, out var departure, out var arrival))
+            return direct;
+        return Dist(fromX, fromZ, departure.X, departure.Z) + Dist(arrival.X, arrival.Z, toX, toZ);
+    }
+
+    bool TryGetHangarShortcut(float fromX, float fromZ, float toX, float toZ, out BuildingRecord departure, out BuildingRecord arrival)
+    {
+        departure = null!;
+        arrival = null!;
+        var hangars = _buildings.Where(b => b.Kind == BuildingKind.Hangar && !b.Destroyed).ToList();
+        if (hangars.Count < 2) return false;
+        var nearFrom = hangars.OrderBy(h => Dist(fromX, fromZ, h.X, h.Z)).First();
+        var nearTo = hangars.OrderBy(h => Dist(toX, toZ, h.X, h.Z)).First();
+        if (nearFrom.Id == nearTo.Id) return false;
+        float direct = Dist(fromX, fromZ, toX, toZ);
+        float viaHangars = Dist(fromX, fromZ, nearFrom.X, nearFrom.Z) + Dist(nearTo.X, nearTo.Z, toX, toZ);
+        if (viaHangars + 4f >= direct) return false;
+        departure = nearFrom;
+        arrival = nearTo;
+        return true;
     }
 
     // A refinery whose inputs are in stock is worth a colonist first (a deviation from « nearest post » that keeps a
@@ -358,9 +415,46 @@ public sealed class PlanetColony
     void Walk(ColonistRecord colonist, float dt, int targetId)
     {
         var target = BuildingById(targetId);
-        if (target is null) { colonist.PostId = -1; colonist.State = ColonistState.Idle; return; }
-        if (!StepToward(colonist, target.X, target.Z, dt)) return;
+        if (target is null || !CanReach(colonist.X, colonist.Z, target.X, target.Z))
+        {
+            target?.Workers.Remove(colonist.Id);
+            colonist.PostId = -1;
+            colonist.State = ColonistState.Idle;
+            return;
+        }
+        if (!StepTowardReachable(colonist, target.X, target.Z, dt)) return;
         colonist.State = ColonistState.Working;
+    }
+
+    /// <summary>Moves toward a reachable destination, routing via Ports on Ève or Hangar shuttles on Adam.</summary>
+    bool StepTowardReachable(ColonistRecord colonist, float x, float z, float dt)
+    {
+        if (Planet == Planet.Eve)
+        {
+            int fromIsland = IslandOf(colonist.X, colonist.Z), toIsland = IslandOf(x, z);
+            if (fromIsland != toIsland)
+            {
+                var departure = PortOn(fromIsland);
+                var arrival = PortOn(toIsland);
+                if (departure is null || arrival is null) return false;
+                if (StepToward(colonist, departure.X, departure.Z, dt))
+                {
+                    colonist.X = arrival.X;
+                    colonist.Z = arrival.Z;
+                }
+                return false;
+            }
+        }
+        else if (Planet == Planet.Adam && TryGetHangarShortcut(colonist.X, colonist.Z, x, z, out var depHangar, out var arrHangar))
+        {
+            if (StepToward(colonist, depHangar.X, depHangar.Z, dt))
+            {
+                colonist.X = arrHangar.X;
+                colonist.Z = arrHangar.Z;
+            }
+            return false;
+        }
+        return StepToward(colonist, x, z, dt);
     }
 
     // Moves at the colonist speed (the facade for NavigationAgent3D: straight line); true on arrival.
@@ -396,9 +490,13 @@ public sealed class PlanetColony
     }
 
     // Made by Claude.
-    BuildingRecord? HouseOf(ColonistRecord colonist) =>
-        BuildingById(colonist.HouseId) ?? _buildings.Where(b => b.Kind == BuildingKind.House)
+    BuildingRecord? HouseOf(ColonistRecord colonist)
+    {
+        var own = BuildingById(colonist.HouseId);
+        if (own is not null && CanReach(colonist.X, colonist.Z, own.X, own.Z)) return own;
+        return _buildings.Where(b => b.Kind == BuildingKind.House && CanReach(colonist.X, colonist.Z, b.X, b.Z))
             .OrderBy(b => Dist(b.X, b.Z, colonist.X, colonist.Z)).FirstOrDefault();
+    }
 
     // Made by Claude.
     void Rest(ColonistRecord colonist, float dt)
@@ -407,7 +505,7 @@ public sealed class PlanetColony
         if (house is null) { colonist.State = ColonistState.Idle; return; }
         if (!colonist.Inside)
         {
-            if (!StepToward(colonist, house.X, house.Z, dt)) return;
+            if (!StepTowardReachable(colonist, house.X, house.Z, dt)) return;
             colonist.Inside = true;
         }
         colonist.Hp = Math.Min(ColonistMaxHp, colonist.Hp + ColonyRules.ColonistRestRate * dt);
@@ -425,18 +523,18 @@ public sealed class PlanetColony
         colonist.State = ColonistState.Sheltering;
     }
 
-    // The nearest house outside the threatened zone, or any house; stays put when there is none (it retries on the next tick).
+    // The nearest reachable house outside the threatened zone, or any reachable house; stays put when there is none.
     // Made by Claude.
     void Hide(ColonistRecord colonist, float dt)
     {
         if (colonist.Inside) return;
         var e = Event;
-        var houses = _buildings.Where(b => b.Kind == BuildingKind.House).ToList();
+        var houses = _buildings.Where(b => b.Kind == BuildingKind.House && CanReach(colonist.X, colonist.Z, b.X, b.Z)).ToList();
         var safe = houses.Where(h => e is null || Dist(h.X, h.Z, e.X, e.Z) > ColonyRules.ZoneRadius)
             .OrderBy(h => Dist(h.X, h.Z, colonist.X, colonist.Z)).FirstOrDefault()
             ?? houses.OrderBy(h => Dist(h.X, h.Z, colonist.X, colonist.Z)).FirstOrDefault();
         if (safe is null) return;
-        if (StepToward(colonist, safe.X, safe.Z, dt)) colonist.Inside = true;
+        if (StepTowardReachable(colonist, safe.X, safe.Z, dt)) colonist.Inside = true;
     }
 
     // Made by Claude.

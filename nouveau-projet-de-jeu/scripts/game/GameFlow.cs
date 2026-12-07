@@ -253,8 +253,8 @@ public partial class GameFlow : Node
         }
         var session = _sessions[planet];
         var start = session.StartHouseSpot();
-        ColonyManager.Instance.Sim.Found(planet, start.X, start.Z);
         Levels.Show(planet == Planet.Eve ? "eve" : "adam");
+        ColonyManager.Instance.Sim.Found(planet, start.X, start.Z);
         session.SyncFromSimulation();
         session.Player.Respawn();
         session.Player.SetActive(true);

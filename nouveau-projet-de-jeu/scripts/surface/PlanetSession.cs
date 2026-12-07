@@ -30,6 +30,7 @@ public partial class PlanetSession : Node
     float _lastGround;
     ClimateEffect? _effect;
     Area3D? _playArea;
+    PlanetSaveData? _pendingPickups;
 
     public Node3D Level { get; private set; } = null!;
     public Hud.Model.Planet Planet { get; private set; }
@@ -37,6 +38,7 @@ public partial class PlanetSession : Node
     public Node3D Arrival { get; private set; } = null!;
     public PlanetPlayer Player { get; private set; } = null!;
     public ProjectilePool Projectiles { get; private set; } = null!;
+    public PickupPool Pickups { get; private set; } = null!;
     public PlacedBuilding? FindBuilding(int buildingId) =>
         _buildings.TryGetValue(buildingId, out var b) && IsInstanceValid(b) ? b : null;
     public bool PanelOpen { get; set; }
@@ -66,6 +68,9 @@ public partial class PlanetSession : Node
 
         Projectiles = new ProjectilePool();
         level.AddChild(Projectiles);
+
+        Pickups = new PickupPool();
+        level.AddChild(Pickups);
 
         Player = new PlanetPlayer();
         level.AddChild(Player);
@@ -141,7 +146,7 @@ public partial class PlanetSession : Node
     /// <summary>Reconciles 3D buildings, colonists and active climate effects with the simulation (on load or return to planet).</summary>
     public void SyncFromSimulation()
     {
-        if (!IsInstanceValid(ColonyManager.Instance)) return;
+        if (!IsInstanceValid(ColonyManager.Instance) || !Level.IsInsideTree()) return;
         var colony = ColonyManager.Instance.Sim.Of(Planet);
 
         var liveBuildingIds = new HashSet<int>();
@@ -150,7 +155,10 @@ public partial class PlanetSession : Node
             if (b.Destroyed) continue;
             liveBuildingIds.Add(b.Id);
             if (_buildings.TryGetValue(b.Id, out var existing) && IsInstanceValid(existing))
+            {
+                existing.Position = new Vector3(b.X, GroundY(b.X, b.Z), b.Z);
                 existing.Health.Mirror(b.Hp, b.MaxHp);
+            }
             else
                 SpawnBuildingNode(b, playAudio: false);
         }
@@ -165,10 +173,22 @@ public partial class PlanetSession : Node
             liveColonistIds.Add(c.Id);
             if (!_colonists.TryGetValue(c.Id, out var existing) || !IsInstanceValid(existing))
                 SpawnColonistNode(c);
+            else
+                existing.SnapToGround();
         }
         foreach (var id in _colonists.Keys.Where(id => !liveColonistIds.Contains(id)).ToList())
         {
             if (_colonists.Remove(id, out var stale) && IsInstanceValid(stale)) stale.QueueFree();
+        }
+
+        if (_pendingPickups is { } pending)
+        {
+            _pendingPickups = null;
+            SpawnRestoredPickups(pending);
+        }
+        else if (IsInstanceValid(Pickups))
+        {
+            Pickups.ResnapActive(GroundY);
         }
 
         if (colony.Event is null && _effect is not null && IsInstanceValid(_effect))
@@ -176,7 +196,7 @@ public partial class PlanetSession : Node
             _effect.QueueFree();
             _effect = null;
         }
-        else if (colony.Event is { } ev && (_effect is null || !IsInstanceValid(_effect)) && Level.IsInsideTree())
+        else if (colony.Event is { } ev && (_effect is null || !IsInstanceValid(_effect)))
         {
             SpawnClimateEffect(ev, playAudio: false);
         }
@@ -187,27 +207,35 @@ public partial class PlanetSession : Node
     {
         target.MaterialPickups.Clear();
         target.RepairKits.Clear();
-        foreach (var child in Level.GetChildren())
+        if (_pendingPickups is { } pending)
         {
-            if (child is MaterialPickup mat && IsInstanceValid(mat))
-                target.MaterialPickups.Add(new MaterialPickupSaveData { X = mat.Position.X, Z = mat.Position.Z, Iron = mat.Iron, Plastic = mat.Plastic });
-            else if (child is RepairKitPickup kit && IsInstanceValid(kit))
-                target.RepairKits.Add(new RepairKitSaveData { X = kit.Position.X, Z = kit.Position.Z });
+            target.MaterialPickups.AddRange(pending.MaterialPickups);
+            target.RepairKits.AddRange(pending.RepairKits);
+            return;
         }
+        if (IsInstanceValid(Pickups))
+            Pickups.ExportActive(target);
     }
 
-    /// <summary>Restores ground pickups from a loaded save.</summary>
+    /// <summary>Restores ground pickups from a loaded save (deferred until the planet enters the tree so GroundY hits terrain).</summary>
     public void RestorePickups(PlanetSaveData source)
     {
-        foreach (var child in Level.GetChildren().ToList())
+        if (!Level.IsInsideTree())
         {
-            if (child is MaterialPickup or RepairKitPickup)
-                child.QueueFree();
+            _pendingPickups = source;
+            return;
         }
+        SpawnRestoredPickups(source);
+    }
+
+    void SpawnRestoredPickups(PlanetSaveData source)
+    {
+        if (!IsInstanceValid(Pickups)) return;
+        Pickups.ReleaseAll();
         foreach (var mat in source.MaterialPickups)
-            Level.AddChild(PickupFactory.Materials(Planet, mat.Iron, mat.Plastic, new Vector3(mat.X, GroundY(mat.X, mat.Z) + 0.3f, mat.Z), Feed));
+            Pickups.SpawnMaterials(Planet, mat.Iron, mat.Plastic, new Vector3(mat.X, GroundY(mat.X, mat.Z) + 0.3f, mat.Z), Feed);
         foreach (var kit in source.RepairKits)
-            Level.AddChild(PickupFactory.RepairKit(Planet, new Vector3(kit.X, GroundY(kit.X, kit.Z) + 0.3f, kit.Z), Feed));
+            Pickups.SpawnRepairKit(Planet, new Vector3(kit.X, GroundY(kit.X, kit.Z) + 0.3f, kit.Z), Feed);
     }
 
     // A node's position in the level's frame, which works while the level is out of the tree.
@@ -371,10 +399,10 @@ public partial class PlanetSession : Node
     }
 
     void OnMaterialsDropped(float x, float z, int iron, int plastic) =>
-        Level.AddChild(PickupFactory.Materials(Planet, iron, plastic, new Vector3(x, GroundY(x, z) + 0.3f, z), Feed));
+        Pickups.SpawnMaterials(Planet, iron, plastic, new Vector3(x, GroundY(x, z) + 0.3f, z), Feed);
 
     void OnRepairKitDropped(float x, float z) =>
-        Level.AddChild(PickupFactory.RepairKit(Planet, new Vector3(x, GroundY(x, z) + 0.3f, z), Feed));
+        Pickups.SpawnRepairKit(Planet, new Vector3(x, GroundY(x, z) + 0.3f, z), Feed);
 
     void OnEventStarted(ClimateEventRecord record)
     {

@@ -23,7 +23,7 @@ Moteur : Godot 4.7.2 (.NET / C# — .NET 8.0)
 
 ## 2. Commandes
 
-Toutes les commandes sont configurées dans l'`InputMap` de Godot (`nouveau-projet-de-jeu/project.godot`) ; aucune touche ni aucun bouton n'est codé en dur dans le code C#.
+Toutes les commandes sont configurées dans l'`InputMap` de Godot (`nouveau-projet-de-jeu/project.godot`) ; aucune touche n'est codée en dur dans le code C#.
 
 | Action (`InputMap`) | Touche ou bouton | Effet |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ Tous les fichiers du projet Godot se trouvent dans `nouveau-projet-de-jeu/` et l
 - **Contrôle du joueur, vaisseau et caméra** : `scripts/surface/PlanetPlayer.cs` (déplacement, nage, caméra lissée ±80°, `RayCast3D` de 12 m), `scripts/ship/TitanFlight.cs`, `scripts/ship/ShipCamera.cs` (sortie de cabine et orbite lissée −10° à 60°).
 - **Simulation et progression** : `scripts/colony/ColonyManager.cs`, `scripts/colony/model/ColonySimulation.cs`, `scripts/colony/model/PlanetColony.cs`, `scripts/colony/model/ColonySaveData.cs`.
 - **Cycle de jeu, sauvegarde et points de contrôle** : `scripts/game/GameFlow.cs`, `scripts/game/GameManager.cs`, `scripts/game/SaveManager.cs` (`user://capital_spatial_save.json`), `scripts/game/IntroLevel.cs`, `scripts/game/LevelSwitcher.cs`, `scripts/game/CameraManager.cs`.
-- **Surface, outils et objets à collectionner** : `scripts/surface/PlanetSession.cs`, `scripts/surface/BuildTool.cs`, `scripts/surface/DestructionRayTool.cs`, `scripts/surface/DestructionPulse.cs`, `scripts/surface/MaterialPickup.cs`, `scripts/surface/RepairKitPickup.cs`, `scripts/surface/PlacedBuilding.cs`, `scripts/surface/ColonistNode.cs`.
+- **Surface, outils, santé et objets à collectionner** : `scripts/surface/PlanetSession.cs`, `scripts/surface/BuildTool.cs`, `scripts/surface/DestructionRayTool.cs`, `scripts/surface/DestructionPulse.cs`, `scripts/surface/ProjectilePool.cs`, `scripts/surface/PickupPool.cs`, `scripts/surface/MaterialPickup.cs`, `scripts/surface/RepairKitPickup.cs`, `scripts/surface/PlacedBuilding.cs`, `scripts/surface/ColonistNode.cs`, `scripts/components/HealthComponent.cs`, `scripts/components/HealthBar3D.cs`.
 - **Effets climatiques** : `scripts/climate/` (`Sandstorm.cs`, `TidalWave.cs`, `Eruption.cs`, `Cyclone.cs`, `ClimateEffect.cs`).
 - **Interface (HUD)** : `scripts/hud/` (`Hud.cs`, `GameHudFeed.cs`, `TopBarControl.cs`, `ObjectiveCardControl.cs`, `AlertBannerControl.cs`, `HotbarControl.cs`, `SpaceMarksControl.cs`, `TargetRingControl.cs`, `TabletControl.cs`).
 - **Audio** : `scripts/audio/AudioManager.cs`, `scripts/audio/AudioPlayerPool.cs`, `scripts/audio/AudioCue.cs`, `default_bus_layout.tres` (bus `Master`, `Music` et `SFX`).
@@ -76,6 +76,7 @@ Tous les fichiers du projet Godot se trouvent dans `nouveau-projet-de-jeu/` et l
 - **Factory** : création centralisée des bâtiments (`BuildingFactory`), des événements climatiques (`ClimateEventFactory`), des colons (`ColonistFactory`) et des objets à collectionner (`PickupFactory`). Chaque fabrique choisit la scène en code, au seul endroit où elle est créée.
 - **Object Pool** :
   - `scripts/surface/ProjectilePool.cs` : préallocation et réutilisation des projectiles `DestructionPulse` tirés par le rayon de destruction (10 impulsions par seconde) sans création ni libération répétées.
+  - `scripts/surface/PickupPool.cs` : préallocation et recyclage des matériaux récupérables (`MaterialPickup`) et des kits de réparation (`RepairKitPickup`) au sol.
   - `scripts/audio/AudioPlayerPool.cs` : pool de lecteurs `AudioStreamPlayer3D` réutilisés par `AudioManager`.
 - **Singleton (Autoload)** : `GameManager`, `SaveManager`, `ColonyManager`, `AudioManager` et `CameraManager` déclarés dans `[autoload]` de `project.godot`.
 - **Strategy** : interface `IPlayerTool` implémentée par `BuildTool` et `DestructionRayTool` pour changer d'outil sans structures conditionnelles imbriquées.
@@ -96,11 +97,11 @@ Conformément au contrat de réalisation, les principaux écarts entre `docs/GDD
 
 ---
 
-## 5. Ressources externes et licences
+## 5. Ressources et licences
 
-- **Modèles 3D (`.glb`)** : bâtiments coloniaux, personnages, vaisseaux, éléments de la ville et environnements planétaires générés ou assemblés sur mesure pour le projet (aucune ressource commerciale protégée ni actif piraté).
-- **Audio (`.wav`)** : trames musicales d'ambiance (`assets/audio/music/`) et effets sonores de jeu et de cinématiques (`assets/audio/sfx/`, `assets/cutscenes/*/sfx/`) synthétisés de façon procédurale spécifiquement pour le projet (libres de droits, créés pour *Capital Spatial*).
-- **Polices et interface** : polices open source (familles *Barlow*, *Inter* / *JetBrains Mono* sous licence SIL Open Font License 1.1) embarquées dans `assets/hud/fonts/`.
+- **Modèles 3D (`.glb`)** : bâtiments coloniaux, personnages, vaisseaux, éléments de la ville et environnements planétaires générés de façon procédurale avec l'assistance de l'IA (scripts de génération sur mesure pour le projet, libres de droits ; aucune ressource commerciale tierce).
+- **Audio (`.wav`)** : trames musicales d'ambiance (`assets/audio/music/`) et effets sonores de jeu et de cinématiques (`assets/audio/sfx/`, `assets/cutscenes/*/sfx/`) synthétisés de façon procédurale avec l'assistance de l'IA spécifiquement pour *Capital Spatial* (libres de droits).
+- **Polices de l'interface** : rendues à l'aide de `SystemFont` (`scripts/hud/HudStyle.cs`), utilisant les polices système disponibles (*Barlow Condensed* / *Arial Narrow*, *IBM Plex Sans* / *Segoe UI*, *IBM Plex Mono* / *Consolas*), sans police externe redistribuée.
 
 ---
 
@@ -111,7 +112,7 @@ Conformément aux directives du cours, l'usage d'outils d'intelligence artificie
 - **Outils employés** : **Claude** (Anthropic) et **Antigravity / Gemini** (Google).
 - **Parties du projet concernées** :
   - Mise en page et croquis du document de conception (`docs/GDD_CapitalSpatial.pdf`).
-  - Architecture et écriture de scripts C# (simulation de colonie, système d'interface HUD, effets climatiques, cinématiques, système de sauvegarde, pool de projectiles, ressources configurables et gestion audio).
-  - Génération procédurale des pistes musicales et effets sonores `.wav`.
-  - Audit technique, correction d'avertissements de compilation, nettoyage des fichiers inutilisés et rédaction de ce `README.md`.
-- **Nature de l'aide obtenue** : conception architecturale, génération et refactorisation de code C# pour Godot 4, débogage de cycles de vie de nœuds (`_EnterTree`/`_ExitTree`), synthèse audio et vérification de conformité par rapport à l'énoncé de l'ESC. Toutes les composantes ont été révisées, testées et comprises en vue de la démonstration orale.
+  - Architecture et écriture de scripts C# (simulation de colonie, système d'interface HUD, effets climatiques, cinématiques, système de sauvegarde, pools d'objets pour les projectiles, les objets à collectionner et les lecteurs audio, barres de santé 3D, gestion des ports/hangars et gestion audio).
+  - Génération procédurale des modèles 3D (`.glb`), des pistes musicales et des effets sonores (`.wav`).
+  - Audit technique, correction d'avertissements de compilation et de scènes Godot, nettoyage des fichiers inutilisés et rédaction de ce `README.md`.
+- **Nature de l'aide obtenue** : conception architecturale, génération et refactorisation de code C# pour Godot 4, débogage de cycles de vie de nœuds (`_EnterTree`/`_ExitTree`), synthèse procédurale d'actifs 3D/audio et vérification de conformité par rapport à l'énoncé de l'ESC. Toutes les composantes ont été révisées, testées et comprises en vue de la démonstration orale.

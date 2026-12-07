@@ -129,7 +129,7 @@ public static class ToolTags
 }
 
 /// <summary>What the build ghost says about where it stands. Hidden: no ghost (nothing aimed at).</summary>
-public enum Placement { Hidden, Valid, OffDeposit, Slope, Overlap, NotEnoughMaterials }
+public enum Placement { Hidden, Valid, OffDeposit, Slope, Overlap, NotEnoughMaterials, PortRequired, IslandPortRequired }
 
 public static class Placements
 {
@@ -140,6 +140,8 @@ public static class Placements
         Placement.Slope => Refused("terrain en pente"),
         Placement.Overlap => Refused("chevauchement"),
         Placement.NotEnoughMaterials => Refused("matériaux insuffisants"),
+        Placement.PortRequired => Refused("zone hors limites — port requis sur l'île principale"),
+        Placement.IslandPortRequired => Refused("zone hors limites — construisez un port sur cette île"),
         _ => null,
     };
 
