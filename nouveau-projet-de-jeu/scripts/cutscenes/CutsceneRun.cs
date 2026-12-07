@@ -32,7 +32,9 @@ public static class CutsceneRun
         return false;
     }
 
-    /// <summary>What a node that has just applied does outside a run: it stops processing until a setter wakes it.</summary>
+    /// <summary>
+    /// What a node that has just applied does outside a run: it stops processing until a setter wakes it.
+    /// </summary>
     public static void Rest(Node node)
     {
         if (!On) node.SetProcess(false);

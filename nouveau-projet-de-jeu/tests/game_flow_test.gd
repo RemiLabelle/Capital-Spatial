@@ -13,7 +13,7 @@ const WARMUP := "res://scripts/cutscenes/CutsceneWarmup.cs"
 const PROBE := "res://tests/CutsceneProbe.cs"
 const EVE_ENTRY := "res://assets/cutscenes/eve_entry/eve_entry.tscn"
 const PREVIEW := "res://assets/cutscenes/eve_entry/eve_entry_preview.tscn"
-const EVE_LAND :="res://assets/surface/eve_land.tscn"
+const EVE_LAND := "res://assets/surface/eve_land.tscn"
 const SPACE_ENVIRONMENT := "res://assets/space/sky/space_environment.tres"
 const TESTS := [
 	"test_autoloads_exist_in_order",
@@ -276,8 +276,9 @@ func test_pool_levels() -> void:
 			wrong.append(i)
 		else:
 			pitches.append(used[0].pitch_scale)
-	check(wrong.is_empty(), "test_pool_levels", "plays off the cue's levels %s; pitch %s to %s"
-		% [wrong, pitches.min(), pitches.max()])
+	var varied: bool = not pitches.is_empty() and pitches.max() > pitches.min()
+	check(wrong.is_empty() and varied, "test_pool_levels", "plays off the cue's levels %s; pitch %s to %s (varied %s)"
+		% [wrong, pitches.min(), pitches.max(), varied])
 	stop(players)
 
 
@@ -358,14 +359,21 @@ func test_trigger_ignores_other_layers() -> void:
 
 
 func test_trigger_ignores_bodies_during_cutscene() -> void:
+	# The control: the same body, entering in Gameplay, starts the run.
+	set_up_stub()
+	var seen := add_body(LAYER_1)
+	await move([seen], Vector3.ZERO)
+	var seen_playing := timeline().is_playing()
+	seen.free()
+	tear_down_stub()
 	set_up_stub()
 	game().SetState(CUTSCENE)
 	var body := add_body(LAYER_1)
 	await move([body], Vector3.ZERO)
 	var playing := timeline().is_playing()
 	game().SetState(GAMEPLAY)
-	check(not playing, "test_trigger_ignores_bodies_during_cutscene",
-		"a body entered during Cutscene: timeline playing %s" % playing)
+	check(seen_playing and not playing, "test_trigger_ignores_bodies_during_cutscene",
+		"in Gameplay the body starts the run %s; entering during Cutscene: timeline playing %s" % [seen_playing, playing])
 	body.free()
 	tear_down_stub()
 
@@ -640,8 +648,8 @@ func test_preview_covers_the_warmup() -> void:
 		waited += 1
 	var uncovered: bool = cover != null and not cover.visible and timeline.is_playing()
 	check(covered and black and above and uncovered, "test_preview_covers_the_warmup",
-		"covered before WarmedUp %s; black rect ignoring the mouse %s; above the other layers %s %s; hidden once the opening plays %s"
-		% [covered, black, above, layers, uncovered])
+		("covered before WarmedUp %s; black rect ignoring the mouse %s; above the other layers %s %s;"
+		+ " hidden once the opening plays %s") % [covered, black, above, layers, uncovered])
 	preview.free()
 	stop(effect_players())
 	await frames(2)
@@ -932,12 +940,15 @@ func frames(count: int) -> void:
 		await process_frame
 
 
-## Enter, through Input as a key press comes: Input hands it to _UnhandledInput at the next frame's start.
+## Enter, through Input as a key press comes: Input hands it to _UnhandledInput at the next frame's start. The press
+## is parsed at once; the release follows after that frame, so the action is not left pressed for later tests.
 func press_skip() -> void:
 	var skip := InputEventAction.new()
 	skip.action = &"skip_cinematic"
 	skip.pressed = true
 	Input.parse_input_event(skip)
+	await process_frame
+	Input.action_release(&"skip_cinematic") # no event, so the press stays the last one handled
 
 
 ## What a run leaves behind, to compare with WATCHED_ENDING.

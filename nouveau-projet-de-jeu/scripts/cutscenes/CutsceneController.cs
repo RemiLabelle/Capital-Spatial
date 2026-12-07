@@ -23,9 +23,8 @@ public partial class CutsceneController : Node3D
 
     private bool _played;
 
-    // The instance check covers the game quitting, which frees the autoloads too.
-    private bool Running => IsInstanceValid(GameManager.Instance) && GameManager.Instance.State == GameState.Cutscene
-        && _timeline.CurrentAnimation == "opening";
+    // CutsceneRun.On's instance check covers the game quitting, which frees the autoloads too.
+    private bool Running => CutsceneRun.On && _timeline.CurrentAnimation == "opening";
 
     public override void _Ready()
     {

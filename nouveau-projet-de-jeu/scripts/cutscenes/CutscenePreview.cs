@@ -8,8 +8,8 @@ namespace CapitalSpatial.Cutscenes;
 /// Plays the Eve entry cutscene on its own, for looking at it or rendering it: the preview scene holds this node with
 /// the cutscene under it. The Cover, a black full-screen layer above every other, hides the opening shot and the
 /// warm-up's pixel from the scene's entering the tree until the cutscene's Warmup has finished (it goes at once while
-/// there is none), so a render never starts with them. Then it plays the opening, and with the user argument --quit-after-finished quits 0.3 s after the cutscene finishes. It is never
-/// placed in a game scene.
+/// there is none), so a render never starts with them. Then it plays the opening, and with the user argument
+/// --quit-after-finished quits 0.3 s after the cutscene finishes. It is never placed in a game scene.
 /// </summary>
 [GlobalClass]
 public partial class CutscenePreview : Node

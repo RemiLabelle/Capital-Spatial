@@ -43,6 +43,7 @@ const WARMUP := "res://scripts/cutscenes/CutsceneWarmup.cs"
 const CLOUD_DECK := "res://scripts/cutscenes/CloudDeck.cs"
 const TESTS := [
 	"test_position_reads_the_timeline",
+	"test_position_of_a_freed_timeline_is_zero",
 	"test_overlay_idle_does_not_process",
 	"test_ready_applies_what_was_set_before",
 	"test_overlay_applies_every_frame_in_a_run",
@@ -384,6 +385,23 @@ func test_position_reads_the_timeline() -> void:
 		% [unset, unassigned, SEEK_TO, sought] + " playing %s: %s (its position %s), %d reads made %d bytes"
 		% [is_playing, playing, playing_at, READS, made])
 	timeline.free()
+
+
+## A timeline freed while a component still holds it reads 0 and logs nothing (a scene freed mid-run).
+func test_position_of_a_freed_timeline_is_zero() -> void:
+	var probe = load(PROBE).new()
+	var timeline := AnimationPlayer.new()
+	var library := AnimationLibrary.new()
+	var clip := Animation.new()
+	clip.length = CLIP_LENGTH
+	library.add_animation(&"clip", clip)
+	timeline.add_animation_library(&"", library)
+	root.add_child(timeline)
+	timeline.play(&"clip")
+	await process_frame
+	timeline.free()
+	var position: float = probe.TimelinePosition(timeline)
+	check(position == 0.0, "test_position_of_a_freed_timeline_is_zero", "a freed timeline reads %s" % position)
 
 
 # --- CinemaOverlay ---
