@@ -70,6 +70,7 @@ public partial class GameFlow : Node
         _hud = HudScene.Instantiate<Hud.Hud>();
         _hud.Feed = _feed;
         AddChild(_hud);
+        _feed.SyncAll();
         _fade = new ColorRect { Color = new Color(0, 0, 0, 0), MouseFilter = Control.MouseFilterEnum.Ignore };
         _fade.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         var fadeLayer = new CanvasLayer { Layer = 100 };
@@ -198,6 +199,7 @@ public partial class GameFlow : Node
 
     void OnColonyLost(Planet planet)
     {
+        SaveManager.Instance?.DeleteSave();
         GameManager.Instance.SetState(GameState.Defeat);
     }
 
@@ -242,16 +244,17 @@ public partial class GameFlow : Node
         LastCheckpointPlanet = planet;
         await Fade(1f, 0.5f);
         _feed.Send(HudFeed.SignalName.AtmosphereExited, (int)planet);
+        PutTitan(false);
         if (planet == Planet.Eve && !EveEntrySeen)
         {
             EveEntrySeen = true;
+            Levels.HideCurrent();
             await PlayEveEntry();
         }
         var session = _sessions[planet];
         var start = session.StartHouseSpot();
         ColonyManager.Instance.Sim.Found(planet, start.X, start.Z);
         Levels.Show(planet == Planet.Eve ? "eve" : "adam");
-        PutTitan(false);
         session.SyncFromSimulation();
         session.Player.Respawn();
         session.Player.SetActive(true);
@@ -274,6 +277,7 @@ public partial class GameFlow : Node
         var playing = entry.PlayOpening();
         await Fade(0f, 0.3f);
         await playing;
+        _fade.Color = new Color(0, 0, 0, 1);
         entry.QueueFree();
     }
 
@@ -396,7 +400,9 @@ public partial class GameFlow : Node
     }
 
     bool CanSaveProgress() =>
-        GameManager.Instance.State is GameState.Space or GameState.Planet or GameState.Paused or GameState.Victory;
+        IsInstanceValid(ColonyManager.Instance)
+        && !ColonyManager.Instance.Sim.Lost
+        && GameManager.Instance.State is GameState.Space or GameState.Planet or GameState.Paused or GameState.Victory;
 
     bool SaveProgress()
     {

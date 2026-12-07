@@ -41,7 +41,7 @@ public static class Arrival
     }
 }
 
-public enum BracketLook { Idle, Selected, Alert }
+public enum BracketLook { Idle, Selected, Alert, Locked }
 
 public static class Brackets
 {
@@ -51,10 +51,13 @@ public static class Brackets
     public const float TagGap = 12f; // between the bracket's top-right corner and the tag
     public const float TagDrop = 10f; // between the bracket's bottom and a tag placed below it
 
-    /// <summary>Alert while an event there is in warning or active; else selected while the ship is in its area.</summary>
+    /// <summary>Locked shows a red bracket; alert blinks red during an event; else selected while inside its area.</summary>
     // Made by Claude.
-    public static BracketLook Look(bool shipInside, ClimateAlert? alert) =>
-        alert is { Threatens: true } ? BracketLook.Alert : shipInside ? BracketLook.Selected : BracketLook.Idle;
+    public static BracketLook Look(bool shipInside, ClimateAlert? alert, bool locked = false) =>
+        locked ? BracketLook.Locked
+            : alert is { Threatens: true } ? BracketLook.Alert
+            : shipInside ? BracketLook.Selected
+            : BracketLook.Idle;
 
     /// <summary>The planet's bounds plus the padding, kept whole inside the screen's margins.</summary>
     // Made by Claude.

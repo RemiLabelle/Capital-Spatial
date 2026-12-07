@@ -18,7 +18,7 @@ public partial class OptionCard : PanelContainer
     public OptionCard() { } // for Godot; the HUD builds cards with the constructor below
 
     // Made by Claude.
-    public OptionCard(PanelOption option)
+    public OptionCard(PanelOption option, float lineWidth = 380f)
     {
         _choice = option.Choice;
         FocusMode = FocusModeEnum.All;
@@ -32,6 +32,7 @@ public partial class OptionCard : PanelContainer
         var title = HudStyle.Text(option.Title, Face.Sans600, 14, HudStyle.Ink);
         var line = HudStyle.Text(option.Line, Face.Sans400, 13, HudStyle.Ink3);
         line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        line.Size = new Vector2(lineWidth, 0);
         var words = HudStyle.Column(0, title, line);
         words.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var row = HudStyle.Row(10);

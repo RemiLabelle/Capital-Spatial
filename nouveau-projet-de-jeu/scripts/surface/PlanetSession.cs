@@ -37,6 +37,8 @@ public partial class PlanetSession : Node
     public Node3D Arrival { get; private set; } = null!;
     public PlanetPlayer Player { get; private set; } = null!;
     public ProjectilePool Projectiles { get; private set; } = null!;
+    public PlacedBuilding? FindBuilding(int buildingId) =>
+        _buildings.TryGetValue(buildingId, out var b) && IsInstanceValid(b) ? b : null;
     public bool PanelOpen { get; set; }
     public int PanelBuildingId { get; private set; } = -1;
     public float WaterTop => _hasWater ? _water.End.Y : float.NegativeInfinity;
@@ -78,7 +80,7 @@ public partial class PlanetSession : Node
     {
         if (!_setupDone) return;
         AttachListeners();
-        SyncFromSimulation();
+        CallDeferred(MethodName.SyncFromSimulation);
     }
 
     public override void _ExitTree()
@@ -341,14 +343,14 @@ public partial class PlanetSession : Node
         var node = BuildingFactory.Create(record, Planet, y);
         _buildings[record.Id] = node;
         Level.AddChild(node);
-        if (playAudio)
+        if (playAudio && node.IsInsideTree())
             AudioManager.Instance?.PlayNamedEffect(AudioManager.SfxBuildPlace, node.GlobalPosition);
     }
 
     void OnBuildingDestroyed(BuildingRecord record)
     {
         if (!_buildings.Remove(record.Id, out var node)) return;
-        if (Level.IsInsideTree() && IsInstanceValid(node))
+        if (Level.IsInsideTree() && IsInstanceValid(node) && node.IsInsideTree())
             AudioManager.Instance?.PlayNamedEffect(AudioManager.SfxBuildingCollapse, node.GlobalPosition);
         if (IsInstanceValid(node)) node.QueueFree();
         if (PanelBuildingId == record.Id) ClosePanel();
@@ -387,7 +389,7 @@ public partial class PlanetSession : Node
         _effect.Position = new Vector3(record.X, GroundY(record.X, record.Z), record.Z);
         Level.AddChild(_effect);
         _effect.Play();
-        if (playAudio)
+        if (playAudio && _effect.IsInsideTree())
             AudioManager.Instance?.PlayNamedEffect(AudioManager.SfxAlert, _effect.GlobalPosition);
     }
 

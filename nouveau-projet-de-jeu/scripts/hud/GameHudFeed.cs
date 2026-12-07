@@ -32,12 +32,21 @@ public partial class GameHudFeed : HudFeed
         sim.LockChanged += OnLock; _unsubscribe.Add(() => sim.LockChanged -= OnLock);
         sim.BatteryProduced += OnBattery; _unsubscribe.Add(() => sim.BatteryProduced -= OnBattery);
         sim.ColonyLost += OnLost; _unsubscribe.Add(() => sim.ColonyLost -= OnLost);
+        SyncAll();
+    }
+
+    /// <summary>Pushes current objective, planet locks, capacities and populations to listeners (called after HUD attaches).</summary>
+    public void SyncAll()
+    {
+        if (!IsInstanceValid(ColonyManager.Instance)) return;
+        var sim = ColonyManager.Instance.Sim;
         OnObjective();
         OnLock(Planet.Adam, sim.IsLocked(Planet.Adam));
         foreach (var planet in new[] { Planet.Eve, Planet.Adam })
         {
-            Send(SignalName.CapacityChanged, (int)planet, sim.Of(planet).Capacity);
-            Send(SignalName.PopulationChanged, (int)planet, 0, 0);
+            var colony = sim.Of(planet);
+            Send(SignalName.CapacityChanged, (int)planet, colony.Capacity);
+            Send(SignalName.PopulationChanged, (int)planet, colony.Population, colony.Places);
         }
     }
 

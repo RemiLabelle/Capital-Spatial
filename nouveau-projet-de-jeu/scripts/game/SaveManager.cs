@@ -50,6 +50,11 @@ public partial class SaveManager : Node
         }
 
         var loaded = TryRead();
+        if (loaded is { Lost: true })
+        {
+            DeleteSave();
+            return Status;
+        }
         SetStatus(loaded is not null ? SaveStatus.Readable : SaveStatus.Unreadable);
         return Status;
     }
@@ -94,6 +99,18 @@ public partial class SaveManager : Node
         }
     }
 
+    /// <summary>Deletes the save file from disk (e.g. on defeat) and resets status to None.</summary>
+    public void DeleteSave()
+    {
+        if (FileAccess.FileExists(SavePath))
+        {
+            var err = DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(SavePath));
+            if (err != Error.Ok)
+                GD.PushWarning($"SaveManager: could not delete {SavePath} ({err}).");
+        }
+        SetStatus(SaveStatus.None);
+    }
+
     /// <summary>Reads and deserializes <see cref="SavePath"/>; returns null and marks Corrupt if unreadable.</summary>
     public GameSaveData? Load()
     {
@@ -107,6 +124,11 @@ public partial class SaveManager : Node
         if (data is null)
         {
             SetStatus(SaveStatus.Unreadable);
+            return null;
+        }
+        if (data.Lost)
+        {
+            DeleteSave();
             return null;
         }
 

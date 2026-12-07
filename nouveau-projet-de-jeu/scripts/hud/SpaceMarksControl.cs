@@ -97,7 +97,7 @@ public partial class SpaceMarksControl : Control
     public override void _Process(double delta)
     {
         _clock += delta;
-        if (!IsVisibleInTree() || !IsInstanceValid(_camera) || !IsInstanceValid(_ship)) return;
+        if (!IsVisibleInTree() || !IsInstanceValid(_camera) || !_camera.IsInsideTree() || !IsInstanceValid(_ship) || !_ship.IsInsideTree()) return;
         var toLocal = GetGlobalTransform().AffineInverse();
         _shipAt = toLocal * _camera.UnprojectPosition(_ship.GlobalPosition);
         _speed.Text = SpeedArc.Label(_speedValue);
@@ -112,14 +112,15 @@ public partial class SpaceMarksControl : Control
     // Made by Claude.
     void Place(Planet planet, Tracked tracked, Transform2D toLocal)
     {
-        if (!IsInstanceValid(tracked.Node)) return;
+        if (!IsInstanceValid(tracked.Node) || !tracked.Node.IsInsideTree()) return;
         var centre = tracked.Node.GlobalPosition;
         tracked.Bracket = Brackets.Around(Bounds(centre, tracked.Radius, toLocal), Size.X, Size.Y);
         Alerts.TryGetValue(planet, out var alert);
         bool inside = _inside.Contains(planet);
-        tracked.Look = Brackets.Look(inside, alert);
+        bool locked = _locked.Contains(planet);
+        tracked.Look = Brackets.Look(inside, alert, locked);
         float distance = Mathf.Max(0, _ship.GlobalPosition.DistanceTo(centre) - tracked.Radius);
-        tracked.Tag.Show(PlanetTags.For(planet, distance, _speedValue, inside, alert, Populations.GetValueOrDefault(planet), _locked.Contains(planet)));
+        tracked.Tag.Show(PlanetTags.For(planet, distance, _speedValue, inside, alert, Populations.GetValueOrDefault(planet), locked));
         var size = tracked.Tag.GetCombinedMinimumSize();
         var (x, y) = Brackets.TagAt(tracked.Bracket, size.X, size.Y, Size.X, Size.Y);
         tracked.Tag.Position = new Vector2(x, y);
@@ -163,9 +164,9 @@ public partial class SpaceMarksControl : Control
     // Made by Claude.
     public override void _Draw()
     {
-        if (!IsInstanceValid(_camera)) return;
+        if (!IsInstanceValid(_camera) || !_camera.IsInsideTree()) return;
         foreach (var tracked in _planets.Values)
-            if (IsInstanceValid(tracked.Node)) DrawBracket(tracked.Bracket, tracked.Look);
+            if (IsInstanceValid(tracked.Node) && tracked.Node.IsInsideTree()) DrawBracket(tracked.Bracket, tracked.Look);
         DrawSpeedArc();
     }
 
@@ -176,6 +177,7 @@ public partial class SpaceMarksControl : Control
         var (color, width) = look switch
         {
             BracketLook.Alert => (new Color(HudStyle.Alert, Blink()), 2.5f),
+            BracketLook.Locked => (HudStyle.Alert, 2.5f),
             BracketLook.Selected => (HudStyle.Neon, 2.5f),
             _ => (HudStyle.White80, 1.5f),
         };

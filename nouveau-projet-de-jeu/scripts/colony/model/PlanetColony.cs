@@ -212,7 +212,8 @@ public sealed class PlanetColony
         }
         if (building.Kind == BuildingKind.House)
         {
-            foreach (var colonist in _colonists.Where(c => c.HouseId == building.Id)) colonist.HouseId = -1;
+            foreach (var colonist in _colonists.Where(c => c.HouseId == building.Id).ToList())
+                Kill(colonist);
             PopulationChanged?.Invoke();
         }
     }
@@ -221,7 +222,10 @@ public sealed class PlanetColony
     void ReleasePost(int colonistId)
     {
         var colonist = _colonists.FirstOrDefault(c => c.Id == colonistId);
-        if (colonist is not null) colonist.PostId = -1;
+        if (colonist is null) return;
+        colonist.PostId = -1;
+        if (colonist.State is ColonistState.Moving or ColonistState.Working)
+            colonist.State = ColonistState.Idle;
     }
 
     // Made by Claude.
@@ -254,6 +258,7 @@ public sealed class PlanetColony
             int maxHp = (int)Math.Round(Hud.Model.Buildings.Of(building.Kind).MaxHp * (1f + _buildingHpBonus));
             building.Hp = Math.Min(maxHp, building.Hp + Math.Max(0, maxHp - building.MaxHp));
             building.MaxHp = maxHp;
+            BuildingHurt?.Invoke(building);
         }
     }
 

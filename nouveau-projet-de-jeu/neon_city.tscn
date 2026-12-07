@@ -162,7 +162,7 @@ size = Vector2(0.22, 0.05)
 environment = ExtResource("1_neon_city_environment")
 
 [node name="SkyLight" type="DirectionalLight3D" parent="."]
-transform = Transform3D(-0.9063, -0.2602, 0.333, 0, 0.788, 0.6157, -0.4226, 0.558, -0.7142, 0, 60, 0)
+transform = Transform3D(-0.9063134, -0.26019078, 0.33301172, 0, 0.7879953, 0.6156813, -0.42260626, 0.55800027, -0.71417063, 0, 60, 0)
 light_color = Color(0.651, 0.8314, 0.8941, 1)
 light_energy = 0.6
 shadow_enabled = true
@@ -171,7 +171,7 @@ shadow_normal_bias = 4.0
 directional_shadow_max_distance = 80.0
 
 [node name="FillLight" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.9397, 0.171, -0.2962, 0, 0.866, 0.5, 0.342, -0.4698, 0.8138, 0, 60, 20)
+transform = Transform3D(0.9397, 0.17099172, -0.2961855, 0, 0.8660394, 0.49997577, 0.342, -0.4698272, 0.8138172, 0, 60, 20)
 light_color = Color(0.3725, 0.6392, 0.7059, 1)
 light_energy = 0.6
 light_specular = 0.0
@@ -1912,7 +1912,7 @@ omni_range = 12
 omni_attenuation = 1.2
 
 [node name="WalkwayLight" type="SpotLight3D" parent="Lights"]
-transform = Transform3D(0.9063, 0.3971, -0.1445, 0, 0.342, 0.9397, 0.4226, -0.8517, 0.31, -7.534, 17, -17.2942)
+transform = Transform3D(0.9063134, 0.3971243, -0.14452806, 0, 0.34199226, 0.9397028, 0.42260626, -0.8516652, 0.3099522, -7.534, 17, -17.2942)
 light_color = Color(0.4157, 0.7059, 1, 1)
 light_energy = 6
 spot_range = 24
@@ -2017,7 +2017,7 @@ omni_range = 34
 omni_attenuation = 1.2
 
 [node name="GateFloorLight" type="SpotLight3D" parent="Lights"]
-transform = Transform3D(-1, 0, 0, 0, 0.2079, 0.9781, 0, 0.9781, -0.2079, 46, 34, -372)
+transform = Transform3D(-1, 0, 0, 0, 0.2079102, 0.9781479, 0, 0.9781479, -0.20791021, 46, 34, -372)
 light_color = Color(0.2235, 0.8745, 1, 1)
 light_energy = 10
 spot_range = 60
@@ -2714,19 +2714,19 @@ preprocess = 14.0
 visibility_aabb = AABB(-90, -50, -130, 180, 140, 260)
 
 [node name="PreviewCamera" type="Camera3D" parent="."]
-transform = Transform3D(0.9816, 0.0445, 0.1855, 0, 0.9724, -0.2334, -0.1908, 0.2292, 0.9545, 0, 9.9, 0)
+transform = Transform3D(0.9816279, 0.04454758, 0.18553227, 0, 0.9723637, -0.23347124, -0.19080542, 0.22918189, 0.9544993, 0, 9.9, 0)
 fov = 61.3
 near = 0.3
 far = 1600.0
 
 [node name="CrossingCamera" type="Camera3D" parent="."]
-transform = Transform3D(0.9981, -0.0229, -0.0566, 0, 0.9272, -0.3746, 0.061, 0.3739, 0.9255, 40, 3.2, -258)
+transform = Transform3D(0.99813765, -0.022851208, -0.056560613, 0, 0.9271882, -0.37459582, 0.061002303, 0.37389818, 0.9254614, 40, 3.2, -258)
 fov = 75
 near = 0.3
 far = 1600.0
 
 [node name="GateCamera" type="Camera3D" parent="."]
-transform = Transform3D(-0.9063, -0.0295, -0.4216, 0, 0.9976, -0.0698, 0.4226, -0.0632, -0.9041, 20, 5, -352)
+transform = Transform3D(-0.9063134, -0.029474013, -0.4215772, 0, 0.9975649, -0.06974344, 0.42260626, -0.063209414, -0.90410644, 20, 5, -352)
 fov = 60
 near = 0.3
 far = 1600.0

@@ -70,6 +70,21 @@ public partial class LevelSwitcher : Node3D
         Current = level;
     }
 
+    /// <summary>Hides the currently shown level (keeping persistent levels alive outside the tree).</summary>
+    public void HideCurrent()
+    {
+        if (_shown == null) return;
+        if (IsInstanceValid(_shown) && _shown.GetParent() == this)
+            RemoveChild(_shown);
+        if (!Persistent.Contains(Current))
+        {
+            if (IsInstanceValid(_shown)) _shown.QueueFree();
+            _instances.Remove(Current);
+        }
+        _shown = null;
+        Current = new();
+    }
+
     // The levels waiting outside the tree are not freed with it.
     // Made by Claude.
     public override void _ExitTree()

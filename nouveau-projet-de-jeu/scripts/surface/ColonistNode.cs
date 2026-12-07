@@ -1,4 +1,5 @@
 #nullable enable
+using CapitalSpatial.Colony;
 using CapitalSpatial.Colony.Model;
 using CapitalSpatial.Components;
 using Godot;
@@ -6,9 +7,9 @@ using Godot;
 namespace CapitalSpatial.Surface;
 
 /// <summary>
-/// The body of one colonist: the miner model walking where the simulation says its record is, on the ground, with a
-/// <see cref="HealthComponent"/> mirroring its HP (Component + Observer patterns) and an <see cref="AnimationPlayer"/>
-/// switching between Walk and Idle.
+/// The body of one colonist: the miner model walking on terrain ground, snapping cleanly to a building's
+/// <c>WorkSpot</c> marker while working (never climbing onto building roofs), carrying a <see cref="HealthComponent"/>
+/// (Component + Observer patterns) and driving its <see cref="AnimationPlayer"/> between Walk, Work and Idle.
 /// </summary>
 public partial class ColonistNode : Node3D
 {
@@ -17,9 +18,11 @@ public partial class ColonistNode : Node3D
 
     PlanetSession _session = null!;
     AnimationPlayer? _animator;
+    HealthBar3D _healthBar = null!;
     float _y;
     float _lastHp = -1f;
-    bool _wasMoving;
+    float _lastMaxHp = -1f;
+    string _currentClip = "";
     bool _listening;
 
     public void Setup(ColonistRecord record, PlanetSession session, Node3D model)
@@ -33,6 +36,9 @@ public partial class ColonistNode : Node3D
         _y = session.GroundY(record.X, record.Z);
         Position = new Vector3(record.X, _y, record.Z);
         SyncHealth();
+        _healthBar = new HealthBar3D();
+        AddChild(_healthBar);
+        _healthBar.Bind(Health, heightOffset: 2.35f, width: 1.15f, height: 0.14f, fontSize: 32);
         Attach();
     }
 
@@ -58,33 +64,71 @@ public partial class ColonistNode : Node3D
 
     void SyncHealth()
     {
-        if (Mathf.IsEqualApprox(_lastHp, Record.Hp)) return;
+        float maxHp = IsInstanceValid(ColonyManager.Instance)
+            ? ColonyManager.Instance.Sim.Of(_session.Planet).ColonistMaxHp
+            : Health.MaxHealth;
+        if (Mathf.IsEqualApprox(_lastHp, Record.Hp) && Mathf.IsEqualApprox(_lastMaxHp, maxHp)) return;
         _lastHp = Record.Hp;
-        Health.Mirror(Record.Hp, Health.MaxHealth);
+        _lastMaxHp = maxHp;
+        Health.Mirror(Record.Hp, maxHp);
     }
 
-    // Made by Claude.
     public override void _Process(double delta)
     {
         SyncHealth();
+        Visible = !Record.Inside && !Health.IsDead;
+
+        if (Record.State == ColonistState.Working && TryPlaceAtWorkSpot())
+        {
+            DriveAnimation("Work");
+            return;
+        }
+
         var from = Position;
         _y = Mathf.Lerp(_y, _session.GroundY(Record.X, Record.Z), 0.25f);
-        Visible = !Record.Inside && !Health.IsDead;
         var to = new Vector3(Record.X, _y, Record.Z);
         Position = to;
         var flat = new Vector3(to.X - from.X, 0, to.Z - from.Z);
         bool moving = flat.LengthSquared() > 0.0001f;
-        // The miner model faces +Z: useModelFront turns that side, not -Z, toward the way it walks.
-        if (moving) LookAt(to + flat, Vector3.Up, true);
-        DriveAnimation(moving);
+        if (moving) LookAt(to + flat, Vector3.Up);
+        DriveAnimation(Record.State == ColonistState.Working ? "Work" : moving ? "Walk" : "Idle");
     }
 
-    void DriveAnimation(bool moving)
+    bool TryPlaceAtWorkSpot()
     {
-        if (_animator is null || !IsInstanceValid(_animator) || moving == _wasMoving) return;
-        _wasMoving = moving;
-        string clip = moving && _animator.HasAnimation("Walk") ? "Walk" : "Idle";
-        if (_animator.HasAnimation(clip) && _animator.CurrentAnimation != clip)
+        if (Record.PostId < 0) return false;
+        var building = _session.FindBuilding(Record.PostId);
+        if (building is null) return false;
+
+        int slot = 0;
+        if (IsInstanceValid(ColonyManager.Instance))
+        {
+            var post = ColonyManager.Instance.Sim.Of(_session.Planet).BuildingById(Record.PostId);
+            if (post is not null)
+            {
+                int idx = post.Workers.IndexOf(Record.Id);
+                if (idx >= 0) slot = idx;
+            }
+        }
+
+        if (!building.TryGetWorkSpot(slot, out var spot)) return false;
+
+        GlobalPosition = spot.Origin;
+        _y = Position.Y;
+        var forward = -spot.Basis.Z;
+        var flat = new Vector3(forward.X, 0f, forward.Z);
+        if (flat.LengthSquared() > 0.0001f)
+            LookAt(GlobalPosition + flat, Vector3.Up);
+        return true;
+    }
+
+    void DriveAnimation(string wanted)
+    {
+        if (_animator is null || !IsInstanceValid(_animator)) return;
+        string clip = _animator.HasAnimation(wanted) ? wanted : "Idle";
+        if (clip == _currentClip && _animator.IsPlaying()) return;
+        _currentClip = clip;
+        if (_animator.HasAnimation(clip))
             _animator.Play(clip);
     }
 }

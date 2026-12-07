@@ -48,6 +48,8 @@ public partial class TabletControl : Control
     public void ShowPanel(PanelView view)
     {
         int focused = Cards().IndexOf(GetViewport().GuiGetFocusOwner() as OptionCard);
+        _shell.CustomMinimumSize = new Vector2(500, 0);
+        _body.CustomMinimumSize = new Vector2(500, 0);
         HudStyle.Clear(_body);
         _body.AddChild(Header(view.Title, view.Subtitle));
         _body.AddChild(OptionsSection(view));
@@ -73,6 +75,8 @@ public partial class TabletControl : Control
     // Made by Claude.
     public void ShowMenu(MenuView view)
     {
+        _shell.CustomMinimumSize = new Vector2(420, 0);
+        _body.CustomMinimumSize = new Vector2(420, 0);
         HudStyle.Clear(_body);
         _body.AddChild(Header(view.Header, Menus.Company));
         _body.AddChild(MenuBody(view));
@@ -116,8 +120,15 @@ public partial class TabletControl : Control
         bool sliding = !Visible || !Mathf.IsEqualApprox(_left, left);
         _left = left;
         Visible = true;
-        Place(left, width, sliding ? Slide : 0);
-        if (sliding) SlideIn(left, width);
+        if (sliding)
+        {
+            Place(left, width, Slide);
+            SlideIn(left, width);
+        }
+        else if (_tween is null || !_tween.IsRunning())
+        {
+            Place(left, width, 0);
+        }
     }
 
     // Made by Claude.
@@ -167,9 +178,10 @@ public partial class TabletControl : Control
         var grid = new GridContainer { Columns = view.Columns, MouseFilter = MouseFilterEnum.Ignore };
         grid.AddThemeConstantOverride("h_separation", 6);
         grid.AddThemeConstantOverride("v_separation", 6);
+        float lineWidth = view.Columns > 1 ? 180f : 380f;
         foreach (var option in view.Options)
         {
-            var card = new OptionCard(option);
+            var card = new OptionCard(option, lineWidth);
             card.Picked += choice => OptionPicked?.Invoke(choice);
             grid.AddChild(card);
         }
@@ -248,6 +260,7 @@ public partial class TabletControl : Control
         var heading = HudStyle.Text(view.Heading, Face.Sans600, 30, view.HeadingAlert ? HudStyle.AlertInk : HudStyle.Ink);
         var text = HudStyle.Text(view.Text, Face.Sans400, 14, HudStyle.Ink2);
         text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        text.Size = new Vector2(390, 0);
         return HudStyle.Panel(Widgets.Section(14, 14, 12), HudStyle.Column(6, heading, text));
     }
 
@@ -359,7 +372,11 @@ public partial class TabletControl : Control
     static Label Small(string text, Color color, bool wrap = false)
     {
         var label = HudStyle.Text(text, Face.Sans400, 13, color);
-        if (wrap) label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        if (wrap)
+        {
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            label.Size = new Vector2(460, 0);
+        }
         return label;
     }
 }

@@ -11,7 +11,7 @@ environment = ExtResource("1_sky")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 editor_description = "High in the north-east, behind the player who arrives looking south. Its energy looks low: in this renderer a directional light lands at about pi times its energy, so 0.4 lights the ground near its palette colour."
-transform = Transform3D(-0.7071, -0.5792, 0.4056, 0, 0.5736, 0.8192, -0.7071, 0.5792, -0.4056, 0, 50, 0)
+transform = Transform3D(-0.7071068, -0.57921094, 0.40560406, 0, 0.5736108, 0.819128, -0.7071068, 0.57921094, -0.40560406, 0, 50, 0)
 light_color = Color(1, 0.96, 0.88, 1)
 light_energy = 0.4
 shadow_enabled = true

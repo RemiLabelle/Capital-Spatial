@@ -41,7 +41,7 @@ public partial class PlanetPlayer : CharacterBody3D
         _feed = feed;
         Name = "PlanetPlayer";
         CollisionLayer = 4;
-        CollisionMask = 1;
+        CollisionMask = 1 | PlacedBuilding.SolidLayer;
         AddToGroup("player");
         AddChild(new CollisionShape3D { Shape = new CapsuleShape3D { Radius = 0.4f, Height = 1.7f }, Position = Vector3.Up * 0.85f });
         _eye = new Camera3D { Position = Vector3.Up * Eye, Fov = 75f, Current = false, Name = "Camera3D" };

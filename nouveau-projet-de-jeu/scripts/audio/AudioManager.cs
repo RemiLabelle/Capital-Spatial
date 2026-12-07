@@ -68,10 +68,20 @@ public partial class AudioManager : Node
 
     public override void _ExitTree()
     {
+        _fadeTween?.Kill();
+        _currentMusic = null;
         if (IsInstanceValid(_musicPlayer))
+        {
             _musicPlayer.Finished -= OnMusicFinished;
+            _musicPlayer.Stop();
+            _musicPlayer.Stream = null;
+        }
         if (_enginePlayer is not null && IsInstanceValid(_enginePlayer))
+        {
             _enginePlayer.Finished -= OnEngineFinished;
+            _enginePlayer.Stop();
+            _enginePlayer.Stream = null;
+        }
         if (IsInstanceValid(GameManager.Instance))
             GameManager.Instance.StateChanged -= OnGameStateChanged;
     }
