@@ -15,13 +15,22 @@ project=$(cd "$(dirname "$0")/.." && pwd)
 fps=60
 resolution=1280x720
 fail() { echo "render_eve_entry.sh: FAILED: $*" >&2; exit 1; }
+# ffprobe sits beside ffmpeg when ffmpeg is given as a path (either kind of slash), else it is looked up on PATH.
+find_probe() {
+	case "$1" in
+		*/* | *\\*) printf '%s/ffprobe' "$(printf '%s' "$1" | sed 's|[/\\][^/\\]*$||')" ;;
+		*) command -v ffprobe ;;
+	esac
+}
 
 mkdir -p "$(dirname "$out")"
 out=$(cd "$(dirname "$out")" && pwd)/$(basename "$out")
-frames=$(mktemp -d)
 override="$project/override.cfg"
 [ ! -e "$override" ] || fail "$override exists: this script writes and removes it"
+frames=$(mktemp -d)
+# From here override.cfg is this run's own, so every way out removes it; a signal exits, which runs the EXIT trap.
 trap 'rm -rf "$frames"; rm -f "$override"' EXIT
+trap 'exit 1' INT TERM HUP
 log="${out%.mp4}.log"
 
 (cd "$project" && dotnet build "Nouveau projet de jeu.sln" -nologo -v q) || fail "dotnet build failed"
@@ -47,7 +56,8 @@ echo "render_eve_entry.sh: $count frames at $fps a second"
 	-map 0:v -map 1:a -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -movflags +faststart \
 	-c:a aac -b:a 192k -shortest "$out" || fail "ffmpeg could not encode"
 [ -s "$out" ] || fail "the video is empty"
-probe=$(dirname "$ffmpeg")/ffprobe
+probe=$(find_probe "$ffmpeg")
+[ -n "$probe" ] || fail "no ffprobe on PATH (ffmpeg was given without a folder)"
 streams=$("$probe" -v error -show_entries stream=codec_type -of csv=p=0 "$out" | tr '\n' ' ')
 case "$streams" in *video*) ;; *) fail "no video stream in $out" ;; esac
 case "$streams" in *audio*) ;; *) fail "no sound in $out" ;; esac

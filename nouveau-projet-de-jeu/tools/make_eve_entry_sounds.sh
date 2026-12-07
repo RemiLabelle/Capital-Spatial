@@ -2,8 +2,8 @@
 # Makes the Eve entry cutscene's sound kit with ffmpeg's own sources (no downloads): loops cross-faded onto themselves
 # so they loop without a seam, one-shots normalised. Every noise source is seeded and aevalsrc's random() is
 # deterministic, so the same ffmpeg build writes the same eight files, byte for byte.
-# Usage: sh tools/make_eve_entry_sounds.sh <ffmpeg> <output folder>
-# For example: sh tools/make_eve_entry_sounds.sh "$FF" assets/cutscenes/eve_entry/sfx
+# Usage: bash tools/make_eve_entry_sounds.sh <ffmpeg> <output folder>   (bash: it uses pipefail and local)
+# For example: bash tools/make_eve_entry_sounds.sh "$FF" assets/cutscenes/eve_entry/sfx
 # Writes 44.1 kHz, 16-bit rumble_loop, roar_loop, wind_loop, cockpit_hum_loop, alarm, boom, whoosh and crackle (.wav).
 set -euo pipefail
 if [ "$#" -ne 2 ]; then

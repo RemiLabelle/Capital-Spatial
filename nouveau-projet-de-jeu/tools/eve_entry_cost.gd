@@ -1,22 +1,20 @@
 extends SceneTree
 ## What the Eve entry cutscene costs to draw (spec Goal 11: every frame of a 1080p run under 16.7 ms, the sea and the
 ## clouds under 8.3 ms of GPU). It draws, so it runs with the GUI build, not headless, with vsync off:
-## godot --path . --resolution 1920x1080 -s tools/eve_entry_cost.gd
-## godot --path . --resolution 1920x1080 --rendering-driver opengl3_angle -s tools/eve_entry_cost.gd
+## godot --path . --resolution 1920x1080 --fullscreen -s tools/eve_entry_cost.gd
+## godot --path . --resolution 1920x1080 --fullscreen --rendering-driver opengl3_angle -s tools/eve_entry_cost.gd
+## (--fullscreen: without it the window is not given an exact 1920x1080, and the numbers are not 1080p's.)
 ## First, at each of the proof's moments (the run posed there with Timeline.seek(t, true) and paused), the median GPU
 ## time of FRAMES frames (readings of zero left out; on ANGLE it always reads 0, so it is reported as unavailable) and
 ## the median wall time of a frame. Then a whole-run pass on a new preview, every shader already compiled: `opening`
 ## played once from 0 s to its end with Engine.max_fps 0, the wall time of every frame between process frames (the
 ## first left out), and the frame count, p100, p99 and every frame over 16.7 ms with its run time.
 
-const PREVIEW := "res://assets/cutscenes/eve_entry/eve_entry_preview.tscn"
-const TIMELINE := "EveEntry/Timeline"
+const Run := preload("res://tools/eve_entry_tool_run.gd")
 const MOMENTS := [0.3, 1.5, 2.6, 3.5, 5.0, 6.8, 8.5, 9.8, 10.4, 11.4, 12.5, 14.0]
 const FRAMES := 120
 # Frames drawn after posing a moment before it is timed, so what it brings in is settled.
 const SETTLE_FRAMES := 30
-# Waiting for the run to start (the warm-up comes first), in frames.
-const START_FRAMES := 3600
 const BUDGET_MS := 16.7
 const GPU_BUDGET_MS := 8.3
 
@@ -29,12 +27,12 @@ func _initialize() -> void:
 	RenderingServer.viewport_set_measure_render_time(viewport, true)
 	print("%s, %s, %d x %d, vsync off" % [RenderingServer.get_video_adapter_name(),
 		RenderingServer.get_video_adapter_api_version(), root.size.x, root.size.y])
-	var preview := await start_run()
+	var preview := await Run.start_run(self)
 	if preview == null:
 		printerr("the run never started")
 		quit(1)
 		return
-	var timeline := preview.get_node(TIMELINE) as AnimationPlayer
+	var timeline := preview.get_node(Run.TIMELINE) as AnimationPlayer
 	print("moment: median gpu ms (budget %.1f), median frame ms, over %d frames" % [GPU_BUDGET_MS, FRAMES])
 	var over := 0
 	for time: float in MOMENTS:
@@ -51,25 +49,13 @@ func _initialize() -> void:
 	print("moments over the gpu budget: %d" % over)
 	preview.free()
 	await process_frame
-	preview = await start_run()
+	preview = await Run.start_run(self)
 	if preview == null:
 		printerr("the second run never started")
 		quit(1)
 		return
 	await whole_run(preview)
 	quit(0)
-
-
-## Adds a preview and waits, a frame at a time, until its run has started (after its warm-up). Null when it never does.
-func start_run() -> Node:
-	var preview: Node = load(PREVIEW).instantiate()
-	root.add_child(preview)
-	var timeline := preview.get_node(TIMELINE) as AnimationPlayer
-	var frames := 0
-	while not (timeline.is_playing() and timeline.current_animation == "opening") and frames < START_FRAMES:
-		await process_frame
-		frames += 1
-	return preview if timeline.is_playing() else null
 
 
 ## (median gpu ms with the zero readings left out, median wall ms of a frame) over FRAMES frames.
@@ -90,7 +76,7 @@ func measure(viewport: RID) -> Vector2:
 
 ## Plays `opening` from the start to its end and prints the frame times of the whole run.
 func whole_run(preview: Node) -> void:
-	var timeline := preview.get_node(TIMELINE) as AnimationPlayer
+	var timeline := preview.get_node(Run.TIMELINE) as AnimationPlayer
 	var times := []
 	var at := []
 	var last := Time.get_ticks_usec()
@@ -123,4 +109,5 @@ func median(values: Array) -> float:
 		return 0.0
 	var sorted := values.duplicate()
 	sorted.sort()
+	@warning_ignore("integer_division") # the upper middle of an even count
 	return sorted[sorted.size() / 2]
