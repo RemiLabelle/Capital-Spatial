@@ -1,4 +1,5 @@
 #nullable enable
+using System.Linq;
 using CapitalSpatial.Colony.Model;
 using CapitalSpatial.Hud.Model;
 using Godot;
@@ -26,10 +27,19 @@ public static class BuildingFactory
     public static string ScenePath(BuildingKind kind, Hud.Model.Planet planet) =>
         $"res://assets/buildings/{Folder(kind)}/{Folder(kind)}_{(planet == Hud.Model.Planet.Eve ? "eve" : "adam")}.tscn";
 
-    /// <summary>The model alone, for the ghost.</summary>
+    /// <summary>The model alone. The scene carries its collision bodies (the -colonly mesh); a ghost is made with <paramref name="solid"/> false and keeps none.</summary>
     // Made by Claude.
-    public static Node3D CreateModel(BuildingKind kind, Hud.Model.Planet planet) =>
-        ResourceLoader.Load<PackedScene>(ScenePath(kind, planet)).Instantiate<Node3D>();
+    public static Node3D CreateModel(BuildingKind kind, Hud.Model.Planet planet, bool solid = true)
+    {
+        var model = ResourceLoader.Load<PackedScene>(ScenePath(kind, planet)).Instantiate<Node3D>();
+        if (solid) return model;
+        foreach (var body in model.FindChildren("*", "CollisionObject3D", true, false).OfType<CollisionObject3D>())
+        {
+            body.GetParent().RemoveChild(body);
+            body.Free();
+        }
+        return model;
+    }
 
     public static PlacedBuilding Create(BuildingRecord record, Hud.Model.Planet planet, float groundY)
     {
