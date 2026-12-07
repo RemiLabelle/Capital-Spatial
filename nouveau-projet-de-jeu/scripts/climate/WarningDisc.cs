@@ -38,7 +38,7 @@ public partial class WarningDisc : MeshInstance3D
 
     // The disc, flat at y = 0: two triangles for each segment of each band between two rings, as the preview's quads.
     // It is not indexed, so that the rim's corners are its own: a corner is white, of alpha 1 on the rim, 0 on the fill.
-    static ArrayMesh Build()
+    internal static ArrayMesh Build()
     {
         int bands = Rings.Length - 1;
         var corners = new Vector3[Segments * bands * 6];

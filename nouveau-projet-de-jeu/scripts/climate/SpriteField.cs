@@ -42,13 +42,18 @@ public partial class SpriteField : ClimateField
     static readonly StringName FadeOut = "fade_out";
     static readonly StringName Spin = "spin";
     static readonly StringName NearFade = "near_fade";
+    static readonly StringName SpotAt = "spot_at";
+    static readonly StringName SpotCount = "spot_count";
 
     // Every key Configure sets.
     static readonly StringName[] Keys =
     [
         Life, Slots, AcceptScale, RateCurve, Spawn, Reach, Along, Height, VelocityX, VelocityY, VelocityZ, Gravity,
-        Size0, Size1, Colour0, Colour1, Alpha, Shape, Facing, StreakScale, Width, FadeIn, FadeOut, Spin, NearFade,
+        Size0, Size1, Colour0, Colour1, Alpha, Shape, Facing, StreakScale, Width, FadeIn, FadeOut, Spin, NearFade, SpotAt,
+        SpotCount,
     ];
+
+    const int SpotLimit = 16;
 
     bool _configured;
 
@@ -93,8 +98,24 @@ public partial class SpriteField : ClimateField
         material.SetShaderParameter(FadeOut, e.FadeOut);
         material.SetShaderParameter(Spin, e.Spin);
         material.SetShaderParameter(NearFade, nearFade);
+        material.SetShaderParameter(SpotAt, new Vector3[SpotLimit]);
+        material.SetShaderParameter(SpotCount, 0);
         MaterialOverride = material;
         _configured = true;
+    }
+
+    /// <summary>
+    /// For an emitter of <see cref="SpawnShape.Spots"/>: the points, in the root's frame, that its particles are born at
+    /// (at most 16); a particle picks one at each birth. Call after <see cref="Configure"/>.
+    /// </summary>
+    public void SetSpots(Vector3[] spots)
+    {
+        if (MaterialOverride is not ShaderMaterial material) return;
+        var table = new Vector3[SpotLimit];
+        int count = System.Math.Min(spots.Length, SpotLimit);
+        System.Array.Copy(spots, table, count);
+        material.SetShaderParameter(SpotAt, table);
+        material.SetShaderParameter(SpotCount, count);
     }
 
     internal override IReadOnlyCollection<StringName> ConfiguredKeys => _configured ? Keys : [];

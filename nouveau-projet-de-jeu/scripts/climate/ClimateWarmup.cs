@@ -18,6 +18,8 @@ public partial class ClimateWarmup : Node3D
     const string WarningDiscShader = Common + "warning_disc.gdshader";
     const string WaterPatchShader = Common + "water_patch.gdshader";
     const string SandWallShader = "res://assets/climate/sandstorm/sand_wall.gdshader";
+    const string EruptionDir = "res://assets/climate/eruption/";
+    const string AshBillowsShader = EruptionDir + "ash_billows.gdshader";
     const string PalmScene = "res://assets/surface/palm/palm_eve.tscn";
     const string PalmMesh = "PalmEve";
     const float Ahead = 6f; // m in front of the camera that each part is drawn
@@ -34,6 +36,10 @@ public partial class ClimateWarmup : Node3D
         WarningDiscShader,
         WaterPatchShader,
         SandWallShader,
+        AshBillowsShader,
+        EruptionDir + "ash_blanket.gdshader",
+        EruptionDir + "lava_core.gdshader",
+        EruptionDir + "lava_glow.gdshader",
     ];
 
     /// <summary>For tests: <see cref="Shaders"/>, which GDScript cannot reach as a static.</summary>
@@ -84,6 +90,7 @@ public partial class ClimateWarmup : Node3D
                 patch.Lay(new Rect2(-2, -2, 4, 4), 0, 0);
                 return patch;
             case SandWallShader:
+            case AshBillowsShader:
                 var wall = new BillowField();
                 wall.Configure(1, box);
                 wall.MaterialOverride = new ShaderMaterial { Shader = GD.Load<Shader>(shader) };
