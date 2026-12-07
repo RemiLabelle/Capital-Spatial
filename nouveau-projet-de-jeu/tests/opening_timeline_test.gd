@@ -816,8 +816,9 @@ func largest_bone_distance(a: Array, b: Array) -> float:
 
 ## The same moment played at 30 and at 60 frames a second: the posed bones of the three actors (clip, blend, root and
 ## glance) agree. A clip changed by a key starts on the first step after it, so a coarser step starts it up to a step later:
-## each bone may differ by the motion it makes in two 1/60 s steps (read from the 60 frames a second run, either side)
-## and 10 mm. The control: the 60 frames a second run against itself three steps later is out of that bound for some bone.
+## each bone may differ by the motion it makes in two 1/60 s steps (read from the 60 frames a second run, either side, in the
+## world or in the skeleton's own space, whichever is larger: a planted foot stands still in the world while the clip moves
+## it) and 10 mm. The control: the 60 frames a second run against itself three steps later is out of that bound for some bone.
 func test_poses_agree_at_30_and_60_fps() -> void:
 	var slow := await stepped_run(30)
 	var fast := await stepped_run(60)
@@ -833,8 +834,14 @@ func test_poses_agree_at_30_and_60_fps() -> void:
 			var after: PackedVector3Array = fast[key + 20][actor]
 			var late: PackedVector3Array = fast[key + 60][actor]
 			var other: PackedVector3Array = slow[key][actor]
+			var own_here: PackedVector3Array = fast[-key][actor]
+			var own_before: PackedVector3Array = fast[-(key - 20)][actor]
+			var own_after: PackedVector3Array = fast[-(key + 20)][actor]
 			for bone in here.size():
-				var allowed := maxf(here[bone].distance_to(before[bone]), here[bone].distance_to(after[bone])) * 2.0 + 0.01
+				# the motion in the world, or in the skeleton's own space where a planted foot is still in the world while the clip moves it
+				var motion := maxf(here[bone].distance_to(before[bone]), here[bone].distance_to(after[bone]))
+				motion = maxf(motion, maxf(own_here[bone].distance_to(own_before[bone]), own_here[bone].distance_to(own_after[bone])))
+				var allowed := motion * 2.0 + 0.01
 				var share := other[bone].distance_to(here[bone]) / allowed
 				checked += 1
 				if share > worst:
