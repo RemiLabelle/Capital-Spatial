@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://assets/surface/runway/runway_adam.glb" id="1_model"]
+[ext_resource type="PackedScene" path="res://assets/props/titan_parked/titan_parked.tscn" id="2_titan"]
 
 [node name="RunwayAdam" instance=ExtResource("1_model")]
 
@@ -9,3 +10,6 @@ editor_description = "Where the ship stands on the runway, in the middle of its 
 
 [node name="Arrival" parent="RunwayAdam"]
 editor_description = "Where the player appears after the fade, beside the ship on the runway's front edge: -Z points off the runway's front, at the island's interior on Ève and south on Adam."
+
+[node name="TitanParked" parent="RunwayAdam/ShipPad" instance=ExtResource("2_titan")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, -0.8, 0, 0)

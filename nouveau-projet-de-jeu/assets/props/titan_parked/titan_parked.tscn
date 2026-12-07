@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/space/titan/titan.glb" id="1_model"]
+
+[sub_resource type="BoxShape3D" id="Shape_Hull"]
+size = Vector3(4.2, 3.3, 10)
+
+[node name="TitanParked" type="StaticBody3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="AnimationPlayer" parent="Model" index="14"]
+autoplay = &"parked"
+
+[node name="HullShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+shape = SubResource("Shape_Hull")
