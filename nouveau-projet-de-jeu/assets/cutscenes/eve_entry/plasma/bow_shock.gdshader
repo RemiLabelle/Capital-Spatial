@@ -6,8 +6,8 @@ render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_never, fog_d
 // flowing back. The outline is soft and ragged (no clean ellipse), and from behind, looking into its open end, the
 // inner wall shows as a hot corona around the ship's outline instead of a swirl of flame tongues.
 // The fire is light, ALBEDO, laid over what is behind it as far as it covers it, ALPHA = cover * coverage: blended
-// premultiplied, the pixel is light + (1 - cover * coverage) * behind. Its coverage is its glow times cover_gain, up to 1 (the light is
-// the ramp's colour times the glow), so at cover 0 it only adds light, the preview's look.
+// premultiplied, the pixel is light + (1 - cover * coverage) * behind. Its coverage is its glow times cover_gain, up to
+// 1 (the light is the ramp's colour times the glow), so at cover 0 it only adds light, the preview's look.
 #include "res://assets/cutscenes/eve_entry/plasma/plasma.gdshaderinc"
 
 uniform float fresnel_power = 2.2; // more = a thinner, sharper rim
@@ -27,7 +27,7 @@ uniform float face_clear : hint_range(0.0, 1.0) = 0.0; // how much fire the cone
 uniform float face_cone = 9.0;
 uniform float face_cone_soft = 6.0;
 uniform float cover : hint_range(0.0, 1.0) = 0.0; // 0 = the fire adds light only; 1 = it covers what is behind it
-uniform float cover_gain = 1.0; // how fast the covering grows with the glow: more = the fire covers what is behind it sooner
+uniform float cover_gain = 1.0; // how fast the covering grows with the glow: more = it covers what is behind sooner
 
 varying vec3 local_camera;
 varying vec3 local_vertex;

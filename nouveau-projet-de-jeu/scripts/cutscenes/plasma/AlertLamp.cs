@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Godot;
 
 namespace CapitalSpatial.Cutscenes.Plasma;
@@ -33,8 +32,9 @@ public partial class AlertLamp : PlasmaPart
         }
     }
 
-    /// <summary>How many times a second the lamp blinks, each blink on for its first half, dim for its second.</summary>
-    [Export(PropertyHint.Range, "0.1,20,0.1,suffix:Hz")] public float BlinksPerSecond { get; set; } = 2f;
+    /// <summary>How many times a second the lamp blinks: on for the first half of a blink, then dim.</summary>
+    [Export(PropertyHint.Range, "0.1,20,0.1,suffix:Hz")]
+    public float BlinksPerSecond { get; set; } = 2f;
 
     /// <summary>The lamp's energy when it is on and Alert is 1.</summary>
     [Export(PropertyHint.Range, "0,16,0.1")] public float Energy { get; set; } = 4f;
@@ -47,7 +47,7 @@ public partial class AlertLamp : PlasmaPart
     protected override void Apply()
     {
         if (!IsInstanceValid(Lamp)) return;
-        double blinks = Plasma.Seconds * BlinksPerSecond;
+        double blinks = Plasma.FrameSeconds * BlinksPerSecond;
         bool on = blinks - Mathf.Floor(blinks) < 0.5;
         Lamp.LightEnergy = _alert * (on ? 1f : OffLevel) * Energy;
     }

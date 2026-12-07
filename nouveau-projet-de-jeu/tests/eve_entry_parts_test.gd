@@ -82,17 +82,24 @@ const TESTS := [
 	"test_clock_reads_the_timeline",
 	"test_brightness_is_the_product",
 	"test_contact_light_takes_the_mid_color",
+	"test_bow_shock_uniform_values",
+	"test_bow_shock_rebuilds_a_new_shell",
+	"test_part_follows_its_hub",
 	"test_trail_amount_flare_zero_hide",
 	"test_sparks_box_holds_them",
+	"test_sparks_start_on_the_bow_shock",
 	"test_part_uniforms_exist",
 	"test_sparks_have_no_simulation",
 	"test_sparks_use_real_seconds",
+	"test_sparks_fade_in",
 	"test_flare_keeps_the_pull",
 	"test_wake_reaches_its_length",
 	"test_titan_parts_found",
 	"test_second_titan_unchanged",
 	"test_cabin_layers",
 	"test_zero_hides_the_glow",
+	"test_hull_glow_reports_a_missing_name",
+	"test_cabin_lights_apply_when_they_change",
 	"test_lamp_blinks_in_real_seconds",
 	"test_buffet_zero_is_still",
 	"test_lights_stay_shown",
@@ -273,6 +280,24 @@ const BOOST := 1.5
 const PRODUCT_EPSILON := 1e-6
 # test_contact_light_takes_the_mid_color edits the look's MidColor to this while it plays.
 const NEW_MID := Color(1, 0.4, 0.1)
+
+# test_bow_shock_uniform_values: the values it sets on the bow shock, the outer shell's defaults (P's bow shock), and
+# the Heat up to which the shells hide. test_part_follows_its_hub's second Heat. The new shells of
+# test_bow_shock_rebuilds_a_new_shell and test_sparks_start_on_the_bow_shock.
+const FACE_POINT := Vector3(-0.4, 2.1, -1.5)
+const FACE_CLEAR := 0.7
+const COVER := 0.6
+const RIM := 0.3
+const OUTER_TIP := -5.95
+const OUTER_LENGTH := 8.6
+const COLD_HEAT := 0.001
+const OTHER_HEAT := 0.9
+const NEW_TIP := -4.0
+const NEW_SHELL_LENGTH := 9.0
+const NEW_WIDTH := 5.0
+# test_cabin_lights_apply_when_they_change: a CabinLights level, and an energy set by hand.
+const HALF := 0.5
+const HAND_SET := 7.0
 
 # The wake, the flare and the sparks, by the names the scene gives them: each part's script, its shader, and the
 # uniforms it sets beyond PlasmaPart.SetShared's, which its script names only through cached StringNames.
@@ -1319,6 +1344,109 @@ func test_contact_light_takes_the_mid_color() -> void:
 	plasma.free()
 
 
+## Each shell's own uniforms are what the scene gives it: tip_z and end_z the shape's TipZ and its TipZ + Length (the
+## outer shell's defaults, INNER_SHELL's), face_point, face_clear, cover and rim the part's values, fresnel_power the
+## look's. The shells hide at Heat 0.001 and show above it.
+func test_bow_shock_uniform_values() -> void:
+	var plasma := add_plasma(root)
+	var bow: Node = plasma.get_node("BowShock")
+	bow.FacePoint = FACE_POINT
+	bow.FaceClear = FACE_CLEAR
+	bow.Cover = COVER
+	bow.Rim = RIM
+	plasma.Heat = WARM
+	await process_frame
+	var materials := shell_materials(plasma)
+	var look: Resource = plasma.Look
+	var ends := [[OUTER_TIP, OUTER_TIP + OUTER_LENGTH], [INNER_SHELL.TipZ, INNER_SHELL.TipZ + INNER_SHELL.Length]]
+	var wrong := []
+	for i in materials.size():
+		var material: ShaderMaterial = materials[i]
+		var got := []
+		for uniform: String in ["tip_z", "end_z", "face_point", "face_clear", "cover", "rim", "fresnel_power"]:
+			got.append(material.get_shader_parameter(uniform))
+		var wanted := [ends[i][0], ends[i][1], FACE_POINT, FACE_CLEAR, COVER, RIM, look.FresnelPower]
+		var same := got.size() == wanted.size()
+		for k in wanted.size():
+			if got[k] == null:
+				same = false
+			elif got[k] is Vector3:
+				same = same and got[k].is_equal_approx(wanted[k])
+			else:
+				same = same and is_equal_approx(got[k], wanted[k])
+		if not same:
+			wrong.append("%s: %s, wanted %s" % [SHELLS[i], got, wanted])
+	plasma.Heat = COLD_HEAT
+	await process_frame
+	var at_threshold := shells_shown(plasma)
+	plasma.Heat = COLD_HEAT * 2.0
+	await process_frame
+	var above := shells_shown(plasma)
+	check(materials.size() == SHELLS.size() and wrong.is_empty() and at_threshold == [false, false]
+		and above == [true, true], "test_bow_shock_uniform_values",
+		"wrong values %s; shells shown at Heat %s: %s, at %s: %s" % [wrong, COLD_HEAT, at_threshold, COLD_HEAT * 2.0,
+		above])
+	plasma.free()
+
+
+## Setting Outer after the shells are built draws the new shape: the shell's mesh is the new tube and its tip_z the
+## new tip; Inner and the materials likewise; and an unset Outer removes its shell.
+func test_bow_shock_rebuilds_a_new_shell() -> void:
+	var plasma := add_plasma(root)
+	var bow: Node = plasma.get_node("BowShock")
+	plasma.Heat = WARM
+	await process_frame
+	var tube: Mesh = load(TUBE).new()
+	tube.TipZ = NEW_TIP
+	tube.Length = NEW_SHELL_LENGTH
+	bow.Outer = tube
+	var inner_tube: Mesh = load(TUBE).new()
+	inner_tube.TipZ = NEW_TIP + 1.0
+	bow.Inner = inner_tube
+	var new_material := ShaderMaterial.new()
+	new_material.shader = load(BOW_SHOCK_SHADER)
+	bow.InnerMaterial = new_material
+	await process_frame
+	var shells := shells_of(plasma)
+	var two := shells.size() == 2
+	var outer: Mesh = shells[0].mesh if two else null
+	var inner: Mesh = shells[1].mesh if two else null
+	var outer_tip: Variant = shells[0].material_override.get_shader_parameter("tip_z") if two else null
+	var inner_tip: Variant = shells[1].material_override.get_shader_parameter("tip_z") if two else null
+	var inner_heat: Variant = shells[1].material_override.get_shader_parameter("heat") if two else null
+	bow.Outer = null
+	await process_frame
+	var left := shells_of(plasma).size()
+	check(outer == tube and inner == inner_tube and outer_tip == NEW_TIP and inner_tip == NEW_TIP + 1.0
+		and inner_heat == WARM and left == 1, "test_bow_shock_rebuilds_a_new_shell",
+		"Outer set to a tube from %s: the outer shell's mesh is it %s, its tip_z %s; Inner from %s: mesh %s, tip_z %s, "
+		% [NEW_TIP, outer == tube, outer_tip, NEW_TIP + 1.0, inner == inner_tube, inner_tip]
+		+ "heat %s after a new InnerMaterial; %d shell left once Outer is unset" % [inner_heat, left])
+	plasma.free()
+
+
+## A part follows its hub: moved from one plasma to another it draws with the other's Heat.
+func test_part_follows_its_hub() -> void:
+	var first := add_plasma_parts(root)
+	var second := add_plasma(root)
+	first.Heat = WARM
+	second.Heat = OTHER_HEAT
+	var wake: Node = first.get_node("Wake")
+	wake.Trail = WARM
+	await process_frame
+	var drawn := drawn_of(wake)
+	var before: Variant = drawn.material_override.get_shader_parameter("heat") if drawn else null
+	first.remove_child(wake)
+	second.add_child(wake)
+	await process_frame
+	var after: Variant = drawn.material_override.get_shader_parameter("heat") if drawn else null
+	check(before == WARM and is_equal_approx(after, OTHER_HEAT), "test_part_follows_its_hub",
+		"the wake under a plasma at Heat %s draws with %s; moved under one at %s: %s" % [WARM, before, OTHER_HEAT,
+		after])
+	first.free()
+	second.free()
+
+
 # --- The plasma's wake, flare and sparks: PlasmaWake, HeadFlare, PlasmaSparks ---
 
 
@@ -1476,6 +1604,53 @@ func test_sparks_use_real_seconds() -> void:
 		% [code.contains("fx_seconds"), code.contains("fx_time")])
 	plasma.free()
 	timeline.free()
+
+
+## The sparks start on the bow shock's outer shell as the scene draws it: with a BowShock beside them, their shock_*
+## uniforms are its Outer's (TipZ, EndZ, width); with none, a tube's defaults.
+func test_sparks_start_on_the_bow_shock() -> void:
+	var plasma := make_plasma()
+	var bow := make_bow_shock()
+	var tube: Mesh = load(TUBE).new()
+	tube.TipZ = NEW_TIP
+	tube.Length = NEW_SHELL_LENGTH
+	tube.EndWidth = NEW_WIDTH
+	bow.set("Outer", tube)
+	plasma.add_child(bow)
+	var sparks: Node3D = load(SPARKS).new()
+	var material := ShaderMaterial.new()
+	material.shader = load(SPARKS_SHADER)
+	sparks.set("Material", material)
+	plasma.add_child(sparks)
+	root.add_child(plasma)
+	var bare := add_plasma_parts(root)
+	await process_frame
+	var drawn := drawn_of(sparks)
+	var set_up: ShaderMaterial = drawn.material_override if drawn else null
+	var got := []
+	for uniform: String in ["shock_tip_z", "shock_end_z", "shock_width"]:
+		got.append(set_up.get_shader_parameter(uniform) if set_up else null)
+	var default_tube: Mesh = load(TUBE).new()
+	var bare_drawn := drawn_of(bare.get_node("Sparks"))
+	var bare_material: ShaderMaterial = bare_drawn.material_override if bare_drawn else null
+	var bare_tip: Variant = bare_material.get_shader_parameter("shock_tip_z") if bare_material else null
+	check(got.size() == 3 and got[0] == NEW_TIP and got[1] == NEW_TIP + NEW_SHELL_LENGTH
+		and got[2] == Vector2(tube.StartWidth, NEW_WIDTH) and bare_tip == default_tube.TipZ,
+		"test_sparks_start_on_the_bow_shock", "the bow shock's Outer from %s to %s with its end %s wide: the sparks' "
+		% [NEW_TIP, NEW_TIP + NEW_SHELL_LENGTH, NEW_WIDTH] + "shock_tip_z, shock_end_z, shock_width %s; with the "
+		% [got] + "default Outer the sparks' tip %s (the default's %s)" % [bare_tip, default_tube.TipZ])
+	plasma.free()
+	bare.free()
+
+
+## A spark that starts again is faded in, not popped in: in the shader the brightness for the spark's age, t of its
+## life, is multiplied by a smoothstep rising from 0 at t = 0, so it is 0 the instant it respawns.
+func test_sparks_fade_in() -> void:
+	var code := code_of(FileAccess.get_file_as_string(SPARKS_SHADER))
+	var pattern := RegEx.create_from_string("life\\s*=[^;]*smoothstep\\(\\s*0\\.0\\s*,[^;]*t\\s*\\)")
+	var fades := pattern.search(code) != null
+	check(fades, "test_sparks_fade_in", "the shader's life is faded in from 0 at the start of a spark's life: %s"
+		% [fades])
 
 
 ## The flare keeps the preview's pull, up to 12 m toward the camera, and sizes its quad by the depth it is drawn at over
@@ -1707,6 +1882,49 @@ func test_zero_hides_the_glow() -> void:
 		and states[2] == [false, true, true, false] and states[3] == [true, false, true, false],
 		"test_zero_hides_the_glow", "at (Heat, Glow) (0, 0), (%s, 0), (0, %s), (%s, %s) the hull copies shown, hidden "
 		% [WARM, WARM, WARM, WARM] + "and the glass copy shown, hidden: %s" % [states])
+	ship.free()
+
+
+## A Titan missing the hull's meshes is one error naming them, also when the material is not set.
+func test_hull_glow_reports_a_missing_name() -> void:
+	var counts := []
+	for material: bool in [false, true]:
+		var plasma: Node = load(PLASMA).new()
+		var glow: Node3D = load(HULL_GLOW).new()
+		var bare := Node3D.new()
+		glow.set("Titan", bare)
+		if material:
+			glow.set("Material", ShaderMaterial.new())
+		plasma.add_child(glow)
+		logged.take()
+		root.add_child(plasma)
+		counts.append(logged.take())
+		plasma.free()
+		bare.free()
+	var one := "the engine logged 1 errors or warnings"
+	check(counts.size() == 2 and counts[0].contains(one) and counts[1].contains(one),
+		"test_hull_glow_reports_a_missing_name", "a bare Titan, without and with a Material: %s" % [counts])
+
+
+## CabinLights is written to the Titan's cabin when it changes, not every frame: a cabin light set by hand after the
+## first frame keeps its value until CabinLights changes again, and then follows it.
+func test_cabin_lights_apply_when_they_change() -> void:
+	var ship := add_ship(root)
+	var canopy := ship_part(ship, "CanopyGlow")
+	var light: Light3D = ship.get_node("Body/Titan/CockpitLight")
+	var built := light.light_energy
+	canopy.CabinLights = HALF
+	await process_frame
+	var dimmed := light.light_energy
+	light.light_energy = HAND_SET
+	await process_frame
+	var kept := light.light_energy
+	canopy.CabinLights = 0.0
+	await process_frame
+	var out := light.light_energy
+	check(is_equal_approx(dimmed, built * HALF) and kept == HAND_SET and out == 0.0,
+		"test_cabin_lights_apply_when_they_change", "the cockpit light as built %s, at CabinLights %s: %s; set to %s "
+		% [built, HALF, dimmed, HAND_SET] + "by hand, a frame later: %s; at CabinLights 0: %s" % [kept, out])
 	ship.free()
 
 

@@ -22,8 +22,14 @@ public abstract partial class PlasmaPart : Node3D
     static readonly StringName NoiseScaleUniform = "noise_scale";
     static readonly StringName BrightnessUniform = "brightness";
 
-    /// <summary>The hub: the parent when it is an EntryPlasma, else null.</summary>
-    protected EntryPlasma Plasma => GetParent() as EntryPlasma;
+    EntryPlasma _plasma; // the parent while the part is in the tree and it is an EntryPlasma, kept: asking costs a call
+
+    /// <summary>The hub: the parent when it is an EntryPlasma and the part is in the tree, else null.</summary>
+    protected EntryPlasma Plasma => _plasma;
+
+    public override void _EnterTree() => _plasma = GetParent() as EntryPlasma;
+
+    public override void _ExitTree() => _plasma = null;
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
     public override string[] _GetConfigurationWarnings() => Warnings.Of(
@@ -34,7 +40,7 @@ public abstract partial class PlasmaPart : Node3D
     {
         ProcessPriority = CutsceneTiming.AfterTimeline;
         Build();
-        ApplyUnderPlasma();
+        ApplyUnderPlasma(true);
     }
 
     /// <summary>
@@ -45,7 +51,7 @@ public abstract partial class PlasmaPart : Node3D
     {
     }
 
-    public override void _Process(double delta) => ApplyUnderPlasma();
+    public override void _Process(double delta) => ApplyUnderPlasma(false);
 
     /// <summary>
     /// What a setter calls after storing a new value, the part's own or the hub's: in the editor and in the tree, the
@@ -53,7 +59,7 @@ public abstract partial class PlasmaPart : Node3D
     /// </summary>
     internal void Stored()
     {
-        if (Engine.IsEditorHint() && IsInsideTree()) ApplyUnderPlasma();
+        if (Engine.IsEditorHint() && IsInsideTree()) ApplyUnderPlasma(true);
     }
 
     /// <summary>
@@ -64,8 +70,8 @@ public abstract partial class PlasmaPart : Node3D
 
     /// <summary>
     /// Gives a material what every plasma shader shares (plasma.gdshaderinc): the look's colours and noise scale, the
-    /// hub's heat, the two clocks (fx_time = Clock, fx_seconds = Seconds) and the brightness, the look's times the
-    /// hub's. Needs Plasma and its Look.
+    /// hub's heat, the two clocks (fx_time = Clock, fx_seconds = Seconds, as the hub read them this frame) and the
+    /// brightness, the look's times the hub's. Needs Plasma and its Look.
     /// </summary>
     protected void SetShared(ShaderMaterial material)
     {
@@ -76,8 +82,8 @@ public abstract partial class PlasmaPart : Node3D
         material.SetShaderParameter(EdgeColorUniform, look.EdgeColor);
         material.SetShaderParameter(TailColorUniform, look.TailColor);
         material.SetShaderParameter(HeatUniform, plasma.Heat);
-        material.SetShaderParameter(FxTimeUniform, plasma.Clock);
-        material.SetShaderParameter(FxSecondsUniform, plasma.Seconds);
+        material.SetShaderParameter(FxTimeUniform, plasma.FrameClock);
+        material.SetShaderParameter(FxSecondsUniform, plasma.FrameSeconds);
         material.SetShaderParameter(NoiseScaleUniform, look.NoiseScale);
         material.SetShaderParameter(BrightnessUniform, look.Brightness * plasma.Brightness);
     }
@@ -93,8 +99,12 @@ public abstract partial class PlasmaPart : Node3D
         return shown;
     }
 
-    void ApplyUnderPlasma()
+    // Applies the part when it has a hub. Outside the frame (the first apply, and the editor's at-once ones) the hub's
+    // clocks are read first: the hub reads them itself once a frame, before its parts.
+    void ApplyUnderPlasma(bool readClocks)
     {
-        if (Plasma != null) Apply();
+        if (_plasma == null) return;
+        if (readClocks) _plasma.ReadClocks();
+        Apply();
     }
 }

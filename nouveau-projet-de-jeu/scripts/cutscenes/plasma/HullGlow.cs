@@ -67,12 +67,13 @@ public partial class HullGlow : PlasmaPart
         EntryPlasma plasma = Plasma;
         PlasmaLook look = plasma.Look;
         bool shown = look != null && plasma.Heat > ColdHeat;
+        Transform3D fromShip = plasma.GlobalTransform.AffineInverse();
         for (int i = 0; i < _copies.Count; i++)
-            ApplyCopy(i, plasma, shown);
+            ApplyCopy(i, fromShip, plasma, shown);
         if (look != null && IsInstanceValid(HullLight)) ApplyLight(plasma, look);
     }
 
-    void ApplyCopy(int i, EntryPlasma plasma, bool shown)
+    void ApplyCopy(int i, Transform3D fromShip, EntryPlasma plasma, bool shown)
     {
         MeshInstance3D copy = _copies[i];
         copy.Visible = shown;
@@ -80,7 +81,7 @@ public partial class HullGlow : PlasmaPart
         // The mesh's place in the ship's space (this node's parent's): the plasma's inverse times the mesh's. Sent
         // when it has moved, shown or not: a matrix handed to a material makes 112 bytes of garbage each time, and
         // the Titan stands still in the ship's space for the whole run, so the one send is made before it glows.
-        Transform3D toShip = plasma.GlobalTransform.AffineInverse() * _sources[i].GlobalTransform;
+        Transform3D toShip = fromShip * _sources[i].GlobalTransform;
         if (!_sent[i].IsEqualApprox(toShip))
         {
             _sent[i] = toShip;
@@ -91,17 +92,19 @@ public partial class HullGlow : PlasmaPart
 
     void ApplyLight(EntryPlasma plasma, PlasmaLook look)
     {
-        float flicker = FlickerBase + FlickerDepth * _noise.GetNoise2D(FlickerRate * plasma.Clock, 0f);
+        float flicker = FlickerBase + FlickerDepth * _noise.GetNoise2D(FlickerRate * plasma.FrameClock, 0f);
         HullLight.LightColor = look.MidColor.Lerp(look.CoreColor, LightWhite);
         HullLight.LightEnergy = plasma.Heat * plasma.Heat * look.HullLightEnergy * flicker;
     }
 
     // One copy on each of the Titan's outer meshes, hidden until applied. A missing node is one error, and a mesh
-    // that is not found is left without a glow. None without a Titan or a material.
+    // that is not found is left without a glow. None without a Titan or a material (a Titan with missing nodes is
+    // reported whatever the material).
     void BuildCopies()
     {
-        if (Titan == null || Material == null) return;
+        if (Titan == null) return;
         TitanParts.Report(this, Titan, MeshNames);
+        if (Material == null) return;
         foreach (string name in MeshNames)
         {
             if (Titan.GetNodeOrNull<MeshInstance3D>(name) is { } source) AddGlow(source);

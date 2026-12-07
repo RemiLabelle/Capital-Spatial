@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Godot;
 
 namespace CapitalSpatial.Cutscenes.Plasma;
@@ -20,6 +19,7 @@ public partial class PlasmaWake : PlasmaPart
 
     MeshInstance3D _tube; // null until _Ready, and when Mesh or Material was not set then
     ShaderMaterial _material; // the copy of Material the tube draws with
+    PlasmaTubeMesh _shape; // the Mesh the tube was built with, kept: reading it back from the tube makes a new object
     float _length = 460f;
     float _trail;
 
@@ -79,6 +79,7 @@ public partial class PlasmaWake : PlasmaPart
     MeshInstance3D BuildTube()
     {
         if (Mesh == null || Material == null) return null;
+        _shape = Mesh;
         _material = (ShaderMaterial)Material.Duplicate();
         var tube = new MeshInstance3D
         {
@@ -95,6 +96,6 @@ public partial class PlasmaWake : PlasmaPart
     // Gives the drawn tube the wake's length, when it has another (a new length rebuilds the mesh).
     void FitLength()
     {
-        if (_tube != null && _tube.Mesh is PlasmaTubeMesh shape && shape.Length != _length) shape.Length = _length;
+        if (_shape != null && _shape.Length != _length) _shape.Length = _length;
     }
 }

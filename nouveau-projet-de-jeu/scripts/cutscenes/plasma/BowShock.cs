@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Godot;
 
 namespace CapitalSpatial.Cutscenes.Plasma;
@@ -26,8 +25,13 @@ public partial class BowShock : PlasmaPart
     // Up to this Heat the plasma is out: the shells hide.
     const float ColdHeat = 0.001f;
 
-    Shell _outerShell; // null until _Ready, and when Outer or OuterMaterial was not set then
+    Shell _outerShell; // null until _Ready, and when Outer or OuterMaterial is not set
     Shell _innerShell; // the same, with Inner and InnerMaterial
+    bool _built; // the shells were built in _Ready: a new shape or material rebuilds its shell from then on
+    PlasmaTubeMesh _outer;
+    PlasmaTubeMesh _inner;
+    ShaderMaterial _outerMaterial;
+    ShaderMaterial _innerMaterial;
 
     // A drawn shell with the material and the shape it was built with, kept: reading them back from the node each
     // frame makes a new C# object each time.
@@ -43,21 +47,61 @@ public partial class BowShock : PlasmaPart
     float _rim;
 
     /// <summary>
-    /// The outer shell's shape, in the ship's space: the preview's bow shock, its tip at -5.95 m, 8.6 m long.
+    /// The outer shell's shape, in the ship's space: the preview's bow shock, its tip at -5.95 m, 8.6 m long. A new
+    /// shape, set once the shell is built, rebuilds the shell.
     /// </summary>
     [ExportGroup("Shells")]
-    [Export] public PlasmaTubeMesh Outer { get; set; }
+    [Export]
+    public PlasmaTubeMesh Outer
+    {
+        get => _outer;
+        set
+        {
+            if (Keyed.Store(ref _outer, value)) RebuildOuter();
+        }
+    }
 
     /// <summary>
-    /// The inner shell's shape, in the ship's space: the preview's inner shock, its tip at -5.45 m, 7 m long.
+    /// The inner shell's shape, in the ship's space: the preview's inner shock, its tip at -5.45 m, 7 m long. A new
+    /// shape, set once the shell is built, rebuilds the shell.
     /// </summary>
-    [Export] public PlasmaTubeMesh Inner { get; set; }
+    [Export]
+    public PlasmaTubeMesh Inner
+    {
+        get => _inner;
+        set
+        {
+            if (Keyed.Store(ref _inner, value)) RebuildInner();
+        }
+    }
 
-    /// <summary>The outer shell's material, on bow_shock.gdshader. The shell draws with a copy.</summary>
-    [Export] public ShaderMaterial OuterMaterial { get; set; }
+    /// <summary>
+    /// The outer shell's material, on bow_shock.gdshader. The shell draws with a copy; a new material, set once the
+    /// shell is built, rebuilds the shell.
+    /// </summary>
+    [Export]
+    public ShaderMaterial OuterMaterial
+    {
+        get => _outerMaterial;
+        set
+        {
+            if (Keyed.Store(ref _outerMaterial, value)) RebuildOuter();
+        }
+    }
 
-    /// <summary>The inner shell's material, on bow_shock.gdshader. The shell draws with a copy.</summary>
-    [Export] public ShaderMaterial InnerMaterial { get; set; }
+    /// <summary>
+    /// The inner shell's material, on bow_shock.gdshader. The shell draws with a copy; a new material, set once the
+    /// shell is built, rebuilds the shell.
+    /// </summary>
+    [Export]
+    public ShaderMaterial InnerMaterial
+    {
+        get => _innerMaterial;
+        set
+        {
+            if (Keyed.Store(ref _innerMaterial, value)) RebuildInner();
+        }
+    }
 
     /// <summary>His face, in the ship's space, in metres: the far end of the cone FaceClear clears.</summary>
     [ExportGroup("Face")]
@@ -87,9 +131,9 @@ public partial class BowShock : PlasmaPart
 
     /// <summary>
     /// How much the fire covers what is behind it: 0 adds its light only (the preview's look, lost over white cloud),
-    /// 1 lays it over what is behind, as far as it glows. The coverage is the glow (times the shader's cover_gain) alone, without the hub's
-    /// Brightness, so while Cover is above 0 the fire fades out through the hub's Heat: a Brightness keyed toward 0
-    /// would leave a dark, fire-shaped silhouette covering the scene.
+    /// 1 lays it over what is behind, as far as it glows. The coverage is the glow (times the shader's cover_gain)
+    /// alone, without the hub's Brightness, so while Cover is above 0 the fire fades out through the hub's Heat: a
+    /// Brightness keyed toward 0 would leave a dark, fire-shaped silhouette covering the scene.
     /// </summary>
     [ExportGroup("Fire")]
     [Export(PropertyHint.Range, "0,1")]
@@ -123,8 +167,31 @@ public partial class BowShock : PlasmaPart
 
     protected override void Build()
     {
-        _outerShell = BuildShell("OuterShell", Outer, OuterMaterial);
-        _innerShell = BuildShell("InnerShell", Inner, InnerMaterial);
+        _outerShell = BuildShell("OuterShell", _outer, _outerMaterial);
+        _innerShell = BuildShell("InnerShell", _inner, _innerMaterial);
+        _built = true;
+    }
+
+    // A new shape or material for a shell once built: the old shell goes, the new one is built and shown at once in the
+    // editor, in the game on the next frame.
+    void RebuildOuter()
+    {
+        if (!_built) return;
+        _outerShell = Replace(_outerShell, "OuterShell", _outer, _outerMaterial);
+        Stored();
+    }
+
+    void RebuildInner()
+    {
+        if (!_built) return;
+        _innerShell = Replace(_innerShell, "InnerShell", _inner, _innerMaterial);
+        Stored();
+    }
+
+    Shell Replace(Shell old, string name, PlasmaTubeMesh shape, ShaderMaterial template)
+    {
+        old?.Node.Free();
+        return BuildShell(name, shape, template);
     }
 
     protected override void Apply()

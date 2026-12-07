@@ -7,11 +7,11 @@ namespace CapitalSpatial.Cutscenes.Plasma;
 /// The sparks: embers streaming back from the bow shock, drawn with no simulation (plasma_sparks.gdshader). Count
 /// quads in an internal MultiMeshInstance3D, all at this node until the shader places spark i from its number and the
 /// hub's Seconds alone (real seconds, whatever the look's flicker speed), so a seek lands on the same sparks and every
-/// frame rate draws the same flight. Each starts on the bow shock's outer shell (a PlasmaTubeMesh's defaults) at a
-/// place Seed picks, flies back along +Z at SpeedMin to SpeedMax, leaning up to Spread off it, and starts again every
-/// Lifetime at its own phase; Amount shows that share of them, picked by number. The quads draw with a copy of the
-/// material the scene saves, their culling box set to where the sparks can reach (their own bounds are a quad at this
-/// node), hidden while Amount is 0 (up to 0.001).
+/// frame rate draws the same flight. Each starts on the bow shock's outer shell (the Outer of the BowShock beside
+/// them when there is one, else a PlasmaTubeMesh's defaults) at a place Seed picks, flies back along +Z at SpeedMin
+/// to SpeedMax, leaning up to Spread off it, and starts again every Lifetime at its own phase; Amount shows that
+/// share of them, picked by number. The quads draw with a copy of the material the scene saves, their culling box set
+/// to where the sparks can reach (their own bounds are a quad at this node), hidden while Amount is 0 (up to 0.001).
 /// </summary>
 [Tool]
 [GlobalClass]
@@ -152,9 +152,7 @@ public partial class PlasmaSparks : PlasmaPart
     MultiMeshInstance3D BuildStreaks()
     {
         if (Material == null) return null;
-        // The bow shock's outer shell, as a tube's defaults draw it: the sparks start on it.
-        var shock = new PlasmaTubeMesh();
-        _kept.Add(shock);
+        PlasmaTubeMesh shock = ShockShape();
         _shock = shock.GetAabb();
         _material = (ShaderMaterial)Material.Duplicate();
         _material.SetShaderParameter(ShockTipZUniform, shock.TipZ);
@@ -183,6 +181,19 @@ public partial class PlasmaSparks : PlasmaPart
         };
         AddChild(streaks, false, InternalMode.Front);
         return streaks;
+    }
+
+    // The bow shock's outer shell, which the sparks start on: the Outer of the BowShock beside them, else a tube's
+    // defaults, which is how the scene draws it.
+    PlasmaTubeMesh ShockShape()
+    {
+        foreach (Node sibling in Plasma.GetChildren())
+        {
+            if (sibling is BowShock { Outer: { } outer }) return outer;
+        }
+        var shock = new PlasmaTubeMesh();
+        _kept.Add(shock);
+        return shock;
     }
 
     // A setting that moves the sparks' reach changed: the reach follows, then the sparks apply.

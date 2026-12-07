@@ -8,8 +8,9 @@ namespace CapitalSpatial.Cutscenes.Plasma;
 /// the glass itself, in its own space, canopy_glow.gdshader), and the cockpit's key and fill lights throw the fire's
 /// light on the pilot. Glow sets them all: 0 none, 1 full. The glass's glow is an internal MeshInstance3D copy of the
 /// Titan's Glass, sharing its mesh, drawn with a copy of the material the scene saves, hidden while Glow is 0 (up to
-/// 0.001), whatever the hub's Heat. The key light surges between a third and the full of its energy, and the fill, a
-/// weaker light that warms the whole cabin, between 0.35 and 0.85 of its own, out of step with it. The lights are never
+/// 0.001), whatever the hub's Heat. The key light surges between 0.3 and the full of its energy, and the fill, a
+/// weaker light that warms the whole cabin (0.15 of the key's energy), between 0.35 and the full of that, out of step
+/// with it. The lights are never
 /// hidden, only dimmed to 0.
 /// In the game only, CabinLights dims the Titan's own cabin: its CockpitLight, CorridorLight and DashboardLight, and
 /// the glow of the cockpit's neon strips and screens, on copies of those materials kept for this Titan alone; 1 is the
@@ -47,6 +48,7 @@ public partial class CanopyGlow : PlasmaPart
     ShaderMaterial _material; // the copy of Material the glass draws with
     float _glow;
     float _cabinLights = 1f;
+    float _appliedCabin = float.NaN; // what the cabin was last dimmed to: none yet
     // What CabinLights dims in the game, with its energy as built; filled in _Ready.
     readonly List<Light3D> _cabinLightNodes = new();
     readonly List<float> _cabinLightEnergies = new();
@@ -122,7 +124,7 @@ public partial class CanopyGlow : PlasmaPart
                 _material.SetShaderParameter(GlowUniform, _glow);
             }
         }
-        if (look != null) ApplyLights(plasma.Clock, look);
+        if (look != null) ApplyLights(plasma.FrameClock, look);
         ApplyCabin();
     }
 
@@ -146,10 +148,12 @@ public partial class CanopyGlow : PlasmaPart
         }
     }
 
-    // The Titan's cabin, dimmed by CabinLights (nothing is collected in the editor).
+    // The Titan's cabin, dimmed by CabinLights when that has changed (nothing is collected in the editor).
     void ApplyCabin()
     {
         float cabin = Mathf.Clamp(_cabinLights, 0f, 1f);
+        if (cabin == _appliedCabin) return;
+        _appliedCabin = cabin;
         for (int i = 0; i < _cabinLightNodes.Count; i++)
         {
             if (IsInstanceValid(_cabinLightNodes[i])) _cabinLightNodes[i].LightEnergy = _cabinLightEnergies[i] * cabin;

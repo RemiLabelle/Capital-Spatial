@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Godot;
 
 namespace CapitalSpatial.Cutscenes.Plasma;

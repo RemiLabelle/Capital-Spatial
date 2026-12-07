@@ -21,7 +21,7 @@ static class TitanParts
         return missing.ToArray();
     }
 
-    /// <summary>The run-time error for the nodes asked for that the Titan lacks: one, naming them and the owner.</summary>
+    /// <summary>The run-time error for the nodes the Titan lacks: one, naming them and the owner.</summary>
     public static void Report(Node owner, Node titan, string[] names)
     {
         string[] missing = Missing(titan, names);
