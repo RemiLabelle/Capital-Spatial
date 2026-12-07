@@ -775,7 +775,7 @@ All figures are measured at 1080p with vsync off, on the dev RTX 3060, native GL
 | ANGLE, each event (wall clock) | ≤ +0.5 ms over the same view without it | |
 | CPU, effect scripts per frame | ≤ 0.1 ms, no garbage | |
 | CPU, `Play()` reading | ≤ 4 ms once, in the ExportRelease build | Rays: 7-17 ms, so faces instead. Faces: 4.5 ms in Debug |
-| The `Play()` frame as a whole: reading, plus the sky copy's first radiance bake | ≤ 8 ms of frame time, once per run; the wave's, ≤ 9 ms (ruling AD) | The swap frame took 2.5-3.4 ms of wall clock and +1.4 ms GPU; the first swap in a process took 7.6 ms |
+| The `Play()` frame as a whole: reading, plus the sky copy's first radiance bake | ≤ 8 ms of frame time, once per run; the wave's, ≤ 9 ms (ruling AD). Native GL; on ANGLE the wave's is 11.5 ms (storm: 5.3 ms, measured), accepted as a one-off frame under 16.7 ms, **user to confirm** | The swap frame took 2.5-3.4 ms of wall clock and +1.4 ms GPU; the first swap in a process took 7.6 ms |
 | First event after a cold shader cache, after `ClimateWarmup` has run | No frame over 33 ms on GL or ANGLE | Without the warm-up: 0.7 s (GL) and 2.2 s (ANGLE) for the palm shader alone |
 
 To bring the sandstorm inside the zone under 0.5 ms, haze discs fade out as they near the camera, by distance
@@ -844,6 +844,8 @@ game path.
   - `same_frame(a, b)`: byte equality on native GL; on ANGLE, at most 1/255 on any pixel. A radiance re-bake
     on ANGLE differs from the load-time bake by one least significant bit on a pixel, for good. Any Sun energy
     change causes it, even without the swap.
+  - `agree_within_a_bit(a, b)`: at most 1/255 on any channel and at most 0.1 % of the pixels differing at all, on every
+    driver, for the frames where the wave's disc and water overlap (not byte-stable even on GL).
 - **`tests/climate_run_test.gd`.** For each of the four events:
   - **One run.**
     - `PhaseChanged` fires four times, in order, with the right lengths.
@@ -996,20 +998,23 @@ budget says "in the ExportRelease build"). Native GL, the GPU time each event ad
 | CPU, effect scripts per frame | ≤ 0.1 ms | +0.03 ms (sandstorm), +0.06 ms (wave) |
 | `Play()` reading | ≤ 4 ms | zone and faces 2.25 ms (wave), 2.17 ms (storm); the wave's shore patch is read in bands over the first 0.5 s, 0.24 ms median and 1.98 ms worst a frame |
 | `Play()` frame, later runs | ≤ 8 ms (wave ≤ 9 ms, ruling AD) | storm 5.8 ms, wave 8.4 ms |
-| `Play()` frame, first use of a process | no bound | storm 10.6 ms, wave 24.5 ms |
-| First event after a cold shader cache, after `ClimateWarmup` | no frame over 33 ms | held on GL and ANGLE (`climate_warmup_test`) |
+| `Play()` frame, later runs, ANGLE (release assembly, 1080p, measured again after the final fixes) | ≤ 8 ms (wave ≤ 9 ms, ruling AD), stated for native GL | storm 5.3 ms, wave 11.5 to 11.7 ms: the wave is over its 9 ms and under 16.7 ms; **user to confirm** that this one-off frame is accepted |
+| `Play()` frame, first use of a process | no bound | storm 10.6 ms, wave 24.5 ms on GL; on ANGLE storm 9.8 ms, wave 30.8 ms (24 to 33 ms across runs) |
+| First event after a cold shader cache, after `ClimateWarmup` | no frame over 33 ms, **counted from `Play()`'s return**: the `Play()` frame itself is not under it (ruling AC), and `climate_warmup_test` bounds `Play()` at 150 ms | held on GL and ANGLE (`climate_warmup_test`) |
 
 In the Debug assembly the CPU figures run about twice as high (reading 5.1 ms, wave `Play()` frame 9.4 ms), which is why the
-budget names the release build. One figure is over on ANGLE: the wave's `Play()` frame is 11.5 ms there (the `Play()` budget
-is stated for native GL).
+budget names the release build. One figure is over on ANGLE: the wave's `Play()` frame is 11.5 to 11.7 ms there against its 9 ms (the budget's row says native GL;
+the ANGLE figures are in the table). It is a one-off frame under 16.7 ms, which the user has yet to accept or refuse: until
+they do it is an open leftover, not a met budget.
 
 ### Tests, as built
 
-- **Model:** 111 xUnit tests, all passing. Stryker.NET: 96.87 % (337 killed and 3 timed out of 351 tested), the same 11
+- **Model:** 119 xUnit tests, all passing (111 at the mutation run, plus the exact-zero theories and the 20 000-triple check
+  that `Clearing(Total)` is 1 and `Build(Total)` 0 for any durations). Stryker.NET: 96.87 % (337 killed and 3 timed out of 351 tested), the same 11
   survivors argued equivalent (ruling E). Worst CRAP 8.0 over 45 methods. `dry.py`: no pair at 0.8 or above.
 - **Godot, windowed, on native GL and on ANGLE, the same counts on both:** `climate_fields_test` 13, `climate_look_test` 22,
-  `climate_reading_test` 11, `climate_run_test` 35, `climate_sea_test` 14, `climate_sky_test` 7, `climate_warmup_test` 4,
-  `surface_scenes_test` 1, `warp_test` 22. `route_test` (headless, `--fixed-fps 240`, as its header says): 81.
+  `climate_reading_test` 11, `climate_run_test` 37, `climate_sea_test` 14, `climate_sky_test` 8, `climate_warmup_test` 4,
+  `climate_harness_test` 6, `surface_scenes_test` 1, `warp_test` 22. `route_test` (headless, `--fixed-fps 240`, as its header says): 81.
   `test_the_new_sea_draws_the_stock_sea` is one of `climate_sea_test`'s 14.
 - **Shader mutants** (hand-run, on a throwaway copy, each paired with the test that must fail):
 
@@ -1033,7 +1038,7 @@ Each is recorded, with its reasons, in the build ledger. One line each:
 - **B.** `SkyTint` exposes `Light`, the last computed mood light (1 before the first update); the base sends it as the `light` uniform, or 1 with no tint.
 - **C.** `test_a_frozen_wave_stays_still` runs at `time_scale` 0 with the effect disabled; a climate shader that reads `TIME` is caught by the text scan, not by a picture.
 - **D.** The side-by-side page is published as a private artifact without a stop: artifacts start private.
-- **E.** The model's mutation score is 96.81 %, not 100 %: 11 survivors are named and argued equivalent (`>>` against `>>>` on a `uint`, edge comparisons at exactly 1e-9, the `Ceiling` widening).
+- **E.** The model's mutation score is 96.87 %, not 100 %: 11 survivors are named and argued equivalent (`>>` against `>>>` on a `uint`, edge comparisons at exactly 1e-9, the `Ceiling` widening).
 - **F.** The model's `.cs.uid` files are committed with the first node task, as the project does.
 - **G.** `Play()` ends with a zero-length frame from before the run (`Frame(run, -inf)`), not `Advance(0)`, so the Warning phase is signalled.
 - **H.** From Gone on, `Advance` sends no uniforms and calls no `OnFrame`: a gone effect costs nothing.
@@ -1074,9 +1079,14 @@ Each is recorded, with its reasons, in the build ledger. One line each:
 
 For the final review. None blocks the milestone's use; each is open.
 
-- **A GL replay flake.** `test_a_wave_replays_the_same_frames` fails about one run in three on native GL: a 3 by 2 pixel
-  spot is off by 1/255, and where it lies varies with real time. It passed on both drivers in the last full runs. A frame that
-  depends on real time is what the anti-goals forbid, so it needs a root cause, not a retry.
+- **The wave's flood frame is not byte-stable (resolved).** `test_a_wave_replays_the_same_frames` failed about one run in three
+  on native GL. Measured with the same settled shot taken again with nothing advanced: where the wave's red disc and its
+  water overlap (the flood, 20 s), two pixels, always the same two and always between the same two values, flip by 1/255
+  between consecutive frames of one unchanged state. It happens in the first run as in the second, with shadows off, and only
+  while both layers draw: it is the last bit of a blend on a rounding boundary, not real time (`time_scale` is 0 and nothing is
+  advanced) and not run history. The tests now compare to within `agree_within_a_bit` (no channel off by more than 1/255 and
+  at most 0.1 % of the pixels off at all) on every driver, which is what goal 4 can hold on this renderer; the wave's two
+  tests passed 6 of 6 runs on GL after it, and on ANGLE.
 - **ANGLE skips one readback.** `test_the_patch_texture_holds_the_models_heights` reads the patch's half-float texture back;
   ANGLE reads an Rh texture of known values back wrongly, so there the test reports SKIPPED. The rendered pictures still check
   the patch.
@@ -1084,19 +1094,24 @@ For the final review. None blocks the milestone's use; each is open.
 - **The crest's height margin.** `test_the_crest_stands_8_metres_at_the_zone` measures 7.34 m against 7.8 ± 0.5 (ruling AB): the 1.5 m
   grid cuts the apex, and from the side the crest reads 7.7 m. The margin is 0.04 m; a finer grid near the zone or a side-on
   camera would widen it.
-- **Far-field glare (Tasks 15 and 20).** From the shore eye at W + 4 the wave's water reads 20 to 70/255 darker in red than the stock
-  sea beyond about 95 m, and ripple glints differ at grazing angles. Judged in the side-by-side frames from the player's eye
-  (Task 20): not visible at W + 2, W + A/2 and W + A + 0.5. W + 4 is not one of the six moments, and no pixel was
-  measured. The fix, if wanted, is in the water shader.
-- **The wave's `Play()` frame on ANGLE** is 11.5 ms (budget 9 ms for native GL); its first use in a process takes 24 to 33 ms.
+- **Far-field glare at W + 4 (judged, kept).** From the shore eye at W + 4 (14 s) the wave's water on the right-hand sea reads
+  visibly more agitated than the stock sea: over a 200 by 45 pixel patch of a 960 by 540 frame 37 % of the pixels differ from
+  the stock frame by more than 20/255 in red (mean red 119 against 127). The cause is the preview's ripple term (`0.11 sin cos +
+  0.05 sin`, scaled by Build, in `water.gdshaderinc`), not the water's shading: with Build set to 0 on the patch's material the same
+  region differs on 1 % of its pixels (the sky tint's share), and a frame 0.6 s into the run is identical to the stock one. The
+  ripples fade to flat only over the last 10 m of the patch's box (115 m seaward). It is the warning's trembling sea, as the
+  preview draws it, so the shader is left as it is; the glints it makes at grazing angles are part of it.
+- **The wave's `Play()` frame on ANGLE** is 11.5 to 11.7 ms (budget 9 ms, native GL); the storm's is 5.3 ms. Its first use in a
+  process takes 24 to 33 ms (wave) and 9.8 ms (storm), the 33 ms bound of the warm-up counting from `Play()`'s return. The user is
+  asked to accept the wave's one-off frame (under 16.7 ms) or to refuse it.
 - **The wave's beach on ANGLE** adds +0.47 ms of wall clock against 0.5: thin.
 - **The wave's timing** is 0.44 s ahead of the preview's at the zone centre (the anchors, as the design says).
 - **Deferred minors from the build** (each is in the ledger with its task):
-  - model: `EventTimeline.Clearing` can sit 1 ulp below 1 at `Total` for odd durations; `Emitter.AcceptScale` is NaN when
+  - model: `Emitter.AcceptScale` is NaN when
     `PeakRate × Life ≤ 0`; `CurveTable.Sample` does not check `Total > 0`; `CrestHeight`'s `t < 3` guard holds the crest at 0
     until 3 s on a Warning shorter than that; `HeightRaster`'s edge-on handling relies on NaN weights being rejected;
     `WallTests` pins billows 0, 1 and 53 only, and the mood tests do not assert `GroundBottom`.
-  - nodes: `SkyTint` hard-casts the sky material and is built before `Begin`; `_ExitTree` ends the tint but not the run;
+  - nodes: `_ExitTree` ends the tint but not the run (a node that leaves the tree and returns mid-run resumes untinted until Gone);
     nothing pins "writes only values that changed"; `WaterPatch.Build` returns silently with no patch and `Begin` can still
     make a `SeaCut` of an empty box; `PalmBend` takes textures from the first palm only and `SetInstanceUniform` runs per
     palm per frame even at lean 0; `ClimateWarmup` skips `palm_bend` silently if `PalmEve` is not found; the face cache is
