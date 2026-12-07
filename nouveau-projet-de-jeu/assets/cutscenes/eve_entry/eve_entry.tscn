@@ -1,0 +1,1270 @@
+[gd_scene format=3 uid="uid://bjitcq3hujovl"]
+
+[ext_resource type="AudioStream" uid="uid://7ofdd35mspe0" path="res://assets/cutscenes/eve_entry/sfx/alarm.wav" id="audio_alarm"]
+[ext_resource type="AudioStream" uid="uid://chuw4xoxgypa8" path="res://assets/cutscenes/eve_entry/sfx/boom.wav" id="audio_boom"]
+[ext_resource type="AudioStream" uid="uid://c7rccofrbpeks" path="res://assets/cutscenes/eve_entry/sfx/crackle.wav" id="audio_crackle"]
+[ext_resource type="AudioStream" uid="uid://5oxcrm1ni3pp" path="res://assets/cutscenes/eve_entry/sfx/whoosh.wav" id="audio_whoosh"]
+[ext_resource type="Script" uid="uid://dem2anulr11at" path="res://scripts/cutscenes/CutsceneCamera.cs" id="camera"]
+[ext_resource type="Script" uid="uid://ce0cya8g55bb6" path="res://scripts/cutscenes/CutsceneController.cs" id="controller"]
+[ext_resource type="Resource" path="res://assets/cutscenes/eve_entry/cues/crackle.tres" id="crackle_cue"]
+[ext_resource type="AudioStream" uid="uid://dlqyof4m2a6c6" path="res://assets/cutscenes/eve_entry/sfx/cockpit_hum_loop.wav" id="loop_cockpit_hum_loop"]
+[ext_resource type="AudioStream" uid="uid://j3hsm5kiyruc" path="res://assets/cutscenes/eve_entry/sfx/roar_loop.wav" id="loop_roar_loop"]
+[ext_resource type="AudioStream" uid="uid://b00rn38vupvfl" path="res://assets/cutscenes/eve_entry/sfx/rumble_loop.wav" id="loop_rumble_loop"]
+[ext_resource type="AudioStream" uid="uid://dg4kabh1t3oap" path="res://assets/cutscenes/eve_entry/sfx/wind_loop.wav" id="loop_wind_loop"]
+[ext_resource type="Script" uid="uid://swe4c4d2fts0" path="res://scripts/cutscenes/CinemaOverlay.cs" id="overlay"]
+[ext_resource type="PackedScene" uid="uid://ce25m5vagxgsj" path="res://assets/cutscenes/eve_entry/entry_ship.tscn" id="ship"]
+[ext_resource type="Environment" uid="uid://6acb0vn2qn81" path="res://assets/cutscenes/eve_entry/eve_entry_sky.tres" id="sky"]
+[ext_resource type="Script" uid="uid://b40avgpp8ei3o" path="res://scripts/cutscenes/CutsceneWarmup.cs" id="warmup"]
+[ext_resource type="PackedScene" uid="uid://8v0hhvqmhdhj" path="res://assets/cutscenes/eve_entry/flight_world.tscn" id="world"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_trigger"]
+radius = 50.0
+
+[sub_resource type="Animation" id="Animation_reset"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Stage/World:Altitude")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [899.165]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Stage/World:Distance")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Stage/World:Pitch")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.08587532164911832]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Camera:Eye")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(-1.42, 2.73, -7.15)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Camera:Target")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(-0.62, 2.38, -1.95)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Camera:fov")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [16.0]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Camera:Roll")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Camera:near")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.1]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Camera:Shake")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Stage/Ship/Body/Plasma/BowShock:FaceClear")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Stage/Ship/Body/Plasma:Heat")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Stage/Ship/Body/Plasma:Brightness")
+tracks/11/interp = 1
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [1.0]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Stage/Ship/Body/Plasma/Flare:Near")
+tracks/12/interp = 1
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [25.0]
+}
+tracks/13/type = "value"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Stage/Ship/Body/Plasma/Flare:Far")
+tracks/13/interp = 1
+tracks/13/loop_wrap = true
+tracks/13/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [90.0]
+}
+tracks/14/type = "value"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Stage/Ship/Body/Plasma/ContactLight:light_energy")
+tracks/14/interp = 1
+tracks/14/loop_wrap = true
+tracks/14/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/15/type = "value"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("Stage/Ship/Body/Plasma/Wake:Trail")
+tracks/15/interp = 1
+tracks/15/loop_wrap = true
+tracks/15/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/16/type = "value"
+tracks/16/imported = false
+tracks/16/enabled = true
+tracks/16/path = NodePath("Stage/Ship/Body/Plasma/Sparks:Amount")
+tracks/16/interp = 1
+tracks/16/loop_wrap = true
+tracks/16/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/17/type = "value"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath("Stage/Ship/Body/Plasma/CanopyGlow:Glow")
+tracks/17/interp = 1
+tracks/17/loop_wrap = true
+tracks/17/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/18/type = "value"
+tracks/18/imported = false
+tracks/18/enabled = true
+tracks/18/path = NodePath("Stage/Ship/Body/Plasma/CanopyGlow:CabinLights")
+tracks/18/interp = 1
+tracks/18/loop_wrap = true
+tracks/18/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [1.0]
+}
+tracks/19/type = "value"
+tracks/19/imported = false
+tracks/19/enabled = true
+tracks/19/path = NodePath("Stage/Ship/Body/Plasma/AlertLamp:Alert")
+tracks/19/interp = 1
+tracks/19/loop_wrap = true
+tracks/19/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/20/type = "value"
+tracks/20/imported = false
+tracks/20/enabled = true
+tracks/20/path = NodePath("Stage/Ship/Body:Buffet")
+tracks/20/interp = 1
+tracks/20/loop_wrap = true
+tracks/20/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/21/type = "value"
+tracks/21/imported = false
+tracks/21/enabled = true
+tracks/21/path = NodePath("Overlay:Letterbox")
+tracks/21/interp = 1
+tracks/21/loop_wrap = true
+tracks/21/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/22/type = "value"
+tracks/22/imported = false
+tracks/22/enabled = true
+tracks/22/path = NodePath("Overlay:Fade")
+tracks/22/interp = 1
+tracks/22/loop_wrap = true
+tracks/22/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/23/type = "value"
+tracks/23/imported = false
+tracks/23/enabled = true
+tracks/23/path = NodePath("Sound/Hum:volume_db")
+tracks/23/interp = 1
+tracks/23/loop_wrap = true
+tracks/23/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [-60.0]
+}
+tracks/24/type = "value"
+tracks/24/imported = false
+tracks/24/enabled = true
+tracks/24/path = NodePath("Sound/Rumble:volume_db")
+tracks/24/interp = 1
+tracks/24/loop_wrap = true
+tracks/24/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [-60.0]
+}
+tracks/25/type = "value"
+tracks/25/imported = false
+tracks/25/enabled = true
+tracks/25/path = NodePath("Sound/Roar:volume_db")
+tracks/25/interp = 1
+tracks/25/loop_wrap = true
+tracks/25/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [-60.0]
+}
+tracks/26/type = "value"
+tracks/26/imported = false
+tracks/26/enabled = true
+tracks/26/path = NodePath("Sound/Wind:volume_db")
+tracks/26/interp = 1
+tracks/26/loop_wrap = true
+tracks/26/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [-60.0]
+}
+tracks/27/type = "value"
+tracks/27/imported = false
+tracks/27/enabled = true
+tracks/27/path = NodePath("Camera:ShakePhase")
+tracks/27/interp = 1
+tracks/27/loop_wrap = true
+tracks/27/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/28/type = "value"
+tracks/28/imported = false
+tracks/28/enabled = true
+tracks/28/path = NodePath("Stage/Ship/Body/Plasma/Flare:Size")
+tracks/28/interp = 1
+tracks/28/loop_wrap = true
+tracks/28/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/29/type = "value"
+tracks/29/imported = false
+tracks/29/enabled = true
+tracks/29/path = NodePath("Stage/Ship/Body/Pilot/Astronaut/MainCharacter/Skeleton3D/SeatedPose:Brace")
+tracks/29/interp = 1
+tracks/29/loop_wrap = true
+tracks/29/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/30/type = "value"
+tracks/30/imported = false
+tracks/30/enabled = true
+tracks/30/path = NodePath("Overlay:Flash")
+tracks/30/interp = 1
+tracks/30/loop_wrap = true
+tracks/30/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0)]
+}
+tracks/31/type = "value"
+tracks/31/imported = false
+tracks/31/enabled = true
+tracks/31/path = NodePath("Stage:visible")
+tracks/31/interp = 0
+tracks/31/loop_wrap = true
+tracks/31/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/32/type = "value"
+tracks/32/imported = false
+tracks/32/enabled = true
+tracks/32/path = NodePath("Stage:process_mode")
+tracks/32/interp = 0
+tracks/32/loop_wrap = true
+tracks/32/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [4]
+}
+tracks/33/type = "value"
+tracks/33/imported = false
+tracks/33/enabled = true
+tracks/33/path = NodePath("Sound/Hum:playing")
+tracks/33/interp = 0
+tracks/33/loop_wrap = true
+tracks/33/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/34/type = "value"
+tracks/34/imported = false
+tracks/34/enabled = true
+tracks/34/path = NodePath("Sound/Rumble:playing")
+tracks/34/interp = 0
+tracks/34/loop_wrap = true
+tracks/34/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/35/type = "value"
+tracks/35/imported = false
+tracks/35/enabled = true
+tracks/35/path = NodePath("Sound/Roar:playing")
+tracks/35/interp = 0
+tracks/35/loop_wrap = true
+tracks/35/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/36/type = "value"
+tracks/36/imported = false
+tracks/36/enabled = true
+tracks/36/path = NodePath("Sound/Wind:playing")
+tracks/36/interp = 0
+tracks/36/loop_wrap = true
+tracks/36/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/37/type = "value"
+tracks/37/imported = false
+tracks/37/enabled = true
+tracks/37/path = NodePath("Stage/Ship/Body/Plasma/BowShock:Rim")
+tracks/37/interp = 1
+tracks/37/loop_wrap = true
+tracks/37/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/38/type = "value"
+tracks/38/imported = false
+tracks/38/enabled = true
+tracks/38/path = NodePath("Stage/Ship/Body/Plasma/BowShock:Cover")
+tracks/38/interp = 1
+tracks/38/loop_wrap = true
+tracks/38/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/39/type = "value"
+tracks/39/imported = false
+tracks/39/enabled = true
+tracks/39/path = NodePath("Stage/Ship:rotation")
+tracks/39/interp = 1
+tracks/39/loop_wrap = true
+tracks/39/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(0, 0, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_opening"]
+length = 15.2
+markers = [{
+"color": Color(1, 1, 1, 1),
+"name": &"open",
+"time": 0.0
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"alarm",
+"time": 2.5
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"swing",
+"time": 3.3
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"pull_out",
+"time": 6.8
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"swoop",
+"time": 9.6
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"punch",
+"time": 10.36
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"reveal",
+"time": 11.4
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"out",
+"time": 14.3
+}]
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Stage/World:Altitude")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 6.6666665, 8.733334, 9.333333, 10.433333, 10.8, 10.9, 11.4, 13.7, 15.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [899.165, 706.914, 567.632, 501.854, 315.343, 236.432, 235.174, 211.524, 181.746, 172.956]
+}
+tracks/1/type = "bezier"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Stage/World:Distance")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"handle_modes": PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0),
+"points": PackedFloat32Array(0, 0, 0, 3.5333333, 999.02527, 2997.507, -3.5333333, -1000.65765, 0.011111111, 3.1467223, 3003.401, -0.011111111, -0.7204222, 0.06666667, 4.322533, 3047.831, -0.06666667, -14.301333, 0.14444445, 30.986221, 3138.361, -0.14444445, -31.239721, 0.5, 108.1375, 3390.253, -0.5, -57.137, 0.74444443, 85.07065, 3647.007, -0.74444443, -83.47828, 0.06666667, 7.4756665, 3669.854, -0.06666667, 0, 0, 0),
+"times": PackedFloat32Array(0, 10.6, 10.633333, 10.833333, 11.266666, 12.766666, 15, 15.2)
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Stage/World:Pitch")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 6.633333, 7.133333, 7.633333, 8.166667, 8.733334, 9.033334, 9.7, 10.4, 10.466666, 10.533334, 11.033334, 11.1, 11.166667, 11.233334, 11.333333, 11.433333, 11.733334, 12.333333, 12.833333, 13.233334, 13.7, 13.933333, 14.533334, 15.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.08587532164911832, 11.5856, 11.0722, 12.0187, 14.7647, 19.4411, 20.6638, 29.1901, 35.4987, 39.17, 41.6, 14.0, 14.32, 15.1724, 14.9312, 13.3077, 10.8738, 8.3414, 4.1494, 2.0259, 1.8061, 4.2358, 4.207, 3.062, 0.3073]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Camera:Eye")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 1.5, 3.1, 3.3, 3.5, 3.9, 4.8, 5.8, 6.8, 7.4, 8, 8.6, 9.2, 9.8, 10.4, 11, 11.6, 12.4, 13.2, 14, 15.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-1.42, 2.73, -7.15), Vector3(-1.47, 2.74, -7), Vector3(-1.53, 2.75, -6.81), Vector3(-1.54, 2.75, -6.78), Vector3(-1.53, 2.75, -6.81), Vector3(-2.6, 2.3, -7.8), Vector3(-4.6, 3.8, -8.6), Vector3(-7.94, 5.57, -11.11), Vector3(-19.46, 10.49, -13.57), Vector3(-37.06, 14.29, -14.96), Vector3(-61.13, 18.22, -13.2), Vector3(-80.04, 20.32, -8.17), Vector3(-87.42, 20.95, -2.49), Vector3(-80.85, 20.05, 3.49), Vector3(-64.02, 17.86, 9.06), Vector3(-44.59, 15.3, 13.4), Vector3(-32.87, 13.72, 16.69), Vector3(-29.24, 13.66, 23.84), Vector3(-27.15, 13.32, 31.74), Vector3(-25.16, 12.69, 38.65), Vector3(-23.31, 11.33, 45.05)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Camera:Target")
+tracks/4/interp = 2
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 3.3, 3.9, 4.8, 5.8, 6.8, 7.4, 8, 8.6, 9.2, 9.8, 10.4, 11, 11.6, 12.4, 13.2, 14, 15.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.62, 2.38, -1.95), Vector3(-0.62, 2.38, -1.95), Vector3(-0.6, 2.35, -2.2), Vector3(-0.4, 2.1, -2.4), Vector3(-0.27, 1.79, -2.81), Vector3(-4.54, 2.74, -2.42), Vector3(4.17, -3.83, 8.82), Vector3(12.77, -9.81, 11.83), Vector3(-28.03, 3.34, 3.51), Vector3(-44.39, 9.1, -1.67), Vector3(-29.04, 8.13, -3.76), Vector3(-15.4, 7.47, -6.64), Vector3(4.21, 0.96, -14.92), Vector3(11.99, -3.14, -19.96), Vector3(0.61, 3.16, -8.16), Vector3(0.39, 5.12, -2.89), Vector3(0.68, 6.04, 2.42), Vector3(0.69, 5.85, 7.38)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Camera:fov")
+tracks/5/interp = 2
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 1.5, 3.1, 3.3, 3.5, 3.9, 4.8, 5.8, 6.8, 7.4, 8, 8.6, 9.2, 9.8, 10.4, 11, 11.6, 12.4, 13.2, 14, 15.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [16, 15.3, 14.65, 14.6, 14.65, 23, 34, 44.58, 49.47, 47.28, 41.12, 37.03, 35.08, 40.77, 46.73, 48.32, 46.95, 45, 41, 37.5, 34.5]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Camera:Roll")
+tracks/6/interp = 2
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 5.8, 6.8, 7.4, 8, 8.6, 9.2, 9.8, 10.4, 11, 11.6, 12.4, 13.2, 14, 15.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0, -0.03, -2.09, -6.79, -14.8, -23.33, -26.02, -27.78, -30.52, -18.12, -10.63, -7, -4.5, -3, -2.5]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Camera:near")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 4.8, 5.8, 7.6, 8.4, 10.1, 15.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.1, 0.1, 0.2, 0.5, 1.0, 0.5, 0.5]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Camera:Shake")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 3.3, 5.5, 6.8, 9.6, 10.4, 10.633333, 11.6, 15.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.08, 0.1, 0.35, 0.42, 0.48, 0.55, 0.55, 0.3, 0.12]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Stage/Ship/Body/Plasma/BowShock:FaceClear")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 4.133333, 4.4),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [1.0, 1.0, 0.0]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Stage/Ship/Body/Plasma:Heat")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 2.7, 3.3, 4, 4.6, 5.3, 5.9, 7.2, 8.4, 10.6, 10.633333),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.3, 0.3, 0.42, 0.6, 0.85, 0.85, 1.0, 1.0, 0.0]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Stage/Ship/Body/Plasma:Brightness")
+tracks/11/interp = 1
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(0, 9.6, 10.1, 10.4, 10.6, 10.633333),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.0, 1.0, 1.3, 1.6, 1.6, 1.0]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Stage/Ship/Body/Plasma/Flare:Near")
+tracks/12/interp = 1
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0, 9.6, 10.1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [25.0, 25.0, 10.0]
+}
+tracks/13/type = "value"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Stage/Ship/Body/Plasma/Flare:Far")
+tracks/13/interp = 1
+tracks/13/loop_wrap = true
+tracks/13/keys = {
+"times": PackedFloat32Array(0, 9.6, 10.1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [90.0, 90.0, 35.0]
+}
+tracks/14/type = "value"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Stage/Ship/Body/Plasma/ContactLight:light_energy")
+tracks/14/interp = 1
+tracks/14/loop_wrap = true
+tracks/14/keys = {
+"times": PackedFloat32Array(0, 9.9, 10.133333, 10.366667, 10.5, 10.6, 10.633333),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 2.0, 6.0, 8.0, 14.0, 0.0]
+}
+tracks/15/type = "value"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("Stage/Ship/Body/Plasma/Wake:Trail")
+tracks/15/interp = 1
+tracks/15/loop_wrap = true
+tracks/15/keys = {
+"times": PackedFloat32Array(0, 4.133333, 5.5, 6.8, 8, 10.6, 10.633333),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.35, 0.8, 1.0, 1.0, 0.0]
+}
+tracks/16/type = "value"
+tracks/16/imported = false
+tracks/16/enabled = true
+tracks/16/path = NodePath("Stage/Ship/Body/Plasma/Sparks:Amount")
+tracks/16/interp = 1
+tracks/16/loop_wrap = true
+tracks/16/keys = {
+"times": PackedFloat32Array(0, 2.8, 3.3, 5, 6.5, 10.6, 10.633333),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.55, 0.6, 1.0, 1.0, 0.0]
+}
+tracks/17/type = "value"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath("Stage/Ship/Body/Plasma/CanopyGlow:Glow")
+tracks/17/interp = 1
+tracks/17/loop_wrap = true
+tracks/17/keys = {
+"times": PackedFloat32Array(0, 3.3, 3.8, 4.5, 6, 10.6, 10.633333),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.45, 0.45, 0.8, 0.85, 1.0, 1.0, 0.0]
+}
+tracks/18/type = "value"
+tracks/18/imported = false
+tracks/18/enabled = true
+tracks/18/path = NodePath("Stage/Ship/Body/Plasma/CanopyGlow:CabinLights")
+tracks/18/interp = 1
+tracks/18/loop_wrap = true
+tracks/18/keys = {
+"times": PackedFloat32Array(0, 2.5, 3.2, 4.5, 10.6, 10.633333),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.4, 0.4, 0.36, 0.33, 0.35, 1.0]
+}
+tracks/19/type = "value"
+tracks/19/imported = false
+tracks/19/enabled = true
+tracks/19/path = NodePath("Stage/Ship/Body/Plasma/AlertLamp:Alert")
+tracks/19/interp = 1
+tracks/19/loop_wrap = true
+tracks/19/keys = {
+"times": PackedFloat32Array(0, 2.5, 2.6, 10.6, 10.633333),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.3, 0.3, 0.0]
+}
+tracks/20/type = "value"
+tracks/20/imported = false
+tracks/20/enabled = true
+tracks/20/path = NodePath("Stage/Ship/Body:Buffet")
+tracks/20/interp = 1
+tracks/20/loop_wrap = true
+tracks/20/keys = {
+"times": PackedFloat32Array(0, 3.3, 4.5, 6.8, 9.6, 10.6, 10.633333, 15.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.2, 0.4, 0.5, 0.6, 0.15, 0.06]
+}
+tracks/21/type = "value"
+tracks/21/imported = false
+tracks/21/enabled = true
+tracks/21/path = NodePath("Overlay:Letterbox")
+tracks/21/interp = 1
+tracks/21/loop_wrap = true
+tracks/21/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [1.0]
+}
+tracks/22/type = "value"
+tracks/22/imported = false
+tracks/22/enabled = true
+tracks/22/path = NodePath("Overlay:Fade")
+tracks/22/interp = 1
+tracks/22/loop_wrap = true
+tracks/22/keys = {
+"times": PackedFloat32Array(0, 0.6, 14.3, 15.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [1.0, 0.0, 0.0, 1.0]
+}
+tracks/23/type = "value"
+tracks/23/imported = false
+tracks/23/enabled = true
+tracks/23/path = NodePath("Sound/Hum:volume_db")
+tracks/23/interp = 1
+tracks/23/loop_wrap = true
+tracks/23/keys = {
+"times": PackedFloat32Array(0, 0.13333334, 0.5, 2.6, 3.2, 4.3, 4.9, 5.6, 6.2, 15.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-60.0, -30.0, -16.0, -16.0, -14.0, -15.0, -24.0, -40.0, -60.0, -60.0]
+}
+tracks/24/type = "value"
+tracks/24/imported = false
+tracks/24/enabled = true
+tracks/24/path = NodePath("Sound/Rumble:volume_db")
+tracks/24/interp = 1
+tracks/24/loop_wrap = true
+tracks/24/keys = {
+"times": PackedFloat32Array(0, 0.13333334, 0.5, 2.4, 3, 4, 5, 6.8, 9.6, 10.366667, 10.633333, 10.933333, 11.7, 14.3, 14.8, 15.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-60.0, -40.0, -28.0, -24.0, -15.0, -10.0, -7.0, -5.0, -4.0, -3.0, -60.0, -60.0, -20.0, -19.0, -25.0, -60.0]
+}
+tracks/25/type = "value"
+tracks/25/imported = false
+tracks/25/enabled = true
+tracks/25/path = NodePath("Sound/Roar:volume_db")
+tracks/25/interp = 1
+tracks/25/loop_wrap = true
+tracks/25/keys = {
+"times": PackedFloat32Array(0, 2.4, 2.9, 3.3, 4.2, 5, 6.8, 8.5, 9.6, 10.366667, 10.633333, 15.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-60.0, -60.0, -24.0, -13.0, -9.0, -6.0, -3.0, -1.5, -2.0, -4.0, -60.0, -60.0]
+}
+tracks/26/type = "value"
+tracks/26/imported = false
+tracks/26/enabled = true
+tracks/26/path = NodePath("Sound/Wind:volume_db")
+tracks/26/interp = 1
+tracks/26/loop_wrap = true
+tracks/26/keys = {
+"times": PackedFloat32Array(0, 10.566667, 10.866667, 11.4, 12, 13, 14, 14.3, 14.8, 14.933333, 15.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [-60.0, -60.0, -7.0, -8.0, -11.0, -9.5, -8.0, -8.0, -13.0, -22.0, -60.0]
+}
+tracks/27/type = "value"
+tracks/27/imported = false
+tracks/27/enabled = true
+tracks/27/path = NodePath("Camera:ShakePhase")
+tracks/27/interp = 1
+tracks/27/loop_wrap = true
+tracks/27/keys = {
+"times": PackedFloat32Array(0, 3.3, 3.4, 3.5333333, 3.6666667, 3.7333333, 3.8333333, 3.9, 4, 4.0666666, 4.1666665, 4.233333, 4.3333335, 4.4, 4.5, 4.5666666, 4.6666665, 4.733333, 4.8333335, 4.9333334, 5.0333333, 5.133333, 5.266667, 5.366667, 5.4666667, 5.766667, 5.9666667, 6.1666665, 6.366667, 6.6, 6.8, 7.0333333, 7.233333, 7.4666667, 7.633333, 7.8333335, 8, 8.2, 8.366667, 8.566667, 8.9, 9.166667, 9.433333, 10.633333, 10.766666, 10.866667, 11, 11.133333, 11.233334, 11.366667, 11.5, 11.633333, 11.766666, 15.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 13.2, 13.613636363636363, 14.207575757575755, 14.85, 15.18939393939394, 15.721212121212124, 16.09090909090909, 16.668181818181818, 17.068181818181817, 17.690909090909095, 18.12121212121212, 18.78939393939394, 19.250000000000004, 19.963636363636365, 20.454545454545453, 21.21363636363637, 21.734848484848484, 22.53939393939394, 23.371212121212125, 24.230303030303027, 25.11666666666667, 26.34090909090909, 27.29090909090909, 28.268181818181823, 31.2840108401084, 33.31978319783198, 35.37506775067751, 37.449864498644985, 39.89512195121951, 42.01219512195122, 44.50677506775068, 46.66612466124661, 49.210027100271006, 51.04336043360434, 53.26124661246613, 55.12439024390244, 57.3780487804878, 59.271002710027105, 61.56043360433604, 65.41951219512195, 68.54579945799458, 71.70677506775068, 86.09969868173256, 87.66354048964219, 88.79687382297551, 90.25525423728811, 91.65337099811674, 92.66241054613934, 93.955065913371, 95.18745762711865, 96.35958568738228, 97.47145009416197, 124.93999999999998]
+}
+tracks/28/type = "value"
+tracks/28/imported = false
+tracks/28/enabled = true
+tracks/28/path = NodePath("Stage/Ship/Body/Plasma/Flare:Size")
+tracks/28/interp = 1
+tracks/28/loop_wrap = true
+tracks/28/keys = {
+"times": PackedFloat32Array(7.4, 7.6, 7.9, 8.4, 8.766666, 9, 9.333333, 9.6, 10.1, 10.333333, 10.6, 10.633333),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.09269415913533992, 0.09579693028719503, 0.13453033312222543, 0.20778740676352728, 0.2205846164848849, 0.224151372205717, 0.22104332676310928, 0.2090693439144301, 0.23858245776916812, 0.2246036773904216, 0.2188285265826238, 0.08745137787340226]
+}
+tracks/29/type = "value"
+tracks/29/imported = false
+tracks/29/enabled = true
+tracks/29/path = NodePath("Stage/Ship/Body/Pilot/Astronaut/MainCharacter/Skeleton3D/SeatedPose:Brace")
+tracks/29/interp = 1
+tracks/29/loop_wrap = true
+tracks/29/keys = {
+"times": PackedFloat32Array(0, 2.6, 3.4),
+"transitions": PackedFloat32Array(-2, -2, -2),
+"update": 0,
+"values": [0.0, 0.0, 1.0]
+}
+tracks/30/type = "value"
+tracks/30/imported = false
+tracks/30/enabled = true
+tracks/30/path = NodePath("Overlay:Flash")
+tracks/30/interp = 1
+tracks/30/loop_wrap = true
+tracks/30/keys = {
+"times": PackedFloat32Array(0, 10.366667, 10.433333, 10.466666, 10.533334, 10.633333, 11, 11.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(0.45, 0.88, 1, 0), Color(0.5633332, 0.9133333, 1, 0.5), Color(0.62, 0.93, 1, 0.60416794), Color(0.78044415, 0.9595555, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+tracks/31/type = "animation"
+tracks/31/imported = false
+tracks/31/enabled = true
+tracks/31/path = NodePath("Stage/Ship/Body/Pilot/Astronaut/AnimationPlayer")
+tracks/31/interp = 1
+tracks/31/loop_wrap = true
+tracks/31/keys = {
+"clips": PackedStringArray("Idle", "Surprised"),
+"times": PackedFloat32Array(0, 2.5)
+}
+tracks/32/type = "value"
+tracks/32/imported = false
+tracks/32/enabled = true
+tracks/32/path = NodePath("Stage:visible")
+tracks/32/interp = 0
+tracks/32/loop_wrap = true
+tracks/32/keys = {
+"times": PackedFloat32Array(0, 15.2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+tracks/33/type = "value"
+tracks/33/imported = false
+tracks/33/enabled = true
+tracks/33/path = NodePath("Stage:process_mode")
+tracks/33/interp = 0
+tracks/33/loop_wrap = true
+tracks/33/keys = {
+"times": PackedFloat32Array(0, 15.2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [0, 4]
+}
+tracks/34/type = "value"
+tracks/34/imported = false
+tracks/34/enabled = true
+tracks/34/path = NodePath("Sound/Hum:playing")
+tracks/34/interp = 0
+tracks/34/loop_wrap = true
+tracks/34/keys = {
+"times": PackedFloat32Array(0, 15.2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+tracks/35/type = "value"
+tracks/35/imported = false
+tracks/35/enabled = true
+tracks/35/path = NodePath("Sound/Rumble:playing")
+tracks/35/interp = 0
+tracks/35/loop_wrap = true
+tracks/35/keys = {
+"times": PackedFloat32Array(0, 15.2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+tracks/36/type = "value"
+tracks/36/imported = false
+tracks/36/enabled = true
+tracks/36/path = NodePath("Sound/Roar:playing")
+tracks/36/interp = 0
+tracks/36/loop_wrap = true
+tracks/36/keys = {
+"times": PackedFloat32Array(0, 15.2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+tracks/37/type = "value"
+tracks/37/imported = false
+tracks/37/enabled = true
+tracks/37/path = NodePath("Sound/Wind:playing")
+tracks/37/interp = 0
+tracks/37/loop_wrap = true
+tracks/37/keys = {
+"times": PackedFloat32Array(0, 15.2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+tracks/38/type = "value"
+tracks/38/imported = false
+tracks/38/enabled = true
+tracks/38/path = NodePath("Sound/Whoosh:playing")
+tracks/38/interp = 0
+tracks/38/loop_wrap = true
+tracks/38/keys = {
+"times": PackedFloat32Array(15.2),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/39/type = "value"
+tracks/39/imported = false
+tracks/39/enabled = true
+tracks/39/path = NodePath("Sound/Crackle:playing")
+tracks/39/interp = 0
+tracks/39/loop_wrap = true
+tracks/39/keys = {
+"times": PackedFloat32Array(15.2),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/40/type = "value"
+tracks/40/imported = false
+tracks/40/enabled = true
+tracks/40/path = NodePath("Sound/Alarm:playing")
+tracks/40/interp = 0
+tracks/40/loop_wrap = true
+tracks/40/keys = {
+"times": PackedFloat32Array(15.2),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/41/type = "value"
+tracks/41/imported = false
+tracks/41/enabled = true
+tracks/41/path = NodePath("Sound/Boom:playing")
+tracks/41/interp = 0
+tracks/41/loop_wrap = true
+tracks/41/keys = {
+"times": PackedFloat32Array(15.2),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/42/type = "method"
+tracks/42/imported = false
+tracks/42/enabled = true
+tracks/42/path = NodePath(".")
+tracks/42/interp = 1
+tracks/42/loop_wrap = true
+tracks/42/keys = {
+"times": PackedFloat32Array(3.3333333),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [],
+"method": &"PlayStartEffect"
+}]
+}
+tracks/43/type = "audio"
+tracks/43/imported = false
+tracks/43/enabled = true
+tracks/43/path = NodePath("Sound/Boom")
+tracks/43/interp = 1
+tracks/43/loop_wrap = true
+tracks/43/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("audio_boom")
+}],
+"times": PackedFloat32Array(10.433333)
+}
+tracks/43/use_blend = true
+tracks/44/type = "audio"
+tracks/44/imported = false
+tracks/44/enabled = true
+tracks/44/path = NodePath("Sound/Alarm")
+tracks/44/interp = 1
+tracks/44/loop_wrap = true
+tracks/44/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("audio_alarm")
+}],
+"times": PackedFloat32Array(2.6333334)
+}
+tracks/44/use_blend = true
+tracks/45/type = "audio"
+tracks/45/imported = false
+tracks/45/enabled = true
+tracks/45/path = NodePath("Sound/Whoosh")
+tracks/45/interp = 1
+tracks/45/loop_wrap = true
+tracks/45/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("audio_whoosh")
+}, {
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("audio_whoosh")
+}, {
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("audio_whoosh")
+}],
+"times": PackedFloat32Array(3, 9.7, 11.2)
+}
+tracks/45/use_blend = true
+tracks/46/type = "audio"
+tracks/46/imported = false
+tracks/46/enabled = true
+tracks/46/path = NodePath("Sound/Crackle")
+tracks/46/interp = 1
+tracks/46/loop_wrap = true
+tracks/46/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("audio_crackle")
+}, {
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("audio_crackle")
+}],
+"times": PackedFloat32Array(5, 7.4)
+}
+tracks/46/use_blend = true
+tracks/47/type = "value"
+tracks/47/imported = false
+tracks/47/enabled = true
+tracks/47/path = NodePath("Stage/Ship/Body/Plasma/BowShock:Cover")
+tracks/47/interp = 1
+tracks/47/loop_wrap = true
+tracks/47/keys = {
+"times": PackedFloat32Array(0, 9.5, 9.9, 10.6, 10.633333),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.0, 1.0, 0.0]
+}
+tracks/48/type = "value"
+tracks/48/imported = false
+tracks/48/enabled = true
+tracks/48/path = NodePath("Stage/Ship/Body/Plasma/BowShock:Rim")
+tracks/48/interp = 1
+tracks/48/loop_wrap = true
+tracks/48/keys = {
+"times": PackedFloat32Array(0, 9.5, 9.9, 10.6, 10.633333),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.0, 1.0, 0.0]
+}
+tracks/49/type = "value"
+tracks/49/imported = false
+tracks/49/enabled = true
+tracks/49/path = NodePath("Stage/Ship:rotation")
+tracks/49/interp = 2
+tracks/49/loop_wrap = true
+tracks/49/keys = {
+"times": PackedFloat32Array(0, 11, 11.4, 12.9, 14.3, 15.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, -0.1396), Vector3(0, 0, -0.0524), Vector3(0, 0, -0.0524)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_eve_entry"]
+_data = {
+&"RESET": SubResource("Animation_reset"),
+&"opening": SubResource("Animation_opening")
+}
+
+[node name="EveEntry" type="Node3D" unique_id=589366973 node_paths=PackedStringArray("_timeline", "_camera", "_trigger")]
+script = ExtResource("controller")
+_timeline = NodePath("Timeline")
+_camera = NodePath("Camera")
+_startEffect = ExtResource("crackle_cue")
+_trigger = NodePath("Trigger")
+
+[node name="Warmup" type="Node" parent="." unique_id=614962292 node_paths=PackedStringArray("Stage", "Camera")]
+script = ExtResource("warmup")
+Stage = NodePath("../Stage")
+Camera = NodePath("../Camera")
+
+[node name="Stage" type="Node3D" parent="." unique_id=1273647282]
+process_mode = 4
+visible = false
+
+[node name="World" parent="Stage" unique_id=174015789 instance=ExtResource("world")]
+transform = Transform3D(1, 0, 0, 0, 0.99999887, -0.0014988065, 0, 0.0014988065, 0.99999887, 0, 0, 0)
+Altitude = 899.165
+Pitch = 0.085875325
+
+[node name="Ship" parent="Stage" unique_id=247456465 instance=ExtResource("ship")]
+
+[node name="Body" parent="Stage/Ship" index="0" unique_id=1182520667 node_paths=PackedStringArray("Timeline")]
+Timeline = NodePath("../../../Timeline")
+
+[node name="Plasma" parent="Stage/Ship/Body" index="2" unique_id=2080786219 node_paths=PackedStringArray("Timeline")]
+Timeline = NodePath("../../../../Timeline")
+
+[node name="Flare" parent="Stage/Ship/Body/Plasma" index="3" unique_id=1797409358]
+Near = 25.0
+Far = 90.0
+
+[node name="Camera" type="Camera3D" parent="." unique_id=760709433]
+process_priority = 100
+transform = Transform3D(-0.98837173, 0.010093294, -0.15172182, 0, 0.9977945, 0.06637828, 0.15205719, 0.065606415, -0.9861918, -1.42, 2.73, -7.15)
+environment = ExtResource("sky")
+fov = 16.0
+near = 0.1
+far = 40000.0
+script = ExtResource("camera")
+Eye = Vector3(-1.42, 2.73, -7.15)
+Target = Vector3(-0.62, 2.38, -1.95)
+
+[node name="Overlay" type="CanvasLayer" parent="." unique_id=1389623410]
+process_priority = 100
+layer = 11
+script = ExtResource("overlay")
+Flash = Color(1, 1, 1, 0)
+
+[node name="Sound" type="Node" parent="." unique_id=84849698]
+
+[node name="Hum" type="AudioStreamPlayer" parent="Sound" unique_id=1005474413]
+stream = ExtResource("loop_cockpit_hum_loop")
+volume_db = -60.0
+bus = &"SFX"
+
+[node name="Rumble" type="AudioStreamPlayer" parent="Sound" unique_id=928524081]
+stream = ExtResource("loop_rumble_loop")
+volume_db = -60.0
+bus = &"SFX"
+
+[node name="Roar" type="AudioStreamPlayer" parent="Sound" unique_id=1130728799]
+stream = ExtResource("loop_roar_loop")
+volume_db = -60.0
+bus = &"SFX"
+
+[node name="Wind" type="AudioStreamPlayer" parent="Sound" unique_id=1439881168]
+stream = ExtResource("loop_wind_loop")
+volume_db = -60.0
+bus = &"SFX"
+
+[node name="Whoosh" type="AudioStreamPlayer" parent="Sound" unique_id=1879341510]
+volume_db = -5.0
+bus = &"SFX"
+
+[node name="Crackle" type="AudioStreamPlayer" parent="Sound" unique_id=318127337]
+volume_db = -3.0
+bus = &"SFX"
+
+[node name="Alarm" type="AudioStreamPlayer" parent="Sound" unique_id=62735771]
+volume_db = -20.0
+bus = &"SFX"
+
+[node name="Boom" type="AudioStreamPlayer" parent="Sound" unique_id=1176688278]
+volume_db = -2.0
+bus = &"SFX"
+
+[node name="Trigger" type="Area3D" parent="." unique_id=1874662936]
+collision_layer = 0
+monitorable = false
+
+[node name="Shape" type="CollisionShape3D" parent="Trigger" unique_id=1206769407]
+shape = SubResource("SphereShape3D_trigger")
+
+[node name="Timeline" type="AnimationPlayer" parent="." unique_id=1300828519]
+libraries/ = SubResource("AnimationLibrary_eve_entry")
+
+[editable path="Stage/Ship"]
+[editable path="Stage/Ship/Body/Titan"]

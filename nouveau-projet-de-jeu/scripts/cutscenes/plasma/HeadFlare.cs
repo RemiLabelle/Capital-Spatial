@@ -46,9 +46,7 @@ public partial class HeadFlare : PlasmaPart
         get => _size;
         set
         {
-            if (value == _size) return;
-            _size = value;
-            Stored();
+            if (Keyed.Store(ref _size, value)) Stored();
         }
     }
 
@@ -59,9 +57,7 @@ public partial class HeadFlare : PlasmaPart
         get => _near;
         set
         {
-            if (value == _near) return;
-            _near = value;
-            Stored();
+            if (Keyed.Store(ref _near, value)) Stored();
         }
     }
 
@@ -72,34 +68,22 @@ public partial class HeadFlare : PlasmaPart
         get => _far;
         set
         {
-            if (value == _far) return;
-            _far = value;
-            Stored();
+            if (Keyed.Store(ref _far, value)) Stored();
         }
     }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
-    public override string[] _GetConfigurationWarnings()
-    {
-        var warnings = new List<string>(base._GetConfigurationWarnings());
-        if (Material == null) warnings.Add("Material is not set: the flare is not drawn.");
-        return warnings.ToArray();
-    }
+    public override string[] _GetConfigurationWarnings() => Warnings.Of(
+        base._GetConfigurationWarnings(),
+        (Material == null, "Material is not set: the flare is not drawn."));
 
-    public override void _Ready()
-    {
-        _quad = BuildQuad();
-        base._Ready();
-    }
+    protected override void Build() => _quad = BuildQuad();
 
     protected override void Apply()
     {
         if (_quad == null) return;
         EntryPlasma plasma = Plasma;
-        bool shown = plasma.Look != null && plasma.Heat > Off && _size > Off;
-        _quad.Visible = shown;
-        if (!shown) return;
-        SetShared(_material);
+        if (!Show(_quad, _material, plasma.Look != null && plasma.Heat > Off && _size > Off)) return;
         _material.SetShaderParameter(SizeUniform, _size);
         _material.SetShaderParameter(NearUniform, _near);
         _material.SetShaderParameter(FarUniform, _far);

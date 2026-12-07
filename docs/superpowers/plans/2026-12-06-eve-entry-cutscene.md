@@ -65,9 +65,13 @@ Jolt; GDScript `SceneTree` tests with small C# helpers; ffmpeg for sounds and re
     `DateTime` in `scripts/cutscenes`.
   - Outside a run nothing of the cutscene processes. Components under `Stage` are covered by its disabled process.
     `Camera` and `Overlay`, outside `Stage`, have no clock. During a run they process every frame: in the game they
-    subscribe to `GameManager.Instance.StateChanged` in `_EnterTree` (unsubscribe in `_ExitTree`) and call
-    `SetProcess(true)` on `Cutscene`, which `PlayOpening` raises before `Play`, so both are in the frame's process
-    list before the timeline's first write. Outside a run their setters call `SetProcess(true)` when they store a
+    subscribe to `GameManager.Instance.StateChanged` in `_Ready`, as slide 25's `CameraManager` does (every autoload's
+    `_Ready` runs before any `_Ready` of a main scene's nodes, so the slide's `GameManager`, which sets `Instance` in
+    `_Ready`, has done so when the preview, run as the main scene, subscribes; in `_EnterTree` it would find it null),
+    and call `SetProcess(true)` on `Cutscene`, which `PlayOpening` raises before `Play`, so both are in the frame's
+    process list before the timeline's first write. In `_ExitTree` they unsubscribe and call `RequestReady()`, so a
+    node that leaves the tree and comes back subscribes again, and never twice; the overlay builds its rects on the
+    first `_Ready` only. Outside a run their setters call `SetProcess(true)` when they store a
     new value, and `_Process` calls `SetProcess(false)` after applying only when no run is on
     (`!IsInstanceValid(GameManager.Instance) || GameManager.Instance.State != GameState.Cutscene`). Why: Godot fixes
     a frame's process list before the pass, so a node switched on by a keyed setter during the Timeline's step
@@ -397,11 +401,12 @@ public static class CutsceneTiming
 ```
 
   Its four `ColorRect`s (Flash, TopBar, BottomBar, Black; drawn in that order, `MouseFilter = Ignore`) are internal
-  children. A rect whose amount is 0 is hidden. In the game it subscribes to `GameManager.Instance.StateChanged`
-  in `_EnterTree` and unsubscribes in `_ExitTree`; on `Cutscene` it calls `SetProcess(true)` and keeps processing
-  for the whole run; on `Gameplay` it calls `Clear()` (it is still processing that frame, so the cleared values
-  apply). Outside a run it processes only on frames after a setter stored a new value (Global Constraints, "Frame
-  order and time"; the class comment gives that section's reason in one sentence).
+  children, built on the first `_Ready` only. A rect whose amount is 0 is hidden. In the game it subscribes to
+  `GameManager.Instance.StateChanged` in `_Ready` and unsubscribes in `_ExitTree`, which also calls `RequestReady()`
+  so that a node that leaves the tree and comes back subscribes again; on `Cutscene` it calls `SetProcess(true)` and
+  keeps processing for the whole run; on `Gameplay` it calls `Clear()` (it is still processing that frame, so the
+  cleared values apply). Outside a run it processes only on frames after a setter stored a new value (Global
+  Constraints, "Frame order and time"; the class comment gives that section's reason in one sentence).
 
 - [ ] **Step 1: Write the failing tests**
   - `test_position_reads_the_timeline`: `Position(null)` = 0; an `AnimationPlayer` with nothing assigned → 0 and
@@ -453,9 +458,10 @@ public static class CutsceneTiming
   Look-at with up = Y (Back when the view is within 1e-3 of vertical), then `Basis.RotatedLocal(Vector3.Back,
   DegToRad(Roll))`; the shake as `ShakeCamera.Place` computes it, with every time term replaced by `ShakePhase`, from
   its own `FastNoiseLite` (seed 11), scaled by `Shake * Shake`. Processing follows Global Constraints, "Frame order
-  and time": in the game it subscribes to `GameManager.Instance.StateChanged` in `_EnterTree` (unsubscribes in
-  `_ExitTree`), processes for the whole run from `Cutscene`, and outside a run only on frames after a setter stored
-  a new value.
+  and time": in the game it subscribes to `GameManager.Instance.StateChanged` in `_Ready` (unsubscribes in
+  `_ExitTree`, which also calls `RequestReady()` so that a node that leaves the tree and comes back subscribes
+  again), processes for the whole run from `Cutscene`, and outside a run only on frames after a setter stored a new
+  value.
 
 - [ ] **Step 1: Write the failing tests**
   - `test_camera_looks_at_target`: Eye (1, 2, 3), Target (1, 2, 10) → `Transform.Origin == Eye`, `-Basis.Z` ≈ (0, 0, 1).
@@ -1030,9 +1036,10 @@ project through the 1280×720 `SubViewport` camera (Global Constraints' measure 
   into the test as constants, with the command that measured them.
 
 - [ ] **Step 1: Measure the preview.** Cut the preview's frames at 6.0 and 10.0 s from the mp4 (Global Constraints).
-  Count (a) pixels with every channel ≥ 250 at 6.0 s and (b) "plasma cyan" pixels at 10.0 s: hue 175° – 205°,
-  saturation ≥ 0.45, value ≥ 0.6. Write both shares into `eve_entry_look_test.gd` as `PREVIEW_CLIPPED_6S` and
-  `PREVIEW_CYAN_10S`, with a comment giving the frame and the count.
+  Count (a) pixels with every channel ≥ 250 at 6.0 s; write the share into `eve_entry_look_test.gd` as
+  `PREVIEW_CLIPPED_6S`, with a comment giving the frame and the count. (b) The preview's whole-frame "plasma cyan"
+  share at 10.0 s (hue 175° – 205°, saturation ≥ 0.45, value ≥ 0.6) is its open sea (0.167), not its fire, so it is not
+  a constant: the fire test measures the fire alone against C's pure light on the same frame.
 - [ ] **Step 2: Write the failing tests**
   - In `eve_entry_timeline_test.gd`: `test_glow_follows_the_fire`: `CanopyGlow:Glow` stays at its 0 s value until
     `Plasma:Heat` ≥ 0.3.
@@ -1043,7 +1050,10 @@ project through the 1280×720 `SubViewport` camera (Global Constraints' measure 
     differ from the median colour):
     - `test_core_not_clipped`: `PREVIEW_CLIPPED_6S` > 3 % (the design measured 10 – 13 %, so the test proves a
       real change from C), and at 6.0 s at most 3 % of pixels have every channel ≥ 250.
-    - `test_fire_reads_over_cloud`: at 10.0 s the cyan share ≥ 3 × `PREVIEW_CYAN_10S`.
+    - `test_fire_reads_over_cloud`: three renders of the 10.0 s frame: ON (as keyed), OFF (the fire hidden: `visible =
+      false` on BowShock, Wake, Flare, Sparks and HullGlow and its copies on the Titan; CanopyGlow and AlertLamp stay)
+      and C_LOOK (as keyed, `BowShock` `Cover` 0 and `Rim` 0). F(X) = pixels that are plasma cyan in X and not in OFF,
+      inside the picture (between the letterbox bars). F(ON) ≥ 3 × max(F(C_LOOK), 0.001 × the picture's pixels).
     - `test_frozen_moment_is_still`: two renders of 5.0 s, 10 frames apart, equal within 1/255, ocean shown (its
       waves are stopped by `waves_per_hour` 0, Task 5); the astronaut's Head bone pose is equal in both, so his
       clip did not run on after `Pause()`.

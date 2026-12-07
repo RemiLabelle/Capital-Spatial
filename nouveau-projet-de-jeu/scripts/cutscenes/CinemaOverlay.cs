@@ -21,7 +21,7 @@ public partial class CinemaOverlay : CanvasLayer
     float _fade;
     float _letterbox;
     float _targetAspect = 2.39f;
-    // Built in _Ready, drawn in this order.
+    // Built on the first _Ready, drawn in this order.
     ColorRect _flashRect;
     ColorRect _topBar;
     ColorRect _bottomBar;
@@ -35,9 +35,7 @@ public partial class CinemaOverlay : CanvasLayer
         get => _flash;
         set
         {
-            if (value == _flash) return;
-            _flash = value;
-            Stored();
+            if (Keyed.Store(ref _flash, value)) Stored();
         }
     }
 
@@ -48,9 +46,7 @@ public partial class CinemaOverlay : CanvasLayer
         get => _fade;
         set
         {
-            if (value == _fade) return;
-            _fade = value;
-            Stored();
+            if (Keyed.Store(ref _fade, value)) Stored();
         }
     }
 
@@ -61,9 +57,7 @@ public partial class CinemaOverlay : CanvasLayer
         get => _letterbox;
         set
         {
-            if (value == _letterbox) return;
-            _letterbox = value;
-            Stored();
+            if (Keyed.Store(ref _letterbox, value)) Stored();
         }
     }
 
@@ -77,9 +71,7 @@ public partial class CinemaOverlay : CanvasLayer
         get => _targetAspect;
         set
         {
-            if (value == _targetAspect) return;
-            _targetAspect = value;
-            Stored();
+            if (Keyed.Store(ref _targetAspect, value)) Stored();
         }
     }
 
@@ -98,37 +90,31 @@ public partial class CinemaOverlay : CanvasLayer
         Letterbox = 0f;
     }
 
-    public override void _EnterTree()
+    // It subscribes here, as slide 25's CameraManager does: every autoload's _Ready runs before any _Ready of a main
+    // scene's nodes, so GameManager.Instance is set even when the scene is run as the main scene (the preview). An
+    // overlay that comes back into the tree runs _Ready again (_ExitTree asks for it); its rects are built already.
+    public override void _Ready()
     {
         if (!Engine.IsEditorHint())
             GameManager.Instance.StateChanged += OnStateChanged;
-    }
-
-    // The instance check covers the game quitting, which frees the autoloads too.
-    public override void _ExitTree()
-    {
-        if (!Engine.IsEditorHint() && IsInstanceValid(GameManager.Instance))
-            GameManager.Instance.StateChanged -= OnStateChanged;
-    }
-
-    public override void _Ready()
-    {
         Layer = HudLayer + 1;
         ProcessPriority = CutsceneTiming.AfterTimeline;
-        _flashRect = AddRect("Flash");
-        _topBar = AddRect("TopBar");
-        _bottomBar = AddRect("BottomBar");
-        _black = AddRect("Black");
-        _topBar.Color = _bottomBar.Color = Colors.Black;
+        if (_black == null) BuildRects();
         Apply();
+    }
+
+    // Leaving the tree unsubscribes, and the request makes the next entry run _Ready again, so an overlay that comes
+    // back subscribes again, once. The instance check covers the game quitting, which frees the autoloads too.
+    public override void _ExitTree()
+    {
+        if (CutsceneRun.Unsubscribe(OnStateChanged)) RequestReady();
     }
 
     // Outside a run it stops after applying: the next setter that stores a new value switches it on again.
     public override void _Process(double delta)
     {
         Apply();
-        if (!IsInstanceValid(GameManager.Instance) || GameManager.Instance.State != GameState.Cutscene)
-            SetProcess(false);
+        CutsceneRun.Rest(this);
     }
 
     void OnStateChanged(GameState previous, GameState current)
@@ -141,8 +127,16 @@ public partial class CinemaOverlay : CanvasLayer
     // its next pass.
     void Stored()
     {
-        if (Engine.IsEditorHint() && IsInsideTree()) Apply();
-        else SetProcess(true);
+        if (CutsceneRun.ShowAtOnce(this)) Apply();
+    }
+
+    void BuildRects()
+    {
+        _flashRect = AddRect("Flash");
+        _topBar = AddRect("TopBar");
+        _bottomBar = AddRect("BottomBar");
+        _black = AddRect("Black");
+        _topBar.Color = _bottomBar.Color = Colors.Black;
     }
 
     ColorRect AddRect(string rectName)

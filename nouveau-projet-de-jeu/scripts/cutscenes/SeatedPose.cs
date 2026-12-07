@@ -188,10 +188,7 @@ public partial class SeatedPose : SkeletonModifier3D
     public override void _ProcessModificationWithDelta(double delta)
     {
         Skeleton3D skeleton = GetSkeleton();
-        if (skeleton == null) return;
-        if (_binding == null || _binding.Skeleton != skeleton || (_binding.Complete && !MarksSet()))
-            _binding = Bind(skeleton);
-        if (!_binding.Complete) return;
+        if (skeleton == null || !IsBound(skeleton)) return;
 
         _binding.CacheAll();
         Transform3D toSkeleton = skeleton.GlobalTransform.AffineInverse();
@@ -201,15 +198,31 @@ public partial class SeatedPose : SkeletonModifier3D
         float recline = Mathf.DegToRad(Recline + BraceRecline * brace);
         Basis hips = new Basis(Vector3.Right, -recline) * skeleton.GetBoneGlobalRest(_binding.Hips).Basis;
         SetGlobal(skeleton, _binding.Hips, new Transform3D(hips, toSkeleton * Seat.GlobalPosition));
+        PlaceLimbs(skeleton, toSkeleton, brace);
+        CurlFingers(skeleton, brace);
+    }
 
+    // Binds to the skeleton when it has not, or its marks changed; whether it can pose him.
+    bool IsBound(Skeleton3D skeleton)
+    {
+        if (_binding == null || _binding.Skeleton != skeleton || (_binding.Complete && !MarksSet()))
+            _binding = Bind(skeleton);
+        return _binding.Complete;
+    }
+
+    void PlaceLimbs(Skeleton3D skeleton, Transform3D toSkeleton, float brace)
+    {
         PlaceLeg(skeleton, _binding.LeftLeg, toSkeleton * LeftFoot.GlobalPosition);
         PlaceLeg(skeleton, _binding.RightLeg, toSkeleton * RightFoot.GlobalPosition);
         PlaceArm(skeleton, _binding.LeftArm, (toSkeleton * LeftHandRest.GlobalPosition)
             .Lerp(toSkeleton * LeftHandBrace.GlobalPosition, brace), brace);
         PlaceArm(skeleton, _binding.RightArm, (toSkeleton * RightHandRest.GlobalPosition)
             .Lerp(toSkeleton * RightHandBrace.GlobalPosition, brace), brace);
+    }
 
-        // The fingers turn from the clip's rotation toward the grip, so the first frame of a brace does not snap them.
+    // The fingers turn from the clip's rotation toward the grip, so the first frame of a brace does not snap them.
+    void CurlFingers(Skeleton3D skeleton, float brace)
+    {
         float curl = Mathf.DegToRad(GripCurl);
         for (int i = 0; i < Grip.Length; i++)
             Curl(skeleton, _binding.GripBones[i], Grip[i].Axis, curl * Grip[i].Share, brace);
@@ -222,9 +235,12 @@ public partial class SeatedPose : SkeletonModifier3D
         (nameof(LeftHandBrace), LeftHandBrace), (nameof(RightHandBrace), RightHandBrace),
     ];
 
-    bool MarksSet() =>
-        IsInstanceValid(Seat) && IsInstanceValid(LeftFoot) && IsInstanceValid(RightFoot)
-        && IsInstanceValid(LeftHandRest) && IsInstanceValid(RightHandRest)
+    bool MarksSet() => BodyMarksSet() && HandMarksSet();
+
+    bool BodyMarksSet() => IsInstanceValid(Seat) && IsInstanceValid(LeftFoot) && IsInstanceValid(RightFoot);
+
+    bool HandMarksSet() =>
+        IsInstanceValid(LeftHandRest) && IsInstanceValid(RightHandRest)
         && IsInstanceValid(LeftHandBrace) && IsInstanceValid(RightHandBrace);
 
     // A leg: the knee ahead and up, the ankle on `ankle`, the sole flat but for FootPitch.

@@ -204,11 +204,14 @@ public partial class PlasmaTubeMesh : PrimitiveMesh
                 Vector3 along = vertices[Mathf.Min(j + 1, rings) * across + i]
                     - vertices[Mathf.Max(j - 1, 0) * across + i];
                 Vector3 normal = along.Cross(around);
-                normals[j * across + i] = normal.LengthSquared() < 1e-10f ? Vector3.Forward : normal.Normalized();
+                normals[j * across + i] = Unit(normal);
             }
         }
         return normals;
     }
+
+    // The direction of a normal, forward when it has none (a collapsed ring).
+    static Vector3 Unit(Vector3 normal) => normal.LengthSquared() < 1e-10f ? Vector3.Forward : normal.Normalized();
 
     // Two triangles for each face between ring j and ring j + 1.
     static int[] Indices(int sides, int rings)

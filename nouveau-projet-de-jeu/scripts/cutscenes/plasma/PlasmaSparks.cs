@@ -53,9 +53,7 @@ public partial class PlasmaSparks : PlasmaPart
         get => _amount;
         set
         {
-            if (value == _amount) return;
-            _amount = value;
-            Stored();
+            if (Keyed.Store(ref _amount, value)) Stored();
         }
     }
 
@@ -71,10 +69,7 @@ public partial class PlasmaSparks : PlasmaPart
         get => _lifetime;
         set
         {
-            if (value == _lifetime) return;
-            _lifetime = value;
-            FitReach();
-            Stored();
+            if (Keyed.Store(ref _lifetime, value)) ReachChanged();
         }
     }
 
@@ -85,9 +80,7 @@ public partial class PlasmaSparks : PlasmaPart
         get => _speedMin;
         set
         {
-            if (value == _speedMin) return;
-            _speedMin = value;
-            Stored();
+            if (Keyed.Store(ref _speedMin, value)) Stored();
         }
     }
 
@@ -98,10 +91,7 @@ public partial class PlasmaSparks : PlasmaPart
         get => _speedMax;
         set
         {
-            if (value == _speedMax) return;
-            _speedMax = value;
-            FitReach();
-            Stored();
+            if (Keyed.Store(ref _speedMax, value)) ReachChanged();
         }
     }
 
@@ -112,10 +102,7 @@ public partial class PlasmaSparks : PlasmaPart
         get => _spread;
         set
         {
-            if (value == _spread) return;
-            _spread = value;
-            FitReach();
-            Stored();
+            if (Keyed.Store(ref _spread, value)) ReachChanged();
         }
     }
 
@@ -126,35 +113,26 @@ public partial class PlasmaSparks : PlasmaPart
         get => _seed;
         set
         {
-            if (value == _seed) return;
-            _seed = value;
-            Stored();
+            if (Keyed.Store(ref _seed, value)) Stored();
         }
     }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
-    public override string[] _GetConfigurationWarnings()
-    {
-        var warnings = new List<string>(base._GetConfigurationWarnings());
-        if (Material == null) warnings.Add("Material is not set: the sparks are not drawn.");
-        return warnings.ToArray();
-    }
+    public override string[] _GetConfigurationWarnings() => Warnings.Of(
+        base._GetConfigurationWarnings(),
+        (Material == null, "Material is not set: the sparks are not drawn."));
 
-    public override void _Ready()
+    protected override void Build()
     {
         _streaks = BuildStreaks();
         FitReach();
-        base._Ready();
     }
 
     protected override void Apply()
     {
         if (_streaks == null) return;
         PlasmaLook look = Plasma.Look;
-        bool shown = look != null && _amount > NoSparks;
-        _streaks.Visible = shown;
-        if (!shown) return;
-        SetShared(_material);
+        if (!Show(_streaks, _material, look != null && _amount > NoSparks)) return;
         _material.SetShaderParameter(AmountUniform, _amount);
         _material.SetShaderParameter(LifetimeUniform, _lifetime);
         _material.SetShaderParameter(SpeedMinUniform, _speedMin);
@@ -196,6 +174,13 @@ public partial class PlasmaSparks : PlasmaPart
         };
         AddChild(streaks, false, InternalMode.Front);
         return streaks;
+    }
+
+    // A setting that moves the sparks' reach changed: the reach follows, then the sparks apply.
+    void ReachChanged()
+    {
+        FitReach();
+        Stored();
     }
 
     // Sets the quads' culling box to where the sparks can reach, in this node's space: the bow shock, where they start,

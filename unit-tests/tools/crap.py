@@ -1,6 +1,7 @@
 """CRAP scores for the C# under unit-tests, the way crapper scores other languages (crapper does not read C#).
 
-    py -3.12 tools/crap.py [--threshold 10] [--godot <Godot console executable>]      (run from unit-tests/)
+    py -3.12 tools/crap.py [--threshold 10] [--godot <Godot console executable>]
+                           [--test <res path>]... [--namespace <prefix>]...      (run from unit-tests/)
 
 Runs the tests with coverlet, reads its Cobertura report and prints every method, worst first:
 CRAP = CC^2 * (1 - coverage)^3 + CC. CC is coverlet's per-method complexity (branch points + 1, counted in IL);
@@ -9,6 +10,9 @@ coverage is the lower of the method's line and branch rates. Exits 2 when a scor
 --godot also scores the HUD's Godot-side C# (scripts/hud, the model aside): it builds the game, instruments its
 assembly with coverlet.console and runs tests/hud_test.gd headless under it. Coverlet instruments the neighbours of
 the assembly it is given, so a throwaway copy of HudModel.dll stands beside the game's as that anchor.
+--test (repeatable, default res://tests/hud_test.gd) names the tests to run; with several, coverlet runs once per
+test and each method is scored by its best coverage across the runs. --namespace (repeatable, default
+CapitalSpatial.Hud.) names the class prefixes kept. Any test other than the HUD's runs with --fixed-fps 60.
 """
 import argparse
 import pathlib
@@ -33,14 +37,25 @@ GAME = pathlib.Path("../nouveau-projet-de-jeu").resolve()
 GAME_BIN = GAME / ".godot/mono/temp/bin/Debug"
 
 
-def run_godot_coverage(godot: str, out_dir: pathlib.Path) -> pathlib.Path:
+HUD_TEST = "res://tests/hud_test.gd"
+
+
+def godot_args(test: str) -> str:
+    """The Godot command line of a test: the HUD's as it always was, every other test with fixed steps."""
+    fixed = "" if test == HUD_TEST else "--fixed-fps 60 "
+    return f'--headless --path "{GAME}" {fixed}-s {test}'
+
+
+def build_game() -> None:
     subprocess.run(["dotnet", "build", str(GAME / "Nouveau projet de jeu.sln"), "-nologo", "-v", "q"], check=True)
+
+
+def run_godot_coverage(godot: str, test: str, report: pathlib.Path) -> pathlib.Path:
     anchor = GAME_BIN / "zz_coverage_anchor.dll"
     shutil.copy(next(pathlib.Path("HudModel/bin").rglob("HudModel.dll")), anchor)
-    report = out_dir / "godot.cobertura.xml"
     try:
         subprocess.run(["dotnet", "coverlet", str(anchor), "--target", godot,
-                        "--targetargs", f'--headless --path "{GAME}" -s res://tests/hud_test.gd',
+                        "--targetargs", godot_args(test),
                         "--format", "cobertura", "--output", str(report),
                         "--exclude-by-file", "**/*.generated.cs"],
                        check=True)
@@ -53,9 +68,9 @@ HUD = "CapitalSpatial.Hud."
 MODEL = "CapitalSpatial.Hud.Model."
 
 
-def is_godot_side_hud(class_name: str) -> bool:
+def is_godot_side(class_name: str, prefixes=(HUD,)) -> bool:
     """The game's assembly holds the routes and the model too: the model is scored from the unit tests."""
-    return class_name.startswith(HUD) and not class_name.startswith(MODEL)
+    return class_name.startswith(tuple(prefixes)) and not class_name.startswith(MODEL)
 
 
 def methods(report: pathlib.Path, keep=lambda class_name: True):
@@ -69,15 +84,32 @@ def methods(report: pathlib.Path, keep=lambda class_name: True):
             yield crap(complexity, coverage), complexity, coverage, name
 
 
+def best_coverage(rows):
+    """One row per method: the best coverage any run reached (rows are (crap, cc, coverage, name) from every run)."""
+    best = {}
+    for _, complexity, coverage, name in rows:
+        if name not in best or coverage > best[name][1]:
+            best[name] = (complexity, coverage)
+    return [(crap(cc, cov), cc, cov, name) for name, (cc, cov) in best.items()]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--threshold", type=float, default=10.0)
-    parser.add_argument("--godot", help="the Godot console executable: also score scripts/hud under tests/hud_test.gd")
+    parser.add_argument("--godot", help="the Godot console executable: also score the Godot-side C# under the tests")
+    parser.add_argument("--test", action="append", help=f"a Godot test to run under coverlet (default {HUD_TEST})")
+    parser.add_argument("--namespace", action="append", help=f"a class-name prefix to score (default {HUD})")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         rows = list(methods(run_coverage(pathlib.Path(tmp))))
         if args.godot:
-            rows += methods(run_godot_coverage(args.godot, pathlib.Path(tmp)), is_godot_side_hud)
+            build_game()
+            prefixes = args.namespace or [HUD]
+            godot_rows = []
+            for number, test in enumerate(args.test or [HUD_TEST]):
+                report = run_godot_coverage(args.godot, test, pathlib.Path(tmp) / f"godot{number}.cobertura.xml")
+                godot_rows += methods(report, lambda name: is_godot_side(name, prefixes))
+            rows += best_coverage(godot_rows)
         rows.sort(reverse=True)
     print(f"{'CRAP':>7} {'CC':>4} {'cov':>5}  method")
     for score, complexity, coverage, name in rows:

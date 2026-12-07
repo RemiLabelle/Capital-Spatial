@@ -55,9 +55,7 @@ public partial class CutsceneCamera : Camera3D
         get => _eye;
         set
         {
-            if (value == _eye) return;
-            _eye = value;
-            Stored();
+            if (Keyed.Store(ref _eye, value)) Stored();
         }
     }
 
@@ -71,9 +69,7 @@ public partial class CutsceneCamera : Camera3D
         get => _target;
         set
         {
-            if (value == _target) return;
-            _target = value;
-            Stored();
+            if (Keyed.Store(ref _target, value)) Stored();
         }
     }
 
@@ -87,9 +83,7 @@ public partial class CutsceneCamera : Camera3D
         get => _roll;
         set
         {
-            if (value == _roll) return;
-            _roll = value;
-            Stored();
+            if (Keyed.Store(ref _roll, value)) Stored();
         }
     }
 
@@ -104,9 +98,7 @@ public partial class CutsceneCamera : Camera3D
         get => _shake;
         set
         {
-            if (value == _shake) return;
-            _shake = value;
-            Stored();
+            if (Keyed.Store(ref _shake, value)) Stored();
         }
     }
 
@@ -120,9 +112,7 @@ public partial class CutsceneCamera : Camera3D
         get => _shakePhase;
         set
         {
-            if (value == _shakePhase) return;
-            _shakePhase = value;
-            Stored();
+            if (Keyed.Store(ref _shakePhase, value)) Stored();
         }
     }
 
@@ -133,9 +123,7 @@ public partial class CutsceneCamera : Camera3D
         get => _shakeMetres;
         set
         {
-            if (value == _shakeMetres) return;
-            _shakeMetres = value;
-            Stored();
+            if (Keyed.Store(ref _shakeMetres, value)) Stored();
         }
     }
 
@@ -146,9 +134,7 @@ public partial class CutsceneCamera : Camera3D
         get => _shakeDegrees;
         set
         {
-            if (value == _shakeDegrees) return;
-            _shakeDegrees = value;
-            Stored();
+            if (Keyed.Store(ref _shakeDegrees, value)) Stored();
         }
     }
 
@@ -176,31 +162,28 @@ public partial class CutsceneCamera : Camera3D
         return shot;
     }
 
-    public override void _EnterTree()
+    // It subscribes here, as slide 25's CameraManager does: every autoload's _Ready runs before any _Ready of a main
+    // scene's nodes, so GameManager.Instance is set even when the scene is run as the main scene (the preview).
+    public override void _Ready()
     {
         if (!Engine.IsEditorHint())
             GameManager.Instance.StateChanged += OnStateChanged;
-    }
-
-    // The instance check covers the game quitting, which frees the autoloads too.
-    public override void _ExitTree()
-    {
-        if (!Engine.IsEditorHint() && IsInstanceValid(GameManager.Instance))
-            GameManager.Instance.StateChanged -= OnStateChanged;
-    }
-
-    public override void _Ready()
-    {
         ProcessPriority = CutsceneTiming.AfterTimeline;
         Apply();
+    }
+
+    // Leaving the tree unsubscribes, and the request makes the next entry run _Ready again, so a camera that comes back
+    // subscribes again, once. The instance check covers the game quitting, which frees the autoloads too.
+    public override void _ExitTree()
+    {
+        if (CutsceneRun.Unsubscribe(OnStateChanged)) RequestReady();
     }
 
     // Outside a run it stops after applying: the next setter that stores a new value switches it on again.
     public override void _Process(double delta)
     {
         Apply();
-        if (!IsInstanceValid(GameManager.Instance) || GameManager.Instance.State != GameState.Cutscene)
-            SetProcess(false);
+        CutsceneRun.Rest(this);
     }
 
     void OnStateChanged(GameState previous, GameState current)
@@ -212,8 +195,7 @@ public partial class CutsceneCamera : Camera3D
     // its next pass.
     void Stored()
     {
-        if (Engine.IsEditorHint() && IsInsideTree()) Apply();
-        else SetProcess(true);
+        if (CutsceneRun.ShowAtOnce(this)) Apply();
     }
 
     void Apply() => Transform = Shot();

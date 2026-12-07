@@ -15,7 +15,6 @@ namespace CapitalSpatial.Cutscenes.Plasma;
 public partial class PlasmaWake : PlasmaPart
 {
     static readonly StringName TrailUniform = "trail";
-    static readonly StringName AxisYUniform = "axis_y";
     // Up to this Trail there is no wake: the tube hides.
     const float NoTrail = 0.001f;
 
@@ -41,9 +40,7 @@ public partial class PlasmaWake : PlasmaPart
         get => _length;
         set
         {
-            if (value == _length) return;
-            _length = value;
-            FitLength();
+            if (Keyed.Store(ref _length, value)) FitLength();
         }
     }
 
@@ -55,37 +52,26 @@ public partial class PlasmaWake : PlasmaPart
         get => _trail;
         set
         {
-            if (value == _trail) return;
-            _trail = value;
-            Stored();
+            if (Keyed.Store(ref _trail, value)) Stored();
         }
     }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
-    public override string[] _GetConfigurationWarnings()
-    {
-        var warnings = new List<string>(base._GetConfigurationWarnings());
-        if (Mesh == null || Material == null) warnings.Add("Mesh or Material is not set: the wake is not drawn.");
-        return warnings.ToArray();
-    }
+    public override string[] _GetConfigurationWarnings() => Warnings.Of(
+        base._GetConfigurationWarnings(),
+        (Mesh == null || Material == null, "Mesh or Material is not set: the wake is not drawn."));
 
-    public override void _Ready()
+    protected override void Build()
     {
         _tube = BuildTube();
         FitLength();
-        base._Ready();
     }
 
     protected override void Apply()
     {
         if (_tube == null) return;
-        bool shown = Plasma.Look != null && _trail > NoTrail;
-        _tube.Visible = shown;
-        if (!shown) return;
-        SetShared(_material);
+        if (!Show(_tube, _material, Plasma.Look != null && _trail > NoTrail)) return;
         _material.SetShaderParameter(TrailUniform, _trail);
-        // Its middle's height where it leaves the ship: the shader measures the camera's distance to the ship from it.
-        _material.SetShaderParameter(AxisYUniform, ((PlasmaTubeMesh)_tube.Mesh).AxisYFrom);
     }
 
     // The tube drawn with a copy of the template, so the scene's material stays as saved; hidden until applied. None

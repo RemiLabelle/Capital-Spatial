@@ -26,8 +26,17 @@ public partial class BowShock : PlasmaPart
     // Up to this Heat the plasma is out: the shells hide.
     const float ColdHeat = 0.001f;
 
-    MeshInstance3D _outerShell; // null until _Ready, and when Outer or OuterMaterial was not set then
-    MeshInstance3D _innerShell; // the same, with Inner and InnerMaterial
+    Shell _outerShell; // null until _Ready, and when Outer or OuterMaterial was not set then
+    Shell _innerShell; // the same, with Inner and InnerMaterial
+
+    // A drawn shell with the material and the shape it was built with, kept: reading them back from the node each
+    // frame makes a new C# object each time.
+    sealed class Shell
+    {
+        public MeshInstance3D Node;
+        public ShaderMaterial Material;
+        public PlasmaTubeMesh Shape;
+    }
     Vector3 _facePoint = new(-0.62f, 2.38f, -1.95f);
     float _faceClear;
     float _cover;
@@ -58,9 +67,7 @@ public partial class BowShock : PlasmaPart
         get => _facePoint;
         set
         {
-            if (value == _facePoint) return;
-            _facePoint = value;
-            Stored();
+            if (Keyed.Store(ref _facePoint, value)) Stored();
         }
     }
 
@@ -74,15 +81,15 @@ public partial class BowShock : PlasmaPart
         get => _faceClear;
         set
         {
-            if (value == _faceClear) return;
-            _faceClear = value;
-            Stored();
+            if (Keyed.Store(ref _faceClear, value)) Stored();
         }
     }
 
     /// <summary>
     /// How much the fire covers what is behind it: 0 adds its light only (the preview's look, lost over white cloud),
-    /// 1 lays it over what is behind, as far as it glows.
+    /// 1 lays it over what is behind, as far as it glows. The coverage is the glow (times the shader's cover_gain) alone, without the hub's
+    /// Brightness, so while Cover is above 0 the fire fades out through the hub's Heat: a Brightness keyed toward 0
+    /// would leave a dark, fire-shaped silhouette covering the scene.
     /// </summary>
     [ExportGroup("Fire")]
     [Export(PropertyHint.Range, "0,1")]
@@ -91,9 +98,7 @@ public partial class BowShock : PlasmaPart
         get => _cover;
         set
         {
-            if (value == _cover) return;
-            _cover = value;
-            Stored();
+            if (Keyed.Store(ref _cover, value)) Stored();
         }
     }
 
@@ -106,28 +111,20 @@ public partial class BowShock : PlasmaPart
         get => _rim;
         set
         {
-            if (value == _rim) return;
-            _rim = value;
-            Stored();
+            if (Keyed.Store(ref _rim, value)) Stored();
         }
     }
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
-    public override string[] _GetConfigurationWarnings()
-    {
-        var warnings = new List<string>(base._GetConfigurationWarnings());
-        if (Outer == null || OuterMaterial == null)
-            warnings.Add("Outer or OuterMaterial is not set: the outer shell is not drawn.");
-        if (Inner == null || InnerMaterial == null)
-            warnings.Add("Inner or InnerMaterial is not set: the inner shell is not drawn.");
-        return warnings.ToArray();
-    }
+    public override string[] _GetConfigurationWarnings() => Warnings.Of(
+        base._GetConfigurationWarnings(),
+        (Outer == null || OuterMaterial == null, "Outer or OuterMaterial is not set: the outer shell is not drawn."),
+        (Inner == null || InnerMaterial == null, "Inner or InnerMaterial is not set: the inner shell is not drawn."));
 
-    public override void _Ready()
+    protected override void Build()
     {
         _outerShell = BuildShell("OuterShell", Outer, OuterMaterial);
         _innerShell = BuildShell("InnerShell", Inner, InnerMaterial);
-        base._Ready();
     }
 
     protected override void Apply()
@@ -140,30 +137,31 @@ public partial class BowShock : PlasmaPart
 
     // A shell drawn with a copy of the template, so the scene's material stays as saved; hidden until applied. None
     // without a shape or a material.
-    MeshInstance3D BuildShell(string name, PlasmaTubeMesh shape, ShaderMaterial template)
+    Shell BuildShell(string name, PlasmaTubeMesh shape, ShaderMaterial template)
     {
         if (shape == null || template == null) return null;
+        var material = (ShaderMaterial)template.Duplicate();
         var shell = new MeshInstance3D
         {
             Name = name,
             Mesh = shape,
-            MaterialOverride = (ShaderMaterial)template.Duplicate(),
+            MaterialOverride = material,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             Visible = false,
         };
         AddChild(shell, false, InternalMode.Front);
-        return shell;
+        return new Shell { Node = shell, Material = material, Shape = shape };
     }
 
     // Shows the shell and gives its material the frame's values, or hides it when there is no look to draw (no look on
     // the hub, or no heat).
-    void ApplyShell(MeshInstance3D shell, PlasmaLook look)
+    void ApplyShell(Shell shell, PlasmaLook look)
     {
         if (shell == null) return;
-        shell.Visible = look != null;
+        shell.Node.Visible = look != null;
         if (look == null) return;
-        var material = (ShaderMaterial)shell.MaterialOverride;
-        var shape = (PlasmaTubeMesh)shell.Mesh;
+        ShaderMaterial material = shell.Material;
+        PlasmaTubeMesh shape = shell.Shape;
         SetShared(material);
         material.SetShaderParameter(FresnelPowerUniform, look.FresnelPower);
         material.SetShaderParameter(TipZUniform, shape.TipZ);

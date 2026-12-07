@@ -1,50 +1,62 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://8v0hhvqmhdhj"]
 
-[ext_resource type="Script" path="res://scripts/cutscenes/FlightWorld.cs" id="1_world"]
+[ext_resource type="Script" uid="uid://bxcd3186tnbrr" path="res://scripts/cutscenes/FlightWorld.cs" id="1_world"]
 [ext_resource type="PackedScene" path="res://assets/surface/eve_land.tscn" id="2_land"]
 [ext_resource type="Material" path="res://assets/cutscenes/eve_entry/ocean.tres" id="3_ocean"]
-[ext_resource type="Script" path="res://scripts/cutscenes/CloudDeck.cs" id="4_clouds"]
+[ext_resource type="Script" uid="uid://vjndfem0b8od" path="res://scripts/cutscenes/CloudDeck.cs" id="4_clouds"]
 [ext_resource type="Material" path="res://assets/cutscenes/eve_entry/cloud_puff.tres" id="5_puff"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ocean"]
 size = Vector2(40000, 40000)
 
-[node name="World" type="Node3D" node_paths=PackedStringArray("Ground")]
+[node name="World" type="Node3D" unique_id=120812067 node_paths=PackedStringArray("Ground")]
 process_priority = 100
 script = ExtResource("1_world")
 Ground = NodePath("Ground")
 IslandOffset = Vector2(190, -4193)
 
-[node name="Ground" type="Node3D" parent="."]
+[node name="Ground" type="Node3D" parent="." unique_id=490147140]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 190, -900, -4193)
 
-[node name="Land" parent="Ground" instance=ExtResource("2_land")]
+[node name="Land" parent="Ground" unique_id=2046118373 instance=ExtResource("2_land")]
 
-[node name="Sea" parent="Ground/Land"]
+[node name="Sea" parent="Ground/Land" index="1"]
 visible = false
 
-[node name="Ocean" type="MeshInstance3D" parent="Ground"]
+[node name="Ocean" type="MeshInstance3D" parent="Ground" unique_id=1391364138]
 material_override = ExtResource("3_ocean")
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_ocean")
 
-[node name="Sun" type="DirectionalLight3D" parent="Ground"]
+[node name="Sun" type="DirectionalLight3D" parent="Ground" unique_id=1066606339]
 transform = Transform3D(0.4999979, 0.6634346, -0.5566477, 0, 0.6427605, 0.7660672, 0.8660266, -0.383032, 0.3213789, 0, 50, 0)
 light_color = Color(1, 0.96, 0.88, 1)
 light_energy = 0.45
 shadow_enabled = true
 directional_shadow_max_distance = 120.0
 
-[node name="Clouds" type="Node3D" parent="Ground" node_paths=PackedStringArray("Sun", "World")]
+[node name="Clouds" type="Node3D" parent="Ground" unique_id=1275360652 node_paths=PackedStringArray("Sun", "World")]
 process_priority = 100
+editor_description = "Where the clouds stand, in ground-space metres. Along the course, z = 4193 - Distance; C converted sea travel to Distance by 9000 m x rad(Travel - 30 deg). If the deck moves, re-measure with tests/eve_entry_timeline_test.gd and update these notes. What each placed value depends on, and where C's source value came from:
+
+Centre: z 1881 is C's CapTravel 44.72 deg (Distance 2312 m); x -190 is the course (-IslandOffset.X). With Radius, Count and DeckSeed it decides which deck puffs exist: moving any of them moves the puffs, and then every number below must be measured again (tests/eve_entry_timeline_test.gd).
+
+BaseHeight 254: C's sky set had 300 (its space set 232). It depends on the keyed Stage/World:Altitude (C's sky altitude, 232.2 m at 11.0 s and 235.2 m at 10.9 s), on Thickness 70, PuffSize 34 and DeckSeed 7: with them the lowest deck puff's bottom is 19.9 m under BaseHeight, at 234.1 m, so the ship is inside the deck's height band from the punch (10.45 s) to 10.9 s and below its lowest puff from 11.0 s (test_into_and_out_of_the_deck).
+
+DiveCloud: C had (-190, 240, 1252.5), z being C's DiveTravel 48.72 deg (Distance 2940.5 m). It is now (-190, 235, 1340), Distance 2853 m, 87.5 m earlier, 5 m lower: it depends on the camera's lens path (Task 11's Camera:Eye) and on the flash (Overlay:Flash is white from 10.525 to 11.02 s). The lens comes within a puff's reach (near fade 16 m + radius) of its clouds only from 10.65 to 10.83 s, inside the white (test_white_before_the_puffs); its height keeps the swoop's puffs moving no faster across the picture than half of PREVIEW_SWOOP_PUFF_PX per 1/60 s (test_swoop_puff_motion); and the ship is over three of its puffs at 10.45 s (test_into_and_out_of_the_deck).
+
+ClearCentre (-223, 1097) and ClearRadius 320 are C's sky set: the camera at 11.1 s is 9 m from its middle, as the flash fades out. They depend on Camera:Eye and on the flash's fade (11.0 to 11.4 s).
+
+LaneEnd 3098: the Distance at which the ship is at z 1095, level with the clearing (z 1097). With LaneHalfWidth 200 the lane keeps the deck's clouds off the course up to the clearing, and the clearing keeps them off from there; it depends on the keyed Stage/World:Distance and on ClearCentre."
 script = ExtResource("4_clouds")
 PuffMaterial = ExtResource("5_puff")
 Sun = NodePath("../Sun")
 World = NodePath("../..")
 Centre = Vector2(-190, 1881)
+BaseHeight = 254.0
 ClearCentre = Vector2(-223, 1097)
 LaneEnd = 3098.0
 LowClouds = PackedVector3Array(90, 175, 400, 140, 140, 250, -200, 150, 160, 190, 160, 560, 230, 120, 90, -240, 125, -60, 60, 150, -230, -60, 45, 590, -100, 45, 490, -30, 40, 390, -104, 91, 839)
-DiveCloud = Vector3(-190, 240, 1252.5)
+DiveCloud = Vector3(-190, 235, 1340)
 
 [editable path="Ground/Land"]

@@ -1,7 +1,8 @@
 extends "res://tests/cutscene_harness.gd"
 ## Tests of the Eve entry cutscene's parts (scripts/cutscenes), each on its own, built in code or loaded from its file:
 ## the timing helper, the cinema overlay, the cutscene camera, the flight world with its cloud deck, sea and sky, and
-## the plasma's hub with its bow shock, wake, nose flare and sparks so far.
+## the plasma's hub with its parts (bow shock, wake, nose flare, sparks, and the hull and canopy glow, the alarm lamp
+## and the ship's buffet, tested on entry_ship.tscn).
 ## dotnet build "Nouveau projet de jeu.sln"
 ## godot --headless --path . --fixed-fps 60 -s tests/eve_entry_parts_test.gd
 ## The harness it extends fails a test on what the engine logs, and quits with 1 if a test fails or never reported.
@@ -33,6 +34,13 @@ const WAKE_SHADER := PLASMA_ASSETS + "plasma_wake.gdshader"
 const FLARE_SHADER := PLASMA_ASSETS + "head_flare.gdshader"
 const SPARKS_SHADER := PLASMA_ASSETS + "plasma_sparks.gdshader"
 const TITAN := preload("res://assets/space/titan/titan.glb")
+const SHIP := "res://assets/cutscenes/eve_entry/entry_ship.tscn"
+const HULL_SHADER := PLASMA_ASSETS + "hull_glow.gdshader"
+const CANOPY_SHADER := PLASMA_ASSETS + "canopy_glow.gdshader"
+const HULL_GLOW := "res://scripts/cutscenes/plasma/HullGlow.cs"
+const CANOPY_GLOW := "res://scripts/cutscenes/plasma/CanopyGlow.cs"
+const WARMUP := "res://scripts/cutscenes/CutsceneWarmup.cs"
+const CLOUD_DECK := "res://scripts/cutscenes/CloudDeck.cs"
 const TESTS := [
 	"test_position_reads_the_timeline",
 	"test_overlay_idle_does_not_process",
@@ -50,6 +58,7 @@ const TESTS := [
 	"test_camera_straight_down_is_finite",
 	"test_camera_idle_does_not_process",
 	"test_camera_applies_every_frame_in_a_run",
+	"test_overlay_and_camera_listen_after_returning_to_the_tree",
 	"test_world_places_ground",
 	"test_path_pitch",
 	"test_world_colliders_out_of_physics",
@@ -77,7 +86,35 @@ const TESTS := [
 	"test_sparks_use_real_seconds",
 	"test_flare_keeps_the_pull",
 	"test_wake_reaches_its_length",
+	"test_titan_parts_found",
+	"test_second_titan_unchanged",
+	"test_cabin_layers",
+	"test_zero_hides_the_glow",
+	"test_lamp_blinks_in_real_seconds",
+	"test_buffet_zero_is_still",
+	"test_lights_stay_shown",
+	"test_no_ship_physics",
+	"test_warmup_gathers_every_material",
+	"test_warmup_gathers_each_way_of_drawing",
+	"test_draw_point_in_every_light",
+	"test_no_garbage_per_frame",
+	"test_no_global_state_in_code",
+	"test_configuration_warnings",
 ]
+# test_no_garbage_per_frame plays the whole opening, in seconds; the last frames it leaves out (the one that reaches the
+# end, and the one before it, whose reading would still count the end's work).
+const OPENING_LENGTH := 15.2
+const END_FRAMES := 1.5
+# test_no_global_state_in_code: what no cutscene script may call, and what no cutscene shader may read.
+const CUTSCENE_SCRIPTS := "res://scripts/cutscenes"
+const CUTSCENE_ASSETS := "res://assets/cutscenes"
+const GLOBAL_CALLS := ["GD.Seed", "GD.Randf", "GD.Randi", "GD.RandRange", "GD.Randomize", "Random.Shared",
+		"Time.Get", "DateTime", "OS.GetTicks", "Environment.TickCount", "Stopwatch"]
+const GLOBAL_SHADER_NAMES := ["TIME", "SCREEN_UV", "VIEWPORT_SIZE", "hint_depth_texture"]
+# test_warmup_gathers_every_material: the moments, in seconds, at which the materials drawn are read (the clouds, the
+# plasma, the glows and the reveal are all on show at one of them).
+const GATHER_TIMES := [1.0, 6.8, 10.5, 13.0]
+const EVE_ENTRY := "res://assets/cutscenes/eve_entry/eve_entry.tscn"
 # GameState's values, as GDScript passes and reads them.
 const GAMEPLAY := 0
 const CUTSCENE := 1
@@ -140,6 +177,11 @@ const PHASE_STEP := 1e-3
 const EYE_FROM := Vector3(-3, 2.5, -8)
 const EYE_TO := Vector3(3, 2.5, -8)
 const TRANSFORM_EPSILON := 1e-5
+# test_overlay_and_camera_listen_after_returning_to_the_tree: how many times they leave the tree and come back (twice,
+# so that a return which listened twice over shows: the second leaving leaves a listener behind), and their names as
+# add_overlay and add_camera give them.
+const RETURNS := 2
+const LISTENERS := ["Overlay", "Camera"]
 
 # test_world_places_ground: the ship's height and the metres flown, in metres, where the island is at Distance 0 (right
 # and ahead), and where they put the ground; then a dive and a turn, in degrees, and a point on the sea AHEAD metres
@@ -230,7 +272,7 @@ const NEW_MID := Color(1, 0.4, 0.1)
 
 # The wake, the flare and the sparks, by the names the scene gives them: each part's script, its shader, and the
 # uniforms it sets beyond PlasmaPart.SetShared's, which its script names only through cached StringNames.
-const WAKE_UNIFORMS := ["trail", "axis_y"]
+const WAKE_UNIFORMS := ["trail"]
 const FLARE_UNIFORMS := ["size", "hidden_closer_than", "whole_farther_than"]
 const SPARKS_UNIFORMS := ["amount", "lifetime", "speed_min", "speed_max", "spread", "seed", "spark_color",
 	"shock_tip_z", "shock_end_z", "shock_width", "shock_height_ratio", "shock_axis_y"]
@@ -258,6 +300,43 @@ const NEON_FLICKER := 1.3
 const PULL := "min(12"
 const FOCAL := "PROJECTION_MATRIX[1][1]"
 const FLOORED_FOCAL := "max(abs(" + FOCAL + ")"
+
+# The hull and canopy glow: the uniforms each sets beyond PlasmaPart.SetShared's, which its script names only through
+# cached StringNames; the Titan's nodes they read, by the glb's own names.
+const HULL_UNIFORMS := ["to_ship"]
+const CANOPY_UNIFORMS := ["glow"]
+const HULL_MESHES := ["Hull", "EngineFrontLeft", "EngineFrontRight", "EngineRearLeft", "EngineRearRight", "Hatch"]
+const TITAN_NODES := HULL_MESHES + ["Glass", "Cockpit", "CockpitLight", "CorridorLight", "DashboardLight"]
+const CABIN_LIGHTS := ["CockpitLight", "CorridorLight", "DashboardLight"]
+# The internal copies' names: the six hull meshes' and the glass's.
+const HULL_COPY := "HullGlowCopy"
+const GLASS_COPY := "CanopyGlowCopy"
+# Render layer 20 only (cutscene_cabin), as a mask and as a light's cull mask; layer 1 only.
+const CABIN_LAYER := 524288
+const OUTSIDE_LAYER := 1
+# test_lamp_blinks_in_real_seconds: the lamp blinks twice a second, so its level changes every HALF_BLINK s. It is
+# sampled every 1/FPS s of the timeline over BLINK_SECONDS; each change must fall within one sample of a multiple of
+# HALF_BLINK, and there are BLINK_CHANGES of them (the last at 2 s itself).
+const HALF_BLINK := 0.25
+const BLINK_SECONDS := 2.0
+const BLINK_CHANGES := 8
+# test_buffet_zero_is_still: timeline positions, in seconds, at which the ship must not move at Buffet 0.
+const STILL_AT := [0.0, 0.37, 1.1, 2.9]
+# test_lights_stay_shown: every light the ship has (the Titan's three cabin lights, the contact light, the hull light,
+# the key and fill lights and the lamp).
+const SHIP_LIGHTS := 8
+# test_configuration_warnings: what each node that warns in the editor needs set, by its script. A part also needs an
+# EntryPlasma for its parent.
+const WARNING_NEEDS := {
+	WARMUP: ["Stage", "Camera"],
+	CLOUD_DECK: ["PuffMaterial", "Sun", "World"],
+	PLASMA: ["Look", "Timeline", "ContactLight"],
+	BOW_SHOCK: ["Outer", "OuterMaterial", "Inner", "InnerMaterial"],
+	WAKE: ["Mesh", "Material"],
+	HULL_GLOW: ["Titan", "Material", "HullLight"],
+	CANOPY_GLOW: ["Titan", "Material", "KeyLight", "FillLight"],
+}
+const PLASMA_PARTS_WARNING := [BOW_SHOCK, WAKE, HULL_GLOW, CANOPY_GLOW]
 
 
 func _initialize() -> void:
@@ -657,6 +736,52 @@ func test_camera_applies_every_frame_in_a_run() -> void:
 	stage.free()
 
 
+## Out of the tree and back, twice, the overlay and the camera hear the game state again, and once. Out of the tree a
+## run switches neither on (a listener left behind by a leaving would), back in the tree a run switches both on at
+## Cutscene, keeps them processing, and a frame after Gameplay both idle again, the overlay having cleared; as for nodes
+## that never left. The overlay still has its four rects, not eight. (They subscribe in _Ready; _ExitTree unsubscribes
+## and asks for another _Ready.)
+func test_overlay_and_camera_listen_after_returning_to_the_tree() -> void:
+	var overlay = add_overlay(root)
+	var camera = add_camera(root)
+	var nodes := [overlay, camera]
+	await process_frame # their first frame: from here they idle
+	# Each visit: the names of the nodes processing in a run out of the tree, a frame after returning, at Cutscene, a
+	# frame into the run and a frame after Gameplay; then the overlay's Fade at that last moment, set to 0.3 in the run.
+	var visits := []
+	var fades := []
+	for visit in RETURNS:
+		for node: Node in nodes:
+			root.remove_child(node)
+		game().SetState(CUTSCENE)
+		var outside := processing_in(nodes)
+		game().SetState(GAMEPLAY)
+		for node: Node in nodes:
+			root.add_child(node)
+		await process_frame # a node that returns processes once more, as a new one does, then idles
+		var back := processing_in(nodes)
+		game().SetState(CUTSCENE)
+		var started := processing_in(nodes)
+		overlay.Fade = 0.3
+		await process_frame
+		var running := processing_in(nodes)
+		game().SetState(GAMEPLAY)
+		await process_frame
+		visits.append([outside, back, started, running, processing_in(nodes)])
+		fades.append(overlay.Fade)
+	var wanted := [[], [], LISTENERS, LISTENERS, []]
+	var names := overlay.get_children(true).map(func(node: Node) -> String: return node.name)
+	var state: int = game().State
+	check(visits.size() == RETURNS and visits.all(func(seen: Array) -> bool: return seen == wanted)
+		and fades == [0.0, 0.0] and names == RECTS and state == GAMEPLAY,
+		"test_overlay_and_camera_listen_after_returning_to_the_tree", "%d returns; the nodes processing each time"
+		% [RETURNS] + " (out of the tree in a run, a frame after returning, at Cutscene, a frame into the run, a frame"
+		+ " after Gameplay; wanted %s): %s; Fade %s; the overlay's children %s; state %d"
+		% [wanted, visits, fades, names, state])
+	overlay.free()
+	camera.free()
+
+
 # --- FlightWorld ---
 
 
@@ -798,7 +923,8 @@ func test_sun_side_follows_the_world() -> void:
 	await process_frame
 	var deck: Node = world.get_node("Ground/Clouds")
 	var sun: DirectionalLight3D = world.get_node("Ground/Sun")
-	var drawn := deck.get_children(true)
+	# The deck's plain Node children only hold dependency notes; what it draws is its internal MultiMesh.
+	var drawn := deck.get_children(true).filter(func(child: Node) -> bool: return child is MultiMeshInstance3D)
 	var puffs: MultiMeshInstance3D = drawn[0] if drawn.size() == 1 and drawn[0] is MultiMeshInstance3D else null
 	if puffs == null:
 		check(false, "test_sun_side_follows_the_world", "the deck's children: %s" % [drawn])
@@ -1057,6 +1183,7 @@ func test_clock_reads_the_timeline() -> void:
 	await process_frame
 	var clocks := shell_materials(plasma).map(func(material: ShaderMaterial) -> Array:
 		return [material.get_shader_parameter("fx_time"), material.get_shader_parameter("fx_seconds")])
+	look.FlickerSpeed = neon_speed # the look is the cached plasma_neon.tres: what later tests read
 	check(seconds == SEEK_TO and absf(clock - SEEK_TO * neon_speed) <= CLOCK_EPSILON and faster_seconds == SEEK_TO
 		and absf(faster_clock - SEEK_TO * FLICKER_SPEED) <= CLOCK_EPSILON
 		and clocks == [[faster_clock, SEEK_TO], [faster_clock, SEEK_TO]], "test_clock_reads_the_timeline",
@@ -1175,8 +1302,37 @@ func test_part_uniforms_exist() -> void:
 		if include.is_empty() or not undeclared.is_empty() or sorted(cached) != sorted(own) or not unset.is_empty():
 			wrong.append("%s: include %s, undeclared %s, cached %s (wanted %s), left unset after a frame %s"
 				% [part, include, undeclared, cached, own, unset])
-	check(wrong.is_empty(), "test_part_uniforms_exist", "declared %s; wrong: %s" % [found, wrong])
 	plasma.free()
+	# The hull's and the canopy's glow draw on the Titan's own meshes, so they are read in the ship.
+	var ship := add_ship(root)
+	var ship_plasma := ship.get_node("Body/Plasma")
+	ship_plasma.Heat = WARM
+	ship_part(ship, "CanopyGlow").Glow = WARM
+	await process_frame
+	for glow: Array in [["HullGlow", HULL_GLOW, HULL_SHADER, HULL_UNIFORMS, HULL_COPY],
+			["CanopyGlow", CANOPY_GLOW, CANOPY_SHADER, CANOPY_UNIFORMS, GLASS_COPY]]:
+		var shader := FileAccess.get_file_as_string(glow[2])
+		var own: Array = glow[3]
+		var expected := SHARED_UNIFORMS + own
+		var include := include_of(shader)
+		var declared := uniforms_in(shader)
+		if not include.is_empty():
+			declared += uniforms_in(FileAccess.get_file_as_string(include))
+		var undeclared := expected.filter(func(uniform: String) -> bool: return not declared.has(uniform))
+		var cached := cached_names(FileAccess.get_file_as_string(glow[1]))
+		var copies := copies_of(ship, glow[4])
+		var unset := []
+		for copy: MeshInstance3D in copies:
+			var material: ShaderMaterial = copy.material_override
+			unset.append_array(expected.filter(func(uniform: String) -> bool:
+				return material == null or material.get_shader_parameter(uniform) == null))
+		found.append("%s: %s" % [glow[0], declared])
+		if include.is_empty() or not undeclared.is_empty() or sorted(cached) != sorted(own) or copies.is_empty() \
+				or not unset.is_empty():
+			wrong.append("%s: include %s, undeclared %s, cached %s (wanted %s), %d copies, left unset after a frame %s"
+				% [glow[0], include, undeclared, cached, own, copies.size(), unset])
+	check(wrong.is_empty(), "test_part_uniforms_exist", "declared %s; wrong: %s" % [found, wrong])
+	ship.free()
 
 
 ## The sparks are drawn, not simulated: nothing below the plasma, internal children included, is a CPUParticles3D or a
@@ -1216,6 +1372,7 @@ func test_sparks_use_real_seconds() -> void:
 		var material: ShaderMaterial = streaks.material_override if streaks else null
 		clocks.append([material.get_shader_parameter("fx_seconds"), material.get_shader_parameter("fx_time")]
 			if material else [])
+	plasma.Look.FlickerSpeed = NEON_FLICKER # the look is the cached plasma_neon.tres: what later tests read
 	var code := code_of(FileAccess.get_file_as_string(SPARKS_SHADER))
 	var real := clocks.all(func(pair: Array) -> bool: return pair.size() == 2 and pair[0] == SEEK_TO)
 	var flowing: bool = clocks.size() == 2 and clocks[0].size() == 2 and clocks[1].size() == 2 \
@@ -1367,8 +1524,534 @@ func make_ramp(path: NodePath, start: Variant, end: Variant) -> Animation:
 	return ramp
 
 
+## The names of those of the nodes that are processing, in their order.
+func processing_in(nodes: Array) -> Array:
+	return nodes.filter(func(node: Node) -> bool: return node.is_processing()).map(func(node: Node) -> String:
+		return node.name)
+
+
+## Every Titan node the glows read resolves under the ship's Titan by the glb's own name; after _Ready the hull glow has
+## built 6 internal copies (the hull, the four engines and the hatch) and the canopy glow 1 (the glass); and nothing is
+## logged (the harness fails the test on any error).
+func test_titan_parts_found() -> void:
+	var ship := add_ship(root)
+	var titan := ship.get_node("Body/Titan")
+	var missing := TITAN_NODES.filter(func(node_name: String) -> bool: return titan.get_node_or_null(node_name) == null)
+	var hull := copies_of(ship, HULL_COPY)
+	var glass := copies_of(ship, GLASS_COPY)
+	var hull_parents := hull.map(func(copy: Node) -> String: return copy.get_parent().name)
+	check(missing.is_empty() and sorted(hull_parents) == sorted(HULL_MESHES) and glass.size() == 1
+		and glass[0].get_parent().name == "Glass", "test_titan_parts_found",
+		"missing under Titan %s; %d hull copies, on %s; %d glass copies" % [missing, hull.size(), hull_parents,
+		glass.size()])
+	ship.free()
+
+
+## A second Titan (a plain glb instance) in the tree is untouched by the ship's glows: with Heat 1, Glow 1 and
+## CabinLights 0 over 10 frames, its cabin lights' energies and its cockpit's surface materials (the same objects, the
+## same emission energies) are what they were, while the ship's own cabin lights are out.
+func test_second_titan_unchanged() -> void:
+	var ship := add_ship(root)
+	var other := TITAN.instantiate()
+	root.add_child(other)
+	var before := titan_cabin(other)
+	ship.get_node("Body/Plasma").Heat = 1.0
+	var canopy := ship_part(ship, "CanopyGlow")
+	canopy.Glow = 1.0
+	canopy.CabinLights = 0.0
+	for frame in 10:
+		await process_frame
+	var after := titan_cabin(other)
+	var own := CABIN_LIGHTS.map(func(light: String) -> float:
+		return ship.get_node("Body/Titan/" + light).light_energy)
+	check(before == after and own.all(func(energy: float) -> bool: return energy == 0.0),
+		"test_second_titan_unchanged", "the other Titan's cabin before %s, after %s; the ship's own cabin lights %s"
+		% [before, after, own])
+	other.free()
+	ship.free()
+
+
+## The cabin is lit by the cabin lights only, in the editor and the game. Not yet in the tree (no _Ready has run) the
+## cockpit mesh is already on layer 20 only: the scene saves it. In the tree the cockpit and every astronaut mesh are on
+## layer 20 only, the key, fill and alarm lights cull layer 20 only, and the hull light layer 1 only.
+func test_cabin_layers() -> void:
+	var ship: Node3D = load(SHIP).instantiate()
+	var saved: int = ship.get_node("Body/Titan/Cockpit").layers
+	root.add_child(ship)
+	await process_frame
+	var cockpit: int = ship.get_node("Body/Titan/Cockpit").layers
+	var astronaut := descendants(ship.get_node("Body/Pilot")).filter(func(node: Node) -> bool:
+		return node is MeshInstance3D)
+	var off_layer := astronaut.filter(func(mesh: MeshInstance3D) -> bool: return mesh.layers != CABIN_LAYER)
+	var masks := {}
+	for light: String in ["CanopyGlow/KeyLight", "CanopyGlow/FillLight", "AlertLamp/Lamp", "HullGlow/HullLight"]:
+		masks[light] = ship.get_node("Body/Plasma/" + light).light_cull_mask
+	check(saved == CABIN_LAYER and cockpit == CABIN_LAYER and not astronaut.is_empty() and off_layer.is_empty()
+		and masks["CanopyGlow/KeyLight"] == CABIN_LAYER and masks["CanopyGlow/FillLight"] == CABIN_LAYER
+		and masks["AlertLamp/Lamp"] == CABIN_LAYER and masks["HullGlow/HullLight"] == OUTSIDE_LAYER,
+		"test_cabin_layers", "the cockpit's layers %s before the tree, %s in it; %d astronaut meshes, not on layer 20"
+		% [saved, cockpit, astronaut.size()] + " only: %s; the lights' cull masks %s" % [off_layer, masks])
+	ship.free()
+
+
+## At Heat 0 the hull's six copies hide; at Glow 0 the glass's copy hides, whatever the Heat; at Heat WARM and Glow
+## WARM they show.
+func test_zero_hides_the_glow() -> void:
+	var ship := add_ship(root)
+	var plasma := ship.get_node("Body/Plasma")
+	var canopy := ship_part(ship, "CanopyGlow")
+	var states := []
+	for levels: Array in [[0.0, 0.0], [WARM, 0.0], [0.0, WARM], [WARM, WARM]]:
+		plasma.Heat = levels[0]
+		canopy.Glow = levels[1]
+		await process_frame
+		var hull := copies_of(ship, HULL_COPY).map(func(copy: MeshInstance3D) -> bool: return copy.visible)
+		var glass := copies_of(ship, GLASS_COPY).map(func(copy: MeshInstance3D) -> bool: return copy.visible)
+		states.append([hull.all(func(shown: bool) -> bool: return shown) and hull.size() == HULL_MESHES.size(),
+			hull.all(func(shown: bool) -> bool: return not shown) and hull.size() == HULL_MESHES.size(),
+			glass == [true], glass == [false]])
+	# [Heat, Glow]: hull all shown / all hidden, glass shown / hidden.
+	check(states[0] == [false, true, false, true] and states[1] == [true, false, false, true]
+		and states[2] == [false, true, true, false] and states[3] == [true, false, true, false],
+		"test_zero_hides_the_glow", "at (Heat, Glow) (0, 0), (%s, 0), (0, %s), (%s, %s) the hull copies shown, hidden "
+		% [WARM, WARM, WARM, WARM] + "and the glass copy shown, hidden: %s" % [states])
+	ship.free()
+
+
+## The lamp blinks in real seconds: with Alert 1, sampled every 1/FPS s of the timeline over BLINK_SECONDS, its energy
+## changes level every HALF_BLINK s within one sample, at the look's FlickerSpeed 1.3 and again at 2.
+func test_lamp_blinks_in_real_seconds() -> void:
+	var ship := add_ship(root)
+	var timeline := add_timeline(root)
+	ship.get_node("Body/Plasma").Timeline = timeline
+	var lamp := ship_part(ship, "AlertLamp")
+	lamp.Alert = 1.0
+	var runs := []
+	for speed: float in [NEON_FLICKER, FLICKER_SPEED]:
+		ship.get_node("Body/Plasma").Look.FlickerSpeed = speed
+		var changes := []
+		var last := -1.0
+		for step in int(BLINK_SECONDS * FPS) + 1:
+			var at := float(step) / FPS
+			timeline.seek(at, true)
+			await process_frame
+			var energy: float = ship.get_node("Body/Plasma/AlertLamp/Lamp").light_energy
+			if last >= 0.0 and not is_equal_approx(energy, last):
+				changes.append(at)
+			last = energy
+		runs.append(changes)
+	ship.get_node("Body/Plasma").Look.FlickerSpeed = NEON_FLICKER # the cached plasma_neon.tres: what later tests read
+	var off_beat := []
+	for changes: Array in runs:
+		for at: float in changes:
+			var nearest := roundf(at / HALF_BLINK) * HALF_BLINK
+			if absf(at - nearest) > 1.0 / FPS + EPSILON:
+				off_beat.append(at)
+	check(runs[0].size() == BLINK_CHANGES and runs[1].size() == BLINK_CHANGES and off_beat.is_empty(),
+		"test_lamp_blinks_in_real_seconds", "level changes over %s s at FlickerSpeed %s: %s; at %s: %s; off the beat of"
+		% [BLINK_SECONDS, NEON_FLICKER, runs[0], FLICKER_SPEED, runs[1]] + " %s s: %s" % [HALF_BLINK, off_beat])
+	ship.free()
+	timeline.free()
+
+
+## At Buffet 0 the ship's body is exactly where it is saved, whatever the timeline's position; at Buffet 1 it moves.
+func test_buffet_zero_is_still() -> void:
+	var ship := add_ship(root)
+	var timeline := add_timeline(root)
+	var body: Node3D = ship.get_node("Body")
+	body.Timeline = timeline
+	body.Buffet = 0.0
+	var moved := []
+	for at: float in STILL_AT:
+		timeline.seek(at, true)
+		await process_frame
+		if body.transform != Transform3D.IDENTITY:
+			moved.append(at)
+	body.Buffet = 1.0
+	timeline.seek(STILL_AT[2], true)
+	await process_frame
+	check(moved.is_empty() and body.transform != Transform3D.IDENTITY, "test_buffet_zero_is_still",
+		"at Buffet 0 the body moved at %s s; at Buffet 1 its transform is %s" % [moved, body.transform])
+	ship.free()
+	timeline.free()
+
+
+## No light of the ship is ever hidden (a light shown or hidden mid-run changes the shaders and stalls a frame): at
+## Heat 0 and 1, with the alert, the glow and the cabin lights at both ends, every light is visible, its energy
+## whatever it is, and no omni or spot light casts a shadow.
+func test_lights_stay_shown() -> void:
+	var ship := add_ship(root)
+	var lights := descendants(ship).filter(func(node: Node) -> bool: return node is Light3D)
+	var canopy := ship_part(ship, "CanopyGlow")
+	var problems := []
+	for level: float in [0.0, 1.0]:
+		ship.get_node("Body/Plasma").Heat = level
+		ship_part(ship, "AlertLamp").Alert = level
+		canopy.Glow = level
+		canopy.CabinLights = 1.0 - level
+		await process_frame
+		for light: Light3D in lights:
+			if not light.is_visible_in_tree() or ((light is OmniLight3D or light is SpotLight3D) and light.shadow_enabled):
+				problems.append("%s at %s" % [ship.get_path_to(light), level])
+	check(lights.size() == SHIP_LIGHTS and problems.is_empty(), "test_lights_stay_shown",
+		"%d lights, wanted %d; hidden or casting shadows: %s" % [lights.size(), SHIP_LIGHTS, problems])
+	ship.free()
+
+
+## The ship is a prop with no physics: nothing under it is a CollisionObject3D.
+func test_no_ship_physics() -> void:
+	var ship := add_ship(root)
+	var bodies := descendants(ship).filter(func(node: Node) -> bool: return node is CollisionObject3D)
+	check(bodies.is_empty(), "test_no_ship_physics", "%d collision objects under the ship: %s" % [bodies.size(),
+		bodies])
+	ship.free()
+
+
+## After WarmedUp, every material a GeometryInstance3D under the Stage draws at 1, 6.8, 10.5 and 13 s while visible in
+## the tree (its override, else its surface's override, else its mesh's material) is in what Gather() returned, which
+## keeps the hidden instances; and every gathered material drawn at none of the four moments belongs only to instances
+## hidden at all four (Land's Sea, with sea_material.tres), so an unexplained extra fails.
+func test_warmup_gathers_every_material() -> void:
+	var scene: Node = load(EVE_ENTRY).instantiate()
+	root.add_child(scene)
+	await await_warmup(scene)
+	var gathered: Array = scene.get_node("Warmup").Gather()
+	var timeline := scene.get_node("Timeline") as AnimationPlayer
+	timeline.assigned_animation = "opening"
+	var instances := scene.get_node("Stage").find_children("*", "GeometryInstance3D", true, false)
+	var drawn := []
+	var ever_shown := []
+	for time: float in GATHER_TIMES:
+		timeline.seek(time, true)
+		await process_frame
+		await process_frame
+		for instance: GeometryInstance3D in instances:
+			if instance.is_visible_in_tree():
+				ever_shown.append(instance)
+				for material: Material in materials_drawn_by(instance):
+					if not drawn.has(material):
+						drawn.append(material)
+	var missing := []
+	for material: Material in drawn:
+		if not gathered.has(material):
+			missing.append(material)
+	var extra := []
+	var hidden_only := 0
+	for material: Material in gathered:
+		if drawn.has(material):
+			continue
+		var users := instances.filter(func(instance: GeometryInstance3D) -> bool:
+			return materials_drawn_by(instance).has(material))
+		if users.is_empty() or users.any(func(instance: GeometryInstance3D) -> bool: return ever_shown.has(instance)):
+			extra.append(material)
+		else:
+			hidden_only += 1
+	check(not gathered.is_empty() and drawn.size() >= 10 and missing.is_empty() and extra.is_empty()
+		and hidden_only >= 1, "test_warmup_gathers_every_material",
+		"%d gathered, %d drawn at %s s; drawn but not gathered %s; gathered, not drawn, and not only of hidden "
+		% [gathered.size(), drawn.size(), GATHER_TIMES, missing] + "instances %s; %d gathered for hidden instances only"
+		% [extra, hidden_only])
+	scene.free()
+	await process_frame
+	stop_effects()
+
+
+## A warm-up gathers a material once however it is drawn: by a mesh's surface, a surface's override, an instance's
+## override, an overlay on top, or a MultiMesh's mesh; and nothing from an instance with no mesh, a mesh with no
+## material or a MultiMeshInstance3D without a MultiMesh.
+func test_warmup_gathers_each_way_of_drawing() -> void:
+	var warmup: Node = load(WARMUP).new()
+	var stage := Node3D.new()
+	warmup.Stage = stage
+	var surface := StandardMaterial3D.new()
+	var overlay := StandardMaterial3D.new()
+	var overriding := StandardMaterial3D.new()
+	var surface_override := StandardMaterial3D.new()
+	var instanced := StandardMaterial3D.new()
+	var by_mesh := MeshInstance3D.new()
+	by_mesh.mesh = QuadMesh.new()
+	by_mesh.mesh.material = surface
+	by_mesh.material_overlay = overlay
+	var by_override := MeshInstance3D.new()
+	by_override.mesh = by_mesh.mesh
+	by_override.material_override = overriding
+	var by_surface_override := MeshInstance3D.new()
+	by_surface_override.mesh = by_mesh.mesh
+	by_surface_override.set_surface_override_material(0, surface_override)
+	var by_multimesh := MultiMeshInstance3D.new()
+	by_multimesh.multimesh = MultiMesh.new()
+	by_multimesh.multimesh.mesh = QuadMesh.new()
+	by_multimesh.multimesh.mesh.material = instanced
+	var by_shared_multimesh := MultiMeshInstance3D.new()
+	by_shared_multimesh.multimesh = MultiMesh.new()
+	by_shared_multimesh.multimesh.mesh = by_mesh.mesh
+	var empty := [MeshInstance3D.new(), MultiMeshInstance3D.new(), MeshInstance3D.new()]
+	empty[2].mesh = QuadMesh.new()
+	for instance: Node in [by_mesh, by_override, by_surface_override, by_multimesh, by_shared_multimesh] + empty:
+		stage.add_child(instance)
+	var gathered: Array = warmup.Gather()
+	var wanted := [surface, overlay, overriding, surface_override, instanced]
+	var same := gathered.size() == wanted.size() and wanted.all(func(material: Material) -> bool:
+		return gathered.has(material))
+	warmup.free()
+	stage.free()
+	check(same, "test_warmup_gathers_each_way_of_drawing",
+		"%d materials gathered, %d wanted, each once: %s" % [gathered.size(), wanted.size(), same])
+
+
+## What an instance draws: its override, else for each surface its override or its mesh's material (a MultiMesh's
+## mesh for a MultiMeshInstance3D).
+func materials_drawn_by(instance: GeometryInstance3D) -> Array:
+	var found := []
+	if instance.material_overlay != null:
+		found.append(instance.material_overlay)
+	if instance.material_override != null:
+		found.append(instance.material_override)
+		return found
+	if instance is MeshInstance3D and instance.mesh != null:
+		for surface in instance.mesh.get_surface_count():
+			found.append(instance.get_active_material(surface))
+	elif instance is MultiMeshInstance3D and instance.multimesh != null and instance.multimesh.mesh != null:
+		for surface in instance.multimesh.mesh.get_surface_count():
+			found.append(instance.multimesh.mesh.surface_get_material(surface))
+	return found.filter(func(material: Material) -> bool: return material != null)
+
+
+## DrawPoint, in world space, is within omni_range of every OmniLight3D under the Stage that is not the Titan's own
+## (ContactLight, HullLight, KeyLight, FillLight, AlertLamp's Lamp), within spot_range and the cone of every such
+## SpotLight3D, and within omni_range of at least one of the Titan's own cabin lights. The Titan's lights are treated
+## apart: CorridorLight's and DashboardLight's ranges do not overlap, so no point is inside both, and the shader
+## variants depend on the light types that reach a material, not on how many.
+func test_draw_point_in_every_light() -> void:
+	var scene: Node = load(EVE_ENTRY).instantiate()
+	root.add_child(scene)
+	await await_warmup(scene)
+	var stage := scene.get_node("Stage")
+	var point: Vector3 = stage.get_node("Ship").to_global(scene.get_node("Warmup").DrawPoint)
+	var titan := stage.get_node("Ship/Body/Titan")
+	var lights := stage.find_children("*", "Light3D", true, false)
+	var outside := []
+	var own := []
+	var cone_lights := 0
+	for light: Light3D in lights:
+		if titan.is_ancestor_of(light):
+			if light is OmniLight3D and light.global_position.distance_to(point) <= light.omni_range:
+				own.append(light.name)
+		elif light is OmniLight3D:
+			if light.global_position.distance_to(point) > light.omni_range:
+				outside.append(light.name)
+		elif light is SpotLight3D:
+			cone_lights += 1
+			var to_point := point - light.global_position
+			var angle := rad_to_deg((-light.global_basis.z).angle_to(to_point))
+			if to_point.length() > light.spot_range or angle > light.spot_angle:
+				outside.append(light.name)
+	var omnis := lights.filter(func(light: Light3D) -> bool: return light is OmniLight3D and not titan.is_ancestor_of(light))
+	check(outside.is_empty() and omnis.size() >= 5 and not own.is_empty(), "test_draw_point_in_every_light",
+		"%d omni lights and %d spot lights beyond the Titan's; outside of their reach: %s; the Titan's cabin lights "
+		% [omnis.size(), cone_lights, outside] + "reaching it: %s" % [own])
+	scene.free()
+	await process_frame
+	stop_effects()
+
+
+## The whole opening, played at 1/60 s frames in the game's own state, makes no C# garbage frame after frame: C# frees
+## garbage in one go, a long frame now and then. Counted from the first frame after PlayOpening has returned, after the
+## run's first frame, to the last frame before the one that reaches the end. The ends are left out: they hold only the
+## slide controller's one-off allocations (the StringName from "opening", ToSignal's awaiter, the async box, the signal's
+## arguments), which the slide code fixes and which are not per-frame.
+func test_no_garbage_per_frame() -> void:
+	var gameplay_camera := Camera3D.new()
+	root.add_child(gameplay_camera)
+	gameplay_camera.make_current()
+	root.get_node("CameraManager").RegisterGameplayCamera(gameplay_camera)
+	var scene: Node = load("res://assets/cutscenes/eve_entry/eve_entry.tscn").instantiate()
+	root.add_child(scene)
+	await await_warmup(scene)
+	var timeline := scene.get_node("Timeline") as AnimationPlayer
+	await process_frame
+	var probe: RefCounted = load(PROBE).new()
+	probe.Play(scene)
+	await process_frame # the run's first frame
+	var meter: RefCounted = load(METER).new()
+	var reading: int = -meter.AllocatedBytes() + meter.AllocatedBytes() # what reading the meter itself makes
+	var before: int = meter.AllocatedBytes()
+	var frames := 0
+	while timeline.is_playing() and timeline.current_animation_position < OPENING_LENGTH - END_FRAMES / FPS:
+		await process_frame
+		frames += 1
+	var made: int = meter.AllocatedBytes() - before - reading
+	var up_to := timeline.current_animation_position
+	while not probe.Done and frames < roundi(OPENING_LENGTH * FPS): # the run ends before the scene is freed
+		await process_frame
+		frames += 1
+	check(made == 0 and probe.Done and frames >= roundi((OPENING_LENGTH - 1.0) * FPS), "test_no_garbage_per_frame",
+		"%d bytes in %d frames, up to %.2f s" % [made, frames, up_to])
+	scene.free()
+	gameplay_camera.free()
+	stop_effects()
+	await process_frame
+
+
+## No cutscene script draws from the global generator or reads the clock, and no cutscene shader reads the clock, the
+## screen or the depth: the look is a function of the timeline's position alone. Comments are left out of the scan.
+func test_no_global_state_in_code() -> void:
+	var scripts := files_under(CUTSCENE_SCRIPTS, ["cs"])
+	var shaders := files_under(CUTSCENE_ASSETS, ["gdshader", "gdshaderinc"])
+	var found := []
+	for file in scripts:
+		var code := without_comments(FileAccess.get_file_as_string(file))
+		for call in GLOBAL_CALLS:
+			if code.contains(call):
+				found.append("%s has %s" % [file.get_file(), call])
+	for file in shaders:
+		var code := without_comments(FileAccess.get_file_as_string(file))
+		for name in GLOBAL_SHADER_NAMES:
+			if RegEx.create_from_string("\\b" + name + "\\b").search(code) != null:
+				found.append("%s has %s" % [file.get_file(), name])
+	check(found.is_empty() and scripts.size() >= 20 and shaders.size() >= 8, "test_no_global_state_in_code",
+		"%d scripts and %d shaders scanned; found: %s" % [scripts.size(), shaders.size(), found])
+
+
+## Each node that warns in the editor says nothing when it has all it needs; with one thing not set it gives one warning
+## naming it; a part whose parent is no EntryPlasma gives one; a Titan without the nodes a glow reads gives one that
+## names them. A CutsceneWarmup without a Stage gathers no material.
+func test_configuration_warnings() -> void:
+	var problems := []
+	var spare: Array[Node] = []
+	for script: String in WARNING_NEEDS:
+		for missing: String in [""] + WARNING_NEEDS[script]:
+			var node := configured(script, missing, spare, true)
+			var warnings: PackedStringArray = node.call("_GetConfigurationWarnings")
+			var right: bool = warnings.is_empty() if missing.is_empty() 				else warnings.size() == 1 and warnings[0].contains(missing)
+			if not right:
+				problems.append("%s without %s: %s" % [script.get_file(), missing, warnings])
+			release(node)
+	for script: String in PLASMA_PARTS_WARNING:
+		var node := configured(script, "", spare, false)
+		var warnings: PackedStringArray = node.call("_GetConfigurationWarnings")
+		if not (warnings.size() == 1 and warnings[0].contains("EntryPlasma")):
+			problems.append("%s under no EntryPlasma: %s" % [script.get_file(), warnings])
+		release(node)
+	for script: String in [HULL_GLOW, CANOPY_GLOW]:
+		var node := configured(script, "Titan", spare, true)
+		var bare := Node3D.new()
+		spare.append(bare)
+		node.set("Titan", bare)
+		var warnings: PackedStringArray = node.call("_GetConfigurationWarnings")
+		if not (warnings.size() == 1 and warnings[0].contains("no node named")):
+			problems.append("%s with a bare Titan: %s" % [script.get_file(), warnings])
+		release(node)
+	var warmup: Node = load(WARMUP).new()
+	var gathered: Array = warmup.Gather()
+	warmup.free()
+	for node: Node in spare:
+		node.free()
+	check(problems.is_empty() and gathered.is_empty(), "test_configuration_warnings",
+		"%d scripts checked; problems: %s; a warm-up without a Stage gathers %d materials"
+		% [WARNING_NEEDS.size(), problems, gathered.size()])
+
+
+## A new node of the script with everything WARNING_NEEDS lists set but `missing`; a part is a child of a new
+## EntryPlasma when under_plasma. What it holds is added to spare, to be freed.
+func configured(script: String, missing: String, spare: Array[Node], under_plasma: bool) -> Node:
+	var node: Node = load(script).new()
+	for property: String in WARNING_NEEDS[script]:
+		if property != missing:
+			node.set(property, needed(property, spare))
+	if under_plasma and PLASMA_PARTS_WARNING.has(script):
+		var plasma: Node = load(PLASMA).new()
+		plasma.add_child(node)
+	return node
+
+
+## Frees the node, and its plasma when it has one.
+func release(node: Node) -> void:
+	var parent := node.get_parent()
+	(parent if parent != null else node).free()
+
+
+## A new value for the export of that name; a node is added to spare.
+func needed(property: String, spare: Array[Node]) -> Variant:
+	match property:
+		"Look":
+			return load(PLASMA_NEON)
+		"Outer", "Inner", "Mesh":
+			return load(TUBE).new()
+		"Material", "OuterMaterial", "InnerMaterial", "PuffMaterial":
+			return ShaderMaterial.new()
+		"Titan":
+			var titan: Node = TITAN.instantiate()
+			spare.append(titan)
+			return titan
+	var node: Node
+	match property:
+		"Stage":
+			node = Node3D.new()
+		"Camera":
+			node = Camera3D.new()
+		"Sun":
+			node = DirectionalLight3D.new()
+		"World":
+			node = load(WORLD).new()
+		"Timeline":
+			node = AnimationPlayer.new()
+		_:
+			node = OmniLight3D.new()
+	spare.append(node)
+	return node
+
+
+## The files under a folder, subfolders included, with one of these extensions.
+func files_under(folder: String, extensions: Array) -> Array:
+	var found := []
+	for file in DirAccess.get_files_at(folder):
+		if extensions.has(file.get_extension()):
+			found.append(folder.path_join(file))
+	for sub in DirAccess.get_directories_at(folder):
+		found.append_array(files_under(folder.path_join(sub), extensions))
+	return found
+
+
+## Code without its // and /* */ comments.
+func without_comments(code: String) -> String:
+	var block := RegEx.create_from_string("(?s)/\\*.*?\\*/").sub(code, "", true)
+	return RegEx.create_from_string("//[^\\n]*").sub(block, "", true)
+
+
 func game() -> Node:
 	return root.get_node("GameManager")
+
+
+## entry_ship.tscn, ready, under parent.
+func add_ship(parent: Node) -> Node3D:
+	var ship: Node3D = load(SHIP).instantiate()
+	parent.add_child(ship)
+	return ship
+
+
+## The ship's plasma part of that name (HullGlow, CanopyGlow, AlertLamp).
+func ship_part(ship: Node, part: String) -> Node:
+	return ship.get_node("Body/Plasma/" + part)
+
+
+## The internal copies of that name under the ship's Titan, as the glows build them.
+func copies_of(ship: Node, copy_name: String) -> Array:
+	return descendants(ship.get_node("Body/Titan")).filter(func(node: Node) -> bool:
+		return node is MeshInstance3D and node.name == copy_name)
+
+
+## What a Titan's cabin shows: each cabin light's energy, then each cockpit surface's material object and emission
+## energy.
+func titan_cabin(titan: Node) -> Array:
+	var state := []
+	for light: String in CABIN_LIGHTS:
+		state.append(titan.get_node(light).light_energy)
+	var cockpit: MeshInstance3D = titan.get_node("Cockpit")
+	for surface in cockpit.mesh.get_surface_count():
+		var material := cockpit.get_active_material(surface)
+		state.append([material, material.emission_energy_multiplier if material is BaseMaterial3D else null])
+	return state
 
 
 ## An EntryPlasma named Plasma under parent, its Look a copy of plasma_neon.tres (a test may edit it), with a BowShock

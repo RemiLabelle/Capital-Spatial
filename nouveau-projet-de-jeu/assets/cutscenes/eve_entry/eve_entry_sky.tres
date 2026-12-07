@@ -1,4 +1,4 @@
-[gd_resource type="Environment" format=3]
+[gd_resource type="Environment" format=3 uid="uid://6acb0vn2qn81"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_eve_entry"]
 sky_top_color = Color(0.13, 0.42, 0.86, 1)
@@ -16,6 +16,13 @@ sky = SubResource("Sky_eve_entry")
 ambient_light_source = 2
 ambient_light_color = Color(0.62, 0.76, 0.9, 1)
 ambient_light_energy = 0.5
+glow_enabled = true
+glow_levels/2 = 0.6
+glow_levels/3 = 1.0
+glow_levels/4 = 0.8
+glow_levels/5 = 0.6
+glow_intensity = 0.9
+glow_hdr_threshold = 0.8
 fog_enabled = true
 fog_mode = 1
 fog_light_color = Color(0.66, 0.84, 0.95, 1)
@@ -23,14 +30,3 @@ fog_density = 1.0
 fog_sky_affect = 0.0
 fog_depth_begin = 150.0
 fog_depth_end = 2600.0
-glow_enabled = true
-glow_levels/1 = 0.0
-glow_levels/2 = 0.6
-glow_levels/3 = 1.0
-glow_levels/4 = 0.8
-glow_levels/5 = 0.6
-glow_intensity = 0.9
-glow_strength = 1.0
-glow_bloom = 0.0
-glow_blend_mode = 1
-glow_hdr_threshold = 0.8
