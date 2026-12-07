@@ -40,11 +40,17 @@ public sealed class PalmBend : IEffectPart
         }
     }
 
-    /// <summary>Leans each palm as the event says for its position at run time <paramref name="t"/>.</summary>
+    /// <summary>
+    /// Leans each palm as the event says for its position at run time <paramref name="t"/>. A palm freed mid-run (chopped,
+    /// or its scenery chunk unloaded) is skipped, as <see cref="Restore"/> skips it.
+    /// </summary>
     public void Update(EffectRun run, double t)
     {
         foreach (var palm in _palms)
+        {
+            if (!GodotObject.IsInstanceValid(palm)) continue;
             run.SetInstanceUniform(palm, Lean, _leanAt(palm.GlobalPosition, t));
+        }
     }
 
     /// <summary>Gives each palm still there its MaterialOverride back.</summary>

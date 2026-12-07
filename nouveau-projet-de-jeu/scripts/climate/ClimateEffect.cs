@@ -76,6 +76,7 @@ public abstract partial class ClimateEffect : Node3D
     EffectRun? _run;
     SkyTint? _tint; // the run's, when it tints the sky
     IEffectPart[] _parts = [];
+    bool _failureLogged; // a part of this run failed and was said so
     // The ShaderMaterials of the effect's nodes, each with the uniforms its shader declares, and how many of them
     // each key sent through SendToAll reached.
     readonly List<(ShaderMaterial Material, HashSet<StringName> Keys)> _materials = new();
@@ -127,16 +128,33 @@ public abstract partial class ClimateEffect : Node3D
     {
         if (!IsInsideTree() || IsPlaying()) return;
         var timeline = new EventTimeline(WarningSeconds, ActiveSeconds, DissipationSeconds);
-        _run = new EffectRun(timeline, ReadPlace(),
+        _failureLogged = false;
+        var run = new EffectRun(timeline, ReadPlace(),
             CurveTexture.From(CurveTable.Sample(timeline, t => ExtraCurves(timeline, t))));
-        _tint = Mood is { } mood && _run.Place.Environment is { } environment
-            ? new SkyTint(environment, _run.Place.Sun, mood)
-            : null;
-        _parts = _tint is null ? Begin(_run) : [_tint, .. Begin(_run)];
-        CollectMaterials(_run);
-        SendOnce(_run);
-        _playedAt = _clock;
-        Frame(_run, double.NegativeInfinity); // from before the run, so that it enters the warning
+        _run = run;
+        try
+        {
+            // The tint needs a procedural sky to copy: with no Environment, no Sky or another kind of sky material the run
+            // plays without it. It is held in _parts before the rest is wired, so that a throw there puts the world back.
+            _tint = Mood is { } mood && run.Place.Environment is { Environment.Sky.SkyMaterial: ProceduralSkyMaterial } environment
+                ? new SkyTint(environment, run.Place.Sun, mood)
+                : null;
+            _parts = _tint is null ? [] : [_tint];
+            _parts = [.. _parts, .. Begin(run)];
+            CollectMaterials(run);
+            SendOnce(run);
+            _playedAt = _clock;
+            Frame(run, double.NegativeInfinity); // from before the run, so that it enters the warning
+        }
+        catch
+        {
+            Restore();
+            _run = null;
+            _tint = null;
+            _playedAt = double.PositiveInfinity;
+            Visible = false;
+            throw;
+        }
     }
 
     /// <summary>
@@ -345,7 +363,11 @@ public abstract partial class ClimateEffect : Node3D
             if (run.Place.PatchPending) ReadPatchUpTo(run, PatchRowsDue(run.Place, t));
             SendToAll(Uniform.RunTime, t);
             OnFrame(run, t);
-            foreach (var part in _parts) part.Update(run, t);
+            foreach (var part in _parts)
+            {
+                try { part.Update(run, t); }
+                catch (System.Exception failure) { LogFailureOnce(failure); }
+            }
             SendToAll(Uniform.Light, _tint?.Light ?? 1.0);
         }
         Visible = on;
@@ -374,8 +396,22 @@ public abstract partial class ClimateEffect : Node3D
     // Puts back what the parts changed, the last one made first, once.
     void Restore()
     {
-        for (int i = _parts.Length - 1; i >= 0; i--) _parts[i].Restore();
+        var parts = _parts;
         _parts = [];
+        for (int i = parts.Length - 1; i >= 0; i--)
+        {
+            try { parts[i].Restore(); }
+            catch (System.Exception failure) { LogFailureOnce(failure); }
+        }
+    }
+
+    // One part failing must not stop the others, nor lose the phases a frame crosses: the clock has moved already, so a
+    // throw out of Frame would never be crossed again. The first failure of a run is logged, the rest are not.
+    void LogFailureOnce(System.Exception failure)
+    {
+        if (_failureLogged) return;
+        _failureLogged = true;
+        GD.PushError($"{Name}: a part of the run failed and the run goes on without it: {failure}");
     }
 
     // What holds for the whole run, sent once at Play(): the curves and durations, the zone's grid (the patch's follows

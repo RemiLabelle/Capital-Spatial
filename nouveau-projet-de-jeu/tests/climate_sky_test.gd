@@ -16,6 +16,7 @@ const TESTS := [
 	"test_freeing_the_surface_mid_run_logs_nothing",
 	"test_runs_in_a_row_do_not_stack_their_tint",
 	"test_a_storm_without_a_surface_still_runs",
+	"test_a_storm_over_an_odd_sky_still_runs_untinted",
 ]
 const KIND := "sandstorm"
 const SPAWN := "ClimateSpawn3"
@@ -48,6 +49,7 @@ func _initialize() -> void:
 	await run(test_freeing_the_surface_mid_run_logs_nothing)
 	await run(test_runs_in_a_row_do_not_stack_their_tint)
 	await run(test_a_storm_without_a_surface_still_runs)
+	await run(test_a_storm_over_an_odd_sky_still_runs_untinted)
 	finish(TESTS)
 
 
@@ -191,6 +193,44 @@ func test_a_storm_without_a_surface_still_runs() -> void:
 	storm.Advance(1e-6)
 	check(said(heard) == ONE_RUN, "test_a_storm_without_a_surface_still_runs", "it said %s" % [said(heard)])
 	bare.free()
+
+
+## A storm over a WorldEnvironment with no Environment, with an Environment that has no Sky, with a Sky that has no material
+## and with a sky that is not procedural runs to Gone and says its phases and Finished, logs nothing, and leaves the
+## WorldEnvironment as it found it: the storm plays without the tint it cannot make.
+func test_a_storm_over_an_odd_sky_still_runs_untinted() -> void:
+	var odd_skies := {
+		"no Environment": null,
+		"no Sky": Environment.new(),
+		"a Sky with no material": odd_environment(null),
+		"a panorama sky": odd_environment(PanoramaSkyMaterial.new()),
+	}
+	var told := []
+	var ok := true
+	for what: String in odd_skies:
+		var surface := await new_surface("adam")
+		var world_environment := surface.get_node("Environment") as WorldEnvironment
+		var environment: Environment = odd_skies[what]
+		world_environment.environment = environment
+		var storm := new_effect(surface, KIND, SPAWN)
+		var heard := listen(storm)
+		run_to(storm, PEAK)
+		var untinted := world_environment.environment == environment
+		go_on(storm, TOTAL)
+		storm.Advance(1e-6)
+		var fine := untinted and said(heard) == ONE_RUN and world_environment.environment == environment
+		ok = ok and fine
+		told.append("%s: %s" % [what, "ran untinted" if fine else "said %s, untinted %s" % [said(heard), untinted]])
+		surface.free()
+	check(ok, "test_a_storm_over_an_odd_sky_still_runs_untinted", "; ".join(told))
+
+
+## An Environment whose Sky holds this material.
+func odd_environment(material: Material) -> Environment:
+	var environment := Environment.new()
+	environment.sky = Sky.new()
+	environment.sky.sky_material = material
+	return environment
 
 
 ## The Environment the surface's world draws with.
