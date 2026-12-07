@@ -1355,13 +1355,6 @@ func test_global_rng_untouched() -> void:
 	await process_frame
 
 
-## The start effect's pool player stops: a playback still on at quit() leaks.
-func stop_effects() -> void:
-	for player: Node in root.get_node("AudioManager").get_children():
-		if player is AudioStreamPlayer3D:
-			player.stop()
-
-
 ## The scene in the tree with the pilot's player set to manual and the skeleton watched: what a look needs besides the
 ## nodes. Returns {scene, astronaut, skeleton, bones}; bones holds the 35 global poses of the last time the skeleton's
 ## modifiers ran (a modifier's pose is visible only then).
@@ -1380,22 +1373,29 @@ func watched_scene() -> Dictionary:
 
 
 ## {looks: the look at each time, bone_change: for each time the most any bone moves in one step of the pilot's
-## clip}, from a stop, by Seek(t, true).
+## clip}, each time on a fresh scene from a stop, by Seek(t, true): a component's cached state from an earlier seek
+## cannot make a seek right that is wrong on its own.
 func sought_looks(times: Array, step: float) -> Dictionary:
-	var watched := watched_scene()
-	var scene: Node = watched.scene
-	var timeline := scene.get_node("Timeline") as AnimationPlayer
-	timeline.assigned_animation = "opening"
 	var looks := []
 	var bone_change := []
 	for time: float in times:
+		var gameplay_camera := Camera3D.new()
+		root.add_child(gameplay_camera)
+		gameplay_camera.make_current()
+		root.get_node("CameraManager").RegisterGameplayCamera(gameplay_camera)
+		var watched := watched_scene()
+		var scene: Node = watched.scene
+		var timeline := scene.get_node("Timeline") as AnimationPlayer
+		timeline.assigned_animation = "opening"
 		timeline.seek(time, true)
 		await process_frame
 		await process_frame
 		looks.append(look_of(scene, watched.bones))
 		bone_change.append(clip_change(watched, step))
-	scene.free()
-	await process_frame
+		scene.free()
+		gameplay_camera.free()
+		stop_effects()
+		await process_frame
 	return {"looks": looks, "bone_change": bone_change}
 
 

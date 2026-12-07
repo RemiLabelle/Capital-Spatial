@@ -102,7 +102,8 @@ const END_FRAMES := 1.5
 # test_no_global_state_in_code: what no cutscene script may call, and what no cutscene shader may read.
 const CUTSCENE_SCRIPTS := "res://scripts/cutscenes"
 const CUTSCENE_ASSETS := "res://assets/cutscenes"
-const GLOBAL_CALLS := ["GD.Seed", "GD.Randf", "GD.Randi", "GD.RandRange", "Time.Get", "DateTime"]
+const GLOBAL_CALLS := ["GD.Seed", "GD.Randf", "GD.Randi", "GD.RandRange", "GD.Randomize", "Random.Shared",
+		"Time.Get", "DateTime", "OS.GetTicks", "Environment.TickCount", "Stopwatch"]
 const GLOBAL_SHADER_NAMES := ["TIME", "SCREEN_UV", "VIEWPORT_SIZE", "hint_depth_texture"]
 # GameState's values, as GDScript passes and reads them.
 const GAMEPLAY := 0
@@ -1739,13 +1740,6 @@ func test_no_global_state_in_code() -> void:
 				found.append("%s has %s" % [file.get_file(), name])
 	check(found.is_empty() and scripts.size() >= 20 and shaders.size() >= 8, "test_no_global_state_in_code",
 		"%d scripts and %d shaders scanned; found: %s" % [scripts.size(), shaders.size(), found])
-
-
-## The start effect's pool player stops: a playback still on at quit() leaks.
-func stop_effects() -> void:
-	for player: Node in root.get_node("AudioManager").get_children():
-		if player is AudioStreamPlayer3D:
-			player.stop()
 
 
 ## The files under a folder, subfolders included, with one of these extensions.

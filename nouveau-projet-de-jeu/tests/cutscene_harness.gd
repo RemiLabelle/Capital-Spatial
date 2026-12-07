@@ -58,3 +58,10 @@ func check(ok: bool, name: String, detail: String) -> void:
 	print("%s  %s  (%s%s)" % ["PASS" if passed else "FAIL", name, detail, errors])
 	reported.append(name)
 	failed = failed or not passed
+
+
+## The start effect's pool player stops: a playback still on at quit() leaks.
+func stop_effects() -> void:
+	for player: Node in root.get_node("AudioManager").get_children():
+		if player is AudioStreamPlayer3D:
+			player.stop()
