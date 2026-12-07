@@ -6,9 +6,9 @@ namespace CapitalSpatial.Cutscenes;
 /// <summary>What the components outside the Stage (the camera and the overlay) share about a cutscene's run.</summary>
 public static class CutsceneRun
 {
-    /// <summary>Whether a cutscene is on: the game's state is Cutscene (false when the game is gone).</summary>
+    /// <summary>Whether a cutscene is on: the game's state is Cinematic (false when the game is gone).</summary>
     public static bool On =>
-        GodotObject.IsInstanceValid(GameManager.Instance) && GameManager.Instance.State == GameState.Cutscene;
+        GodotObject.IsInstanceValid(GameManager.Instance) && GameManager.Instance.State == GameState.Cinematic;
 
     /// <summary>
     /// Stops listening to the game's state, in the game and while the game is up (the instance check covers the game

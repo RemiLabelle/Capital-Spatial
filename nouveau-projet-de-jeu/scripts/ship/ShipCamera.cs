@@ -66,6 +66,18 @@ public partial class ShipCamera : Node3D
     /// <summary>The camera's vertical field of view at the pilot's eyes, the cutscene camera's, in degrees.</summary>
     [Export] public float PilotFov { get; set; } = 70f;
 
+    /// <summary>Minimum vertical orbit pitch around the ship, in degrees (GDD 5.1).</summary>
+    [Export] public float MinPitchDegrees { get; set; } = -10f;
+
+    /// <summary>Maximum vertical orbit pitch around the ship, in degrees (GDD 5.1).</summary>
+    [Export] public float MaxPitchDegrees { get; set; } = 60f;
+
+    /// <summary>Exponential smoothing rate for mouse orbit and chase tracking in space.</summary>
+    [Export] public float OrbitSmoothing { get; set; } = 10f;
+
+    /// <summary>Mouse sensitivity for orbiting around the Titan in space.</summary>
+    [Export] public float MouseSensitivity { get; set; } = 0.003f;
+
     private Curve3D _path = new();
     private Quaternion _startLook;
     private Quaternion _chaseLook;
@@ -73,6 +85,13 @@ public partial class ShipCamera : Node3D
     private float _elapsed;
     private bool _pullingOut;
     private bool _firstFrame;
+    private Vector3 _chasePivot;
+    private float _chaseLength;
+    private float _targetYaw;
+    private float _targetPitch;
+    private float _currentYaw;
+    private float _currentPitch;
+    private float _basePitch;
 
     // Made by Claude.
     public override void _Ready()
@@ -104,35 +123,57 @@ public partial class ShipCamera : Node3D
             game.StateChanged -= OnStateChanged;
     }
 
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (_pullingOut || !IsInstanceValid(GameManager.Instance) || GameManager.Instance.State != GameState.Space)
+            return;
+        if (e is InputEventMouseMotion motion && Input.MouseMode == Input.MouseModeEnum.Captured)
+        {
+            _targetYaw = Mathf.Wrap(_targetYaw - motion.ScreenRelative.X * MouseSensitivity, -Mathf.Pi, Mathf.Pi);
+            float minRad = Mathf.DegToRad(MinPitchDegrees);
+            float maxRad = Mathf.DegToRad(MaxPitchDegrees);
+            _targetPitch = Mathf.Clamp(_targetPitch + motion.ScreenRelative.Y * MouseSensitivity, minRad, maxRad);
+        }
+    }
+
     // Made by Claude.
     public override void _Process(double delta)
     {
-        if (!_pullingOut)
-            return;
-
-        // The hand-over frame and the one after it are the cutscene's last: the easing starts from the next.
-        if (_firstFrame)
+        if (_pullingOut)
         {
-            _firstFrame = false;
+            // The hand-over frame and the one after it are the cutscene's last: the easing starts from the next.
+            if (_firstFrame)
+            {
+                _firstFrame = false;
+                return;
+            }
+
+            _elapsed += (float)delta;
+            float done = PullOutSeconds > 0f ? Mathf.Clamp(_elapsed / PullOutSeconds, 0f, 1f) : 1f;
+            if (done >= 1f)
+            {
+                _pullingOut = false;
+                ApplyChase();
+                return;
+            }
+
+            ApplyPath(done * done * (3f - 2f * done));
             return;
         }
 
-        _elapsed += (float)delta;
-        float done = PullOutSeconds > 0f ? Mathf.Clamp(_elapsed / PullOutSeconds, 0f, 1f) : 1f;
-        if (done >= 1f)
-        {
-            _pullingOut = false;
-            ApplyChase();
+        if (Arm is null || Camera is null || !IsInstanceValid(GameManager.Instance) || GameManager.Instance.State != GameState.Space)
             return;
-        }
 
-        ApplyPath(done * done * (3f - 2f * done));
+        float t = 1f - Mathf.Exp(-OrbitSmoothing * (float)delta);
+        _currentYaw = Mathf.LerpAngle(_currentYaw, _targetYaw, t);
+        _currentPitch = Mathf.Lerp(_currentPitch, _targetPitch, t);
+        ApplyOrbitTransform();
     }
 
     // Made by Claude.
     private void OnStateChanged(GameState previous, GameState current)
     {
-        if (previous == GameState.Cutscene && current == GameState.Gameplay)
+        if (previous == GameState.Cinematic && current == GameState.Space)
             StartPullOut();
     }
 
@@ -203,13 +244,23 @@ public partial class ShipCamera : Node3D
         Vector3 toLookAt = ChaseLookAt - ChaseOffset;
         float across = ChaseOffset.Z - ChaseLookAt.Z;
         float along = Mathf.IsZeroApprox(across) ? 1f : Mathf.Clamp(ChaseOffset.Z / across, 0f, 1f);
-        Vector3 pivot = ChaseOffset + toLookAt * along;
-        float length = ChaseOffset.DistanceTo(pivot);
+        _chasePivot = ChaseOffset + toLookAt * along;
+        _chaseLength = ChaseOffset.DistanceTo(_chasePivot);
+        _basePitch = Mathf.Clamp(Mathf.Asin(Mathf.Clamp((ChaseOffset.Y - _chasePivot.Y) / Mathf.Max(0.01f, _chaseLength), -1f, 1f)),
+            Mathf.DegToRad(MinPitchDegrees), Mathf.DegToRad(MaxPitchDegrees));
+        _targetYaw = _currentYaw = 0f;
+        _targetPitch = _currentPitch = _basePitch;
 
-        Arm!.SpringLength = length;
-        Arm.Transform = new Transform3D(Basis.LookingAt(toLookAt, Vector3.Up), pivot);
-        Camera!.Transform = new Transform3D(Basis.Identity, new Vector3(0f, 0f, length));
+        Arm!.SpringLength = _chaseLength;
+        ApplyOrbitTransform();
+        Camera!.Transform = new Transform3D(Basis.Identity, new Vector3(0f, 0f, _chaseLength));
         Camera.Fov = ChaseFov;
         Camera.SetCullMaskValue(CabinLayer, true);
+    }
+
+    private void ApplyOrbitTransform()
+    {
+        Basis orbit = Basis.FromEuler(new Vector3(-_currentPitch, _currentYaw, 0f));
+        Arm!.Transform = new Transform3D(orbit, _chasePivot);
     }
 }

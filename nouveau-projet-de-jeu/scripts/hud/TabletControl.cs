@@ -111,8 +111,8 @@ public partial class TabletControl : Control
     void Open(float left, float top, float width, bool centred)
     {
         _shell.CustomMinimumSize = new Vector2(width, 0);
-        if (centred) Anchor(0.5f, GrowDirection.Both, 0);
-        else Anchor(0, GrowDirection.End, top);
+        if (centred) PlaceVertically(0.5f, GrowDirection.Both, 0);
+        else PlaceVertically(0, GrowDirection.End, top);
         bool sliding = !Visible || !Mathf.IsEqualApprox(_left, left);
         _left = left;
         Visible = true;
@@ -121,7 +121,7 @@ public partial class TabletControl : Control
     }
 
     // Made by Claude.
-    void Anchor(float anchor, GrowDirection grow, float top)
+    void PlaceVertically(float anchor, GrowDirection grow, float top)
     {
         _shell.AnchorTop = _shell.AnchorBottom = anchor;
         _shell.GrowVertical = grow;

@@ -188,7 +188,7 @@ public partial class CutsceneCamera : Camera3D
     // Made by Claude.
     void OnStateChanged(GameState previous, GameState current)
     {
-        if (current == GameState.Cutscene) SetProcess(true);
+        if (current == GameState.Cinematic) SetProcess(true);
     }
 
     // A setter stored a new value. The editor shows it at once, so scrubbing needs no frame; the game applies it on

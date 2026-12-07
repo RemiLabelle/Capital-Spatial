@@ -52,7 +52,7 @@ public partial class OptionCard : PanelContainer
 
     // Made by Claude.
     static bool Picks(InputEvent input) =>
-        input is InputEventMouseButton { ButtonIndex: Godot.MouseButton.Left, Pressed: true } || input.IsActionPressed("ui_accept");
+        input.IsActionPressed("use_tool") || input.IsActionPressed("ui_accept");
 
     // Made by Claude.
     public override void _Draw()

@@ -13,8 +13,8 @@ public partial class TargetRingControl : Control
     const float Radius = 46, DestroyedSeconds = 2f, FlickerSeconds = 0.1f;
     const float LabelsTop = -98, RecoveryLeft = 64, RecoveryTop = -10; // from the crosshair
 
-    readonly Label _name = HudStyle.Visiere(HudStyle.Text("", Face.Barlow700, 17, HudStyle.White, 3));
-    readonly Label _health = HudStyle.Visiere(HudStyle.Text("", Face.Barlow600, 15, HudStyle.White));
+    readonly Label _name = HudStyle.Visor(HudStyle.Text("", Face.Barlow700, 17, HudStyle.White, 3));
+    readonly Label _health = HudStyle.Visor(HudStyle.Text("", Face.Barlow600, 15, HudStyle.White));
     readonly VBoxContainer _labels = HudStyle.Column(1);
     readonly HBoxContainer _recovery = HudStyle.Row(4);
     double _fraction;
@@ -47,8 +47,8 @@ public partial class TargetRingControl : Control
         _labels.Size = _labels.GetCombinedMinimumSize();
         _labels.Position = new Vector2(-_labels.Size.X / 2, LabelsTop);
         HudStyle.Clear(_recovery);
-        _recovery.AddChild(Widgets.CostRow(ring.Recovery, 15, HudStyle.White, "+", visiere: true));
-        if (ring.Destroyed) _recovery.AddChild(HudStyle.Visiere(HudStyle.Text("au sol", Face.Barlow600, 15, HudStyle.White)));
+        _recovery.AddChild(Widgets.CostRow(ring.Recovery, 15, HudStyle.White, "+", visor: true));
+        if (ring.Destroyed) _recovery.AddChild(HudStyle.Visor(HudStyle.Text("au sol", Face.Barlow600, 15, HudStyle.White)));
         _fraction = ring.Fraction;
         QueueRedraw();
         _destroyed = ring.Destroyed;
@@ -56,6 +56,7 @@ public partial class TargetRingControl : Control
         _waiting = true;
         GetTree().CreateTimer(DestroyedSeconds).Timeout += () =>
         {
+            if (!IsInstanceValid(this)) return;
             _waiting = false;
             if (_destroyed) Visible = false;
         };

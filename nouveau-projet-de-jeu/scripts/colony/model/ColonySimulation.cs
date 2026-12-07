@@ -170,4 +170,62 @@ public sealed class ColonySimulation
     }
 
     public int InFlight => _shipments.Sum(s => s.Amount);
+
+    /// <summary>Exports the full simulation snapshot for disk persistence.</summary>
+    public GameSaveData ExportSave(bool eveEntrySeen, Planet checkpointPlanet, Godot.Vector3 shipPos, Godot.Vector3 shipRot)
+    {
+        var data = new GameSaveData
+        {
+            PlaySeconds = PlaySeconds,
+            Won = Won,
+            Lost = Lost,
+            LostPlanet = LostPlanet.HasValue ? (int)LostPlanet.Value : null,
+            Batteries = Batteries,
+            EveEntrySeen = eveEntrySeen,
+            CheckpointPlanet = (int)checkpointPlanet,
+            ShipPosition = new[] { shipPos.X, shipPos.Y, shipPos.Z },
+            ShipRotation = new[] { shipRot.X, shipRot.Y, shipRot.Z },
+            Eve = Eve.ExportSave(),
+            Adam = Adam.ExportSave(),
+        };
+        foreach (var s in _shipments)
+        {
+            data.Shipments.Add(new ShipmentSaveData
+            {
+                To = (int)s.To,
+                Kind = (int)s.Kind,
+                Amount = s.Amount,
+                Remaining = s.Remaining,
+            });
+        }
+        return data;
+    }
+
+    /// <summary>Restores the full simulation state from a loaded snapshot and notifies observers.</summary>
+    public void ImportSave(GameSaveData data)
+    {
+        PlaySeconds = data.PlaySeconds;
+        Won = data.Won;
+        Lost = data.Lost;
+        LostPlanet = data.LostPlanet.HasValue ? (Planet)data.LostPlanet.Value : null;
+        Batteries = data.Batteries;
+        Eve.ImportSave(data.Eve);
+        Adam.ImportSave(data.Adam);
+        _shipments.Clear();
+        foreach (var s in data.Shipments)
+        {
+            _shipments.Add(new Shipment
+            {
+                To = (Planet)s.To,
+                Kind = (ResourceKind)s.Kind,
+                Amount = s.Amount,
+                Remaining = s.Remaining,
+            });
+        }
+        _lockWasOn = IsLocked(Planet.Adam);
+        ObjectiveChanged?.Invoke();
+        LockChanged?.Invoke(Planet.Adam, _lockWasOn);
+        Eve.BroadcastSnapshot();
+        Adam.BroadcastSnapshot();
+    }
 }

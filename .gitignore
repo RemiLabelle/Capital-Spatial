@@ -1,0 +1,9 @@
+# Outils locaux et caches d'IDE / Godot
+.claude/
+.superpowers/
+.vs/
+.godot/
+*.user
+*.suo
+bin/
+obj/

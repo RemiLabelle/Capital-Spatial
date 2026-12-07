@@ -16,6 +16,12 @@ public partial class CameraManager : Node
         GameManager.Instance.StateChanged += OnStateChanged;
     }
 
+    public override void _ExitTree()
+    {
+        if (IsInstanceValid(GameManager.Instance))
+            GameManager.Instance.StateChanged -= OnStateChanged;
+    }
+
     // Made by Claude.
     public void RegisterGameplayCamera(Camera3D camera) => _gameplayCamera = camera;
 
@@ -25,7 +31,7 @@ public partial class CameraManager : Node
     // Made by Claude.
     private void OnStateChanged(GameState previous, GameState current)
     {
-        if (current == GameState.Gameplay && IsInstanceValid(_gameplayCamera))
+        if (current is GameState.Space or GameState.Planet && IsInstanceValid(_gameplayCamera))
             _gameplayCamera!.MakeCurrent();
     }
 }

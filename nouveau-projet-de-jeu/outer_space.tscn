@@ -23,6 +23,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -160, 0, 120)
 [node name="Adam" parent="." unique_id=1663673773 instance=ExtResource("4_adam")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 0, -120)
 
+[node name="OrbitCheckpointEve" type="Marker3D" parent="." unique_id=1903376550]
+transform = Transform3D(0.6, 0, -0.8, 0, 1, 0, 0.8, 0, 0.6, -100, 0, 75)
+
+[node name="OrbitCheckpointAdam" type="Marker3D" parent="." unique_id=1903376551]
+transform = Transform3D(-0.6, 0, 0.8, 0, 1, 0, -0.8, 0, -0.6, 100, 0, -75)
+
 [node name="PreviewCamera" type="Camera3D" parent="." unique_id=1903376549]
 transform = Transform3D(-0.634184, -0.187358, 0.750139, 0, 0.970196, 0.24232, -0.773183, 0.153675, -0.615283, -70.8, 17, 85.6)
 near = 0.5

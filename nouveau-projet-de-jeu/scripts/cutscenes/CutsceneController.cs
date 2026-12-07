@@ -48,20 +48,22 @@ public partial class CutsceneController : Node3D
     // Made by Claude.
     public override void _ExitTree()
     {
+        if (_trigger is not null && IsInstanceValid(_trigger))
+            _trigger.BodyEntered -= OnTriggerBodyEntered;
         if (Running)
-            GameManager.Instance.SetState(GameState.Gameplay);
+            GameManager.Instance.ResumeGameplay();
     }
 
     // Made by Claude.
     public async Task PlayOpening()
     {
-        GameManager.Instance.SetState(GameState.Cutscene);
+        GameManager.Instance.SetState(GameState.Cinematic);
 
         _timeline.Play("opening");
         CameraManager.Instance.Activate(_camera);
         await ToSignal(_timeline, AnimationPlayer.SignalName.AnimationFinished);
 
-        GameManager.Instance.SetState(GameState.Gameplay);
+        GameManager.Instance.ResumeGameplay();
         EmitSignal(SignalName.Finished);
     }
 

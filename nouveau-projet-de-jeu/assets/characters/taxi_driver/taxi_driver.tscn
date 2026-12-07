@@ -1,9 +1,0 @@
-[gd_scene format=3 uid="uid://ctbecwk2fs5lm"]
-
-[ext_resource type="PackedScene" uid="uid://bv4sv7tomljq2" path="res://assets/characters/taxi_driver/taxi_driver.glb" id="1_glb"]
-
-[node name="TaxiDriver" instance=ExtResource("1_glb")]
-
-[node name="AnimationPlayer" parent="." index="1"]
-autoplay = &"Idle"
-playback_default_blend_time = 0.25

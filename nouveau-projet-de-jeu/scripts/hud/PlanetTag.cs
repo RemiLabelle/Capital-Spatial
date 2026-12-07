@@ -9,9 +9,9 @@ namespace CapitalSpatial.Hud;
 /// </summary>
 public partial class PlanetTag : VBoxContainer
 {
-    readonly Label _name = HudStyle.Visiere(HudStyle.Text("", Face.Barlow700, 17, HudStyle.White, 3));
-    readonly Label _line = HudStyle.Visiere(HudStyle.Text("", Face.Barlow600, 15, HudStyle.White));
-    readonly Label _colonists = HudStyle.Visiere(HudStyle.Text("", Face.Barlow500, 13, HudStyle.White));
+    readonly Label _name = HudStyle.Visor(HudStyle.Text("", Face.Barlow700, 17, HudStyle.White, 3));
+    readonly Label _line = HudStyle.Visor(HudStyle.Text("", Face.Barlow600, 15, HudStyle.White));
+    readonly Label _colonists = HudStyle.Visor(HudStyle.Text("", Face.Barlow500, 13, HudStyle.White));
     readonly HBoxContainer _prompt;
     PlanetTagView _shown;
 
@@ -21,8 +21,8 @@ public partial class PlanetTag : VBoxContainer
         MouseFilter = MouseFilterEnum.Ignore;
         AddThemeConstantOverride("separation", 1);
         _colonists.Modulate = new Color(1, 1, 1, 0.8f);
-        var promptText = HudStyle.Visiere(HudStyle.Text(Prompts.EnterAtmosphere.Words, Face.Barlow600, 22, HudStyle.Neon));
-        var cap = Widgets.KeyCap(Bindings.Of(Prompts.EnterAtmosphere.Action)?.Label ?? "", HudStyle.Neon, visiere: true);
+        var promptText = HudStyle.Visor(HudStyle.Text(Prompts.EnterAtmosphere.Words, Face.Barlow600, 22, HudStyle.Neon));
+        var cap = Widgets.KeyCap(Bindings.Of(Prompts.EnterAtmosphere.Action)?.Label ?? "", HudStyle.Neon, visor: true);
         _prompt = HudStyle.Row(8, cap, promptText);
         AddChild(_name);
         AddChild(_line);

@@ -8,13 +8,16 @@ using Godot;
 namespace CapitalSpatial.Surface;
 
 /// <summary>
-/// A building standing on a planet: the model, a collider the player's ray finds, a HealthComponent that mirrors the
-/// simulation's points. The simulation owns the points; damage taken here is forwarded to it, and what it says comes back
-/// through <see cref="HealthComponent"/> signals (Observer pattern; unsubscribed in _ExitTree).
+/// A building standing on a planet: the model, a collider the player's ray finds, and a <see cref="HealthComponent"/>
+/// that mirrors the simulation's HP and emits <c>HealthChanged</c> / <c>Died</c> (Observer + Component patterns).
+/// Properly re-subscribes in <see cref="_EnterTree"/> and unsubscribes in <see cref="_ExitTree"/>.
 /// </summary>
 public partial class PlacedBuilding : Node3D, IDamageable
 {
     public const uint RayLayer = 2;
+
+    bool _setupDone;
+    bool _listening;
 
     public int BuildingId { get; private set; }
     public Hud.Model.Planet OnPlanet { get; private set; }
@@ -35,14 +38,36 @@ public partial class PlacedBuilding : Node3D, IDamageable
         var body = new StaticBody3D { CollisionLayer = RayLayer, CollisionMask = 0, Name = "RayBody" };
         body.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(4.5f, 5f, 4.5f) }, Position = Vector3.Up * 2.5f });
         AddChild(body);
-        ColonyManager.Instance.Sim.Of(planet).BuildingHurt += OnHurt;
+        _setupDone = true;
+        Attach();
     }
 
-    // Made by Claude.
-    public override void _ExitTree()
+    public override void _EnterTree()
     {
-        if (ColonyManager.Instance is { } manager && manager.Sim.Of(OnPlanet) is { } colony)
-            colony.BuildingHurt -= OnHurt;
+        if (!_setupDone) return;
+        Attach();
+        if (IsInstanceValid(ColonyManager.Instance) && ColonyManager.Instance.Sim.Of(OnPlanet).BuildingById(BuildingId) is { } record)
+            Health.Mirror(record.Hp, record.MaxHp);
+    }
+
+    public override void _ExitTree() => Detach();
+
+    void Attach()
+    {
+        if (_listening || !IsInstanceValid(ColonyManager.Instance)) return;
+        ColonyManager.Instance.Sim.Of(OnPlanet).BuildingHurt += OnHurt;
+        Health.Died += OnHealthDied;
+        _listening = true;
+    }
+
+    void Detach()
+    {
+        if (!_listening) return;
+        if (IsInstanceValid(ColonyManager.Instance))
+            ColonyManager.Instance.Sim.Of(OnPlanet).BuildingHurt -= OnHurt;
+        if (IsInstanceValid(Health))
+            Health.Died -= OnHealthDied;
+        _listening = false;
     }
 
     void OnHurt(BuildingRecord record)
@@ -50,6 +75,7 @@ public partial class PlacedBuilding : Node3D, IDamageable
         if (record.Id == BuildingId) Health.Mirror(record.Hp, record.MaxHp);
     }
 
-    // Made by Claude.
+    void OnHealthDied() => Visible = false;
+
     public void TakeDamage(float amount) => ColonyManager.Instance.Sim.Of(OnPlanet).DamageBuilding(BuildingId, amount);
 }

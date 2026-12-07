@@ -1,4 +1,5 @@
 #nullable enable
+using CapitalSpatial.Audio;
 using CapitalSpatial.Colony;
 using CapitalSpatial.Hud;
 using Godot;
@@ -32,6 +33,7 @@ public partial class RepairKitPickup : Area3D
         if (_wasCollected || !body.IsInGroup("player")) return;
         _wasCollected = true;
         ColonyManager.Instance.Sim.Of(OnPlanet).UseRepairKit(GlobalPosition.X, GlobalPosition.Z);
+        AudioManager.Instance?.PlayNamedEffect(AudioManager.SfxRepairKit, GlobalPosition);
         Feed?.Send(HudFeed.SignalName.RepairKitCollected);
         QueueFree();
     }

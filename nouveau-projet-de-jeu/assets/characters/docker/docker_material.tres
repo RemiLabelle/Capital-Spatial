@@ -1,7 +1,0 @@
-[gd_resource type="ShaderMaterial" format=3 uid="uid://c8g4gbl8of7a7"]
-
-[ext_resource type="Shader" uid="uid://caqy0khkqgj1x" path="res://assets/characters/docker/docker.gdshader" id="1_shader"]
-
-[resource]
-render_priority = 0
-shader = ExtResource("1_shader")

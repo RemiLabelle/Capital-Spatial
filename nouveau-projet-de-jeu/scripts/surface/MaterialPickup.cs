@@ -1,4 +1,5 @@
 #nullable enable
+using CapitalSpatial.Audio;
 using CapitalSpatial.Colony;
 using CapitalSpatial.Hud;
 using Godot;
@@ -37,6 +38,7 @@ public partial class MaterialPickup : Area3D
         if (_wasCollected || !body.IsInGroup("player")) return;
         _wasCollected = true;
         ColonyManager.Instance.Sim.Of(OnPlanet).CollectMaterials(Iron, Plastic);
+        AudioManager.Instance?.PlayNamedEffect(AudioManager.SfxPickup, GlobalPosition);
         Feed?.Send(HudFeed.SignalName.MaterialsCollected, Iron, Plastic);
         QueueFree();
     }

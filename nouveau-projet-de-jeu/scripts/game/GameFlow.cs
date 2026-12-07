@@ -1,8 +1,11 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using CapitalSpatial.Audio;
 using CapitalSpatial.Colony;
+using CapitalSpatial.Colony.Model;
 using CapitalSpatial.Cutscenes;
 using CapitalSpatial.Hud;
 using CapitalSpatial.Hud.Model;
@@ -13,26 +16,28 @@ using Godot;
 namespace CapitalSpatial.Game;
 
 /// <summary>
-/// The game loop of GDD 3 wired together, from the moment the opening hands over to the player: fly the Titan to Ève,
-/// E at the atmosphere, the entry cutscene the first time only, found the colony and build; fly to Adam once Ève has a delivery
-/// dock; take off from a runway with E; the win and lose screens. The state it keeps is small: where the player is, which
-/// planets are in reach, whether Ève's entry was seen. The rules (the lock, the docks, the battery) are the simulation's.
-/// Observer pattern: it listens to the HUD, the planets' sessions, the simulation and GameManager, and unsubscribes in _ExitTree.
+/// Orchestrates the game loop (GDD 3): main menu, new/continued game, space flight, planetary landings and takeoffs,
+/// pause, endings, auto-save (<see cref="SaveManager"/>) and checkpoint respawn (<see cref="Marker3D"/> orbit points).
+/// Global state is owned exclusively by <see cref="GameManager"/> (State pattern); every subscription is removed in
+/// <see cref="_ExitTree"/> (Observer pattern).
 /// </summary>
 public partial class GameFlow : Node
 {
     const float SpaceMarkRadius = 30f;
     const float TakeoffDistance = 75f;
+    const float AutoSaveIntervalSeconds = 60f;
+    const float SpaceBoundaryRadius = 600f;
 
     readonly Dictionary<Planet, PlanetSession> _sessions = new();
     readonly Dictionary<Planet, Area3D> _atmospheres = new();
+    readonly List<Action> _atmosphereUnsubscribes = new();
     GameHudFeed _feed = null!;
     Hud.Hud _hud = null!;
     ColorRect _fade = null!;
     uint _titanLayer, _titanMask;
     Planet? _inside;
-    bool _busy;
-    bool _paused;
+    bool _transitioning;
+    double _autoSaveClock;
 
     /// <summary>The levels: "belt" (space with both planets), "eve" and "adam".</summary>
     [Export] public LevelSwitcher Levels { get; set; } = null!;
@@ -48,16 +53,16 @@ public partial class GameFlow : Node
 
     public bool EveEntrySeen { get; private set; }
     public Planet? OnPlanet { get; private set; }
+    public Planet LastCheckpointPlanet { get; private set; } = Planet.Eve;
     public IReadOnlyDictionary<Planet, PlanetSession> Sessions => _sessions;
 
-    // Made by Claude.
     public override void _Ready()
     {
+        ProcessMode = ProcessModeEnum.Always;
         CallDeferred(MethodName.Initialize);
     }
 
     // The levels are prepared by the intro's own _Ready, which runs after this node's.
-    // Made by Claude.
     void Initialize()
     {
         _feed = new GameHudFeed { Name = "GameHudFeed" };
@@ -73,53 +78,92 @@ public partial class GameFlow : Node
         PrepareSessions();
         PrepareAtmospheres();
         Subscribe(true);
-        SendState(Hud.Model.GameState.Cinematic);
-        _feed.Send(HudFeed.SignalName.SaveStatusChanged, (int)SaveStatus.None);
+
+        var status = SaveManager.Instance.RefreshStatus();
+        _feed.Send(HudFeed.SignalName.SaveStatusChanged, (int)status);
+        GameManager.Instance.ResetToMenu();
+        SendState(Hud.Model.GameState.Menu);
+        Input.MouseMode = Input.MouseModeEnum.Visible;
     }
 
-    // Made by Claude.
     public override void _ExitTree()
     {
         Subscribe(false);
-        if (ColonyManager.Instance is not { } manager) return;
-        manager.Sim.LockChanged -= OnLockChanged;
-        manager.Sim.BatteryProduced -= OnBatteryProduced;
-        manager.Sim.ColonyLost -= OnColonyLost;
+        foreach (var undo in _atmosphereUnsubscribes) undo();
+        _atmosphereUnsubscribes.Clear();
+        if (ColonyManager.Instance is { } manager)
+        {
+            manager.Sim.LockChanged -= OnLockChanged;
+            manager.Sim.BatteryProduced -= OnBatteryProduced;
+            manager.Sim.ColonyLost -= OnColonyLost;
+        }
     }
 
-    // Made by Claude.
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest && CanSaveProgress())
+            SaveProgress();
+    }
+
     void Subscribe(bool on)
     {
-        if (!IsInstanceValid(GameManager.Instance) || !IsInstanceValid(_hud)) return;
         if (on)
         {
-            GameManager.Instance.StateChanged += OnStateChanged;
-            _hud.DockResourceChosen += OnDockChosen; _hud.RecipeChosen += OnRecipeChosen; _hud.ResearchChosen += OnResearchChosen;
-            _hud.PanelClosed += OnPanelClosed; _hud.MenuChosen += OnMenuChosen;
-            foreach (var session in _sessions.Values) session.TakeoffRequested += OnTakeoff;
+            if (IsInstanceValid(GameManager.Instance)) GameManager.Instance.StateChanged += OnStateChanged;
+            if (IsInstanceValid(SaveManager.Instance))
+            {
+                SaveManager.Instance.SaveStatusChanged += OnSaveStatusChanged;
+                SaveManager.Instance.SaveFailed += OnSaveFailed;
+            }
+            if (IsInstanceValid(_hud))
+            {
+                _hud.DockResourceChosen += OnDockChosen;
+                _hud.RecipeChosen += OnRecipeChosen;
+                _hud.ResearchChosen += OnResearchChosen;
+                _hud.PanelClosed += OnPanelClosed;
+                _hud.MenuChosen += OnMenuChosen;
+            }
+            foreach (var session in _sessions.Values)
+            {
+                session.TakeoffRequested += OnTakeoff;
+                session.BoundaryExited += OnBoundaryExited;
+            }
         }
         else
         {
-            GameManager.Instance.StateChanged -= OnStateChanged;
-            _hud.DockResourceChosen -= OnDockChosen; _hud.RecipeChosen -= OnRecipeChosen; _hud.ResearchChosen -= OnResearchChosen;
-            _hud.PanelClosed -= OnPanelClosed; _hud.MenuChosen -= OnMenuChosen;
-            foreach (var session in _sessions.Values) session.TakeoffRequested -= OnTakeoff;
+            if (IsInstanceValid(GameManager.Instance)) GameManager.Instance.StateChanged -= OnStateChanged;
+            if (IsInstanceValid(SaveManager.Instance))
+            {
+                SaveManager.Instance.SaveStatusChanged -= OnSaveStatusChanged;
+                SaveManager.Instance.SaveFailed -= OnSaveFailed;
+            }
+            if (IsInstanceValid(_hud))
+            {
+                _hud.DockResourceChosen -= OnDockChosen;
+                _hud.RecipeChosen -= OnRecipeChosen;
+                _hud.ResearchChosen -= OnResearchChosen;
+                _hud.PanelClosed -= OnPanelClosed;
+                _hud.MenuChosen -= OnMenuChosen;
+            }
+            foreach (var session in _sessions.Values)
+            {
+                session.TakeoffRequested -= OnTakeoff;
+                session.BoundaryExited -= OnBoundaryExited;
+            }
         }
     }
 
-    // Made by Claude.
     void PrepareSessions()
     {
         foreach (var (planet, name) in new[] { (Planet.Eve, "eve"), (Planet.Adam, "adam") })
         {
             var session = new PlanetSession();
-            session.Setup(Levels.Instance(name) as Node3D ?? throw new System.InvalidOperationException($"no level {name}"), planet, _feed);
+            session.Setup(Levels.Instance(name) as Node3D ?? throw new InvalidOperationException($"no level {name}"), planet, _feed);
             _sessions[planet] = session;
         }
     }
 
     // The planets of the space level each have an Area3D; the Titan inside one is near enough to enter.
-    // Made by Claude.
     void PrepareAtmospheres()
     {
         var belt = Levels.Instance("belt")!;
@@ -127,54 +171,75 @@ public partial class GameFlow : Node
         {
             var area = belt.GetNode<Area3D>($"{name}/AtmosphereEntry");
             _atmospheres[planet] = area;
-            area.BodyEntered += body => OnAtmosphere(planet, body, true);
-            area.BodyExited += body => OnAtmosphere(planet, body, false);
+            Area3D.BodyEnteredEventHandler entered = body => OnAtmosphere(planet, body, true);
+            Area3D.BodyExitedEventHandler exited = body => OnAtmosphere(planet, body, false);
+            area.BodyEntered += entered;
+            area.BodyExited += exited;
+            _atmosphereUnsubscribes.Add(() =>
+            {
+                if (!IsInstanceValid(area)) return;
+                area.BodyEntered -= entered;
+                area.BodyExited -= exited;
+            });
         }
         ColonyManager.Instance.Sim.LockChanged += OnLockChanged;
         ColonyManager.Instance.Sim.BatteryProduced += OnBatteryProduced;
         ColonyManager.Instance.Sim.ColonyLost += OnColonyLost;
     }
 
-    // Made by Claude.
-    void OnBatteryProduced(int seconds, int population, int buildings) => ShowEnding();
+    void OnSaveStatusChanged(int status) => _feed.Send(HudFeed.SignalName.SaveStatusChanged, status);
 
-    // Made by Claude.
-    void OnColonyLost(Planet planet) => ShowEnding();
+    void OnSaveFailed() => _feed.Send(HudFeed.SignalName.SaveFailed);
 
-    // Made by Claude.
+    void OnBatteryProduced(int seconds, int population, int buildings)
+    {
+        GameManager.Instance.SetState(GameState.Victory);
+    }
+
+    void OnColonyLost(Planet planet)
+    {
+        GameManager.Instance.SetState(GameState.Defeat);
+    }
+
     void OnAtmosphere(Planet planet, Node3D body, bool entered)
     {
         if (body != Titan) return;
         if (entered) _inside = planet;
         else if (_inside == planet) _inside = null;
-        // A locked planet offers no prompt and no entry (the HUD's tag says it is locked).
-        if (!IsLocked(planet)) _feed.Send(entered ? HudFeed.SignalName.AtmosphereEntered : HudFeed.SignalName.AtmosphereExited, (int)planet);
+        if (!IsLocked(planet))
+            _feed.Send(entered ? HudFeed.SignalName.AtmosphereEntered : HudFeed.SignalName.AtmosphereExited, (int)planet);
     }
 
-    // Made by Claude.
     void OnLockChanged(Planet planet, bool locked)
     {
-        if (!locked && _inside == planet) _feed.Send(HudFeed.SignalName.AtmosphereEntered, (int)planet);
+        if (!locked && _inside == planet)
+            _feed.Send(HudFeed.SignalName.AtmosphereEntered, (int)planet);
     }
 
-    // Made by Claude.
     public bool IsLocked(Planet planet) => ColonyManager.Instance.Sim.IsLocked(planet);
 
-    // Made by Claude.
     public override void _UnhandledInput(InputEvent e)
     {
-        if (e.IsActionPressed("pause_game") && (OnPlanet is not null || _inside is not null || _paused)) { TogglePause(); return; }
-        if (!e.IsActionPressed("interact") || _busy || OnPlanet is not null || _inside is not { } planet) return;
-        if (!GameManager.Instance.IsGameplay || IsLocked(planet)) return;
+        if (e.IsActionPressed("pause_game") && !_transitioning)
+        {
+            if (GameManager.Instance.IsGameplay || GameManager.Instance.IsPaused)
+            {
+                GameManager.Instance.TogglePause();
+                GetViewport().SetInputAsHandled();
+            }
+            return;
+        }
+        if (!e.IsActionPressed("interact") || _transitioning || OnPlanet is not null || _inside is not { } planet) return;
+        if (GameManager.Instance.State != GameState.Space || IsLocked(planet)) return;
         _ = EnterAtmosphere(planet);
     }
 
     /// <summary>Press E at a planet: fade, the entry cutscene on Ève's first visit, found the colony, show the surface.</summary>
-    // Made by Claude.
     public async Task EnterAtmosphere(Planet planet)
     {
-        if (_busy || IsLocked(planet)) return;
-        _busy = true;
+        if (_transitioning || IsLocked(planet)) return;
+        _transitioning = true;
+        LastCheckpointPlanet = planet;
         await Fade(1f, 0.5f);
         _feed.Send(HudFeed.SignalName.AtmosphereExited, (int)planet);
         if (planet == Planet.Eve && !EveEntrySeen)
@@ -187,55 +252,69 @@ public partial class GameFlow : Node
         ColonyManager.Instance.Sim.Found(planet, start.X, start.Z);
         Levels.Show(planet == Planet.Eve ? "eve" : "adam");
         PutTitan(false);
+        session.SyncFromSimulation();
         session.Player.Respawn();
         session.Player.SetActive(true);
         OnPlanet = planet;
         _feed.Send(HudFeed.SignalName.PlanetEntered, (int)planet);
-        SendState(Hud.Model.GameState.Planet);
+        AudioManager.Instance?.PlayPlanetMusic(planet);
+        GameManager.Instance.SetState(GameState.Planet);
         await Fade(0f, 0.5f);
-        _busy = false;
+        _transitioning = false;
     }
 
-    // The cutscene has its own camera and hands the game back to Gameplay at its end (slides: PlayOpening).
-    // Made by Claude.
+    // The cutscene has its own camera and hands the game back to Gameplay at its end.
     async Task PlayEveEntry()
     {
         var entry = EveEntryScene.Instantiate<CutsceneController>();
         AddChild(entry);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        // The warm-up shows the stage, takes the camera and gives it back (the Titan's) once its frames are drawn:
-        // started before it ends, the cutscene would lose its camera and its stage. The black fade covers it.
         if (entry.GetNodeOrNull("Warmup") is CutsceneWarmup { Done: false } warmup)
             await ToSignal(warmup, CutsceneWarmup.SignalName.WarmedUp);
-        SendState(Hud.Model.GameState.Cinematic);
         var playing = entry.PlayOpening();
         await Fade(0f, 0.3f);
         await playing;
         entry.QueueFree();
     }
 
-    // Made by Claude.
-    async void OnTakeoff(Planet planet)
+    async void OnTakeoff(Planet planet) => await ReturnToOrbit(planet, saveOnTakeoff: true);
+
+    /// <summary>Checkpoint respawn (GDD 5.1): leaving a planet's PlayArea respawns the player in their ship at the planet's orbit Marker3D.</summary>
+    async void OnBoundaryExited(Planet planet)
     {
-        if (_busy) return;
-        _busy = true;
+        if (_transitioning || OnPlanet != planet) return;
+        await ReturnToOrbit(planet, saveOnTakeoff: false);
+    }
+
+    async Task ReturnToOrbit(Planet planet, bool saveOnTakeoff)
+    {
+        if (_transitioning) return;
+        _transitioning = true;
+        LastCheckpointPlanet = planet;
         await Fade(1f, 0.4f);
         _sessions[planet].Player.SetActive(false);
         Levels.Show("belt");
-        PlaceTitanNear(planet);
+        PlaceTitanAtOrbitCheckpoint(planet);
         PutTitan(true);
         OnPlanet = null;
         _inside = null;
-        SendState(Hud.Model.GameState.Space);
+        if (saveOnTakeoff) SaveProgress();
+        GameManager.Instance.SetState(GameState.Space);
         await Fade(0f, 0.4f);
-        _busy = false;
+        _transitioning = false;
     }
 
-    // Outside the planet's atmosphere, facing away from it, so that the prompt returns only on a new approach.
-    // Made by Claude.
-    void PlaceTitanNear(Planet planet)
+    /// <summary>Places the Titan at the planet's OrbitCheckpoint Marker3D (fallback: TakeoffDistance away toward the other planet).</summary>
+    void PlaceTitanAtOrbitCheckpoint(Planet planet)
     {
         var belt = Levels.Instance("belt")!;
+        string markerName = planet == Planet.Eve ? "OrbitCheckpointEve" : "OrbitCheckpointAdam";
+        if (belt.GetNodeOrNull<Marker3D>(markerName) is { } checkpoint)
+        {
+            Titan.GlobalTransform = checkpoint.GlobalTransform;
+            Titan.Velocity = Vector3.Zero;
+            return;
+        }
         var from = belt.GetNode<Node3D>(planet == Planet.Eve ? "Eve" : "Adam").Position;
         var other = belt.GetNode<Node3D>(planet == Planet.Eve ? "Adam" : "Eve").Position;
         var away = (other - from).Normalized();
@@ -243,10 +322,8 @@ public partial class GameFlow : Node
         Titan.Velocity = Vector3.Zero;
     }
 
-    // Made by Claude.
     void PutTitan(bool inTheGame)
     {
-        // The scene's own collision layers, read while the Titan is still in the game, before the first hiding.
         if (!inTheGame && Titan.CollisionLayer != 0)
         {
             _titanLayer = Titan.CollisionLayer;
@@ -264,18 +341,23 @@ public partial class GameFlow : Node
         }
     }
 
-    // The HUD's stage follows the game's: the cutscene, then the planet or the space.
-    // Made by Claude.
-    void OnStateChanged(Game.GameState previous, Game.GameState current)
+    void OnStateChanged(GameState previous, GameState current)
     {
         if (!IsInstanceValid(_feed)) return;
-        if (current == Game.GameState.Cutscene && !_paused && !_ended) SendState(Hud.Model.GameState.Cinematic);
-        else if (current == Game.GameState.Gameplay && !_busy) SendState(OnPlanet is null ? Hud.Model.GameState.Space : Hud.Model.GameState.Planet);
+        ColonyManager.Instance.Held = current != GameState.Space && current != GameState.Planet;
+        SendState((Hud.Model.GameState)(int)current);
+
+        if (current is GameState.Space or GameState.Planet)
+        {
+            bool panelOpen = OnPlanet is { } p && _sessions.TryGetValue(p, out var s) && s.PanelOpen;
+            Input.MouseMode = panelOpen ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+        }
+        else
+        {
+            Input.MouseMode = Input.MouseModeEnum.Visible;
+        }
     }
 
-    bool _ended;
-
-    // Made by Claude.
     void SendState(Hud.Model.GameState state)
     {
         _feed.Send(HudFeed.SignalName.GameStateChanged, (int)state);
@@ -285,7 +367,6 @@ public partial class GameFlow : Node
         _feed.Send(HudFeed.SignalName.SpaceViewChanged, camera!, Titan, belt.GetNode<Node3D>("Eve"), SpaceMarkRadius, belt.GetNode<Node3D>("Adam"), SpaceMarkRadius);
     }
 
-    // Made by Claude.
     async Task Fade(float to, float seconds)
     {
         var tween = CreateTween();
@@ -293,21 +374,46 @@ public partial class GameFlow : Node
         await ToSignal(tween, Tween.SignalName.Finished);
     }
 
-    // Made by Claude.
     public override void _Process(double delta)
     {
-        if (_hud is null || OnPlanet is not null || !GameManager.Instance.IsGameplay) return;
-        _feed.Send(HudFeed.SignalName.ShipMoved, Titan.GetRealVelocity().Length());
+        if (_hud is null || !GameManager.Instance.IsGameplay) return;
+
+        _autoSaveClock += delta;
+        if (_autoSaveClock >= AutoSaveIntervalSeconds)
+        {
+            _autoSaveClock = 0;
+            SaveProgress();
+        }
+
+        if (GameManager.Instance.State == GameState.Space)
+        {
+            float speed = Titan.GetRealVelocity().Length();
+            _feed.Send(HudFeed.SignalName.ShipMoved, speed);
+            AudioManager.Instance?.SetEngineLevel(Titan.MaxSpeed > 0f ? speed / Titan.MaxSpeed : 0f);
+            if (Titan.GlobalPosition.Length() > SpaceBoundaryRadius)
+                PlaceTitanAtOrbitCheckpoint(LastCheckpointPlanet);
+        }
     }
 
-    // The panels' choices go to the simulation, which stores them on the building that was opened.
-    // Made by Claude.
+    bool CanSaveProgress() =>
+        GameManager.Instance.State is GameState.Space or GameState.Planet or GameState.Paused or GameState.Victory;
+
+    bool SaveProgress()
+    {
+        if (!IsInstanceValid(SaveManager.Instance) || !IsInstanceValid(ColonyManager.Instance))
+            return false;
+        return SaveManager.Instance.Save(
+            ColonyManager.Instance.Sim,
+            EveEntrySeen,
+            LastCheckpointPlanet,
+            Titan.GlobalTransform,
+            _sessions);
+    }
+
     void OnDockChosen(ResourceKind resource) => Configure((int)resource);
 
-    // Made by Claude.
     void OnRecipeChosen(Recipe recipe) => Configure((int)recipe);
 
-    // Made by Claude.
     void OnResearchChosen(Research research)
     {
         if (OnPlanet is not { } planet) return;
@@ -315,63 +421,99 @@ public partial class GameFlow : Node
         Configure((int)research);
     }
 
-    // Made by Claude.
     void Configure(int setting)
     {
         if (OnPlanet is not { } planet) return;
         ColonyManager.Instance.Sim.Configure(planet, _sessions[planet].PanelBuildingId, setting);
     }
 
-    // Made by Claude.
     void OnPanelClosed()
     {
         foreach (var session in _sessions.Values) session.ClosePanel();
     }
 
-    // Made by Claude.
-    void TogglePause()
-    {
-        _paused = !_paused;
-        ColonyManager.Instance.Held = _paused;
-        GameManager.Instance.SetState(_paused ? Game.GameState.Cutscene : Game.GameState.Gameplay);
-        SendState(_paused ? Hud.Model.GameState.Paused : OnPlanet is null ? Hud.Model.GameState.Space : Hud.Model.GameState.Planet);
-    }
-
-    // Victory and defeat: the endings block the game's actions like a cutscene does (GDD 4); « Continuer à bâtir » opens free play.
-    // Made by Claude.
-    void OnMenuChosen(MenuChoice choice)
+    async void OnMenuChosen(MenuChoice choice)
     {
         switch (choice)
         {
-            case MenuChoice.Resume when _paused: TogglePause(); break;
-            case MenuChoice.KeepBuilding: EndingOver(); break;
-            case MenuChoice.Restart or MenuChoice.MainMenu or MenuChoice.SaveAndMenu: Restart(); break;
-            case MenuChoice.Quit or MenuChoice.QuitGame: GetTree().Quit(); break;
+            case MenuChoice.NewGame:
+                await StartNewGame();
+                break;
+            case MenuChoice.Continue:
+                await ContinueSavedGame();
+                break;
+            case MenuChoice.Resume when GameManager.Instance.IsPaused:
+                GameManager.Instance.TogglePause();
+                break;
+            case MenuChoice.KeepBuilding:
+                GameManager.Instance.ResumeGameplay();
+                break;
+            case MenuChoice.SaveAndMenu:
+                SaveProgress();
+                ReloadToMenu();
+                break;
+            case MenuChoice.Restart or MenuChoice.MainMenu:
+                ReloadToMenu();
+                break;
+            case MenuChoice.Quit or MenuChoice.QuitGame:
+                if (CanSaveProgress()) SaveProgress();
+                GetTree().Quit();
+                break;
         }
     }
 
-    // Made by Claude.
-    public void ShowEnding()
+    async Task StartNewGame()
     {
-        _ended = true;
-        GameManager.Instance.SetState(Game.GameState.Cutscene);
+        if (_transitioning) return;
+        _transitioning = true;
+        EveEntrySeen = false;
+        LastCheckpointPlanet = Planet.Eve;
+        OnPlanet = null;
+        _inside = null;
+        _autoSaveClock = 0;
+        if (GetParent() is IntroLevel intro)
+            await intro.StartNewGame();
+        _transitioning = false;
     }
 
-    // Made by Claude.
-    void EndingOver()
+    async Task ContinueSavedGame()
     {
-        _ended = false;
-        GameManager.Instance.SetState(Game.GameState.Gameplay);
-        SendState(OnPlanet is null ? Hud.Model.GameState.Space : Hud.Model.GameState.Planet);
+        if (_transitioning) return;
+        var save = SaveManager.Instance.Load();
+        if (save is null) return;
+
+        _transitioning = true;
+        ColonyManager.Instance.Sim.ImportSave(save);
+        EveEntrySeen = save.EveEntrySeen;
+        LastCheckpointPlanet = (Planet)save.CheckpointPlanet;
+        OnPlanet = null;
+        _inside = null;
+        _autoSaveClock = 0;
+
+        _sessions[Planet.Eve].SyncFromSimulation();
+        _sessions[Planet.Eve].RestorePickups(save.Eve);
+        _sessions[Planet.Adam].SyncFromSimulation();
+        _sessions[Planet.Adam].RestorePickups(save.Adam);
+
+        Transform3D? shipTransform = null;
+        if (save.ShipPosition.Length == 3 && save.ShipRotation.Length == 3)
+        {
+            var pos = new Vector3(save.ShipPosition[0], save.ShipPosition[1], save.ShipPosition[2]);
+            var rot = new Vector3(save.ShipRotation[0], save.ShipRotation[1], save.ShipRotation[2]);
+            if (pos.LengthSquared() > 1f)
+                shipTransform = new Transform3D(Basis.FromEuler(rot), pos);
+        }
+
+        if (GetParent() is IntroLevel intro)
+            await intro.StartContinuedGame(shipTransform);
+        _transitioning = false;
     }
 
-    // « Recommencer à zéro »: a fresh simulation and the opening again.
-    // Made by Claude.
-    void Restart()
+    void ReloadToMenu()
     {
         ColonyManager.Instance.Restart((int)(Time.GetTicksMsec() & 0xffff));
         ColonyManager.Instance.Held = false;
-        GameManager.Instance.SetState(Game.GameState.Gameplay);
+        GameManager.Instance.ResetToMenu();
         GetTree().ReloadCurrentScene();
     }
 }

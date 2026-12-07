@@ -29,7 +29,7 @@ public partial class CinematicBarsControl : Control
     public override void _Ready()
     {
         var skip = Widgets.HintRow(Hints.Line(new[] { new Hint(Actions.SkipCinematic, "Passer") }, Bindings.Of),
-            Face.Barlow600, 18, HudStyle.White, visiere: true, largeCaps: true);
+            Face.Barlow600, 18, HudStyle.White, visor: true, largeCaps: true);
         skip.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight);
         skip.GrowHorizontal = skip.GrowVertical = GrowDirection.Begin;
         skip.OffsetRight = -Right;

@@ -28,10 +28,10 @@ public partial class SpaceMarksControl : Control
     readonly Dictionary<Planet, Tracked> _planets = new();
     readonly HashSet<Planet> _inside = new();
     readonly HashSet<Planet> _locked = new();
-    readonly Label _objective = HudStyle.Visiere(HudStyle.Text("", Face.Barlow600, 18, HudStyle.White));
-    readonly Label _objectiveCount = HudStyle.Visiere(HudStyle.Text("", Face.Barlow600, 18, HudStyle.Neon));
-    readonly Label _speed = HudStyle.Visiere(HudStyle.Text("0", Face.Barlow600, 40, HudStyle.White));
-    readonly Label _unit = HudStyle.Visiere(HudStyle.Text("m/s", Face.Barlow500, 15, HudStyle.White));
+    readonly Label _objective = HudStyle.Visor(HudStyle.Text("", Face.Barlow600, 18, HudStyle.White));
+    readonly Label _objectiveCount = HudStyle.Visor(HudStyle.Text("", Face.Barlow600, 18, HudStyle.Neon));
+    readonly Label _speed = HudStyle.Visor(HudStyle.Text("0", Face.Barlow600, 40, HudStyle.White));
+    readonly Label _unit = HudStyle.Visor(HudStyle.Text("m/s", Face.Barlow500, 15, HudStyle.White));
     Camera3D _camera;
     Node3D _ship;
     Vector2 _shipAt;

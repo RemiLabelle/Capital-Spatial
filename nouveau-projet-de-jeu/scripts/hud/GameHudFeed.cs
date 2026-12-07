@@ -87,16 +87,10 @@ public partial class GameHudFeed : HudFeed
     void OnLock(Planet planet, bool locked) => Send(SignalName.PlanetLockChanged, (int)planet, locked);
 
     // Made by Claude.
-    void OnBattery(int seconds, int population, int buildings)
-    {
+    void OnBattery(int seconds, int population, int buildings) =>
         Send(SignalName.BatteryProduced, seconds, population, buildings);
-        Send(SignalName.GameStateChanged, (int)GameState.Victory);
-    }
 
     // Made by Claude.
-    void OnLost(Planet planet)
-    {
+    void OnLost(Planet planet) =>
         Send(SignalName.ColonyLost, (int)planet);
-        Send(SignalName.GameStateChanged, (int)GameState.Defeat);
-    }
 }

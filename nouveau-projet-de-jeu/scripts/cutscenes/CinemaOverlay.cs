@@ -125,8 +125,8 @@ public partial class CinemaOverlay : CanvasLayer
     // Made by Claude.
     void OnStateChanged(GameState previous, GameState current)
     {
-        if (current == GameState.Cutscene) SetProcess(true);
-        else if (current == GameState.Gameplay) Clear();
+        if (current == GameState.Cinematic) SetProcess(true);
+        else if (previous == GameState.Cinematic) Clear();
     }
 
     // A setter stored a new value. The editor shows it at once, so scrubbing needs no frame; the game applies it on

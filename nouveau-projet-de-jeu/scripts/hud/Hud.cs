@@ -45,7 +45,7 @@ public partial class Hud : CanvasLayer
     Toast _pendingToast; // a toast that came during the warp, shown once it ends
 
     // Parts
-    readonly Control _frame = Holder("Frame");
+    readonly Control _frame = new() { Name = "Frame", MouseFilter = Control.MouseFilterEnum.Ignore };
     readonly SpaceMarksControl _space = new();
     readonly Control _colony = Holder("ColonyHud");
     readonly AlertBannerControl _banner = new();
@@ -80,8 +80,6 @@ public partial class Hud : CanvasLayer
         Layer = 10;
         BuildTree();
         Attach();
-        _tablet.OptionPicked += OnOptionPicked;
-        _tablet.MenuPressed += OnMenuPressed;
         _objectiveCard.Show(_objective);
         _space.ShowObjective(_objective);
         _space.Populations = _population;
@@ -102,6 +100,8 @@ public partial class Hud : CanvasLayer
     public override void _ExitTree()
     {
         GetViewport().SizeChanged -= Fit;
+        _tablet.OptionPicked -= OnOptionPicked;
+        _tablet.MenuPressed -= OnMenuPressed;
         if (Feed != null) Listen(false);
     }
 
@@ -109,6 +109,10 @@ public partial class Hud : CanvasLayer
     void Attach()
     {
         GetViewport().SizeChanged += Fit;
+        _tablet.OptionPicked -= OnOptionPicked;
+        _tablet.MenuPressed -= OnMenuPressed;
+        _tablet.OptionPicked += OnOptionPicked;
+        _tablet.MenuPressed += OnMenuPressed;
         Fit();
         if (Feed == null) GD.PushError("HUD: no HudFeed given; it shows its starting state only");
         else Listen(true);

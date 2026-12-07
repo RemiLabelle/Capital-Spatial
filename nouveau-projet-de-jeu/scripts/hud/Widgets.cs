@@ -37,7 +37,7 @@ public static class Widgets
     /// no panel behind it, gets the outline on its label and a dark 1 px edge round its stroke.
     /// </summary>
     // Made by Claude.
-    public static Control KeyCap(string label, Color color, bool small = false, bool visiere = false)
+    public static Control KeyCap(string label, Color color, bool small = false, bool visor = false)
     {
         var size = small ? SmallCap : LargeCap;
         var text = HudStyle.Text(label, Face.Mono600, size.Font, color);
@@ -46,8 +46,8 @@ public static class Widgets
         var cap = HudStyle.Panel(CapBox(color, size.Padding), text);
         cap.CustomMinimumSize = size.Minimum;
         cap.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        if (!visiere) return cap;
-        HudStyle.Visiere(text);
+        if (!visor) return cap;
+        HudStyle.Visor(text);
         return Edged(cap);
     }
 
@@ -82,17 +82,17 @@ public static class Widgets
 
     /// <summary>A hint line (« [Tab] construire · Molette : … ») in one face; caps take the text's colour.</summary>
     // Made by Claude.
-    public static HBoxContainer HintRow(IReadOnlyList<HintPart> parts, Face face, int size, Color color, bool visiere = false,
+    public static HBoxContainer HintRow(IReadOnlyList<HintPart> parts, Face face, int size, Color color, bool visor = false,
         bool largeCaps = false)
     {
         var row = HudStyle.Row(6);
         foreach (var part in parts)
         {
-            if (part.IsCap) row.AddChild(KeyCap(part.Text, color, small: !largeCaps, visiere));
+            if (part.IsCap) row.AddChild(KeyCap(part.Text, color, small: !largeCaps, visor));
             else
             {
                 var label = HudStyle.Text(part.Text, face, size, color);
-                row.AddChild(visiere ? HudStyle.Visiere(label) : label);
+                row.AddChild(visor ? HudStyle.Visor(label) : label);
             }
         }
         return row;
@@ -101,7 +101,7 @@ public static class Widgets
     /// <summary>Small tiles with their numbers: a cost, or a recovery with « + ».</summary>
     // Made by Claude.
     public static HBoxContainer CostRow(IReadOnlyList<Quantity> parts, int size, Color color, string prefix = "",
-        bool visiere = false)
+        bool visor = false)
     {
         var row = HudStyle.Row(4);
         for (int i = 0; i < parts.Count; i++)
@@ -110,7 +110,7 @@ public static class Widgets
             if (i > 0) row.AddChild(HudStyle.Block(Colors.Transparent, 1, 1)); // 4 + 1 + 4: the 5 px margin before a tile
             row.AddChild(tile);
             var number = HudStyle.Text($"{prefix}{parts[i].Amount}", Face.Barlow600, size, color);
-            row.AddChild(visiere ? HudStyle.Visiere(number) : number);
+            row.AddChild(visor ? HudStyle.Visor(number) : number);
         }
         return row;
     }

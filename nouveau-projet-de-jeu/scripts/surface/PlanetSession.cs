@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CapitalSpatial.Audio;
 using CapitalSpatial.Climate;
 using CapitalSpatial.Colony;
 using CapitalSpatial.Colony.Model;
@@ -12,11 +13,11 @@ using Godot;
 namespace CapitalSpatial.Surface;
 
 /// <summary>
-/// Everything that lives on one planet's surface scene and is not the scene's own: it replaces the preview walker with the
-/// real player, reads the deposits and climate spawn points the level has into the simulation, and turns the simulation's
-/// events into nodes (buildings, colonists, salvage, repair kits, climate effects) through the factories. Observer pattern:
-/// it listens to the planet's colony and is unsubscribed in _ExitTree. The level stays alive while the player is in
-/// space, so what stands on a planet is still there on return.
+/// Everything that lives on one planet's surface scene and is not the scene's own: replaces the preview walker with
+/// <see cref="PlanetPlayer"/>, owns the planet's <see cref="ProjectilePool"/>, binds the <c>PlayArea</c> checkpoint
+/// boundary, reads deposits and climate spawn points into the simulation, and turns simulation events into 3D nodes
+/// via the configurable factories. Properly re-subscribes in <see cref="_EnterTree"/> and unsubscribes in
+/// <see cref="_ExitTree"/> so leaving and returning to a planet never breaks synchronization.
 /// </summary>
 public partial class PlanetSession : Node
 {
@@ -24,21 +25,25 @@ public partial class PlanetSession : Node
     readonly Dictionary<int, ColonistNode> _colonists = new();
     Aabb _water;
     bool _hasWater;
+    bool _setupDone;
+    bool _listening;
     float _lastGround;
     ClimateEffect? _effect;
+    Area3D? _playArea;
 
     public Node3D Level { get; private set; } = null!;
     public Hud.Model.Planet Planet { get; private set; }
     public GameHudFeed Feed { get; private set; } = null!;
     public Node3D Arrival { get; private set; } = null!;
     public PlanetPlayer Player { get; private set; } = null!;
+    public ProjectilePool Projectiles { get; private set; } = null!;
     public bool PanelOpen { get; set; }
     public int PanelBuildingId { get; private set; } = -1;
     public float WaterTop => _hasWater ? _water.End.Y : float.NegativeInfinity;
 
     public event Action<Hud.Model.Planet>? TakeoffRequested;
+    public event Action<Hud.Model.Planet>? BoundaryExited;
 
-    // Made by Claude.
     public void Setup(Node3D level, Hud.Model.Planet planet, GameHudFeed feed)
     {
         Level = level;
@@ -48,26 +53,71 @@ public partial class PlanetSession : Node
         level.AddChild(this);
         string runway = planet == Hud.Model.Planet.Eve ? "RunwayEve" : "RunwayAdam";
         Arrival = level.GetNode<Node3D>($"Land/Runway/{runway}/Arrival");
+        _playArea = level.GetNodeOrNull<Area3D>("Land/PlayArea");
         ReadWater();
+
         var colony = ColonyManager.Instance.Sim.Of(planet);
         colony.SetDeposits(ReadDeposits());
         colony.SetEventSpawns(ReadSpawns());
         colony.EruptionSpawn = Level.GetNodeOrNull<Marker3D>("Land/ClimateSpawns/EruptionSpawn") is { } volcano
             ? (InLevel(volcano).X, InLevel(volcano).Z) : null;
-        Listen(colony, true);
+
+        Projectiles = new ProjectilePool();
+        level.AddChild(Projectiles);
+
         Player = new PlanetPlayer();
         level.AddChild(Player);
         Player.Setup(this, feed);
         Player.SetActive(false);
+
+        _setupDone = true;
+        AttachListeners();
     }
 
-    // Made by Claude.
+    public override void _EnterTree()
+    {
+        if (!_setupDone) return;
+        AttachListeners();
+        SyncFromSimulation();
+    }
+
     public override void _ExitTree()
     {
-        if (ColonyManager.Instance is { } manager) Listen(manager.Sim.Of(Planet), false);
+        DetachListeners();
+        if (IsInstanceValid(Projectiles)) Projectiles.ReleaseAll();
     }
 
-    // Made by Claude.
+    void AttachListeners()
+    {
+        if (_listening || !IsInstanceValid(ColonyManager.Instance)) return;
+        Listen(ColonyManager.Instance.Sim.Of(Planet), true);
+        if (_playArea is not null && IsInstanceValid(_playArea))
+            _playArea.BodyExited += OnPlayAreaBodyExited;
+        _listening = true;
+    }
+
+    void DetachListeners()
+    {
+        if (!_listening) return;
+        if (IsInstanceValid(ColonyManager.Instance))
+            Listen(ColonyManager.Instance.Sim.Of(Planet), false);
+        if (_playArea is not null && IsInstanceValid(_playArea))
+            _playArea.BodyExited -= OnPlayAreaBodyExited;
+        _listening = false;
+    }
+
+    void OnPlayAreaBodyExited(Node3D body)
+    {
+        if (body == Player && Player.Active)
+            BoundaryExited?.Invoke(Planet);
+    }
+
+    public void RequestBoundaryRespawn()
+    {
+        if (Player.Active)
+            BoundaryExited?.Invoke(Planet);
+    }
+
     void Listen(PlanetColony colony, bool on)
     {
         if (on)
@@ -86,8 +136,79 @@ public partial class PlanetSession : Node
         }
     }
 
+    /// <summary>Reconciles 3D buildings, colonists and active climate effects with the simulation (on load or return to planet).</summary>
+    public void SyncFromSimulation()
+    {
+        if (!IsInstanceValid(ColonyManager.Instance)) return;
+        var colony = ColonyManager.Instance.Sim.Of(Planet);
+
+        var liveBuildingIds = new HashSet<int>();
+        foreach (var b in colony.Buildings)
+        {
+            if (b.Destroyed) continue;
+            liveBuildingIds.Add(b.Id);
+            if (_buildings.TryGetValue(b.Id, out var existing) && IsInstanceValid(existing))
+                existing.Health.Mirror(b.Hp, b.MaxHp);
+            else
+                SpawnBuildingNode(b, playAudio: false);
+        }
+        foreach (var id in _buildings.Keys.Where(id => !liveBuildingIds.Contains(id)).ToList())
+        {
+            if (_buildings.Remove(id, out var stale) && IsInstanceValid(stale)) stale.QueueFree();
+        }
+
+        var liveColonistIds = new HashSet<int>();
+        foreach (var c in colony.Colonists)
+        {
+            liveColonistIds.Add(c.Id);
+            if (!_colonists.TryGetValue(c.Id, out var existing) || !IsInstanceValid(existing))
+                SpawnColonistNode(c);
+        }
+        foreach (var id in _colonists.Keys.Where(id => !liveColonistIds.Contains(id)).ToList())
+        {
+            if (_colonists.Remove(id, out var stale) && IsInstanceValid(stale)) stale.QueueFree();
+        }
+
+        if (colony.Event is null && _effect is not null && IsInstanceValid(_effect))
+        {
+            _effect.QueueFree();
+            _effect = null;
+        }
+        else if (colony.Event is { } ev && (_effect is null || !IsInstanceValid(_effect)) && Level.IsInsideTree())
+        {
+            SpawnClimateEffect(ev, playAudio: false);
+        }
+    }
+
+    /// <summary>Captures current ground pickups on this planet into <paramref name="target"/> for disk save.</summary>
+    public void ExportPickups(PlanetSaveData target)
+    {
+        target.MaterialPickups.Clear();
+        target.RepairKits.Clear();
+        foreach (var child in Level.GetChildren())
+        {
+            if (child is MaterialPickup mat && IsInstanceValid(mat))
+                target.MaterialPickups.Add(new MaterialPickupSaveData { X = mat.Position.X, Z = mat.Position.Z, Iron = mat.Iron, Plastic = mat.Plastic });
+            else if (child is RepairKitPickup kit && IsInstanceValid(kit))
+                target.RepairKits.Add(new RepairKitSaveData { X = kit.Position.X, Z = kit.Position.Z });
+        }
+    }
+
+    /// <summary>Restores ground pickups from a loaded save.</summary>
+    public void RestorePickups(PlanetSaveData source)
+    {
+        foreach (var child in Level.GetChildren().ToList())
+        {
+            if (child is MaterialPickup or RepairKitPickup)
+                child.QueueFree();
+        }
+        foreach (var mat in source.MaterialPickups)
+            Level.AddChild(PickupFactory.Materials(Planet, mat.Iron, mat.Plastic, new Vector3(mat.X, GroundY(mat.X, mat.Z) + 0.3f, mat.Z), Feed));
+        foreach (var kit in source.RepairKits)
+            Level.AddChild(PickupFactory.RepairKit(Planet, new Vector3(kit.X, GroundY(kit.X, kit.Z) + 0.3f, kit.Z), Feed));
+    }
+
     // A node's position in the level's frame, which works while the level is out of the tree.
-    // Made by Claude.
     public Vector3 InLevel(Node3D node)
     {
         var transform = Transform3D.Identity;
@@ -95,7 +216,6 @@ public partial class PlanetSession : Node
         return transform.Origin;
     }
 
-    // Made by Claude.
     void ReadWater()
     {
         if (Level.GetNodeOrNull<CollisionShape3D>("Land/Water/Shape") is not { Shape: BoxShape3D box } shape) return;
@@ -104,7 +224,6 @@ public partial class PlanetSession : Node
         _hasWater = true;
     }
 
-    // Made by Claude.
     IEnumerable<DepositSpot> ReadDeposits()
     {
         var deposits = Level.GetNodeOrNull("Land/Deposits");
@@ -118,7 +237,6 @@ public partial class PlanetSession : Node
         }
     }
 
-    // Made by Claude.
     static ResourceKind? KindOf(string name) => name switch
     {
         _ when name.StartsWith("Iron") => ResourceKind.Fe,
@@ -142,7 +260,6 @@ public partial class PlanetSession : Node
     }
 
     /// <summary>The arrival marker's transform in the level's frame.</summary>
-    // Made by Claude.
     public Transform3D ArrivalTransform()
     {
         var transform = Transform3D.Identity;
@@ -151,7 +268,6 @@ public partial class PlanetSession : Node
     }
 
     /// <summary>Where the colony's starting house stands: ahead of the arrival point, off the runway.</summary>
-    // Made by Claude.
     public Vector3 StartHouseSpot()
     {
         var at = InLevel(Arrival);
@@ -159,7 +275,6 @@ public partial class PlanetSession : Node
     }
 
     /// <summary>The ground's height under a point of the level (a ray from above), the last known one out of the tree.</summary>
-    // Made by Claude.
     public float GroundY(float x, float z)
     {
         if (!Level.IsInsideTree()) return _lastGround;
@@ -169,14 +284,11 @@ public partial class PlanetSession : Node
         return _lastGround;
     }
 
-    // Made by Claude.
     public bool IsUnderWater(Vector3 ground) => _hasWater && ground.Y < _water.End.Y - 0.2f && InsideWaterFootprint(ground);
 
-    // Made by Claude.
     bool InsideWaterFootprint(Vector3 p) => p.X >= _water.Position.X && p.X <= _water.End.X && p.Z >= _water.Position.Z && p.Z <= _water.End.Z;
 
     /// <summary>How deep the water is where the player stands: from its surface down to the ground; nothing outside it.</summary>
-    // Made by Claude.
     public float WaterDepthAt(Vector3 feet, float eye)
     {
         if (!_hasWater || !InsideWaterFootprint(feet)) return 0f;
@@ -184,14 +296,12 @@ public partial class PlanetSession : Node
     }
 
     /// <summary>Places a building through the simulation (which pays and checks); false when refused.</summary>
-    // Made by Claude.
     public bool TryPlace(BuildingKind kind, Vector3 point, float rotation)
     {
         _lastGround = point.Y;
         return ColonyManager.Instance.Sim.Of(Planet).Place(kind, point.X, point.Z, rotation) is not null;
     }
 
-    // Made by Claude.
     public void OpenPanelOf(PlacedBuilding building)
     {
         var sim = ColonyManager.Instance.Sim;
@@ -212,7 +322,6 @@ public partial class PlanetSession : Node
         }
     }
 
-    // Made by Claude.
     void Open(int buildingId, Action emit)
     {
         PanelOpen = true;
@@ -220,28 +329,34 @@ public partial class PlanetSession : Node
         emit();
     }
 
-    // Made by Claude.
     public void ClosePanel() => PanelOpen = false;
 
-    // Made by Claude.
     public void RequestTakeoff() => TakeoffRequested?.Invoke(Planet);
 
-    void OnBuildingPlaced(BuildingRecord record)
+    void OnBuildingPlaced(BuildingRecord record) => SpawnBuildingNode(record, playAudio: Level.IsInsideTree());
+
+    void SpawnBuildingNode(BuildingRecord record, bool playAudio)
     {
         float y = GroundY(record.X, record.Z);
         var node = BuildingFactory.Create(record, Planet, y);
         _buildings[record.Id] = node;
         Level.AddChild(node);
+        if (playAudio)
+            AudioManager.Instance?.PlayNamedEffect(AudioManager.SfxBuildPlace, node.GlobalPosition);
     }
 
     void OnBuildingDestroyed(BuildingRecord record)
     {
         if (!_buildings.Remove(record.Id, out var node)) return;
-        node.QueueFree();
+        if (Level.IsInsideTree() && IsInstanceValid(node))
+            AudioManager.Instance?.PlayNamedEffect(AudioManager.SfxBuildingCollapse, node.GlobalPosition);
+        if (IsInstanceValid(node)) node.QueueFree();
         if (PanelBuildingId == record.Id) ClosePanel();
     }
 
-    void OnColonistArrived(ColonistRecord record)
+    void OnColonistArrived(ColonistRecord record) => SpawnColonistNode(record);
+
+    void SpawnColonistNode(ColonistRecord record)
     {
         var node = ColonistFactory.Create(record, this);
         _colonists[record.Id] = node;
@@ -250,26 +365,30 @@ public partial class PlanetSession : Node
 
     void OnColonistDied(ColonistRecord record)
     {
-        if (_colonists.Remove(record.Id, out var node)) node.QueueFree();
+        if (_colonists.Remove(record.Id, out var node) && IsInstanceValid(node)) node.QueueFree();
     }
 
-    // Made by Claude.
     void OnMaterialsDropped(float x, float z, int iron, int plastic) =>
         Level.AddChild(PickupFactory.Materials(Planet, iron, plastic, new Vector3(x, GroundY(x, z) + 0.3f, z), Feed));
 
-    // Made by Claude.
     void OnRepairKitDropped(float x, float z) =>
         Level.AddChild(PickupFactory.RepairKit(Planet, new Vector3(x, GroundY(x, z) + 0.3f, z), Feed));
 
-    // The picture of the event, drawn where the player is; elsewhere the simulation still runs it.
     void OnEventStarted(ClimateEventRecord record)
     {
         if (!Level.IsInsideTree()) return;
+        SpawnClimateEffect(record, playAudio: true);
+    }
+
+    void SpawnClimateEffect(ClimateEventRecord record, bool playAudio)
+    {
         _effect = ClimateEventFactory.Create(record, Level.GetNode<Node3D>("Land"));
         if (_effect is null) return;
         _effect.Position = new Vector3(record.X, GroundY(record.X, record.Z), record.Z);
         Level.AddChild(_effect);
         _effect.Play();
+        if (playAudio)
+            AudioManager.Instance?.PlayNamedEffect(AudioManager.SfxAlert, _effect.GlobalPosition);
     }
 
     void OnEventEnded(ClimateEventRecord record)

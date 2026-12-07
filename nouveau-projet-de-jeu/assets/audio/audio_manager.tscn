@@ -1,10 +1,100 @@
-[gd_scene format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://scripts/audio/AudioManager.cs" id="1_audio"]
+[ext_resource type="Script" path="res://scripts/audio/AudioCue.cs" id="2_cue"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/menu_ambient.wav" id="3_menu_wav"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/eve_ambient.wav" id="4_eve_wav"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/adam_ambient.wav" id="5_adam_wav"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ship_engine_loop.wav" id="6_engine_wav"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/build_place.wav" id="7_build_wav"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/pulse_fire.wav" id="8_fire_wav"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/pulse_hit.wav" id="9_hit_wav"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/building_collapse.wav" id="10_collapse_wav"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/pickup.wav" id="11_pickup_wav"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/repair_kit.wav" id="12_repair_wav"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/climate_alert.wav" id="13_alert_wav"]
 
-[node name="AudioManager" type="Node" node_paths=PackedStringArray("_musicPlayer")]
+[sub_resource type="Resource" id="Cue_menu"]
+script = ExtResource("2_cue")
+Stream = ExtResource("3_menu_wav")
+VolumeDb = -10.0
+
+[sub_resource type="Resource" id="Cue_eve"]
+script = ExtResource("2_cue")
+Stream = ExtResource("4_eve_wav")
+VolumeDb = -10.0
+
+[sub_resource type="Resource" id="Cue_adam"]
+script = ExtResource("2_cue")
+Stream = ExtResource("5_adam_wav")
+VolumeDb = -10.0
+
+[sub_resource type="Resource" id="Cue_engine"]
+script = ExtResource("2_cue")
+Stream = ExtResource("6_engine_wav")
+VolumeDb = -12.0
+
+[sub_resource type="Resource" id="Cue_build"]
+script = ExtResource("2_cue")
+Stream = ExtResource("7_build_wav")
+VolumeDb = -4.0
+PitchVariation = 0.05
+
+[sub_resource type="Resource" id="Cue_fire"]
+script = ExtResource("2_cue")
+Stream = ExtResource("8_fire_wav")
+VolumeDb = -9.0
+PitchVariation = 0.08
+
+[sub_resource type="Resource" id="Cue_hit"]
+script = ExtResource("2_cue")
+Stream = ExtResource("9_hit_wav")
+VolumeDb = -7.0
+PitchVariation = 0.1
+
+[sub_resource type="Resource" id="Cue_collapse"]
+script = ExtResource("2_cue")
+Stream = ExtResource("10_collapse_wav")
+VolumeDb = -2.0
+PitchVariation = 0.06
+
+[sub_resource type="Resource" id="Cue_pickup"]
+script = ExtResource("2_cue")
+Stream = ExtResource("11_pickup_wav")
+VolumeDb = -5.0
+PitchVariation = 0.05
+
+[sub_resource type="Resource" id="Cue_repair"]
+script = ExtResource("2_cue")
+Stream = ExtResource("12_repair_wav")
+VolumeDb = -4.0
+PitchVariation = 0.04
+
+[sub_resource type="Resource" id="Cue_alert"]
+script = ExtResource("2_cue")
+Stream = ExtResource("13_alert_wav")
+VolumeDb = -3.0
+
+[node name="AudioManager" type="Node" node_paths=PackedStringArray("_musicPlayer", "_enginePlayer")]
 script = ExtResource("1_audio")
 _musicPlayer = NodePath("MusicPlayer")
+_enginePlayer = NodePath("EnginePlayer")
+_initialMusic = SubResource("Cue_menu")
+_eveMusic = SubResource("Cue_eve")
+_adamMusic = SubResource("Cue_adam")
+_shipEngineLoop = SubResource("Cue_engine")
+_sfxLibrary = Dictionary[StringName, ExtResource("2_cue")]({
+&"build_place": SubResource("Cue_build"),
+&"building_collapse": SubResource("Cue_collapse"),
+&"climate_alert": SubResource("Cue_alert"),
+&"pickup": SubResource("Cue_pickup"),
+&"pulse_fire": SubResource("Cue_fire"),
+&"pulse_hit": SubResource("Cue_hit"),
+&"repair_kit": SubResource("Cue_repair")
+})
 
 [node name="MusicPlayer" type="AudioStreamPlayer" parent="."]
 bus = &"Music"
+
+[node name="EnginePlayer" type="AudioStreamPlayer" parent="."]
+bus = &"SFX"

@@ -28,6 +28,7 @@ public partial class IntroLevel : Node3D
     uint _playerMask;
     bool _running;
     bool _handedOver;
+    Task _warmupTask;
 
     /// <summary>The levels, "city" and "belt": the city shows first.</summary>
     [Export]
@@ -81,7 +82,7 @@ public partial class IntroLevel : Node3D
         PutPlayerInTheGame(false);
         Cue.Requested += OnRequested;
         GameManager.Instance.StateChanged += OnStateChanged;
-        Start();
+        _warmupTask = WarmupAndMaybePlay();
     }
 
     // The instance check covers the game quitting, which frees the autoloads too.
@@ -92,6 +93,27 @@ public partial class IntroLevel : Node3D
             Cue.Requested -= OnRequested;
         if (IsInstanceValid(GameManager.Instance))
             GameManager.Instance.StateChanged -= OnStateChanged;
+    }
+
+    /// <summary>Starts a new game from the main menu by running the opening cutscene.</summary>
+    public async Task StartNewGame()
+    {
+        if (_warmupTask is not null)
+            await _warmupTask;
+        if (!IsInstanceValid(this) || !IsInsideTree())
+            return;
+        Play();
+    }
+
+    /// <summary>Skips the opening cutscene and places the player straight into space (used by Continue).</summary>
+    public async Task StartContinuedGame(Transform3D? savedShipTransform)
+    {
+        if (_warmupTask is not null)
+            await _warmupTask;
+        if (!IsInstanceValid(this) || !IsInsideTree())
+            return;
+        HandOver(savedShipTransform);
+        GameManager.Instance.SetState(GameState.Space);
     }
 
     /// <summary>
@@ -115,12 +137,9 @@ public partial class IntroLevel : Node3D
         }
     }
 
-    // The first drawn frame (the frame this was readied in is drawn at its end, so the next frame's start is after it),
-    // then the warm-up of the belt and the cutscene's stage (shaders, meshes, shapes: the level change's whole hitch), then
-    // the opening. The frame signal, not the renderer's
-    // frame_post_draw, which a headless run never emits.
-    // Made by Claude.
-    async void Start()
+    // The first drawn frame, then the warm-up of the belt and the cutscene's stage (shaders, meshes, shapes).
+    // When GameFlow is present it shows the Main Menu first and invokes StartNewGame / StartContinuedGame.
+    async Task WarmupAndMaybePlay()
     {
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         if (!IsInstanceValid(this) || !IsInsideTree())
@@ -131,7 +150,7 @@ public partial class IntroLevel : Node3D
         await warmup.Run(Levels.Levels[BeltLevel], Opening.GetNodeOrNull("Stage"));
         if (IsInstanceValid(warmup))
             warmup.QueueFree();
-        if (IsInstanceValid(this) && IsInsideTree() && PlayOnStart)
+        if (IsInstanceValid(this) && IsInsideTree() && PlayOnStart && GetNodeOrNull<GameFlow>("Flow") is null)
             Play();
     }
 
@@ -154,16 +173,23 @@ public partial class IntroLevel : Node3D
     // Made by Claude.
     void OnStateChanged(GameState previous, GameState current)
     {
-        // A host being freed hears the cutscene's own exit return the state to Gameplay, with its children already gone.
-        if (_handedOver || current != GameState.Gameplay || !IsInsideTree() || !Player.IsInsideTree() || !Arrival.IsInsideTree())
+        // A host being freed hears the cutscene's own exit return the state to Space, with its children already gone.
+        if (_handedOver || previous != GameState.Cinematic || current != GameState.Space
+            || !IsInsideTree() || !Player.IsInsideTree() || !Arrival.IsInsideTree())
             return;
 
+        HandOver(null);
+    }
+
+    void HandOver(Transform3D? savedShipTransform)
+    {
+        if (_handedOver) return;
         _handedOver = true;
 
         StopWarp();
         Trigger.SetDeferred(Area3D.PropertyName.Monitoring, false);
         Levels.Show(BeltLevel);
-        Player.GlobalTransform = Arrival.GlobalTransform;
+        Player.GlobalTransform = savedShipTransform ?? Arrival.GlobalTransform;
         Player.Velocity = Vector3.Zero;
         PutPlayerInTheGame(true);
     }

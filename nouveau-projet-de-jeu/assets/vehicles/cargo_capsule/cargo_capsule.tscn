@@ -1,8 +1,0 @@
-[gd_scene format=3]
-
-[ext_resource type="PackedScene" path="res://assets/vehicles/cargo_capsule/cargo_capsule.glb" id="1_model"]
-
-[node name="CargoCapsule" instance=ExtResource("1_model")]
-
-[node name="Exhaust" parent="CargoCapsule"]
-editor_description = "The nozzle's mouth, under the capsule; -Z points down the flame. Smoke and fire start here at take-off and landing."

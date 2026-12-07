@@ -564,4 +564,151 @@ public sealed class PlanetColony
         float dx = ax - bx, dz = az - bz;
         return MathF.Sqrt(dx * dx + dz * dz);
     }
+
+    /// <summary>Exports this planet's colony state for disk persistence.</summary>
+    public PlanetSaveData ExportSave()
+    {
+        var data = new PlanetSaveData
+        {
+            Founded = Founded,
+            EverHadColonist = _everHadColonist,
+            ArrivalClock = _arrivalClock,
+            EventCountdown = _eventCountdown,
+            NextBuildingId = _nextBuildingId,
+            NextColonistId = _nextColonistId,
+            ExtractionBonus = _extractionBonus,
+            ColonistHpBonus = _colonistHpBonus,
+            BuildingHpBonus = _buildingHpBonus,
+        };
+        foreach (var (kind, amount) in _stock)
+            data.Stock[(int)kind] = amount;
+        foreach (var b in _buildings)
+        {
+            data.Buildings.Add(new BuildingSaveData
+            {
+                Id = b.Id,
+                Kind = (int)b.Kind,
+                X = b.X,
+                Z = b.Z,
+                Rotation = b.Rotation,
+                Hp = b.Hp,
+                MaxHp = b.MaxHp,
+                Deposit = b.Deposit.HasValue ? (int)b.Deposit.Value : null,
+                Setting = b.Setting,
+                Progress = b.Progress,
+                Wear = b.Wear,
+                Cooking = b.Cooking,
+                Workers = new List<int>(b.Workers),
+            });
+        }
+        foreach (var c in _colonists)
+        {
+            data.Colonists.Add(new ColonistSaveData
+            {
+                Id = c.Id,
+                X = c.X,
+                Z = c.Z,
+                Hp = c.Hp,
+                HouseId = c.HouseId,
+                PostId = c.PostId,
+                State = (int)c.State,
+                Heat = c.Heat,
+                Inside = c.Inside,
+            });
+        }
+        if (Event is { } e)
+        {
+            data.Event = new ClimateEventSaveData
+            {
+                Kind = (int)e.Kind,
+                X = e.X,
+                Z = e.Z,
+                Phase = (int)e.Phase,
+                Clock = e.Clock,
+            };
+        }
+        return data;
+    }
+
+    /// <summary>Restores this planet's colony state from a loaded snapshot.</summary>
+    public void ImportSave(PlanetSaveData data)
+    {
+        _stock.Clear();
+        _buildings.Clear();
+        _colonists.Clear();
+        Founded = data.Founded;
+        _everHadColonist = data.EverHadColonist;
+        _arrivalClock = data.ArrivalClock;
+        _eventCountdown = data.EventCountdown;
+        _nextBuildingId = Math.Max(1, data.NextBuildingId);
+        _nextColonistId = Math.Max(1, data.NextColonistId);
+        _extractionBonus = data.ExtractionBonus;
+        _colonistHpBonus = data.ColonistHpBonus;
+        _buildingHpBonus = data.BuildingHpBonus;
+
+        foreach (var (kindInt, amount) in data.Stock)
+            _stock[(ResourceKind)kindInt] = amount;
+
+        foreach (var b in data.Buildings)
+        {
+            var record = new BuildingRecord
+            {
+                Id = b.Id,
+                Kind = (BuildingKind)b.Kind,
+                X = b.X,
+                Z = b.Z,
+                Rotation = b.Rotation,
+                Hp = b.Hp,
+                MaxHp = b.MaxHp,
+                Deposit = b.Deposit.HasValue ? (ResourceKind)b.Deposit.Value : null,
+                Setting = b.Setting,
+                Progress = b.Progress,
+                Wear = b.Wear,
+                Cooking = b.Cooking,
+            };
+            record.Workers.AddRange(b.Workers);
+            _buildings.Add(record);
+        }
+
+        foreach (var c in data.Colonists)
+        {
+            _colonists.Add(new ColonistRecord
+            {
+                Id = c.Id,
+                X = c.X,
+                Z = c.Z,
+                Hp = c.Hp,
+                HouseId = c.HouseId,
+                PostId = c.PostId,
+                State = (ColonistState)c.State,
+                Heat = c.Heat,
+                Inside = c.Inside,
+            });
+        }
+
+        Event = data.Event is { } e
+            ? new ClimateEventRecord
+            {
+                Kind = (EventKind)e.Kind,
+                X = e.X,
+                Z = e.Z,
+                Phase = (EventPhase)e.Phase,
+                Clock = e.Clock,
+            }
+            : null;
+    }
+
+    /// <summary>Broadcasts current stock, capacity, population and active event to freshly subscribed listeners.</summary>
+    public void BroadcastSnapshot()
+    {
+        CapacityChanged?.Invoke();
+        foreach (var (kind, amount) in _stock)
+            StockChanged?.Invoke(kind, amount);
+        PopulationChanged?.Invoke();
+        if (Event is { } e)
+        {
+            EventStarted?.Invoke(e);
+            EventPhaseChanged?.Invoke(e);
+        }
+    }
 }

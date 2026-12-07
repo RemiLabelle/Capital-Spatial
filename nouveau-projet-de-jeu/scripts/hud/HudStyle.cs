@@ -98,7 +98,7 @@ public static class HudStyle
 
     /// <summary>Visière text: no panel behind it, a 5 px dark outline instead.</summary>
     // Made by Claude.
-    public static Label Visiere(Label label)
+    public static Label Visor(Label label)
     {
         label.AddThemeConstantOverride("outline_size", 5);
         label.AddThemeColorOverride("font_outline_color", Outline);

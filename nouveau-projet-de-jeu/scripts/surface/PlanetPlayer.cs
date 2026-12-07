@@ -28,10 +28,11 @@ public partial class PlanetPlayer : CharacterBody3D
     Vector2 _look;
     bool _swimming;
     AimKind _lastAim = AimKind.Nothing;
-    int _lastHp = -1;
+    PlacedBuilding? _observedBuilding;
 
     public bool Active { get; private set; }
     public Camera3D Eyes => _eye;
+    public bool Swimming => _swimming;
 
     // Made by Claude.
     public void Setup(PlanetSession session, GameHudFeed feed)
@@ -48,9 +49,12 @@ public partial class PlanetPlayer : CharacterBody3D
         _ray = new RayCast3D { TargetPosition = new Vector3(0, 0, -ReachMetres), CollisionMask = 1 | PlacedBuilding.RayLayer, Name = "RayCast3D", ExcludeParent = true };
         _eye.AddChild(_ray);
         _build = new BuildTool(session, feed);
-        _destruction = new DestructionRayTool(feed);
+        _destruction = new DestructionRayTool(this, session.Projectiles, feed);
+        AddChild(new PlayerFootsteps(this));
         Respawn();
     }
+
+    public override void _ExitTree() => ObserveBuilding(null);
 
     /// <summary>Back at the runway's arrival marker, facing its -Z, standing still.</summary>
     // Made by Claude.
@@ -79,7 +83,11 @@ public partial class PlanetPlayer : CharacterBody3D
             Input.MouseMode = Input.MouseModeEnum.Captured;
             _feed.Send(HudFeed.SignalName.ToolChanged, (int)_toolKind);
         }
-        else Equip(Hud.Model.Tool.None);
+        else
+        {
+            Equip(Hud.Model.Tool.None);
+            ObserveBuilding(null);
+        }
     }
 
     bool Playing => Active && GameManager.Instance.IsGameplay && !_session.PanelOpen;
@@ -134,6 +142,7 @@ public partial class PlanetPlayer : CharacterBody3D
     {
         if (!Playing) { Velocity = new Vector3(0, Velocity.Y, 0); if (Active) MoveAndSlide(); return; }
         Walk((float)delta);
+        if (GlobalPosition.Y < -25f) { _session.RequestBoundaryRespawn(); return; }
         var aim = ReadAim();
         Announce(aim);
         _tool?.Update(delta, aim);
@@ -176,17 +185,38 @@ public partial class PlanetPlayer : CharacterBody3D
         return new PlayerAim(true, _ray.GetCollisionPoint(), _ray.GetCollisionNormal(), building, nearShip && building is null);
     }
 
-    // Tells the HUD what is aimed at (the prompt « E : configurer » or « E : décoller ») when it changes.
-    // Made by Claude.
+    // Tells the HUD what is aimed at (the prompt « E : configurer » or « E : décoller ») and observes its HealthComponent signals.
     void Announce(PlayerAim aim)
     {
         var kind = aim.Building is not null ? AimKind.Building : aim.NearShip ? AimKind.Ship : AimKind.Nothing;
-        int hp = aim.Building is null ? 0 : (int)aim.Building.Health.Current;
-        if (kind == _lastAim && hp == _lastHp && kind != AimKind.Building) return;
-        if (kind == _lastAim && hp == _lastHp) return;
+        if (kind == _lastAim && aim.Building == _observedBuilding) return;
         _lastAim = kind;
-        _lastHp = hp;
-        _feed.Send(HudFeed.SignalName.AimChanged, (int)kind, (int)(aim.Building?.Kind ?? BuildingKind.House), hp, (int)(aim.Building?.Health.MaxHealth ?? 0));
+        ObserveBuilding(aim.Building);
+        EmitAim(kind, aim.Building);
+    }
+
+    void ObserveBuilding(PlacedBuilding? next)
+    {
+        if (_observedBuilding == next) return;
+        if (_observedBuilding is not null && IsInstanceValid(_observedBuilding) && IsInstanceValid(_observedBuilding.Health))
+            _observedBuilding.Health.HealthChanged -= OnObservedHealthChanged;
+        _observedBuilding = next;
+        if (_observedBuilding is not null && IsInstanceValid(_observedBuilding.Health))
+            _observedBuilding.Health.HealthChanged += OnObservedHealthChanged;
+    }
+
+    void OnObservedHealthChanged(float current, float max)
+    {
+        if (_observedBuilding is null || !IsInstanceValid(_observedBuilding)) return;
+        _feed.Send(HudFeed.SignalName.HealthChanged, (int)current, (int)max);
+        EmitAim(AimKind.Building, _observedBuilding);
+    }
+
+    void EmitAim(AimKind kind, PlacedBuilding? building)
+    {
+        int hp = building is null ? 0 : (int)building.Health.Current;
+        int maxHp = building is null ? 0 : (int)building.Health.MaxHealth;
+        _feed.Send(HudFeed.SignalName.AimChanged, (int)kind, (int)(building?.Kind ?? BuildingKind.House), hp, maxHp);
     }
 
     // Made by Claude.
