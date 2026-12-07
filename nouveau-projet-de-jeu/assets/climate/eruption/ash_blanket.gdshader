@@ -17,7 +17,8 @@ varying flat float shown_alpha;
 
 void vertex() {
 	VERTEX.y = max(ground_at(VERTEX.xz), sea_level) + BLANKET_LIFT;
-	float built = smoothstep(phase_times.x, phase_times.x + 0.7 * phase_times.y, run_time);
+	// The span has a floor: smoothstep is undefined with equal edges, as the editor's zeros make them.
+	float built = smoothstep(phase_times.x, phase_times.x + max(0.7 * phase_times.y, 1e-3), run_time);
 	shown_alpha = BLANKET_ALPHA * built * (1.0 - 0.6 * curve(0, 2, run_time)) * curve(0, 3, run_time);
 }
 

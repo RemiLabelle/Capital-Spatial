@@ -6,7 +6,8 @@ render_mode unshaded;
 // column rises continuously, its u = fract(i/26 + t * 0.06) the share of its 16.7 s climb, swirls outward and bends
 // toward the zone (bend, m); the column reaches full height from t = W - 1 to W + 3 and keeps rising in the dissipation.
 // The cloud spreads over t = W - 3 to W + 5 on a Vogel disc of 24 m, 30 m up, and shrinks toward half size with Clearing.
-// Fixes to the preview: both are also times Presence (nothing at Gone) and the column's size grows from 0 at Play().
+// Fixes to the preview: both are also times Presence (nothing at Gone) and, as the sand wall's billows, times
+// smoothstep(0, 1, t), so that nothing shows at Play() or with the zeros the editor sends.
 
 #include "res://assets/climate/common/climate_place.gdshaderinc"
 #include "res://assets/climate/common/billow.gdshaderinc"
@@ -79,6 +80,7 @@ void vertex() {
 			size = 0.0;
 		}
 	}
+	size *= smoothstep(0.0, 1.0, t);
 	if (size <= SHOWN) {
 		size = 0.0; // every corner on the centre: nothing to draw
 	}

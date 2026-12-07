@@ -80,7 +80,26 @@ const DISC_PRIORITY := 2
 ## each of them out from its delay and half way between the two sands.
 const WALL_SHADER := "sand_wall.gdshader"
 const WALL_BILLOWS := 54
-const UNCLEARED_SHADERS := [DISC_SHADER, WALL_SHADER]
+## The cyclone's deck, valid with uncleared curves and a table of 64 clouds 2 m across on a ring of 4 m, lowered by
+## DECK_DROP from the deck's 24 m to about 2 m so that the zero test's camera sees them.
+const DECK_SHADER := "cyclone_deck.gdshader"
+const DECK_CLOUDS := 64
+const DECK_DROP := -22.0 # m: each cloud's height offset
+## The cyclone's shaft of light, drawn on cyclone.tscn's open cylinder, 3.4 m round and 1 m tall before the shader
+## stretches it.
+const SHAFT_SHADER := "cyclone_shaft.gdshader"
+const SHAFT_RADIUS := 3.4 # m
+## The eruption's ash blanket, drawn on an AshBlanket's own mesh (the warning disc's), valid with uncleared curves.
+const BLANKET_SHADER := "ash_blanket.gdshader"
+const ASH_BLANKET := "res://scripts/climate/AshBlanket.cs"
+## The eruption's lava, drawn on a strip laid as LavaRibbon lays one: LAVA_POINTS points LAVA_LENGTH m along x, a pair
+## of vertices each, NORMAL the way across, UV.x the share of the length and UV.y the side. It is valid with the
+## eruption's phases at 15 s, where the river is open and still hot.
+const LAVA_SHADERS := ["lava_core.gdshader", "lava_glow.gdshader"]
+const LAVA_POINTS := 5
+const LAVA_LENGTH := 16.0 # m
+const LAVA_VALID := {&"phase_times": Vector3(10.0, 20.0, 3.0)}
+const UNCLEARED_SHADERS := [DISC_SHADER, WALL_SHADER, DECK_SHADER, BLANKET_SHADER]
 ## The tidal wave's water, drawn on a WaterPatch's own grid laid over PATCH_FOOTPRINT, unturned, at the level 0 m. It
 ## draws only inside its patch's box, where the sea is cut: it is valid with PATCH_VALID, a box of 1 m cells over that
 ## footprint.
@@ -619,7 +638,8 @@ func laid_field(script: String, count: int, material: ShaderMaterial) -> MultiMe
 
 ## The node a climate shader is drawn on in its effect, with FIELD_INSTANCES instances for a field, drawn by the
 ## material; null for a shader this test does not know yet. A shader that includes billow.gdshaderinc is a billow
-## field's. A task that adds a shader drawn on another mesh (the warning disc, the water patch) adds it here.
+## field's. A task that adds a shader drawn on another mesh (the warning disc, the water patch, the ash blanket, the
+## cyclone's shaft, the lava) adds it here.
 func real_node(path: String, material: ShaderMaterial) -> GeometryInstance3D:
 	if SPRITE_SHADERS.has(path.get_file()):
 		return laid_field(SPRITE_FIELD, FIELD_INSTANCES, material)
@@ -636,12 +656,63 @@ func real_node(path: String, material: ShaderMaterial) -> GeometryInstance3D:
 		# A WaterPatch, too, makes its own material when it is ready.
 		patch.ready.connect(func() -> void: patch.material_override = material, CONNECT_ONE_SHOT)
 		return patch
+	if path.get_file() == BLANKET_SHADER:
+		var blanket: MeshInstance3D = load(ASH_BLANKET).new()
+		# An AshBlanket, too, makes its own material when it is ready.
+		blanket.ready.connect(func() -> void: blanket.material_override = material, CONNECT_ONE_SHOT)
+		return blanket
+	if path.get_file() == SHAFT_SHADER:
+		var cylinder := CylinderMesh.new()
+		cylinder.top_radius = SHAFT_RADIUS
+		cylinder.bottom_radius = SHAFT_RADIUS
+		cylinder.height = 1.0
+		cylinder.cap_top = false
+		cylinder.cap_bottom = false
+		var shaft := MeshInstance3D.new()
+		shaft.mesh = cylinder
+		shaft.material_override = material
+		shaft.extra_cull_margin = 16384.0 # the shader stretches it up to the deck
+		return shaft
+	if LAVA_SHADERS.has(path.get_file()):
+		return lava_strip(material)
 	return null
 
 
+## A straight lava strip in LavaRibbon.Lay's vertex layout, drawn by the material. Its NORMAL, the way the shader widens
+## it, points up rather than across the ground, so that the strip stands facing the zero test's camera and its width
+## shows: laid flat it would cover about 1 % of the frame, the guard's floor.
+func lava_strip(material: ShaderMaterial) -> MeshInstance3D:
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for i in LAVA_POINTS:
+		var share := float(i) / (LAVA_POINTS - 1)
+		for side: float in [-1.0, 1.0]:
+			vertices.append(Vector3((share - 0.5) * LAVA_LENGTH, ZERO_TARGET.y, 0.0))
+			normals.append(Vector3.UP)
+			uvs.append(Vector2(share, side))
+	for i in LAVA_POINTS - 1:
+		var a := 2 * i
+		indices.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var strip := MeshInstance3D.new()
+	strip.mesh = mesh
+	strip.custom_aabb = FIELD_BOX
+	strip.material_override = material
+	return strip
+
+
 ## The uniforms the shader at path draws something with: SHARED_VALID, white curves (UNCLEARED for the disc and the
-## wall), and SPRITE_VALID for a sprite field, the wall's table for the wall or PATCH_VALID for the water. A task whose
-## shader needs more adds them here.
+## wall, the deck and the blanket), and SPRITE_VALID for a sprite field, the wall's table for the wall, PATCH_VALID for
+## the water, the deck's table for the deck or LAVA_VALID for the lava. A task whose shader needs more adds them here.
 func valid_uniforms(path: String) -> Dictionary:
 	var curves := Image.create_empty(4, 2, false, Image.FORMAT_RGBAH)
 	curves.fill(UNCLEARED if UNCLEARED_SHADERS.has(path.get_file()) else Color.WHITE)
@@ -659,6 +730,16 @@ func valid_uniforms(path: String) -> Dictionary:
 			looks.append(Vector4(0.0, 0.0, 0.0, 0.5)) # phase, across, delay, shade
 		valid[&"wall_a"] = angles
 		valid[&"wall_b"] = looks
+	if path.get_file() == DECK_SHADER:
+		var placed := PackedVector4Array()
+		var looks := PackedVector4Array()
+		for i in DECK_CLOUDS:
+			placed.append(Vector4(TAU * i / DECK_CLOUDS, 4.0, DECK_DROP, 2.0)) # angle, radius, height offset, size
+			looks.append(Vector4(0.0, 0.6, 0.5, 0.0)) # s, flattening, shade, phase
+		valid[&"deck_a"] = placed
+		valid[&"deck_b"] = looks
+	if LAVA_SHADERS.has(path.get_file()):
+		valid.merge(LAVA_VALID)
 	return valid
 
 
