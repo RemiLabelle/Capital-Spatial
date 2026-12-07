@@ -36,10 +36,10 @@ const CUTSCENE := 1
 const FPS := 60 # --fixed-fps
 # The hand-over's keys (Task 12's stub tail), in seconds after the `roof` marker the real timeline puts them behind it, and the
 # warp's own length (WarpTimeline.total()). They are read from the scene in _initialize: Tasks 13 to 15 move the marker.
-const TAIL_LENGTH := 14.0
-const WARP_FROM_ROOF := 1.0
-const CUE_FROM_ROOF := 4.0
-const WARP_OFF_FROM_ROOF := 10.2
+const TAIL_LENGTH := 38.0
+const WARP_FROM_ROOF := 24.8
+const CUE_FROM_ROOF := 27.8
+const WARP_OFF_FROM_ROOF := 34.0
 const WARP_LENGTH := 9.2
 var roof := 0.0
 var STUB_LENGTH := 14.0 # the timeline's length, roof + TAIL_LENGTH

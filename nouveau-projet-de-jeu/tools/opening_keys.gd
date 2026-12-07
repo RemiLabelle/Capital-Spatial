@@ -32,8 +32,9 @@ const STOP_ROWS: Array[float] = [0.0, 0.0492, 0.0983, 0.1475, 0.1966, 0.2458, 0.
 const HERO_PHASE := 16.0 / FPS # the hero enters StopTurnRight 0.533 s into the loop, the manager StopTurnLeft at 0
 const BILL_GRIP := 2.5 # PayBill / TakeBill: `give`, where the manager's fingers still close on the bill (95 degrees) and the driver's have closed (they are 38 degrees a tenth later)
 const BILL_HANDED := 2.7 # the bill is the driver's from here, not before: his fingers are 63 degrees bent then (60 is closed), 3.4 cm from the bill at the give
-const GLANCE_SCALE := 1.0 # how much of the glance's own limits the opening uses: the whole of them takes a chin into a collar
-const GLANCE_SCALE_DRIVER := 1.0 # his jacket collar stands higher: 5 mm at a half
+const GLANCE_SCALE := 0.7 # hero and manager: clear but restrained (pitch within about 8 degrees)
+const GLANCE_SCALE_DRIVER := 0.2 # his jacket collar stands high: a small yaw only, his gaze levelled to his own head height
+const GLANCE_SCALE_MANAGER := 0.85 # level targets: the yaw does the work
 const BILL_DRAW := 1.2
 const LINE8_AFTER_GONE := 1.1 # "Marchons un peu." this long after the taxi has left the picture (the design says about a second)
 const DRIVER_EARLY := 0.3 # his TakeBill starts this much before the manager's PayBill: at the give his fingers have closed on the bill (open, a pinch 3.4 cm wide)
@@ -98,24 +99,6 @@ const GLANCE_SCRIPT := "res://scripts/cutscenes/Glance.cs"
 const ACTORS_DIR := "res://assets/cutscenes/opening/actors/"
 const BILL_SCENE := "res://assets/props/bill/bill_20.tscn"
 
-# Task 12's stub, which runs from the dip to its end until Task 14 replaces it: [time after the dip, kind, path, value...].
-const ARRIVAL_POSITION := Vector3(217.4675, 8.0, 241.5221)
-const STUB_TAIL := [
-	[1.0, "method", "Warp/WarpView/Viewport/WarpTunnel", "play", []],
-	[4.0, "method", "LevelCue", "Request", [&"belt"]],
-	[1.0, "value", "Warp:visible", true],
-	[10.2, "value", "Warp:visible", false],
-	[4.0, "value", "Stage/City:visible", false],
-	[4.0, "value", "Stage/Ship:visible", true],
-	[4.0, "value", "Stage/Ship:position", ARRIVAL_POSITION],
-	[4.0, "value", "Stage/Ship:rotation", Vector3(0, -0.83775806, 0)],
-	[4.0, "value", "Camera:Eye", Vector3(218.28625, 10.36, 239.95059)],
-	[4.0, "value", "Camera:Target", Vector3(225.71771, 10.36, 233.25928)],
-	[4.0, "value", "Camera:fov", 70.0],
-	[4.0, "value", "Camera:cull_mask", 524287],
-	[14.0, "value", "Stage:visible", false],
-	[14.0, "value", "Stage:process_mode", 4],
-]
 
 var scene_root: Node
 var timeline: AnimationPlayer
@@ -298,8 +281,11 @@ func mark(name: String, t: float) -> void:
 func glance(who: String, t: float, target: Variant, amount: float) -> void:
 	var base: String = NODES[who] + "/" + SKELETONS[who] + "/Glance"
 	if target is Vector3:
-		key(base + ":Target", t, target)
-	key(base + ":Amount", t, amount * (GLANCE_SCALE_DRIVER if who == "driver" else GLANCE_SCALE))
+		var aim: Vector3 = target
+		if who != "hero":
+			aim.y = GROUND + (1.515 if who == "driver" else 1.576) # their gaze stays level: the yaw does the work, the chin stays out of the collar
+		key(base + ":Target", t, aim)
+	key(base + ":Amount", t, amount * (GLANCE_SCALE_DRIVER if who == "driver" else (GLANCE_SCALE_MANAGER if who == "manager" else GLANCE_SCALE)))
 
 
 # ------------------------------------------------------------------ the schedule
@@ -586,7 +572,7 @@ func camera() -> void:
 	shot(f.stop + 0.1, mid_s + Vector3(-4.3, 1.5, 0.0), mid_s + Vector3(0, 1.55, 0), 32.0)
 	over_shoulder(lines_at[15].start - 0.2, hero_s, mgr_s, "hero", "manager", 1.5, 1.0, 22.0)
 	# the hesitation and the answer: his face, from the manager's side, the restrained nod
-	over_shoulder(f.hesitate - 0.4, mgr_s, hero_s, "manager", "hero", 1.5, 1.0, 20.0)
+	over_shoulder(lines_at[15].end - 0.1, mgr_s, hero_s, "manager", "hero", 1.5, 1.0, 20.0)
 	write_shots()
 
 
@@ -649,9 +635,8 @@ func shot_pose(s: Dictionary, t: float) -> Array:
 
 func build() -> void:
 	var library: AnimationLibrary = timeline.get_animation_library("")
-	var stub := STUB_TAIL
 	anim = Animation.new()
-	anim.length = times.roof + 14.0
+	anim.length = times.roof + 38.0
 	var f: Dictionary = times
 	var roof: float = f.roof
 	arrivals()
@@ -664,28 +649,9 @@ func build() -> void:
 	for name in markers:
 		anim.add_marker(name, markers[name])
 	anim.add_marker("roof", roof)
-	apply_stub_tail(stub, roof)
+	anim.length = load("res://tools/opening_tail.gd").apply(anim, scene_root, roof)
 	library.remove_animation("opening")
 	library.add_animation("opening", anim)
-
-
-## Task 12's keys, whatever it was that they said, moved to start at the dip; Task 14 replaces them.
-func apply_stub_tail(stub: Array, roof: float) -> void:
-	for entry in stub:
-		var t: float = entry[0] + roof
-		if entry[1] == "method":
-			method(entry[2], t, entry[3], entry[4])
-		else:
-			cut(entry[2], t, entry[3])
-	key("Stage:visible", 0.0, true)
-	key("Stage:process_mode", 0.0, 0)
-	key("Stage/City:visible", 0.0, true)
-	key("Overlay:Fade", roof, 1.0, HOLD)
-	key("Overlay:Fade", roof + 1.0, 0.0)
-	key("Stage/City:visible", roof + 0.0, true)
-	for who in NODES:
-		key(NODES[who] + ":visible", roof + 4.0, false)
-	key("Warp:visible", 0.0, false)
 
 
 func arrivals() -> void:
