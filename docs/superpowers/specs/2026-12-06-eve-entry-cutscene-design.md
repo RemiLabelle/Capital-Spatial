@@ -585,3 +585,126 @@ Hosting consequence: the opening shot is visible for those ten frames (21.8 s on
 second on GL, with a 1 px black pixel in the corner), so the host covers the picture from the scene's entering the
 tree until `WarmedUp`. The class comment of `CutsceneWarmup` states this rule. Materials used as a
 `MaterialOverlay` are gathered and drawn too.
+
+
+### Shader warm-up: the cover and the cold numbers
+
+The preview scene puts a black `Cover` (canvas layer 100) over the picture from the scene's entering the tree until
+`WarmedUp`, so a render or a run never shows the opening shot while the ten warm-up frames draw. Measured on a cold
+ANGLE shader cache: the warm-up takes 22.1 s (22.2 s in the earlier run) and the run's slowest frame is 16.2 ms
+(13.6 ms in the earlier run; the spread is the GPU being shared, and both are under 16.7 ms); on GL the warm-up takes
+0.4 s and the slowest frame is 6.4 ms (5.2 ms earlier). The brief's sentence "the warm-up shows the stage under its
+own camera for one frame" is ten frames: what is written above is what is true. The GL run is nearly warm whatever
+Godot's cache holds, because NVIDIA's driver keeps its own cache under `%LOCALAPPDATA%/NVIDIA/GLCache`; only the
+ANGLE run proves a cold start.
+
+### Proof against the preview
+
+The sheet `2026-12-06-eve-entry-proof.png` has the port (left) and concept C (right) at the twelve moments. The port's
+stills are `tools/eve_entry_frames.gd` run from the start in time order; each matches the same moment of the rendered
+mp4 to within the codec (mean difference 1.5 to 5.7 of 255). The tool poses the run with `Timeline.seek`, so it is
+meant to be run in increasing time: a run that seeked backwards (8.2 s, then 0.3 s) showed a flat grey frame at 0.3 s.
+
+Rows that match the spec's allowed differences:
+
+- **2.6 s** the strut is clear of his face; the camera does not slide sideways as C's does, so less of the corridor
+  behind him is in view.
+- **5.0, 6.8 s** the core is cyan with a small white tip.
+- **8.5, 9.8 s** a flat sea under haze and Eve's day sky, where C has the small planet and a dusk sky. The same sky
+  and haze are behind the ship from 5.0 s on, because the design removed the space sky for the whole run: 5.0 to
+  8.2 s therefore show a pale sky where C shows slate and orange. The spec lists the sky under 8.5 and 9.8 only; this is
+  the same change seen earlier.
+- **10.4 s** the fire reads over the cloud: a cyan core and rim against the pale cloud (`test_fire_reads_over_cloud`).
+- **12.5, 14.0 s** the ship has moved in the frame, banks slightly, and its lit side faces us
+  (`test_reveal_lit_side`: mean luma 0.567 against C's 0.536, 36.6 degrees between the sun and the camera seen from
+  the ship).
+
+Differences beyond the list, and what was done:
+
+- **Pull-out, 5.0 to 8.5 s.** The apex is 90 m, not C's 117 m: the camera's dynamics limits make C's out-and-back
+  unreachable. The ship reads about 60 to 80 percent of C's size at 6.8 to 8.2 s. `scratch/t19/pullout.png` holds 6.0,
+  6.8, 7.5 and 8.2 s side by side.
+- **The pull-out from his face at 3.5 s** starts 0.1 to 0.15 s later than C's: the eye's and fov's keys hold from
+  3.1 to 3.5 s so the push-in stays steady to 3.3 s (`test_push_in_is_steady`). Dropping the 3.5 s key, or moving it
+  to 3.4 s, makes that test fail (the eye starts to creep at 3.25 s), so the key stays: at 3.5 s the port is still close
+  on his face where C is already drawing back.
+- **Palette: the greyer sky.** From 8.5 s on, and in the reveal, the port's sky and haze read greyer and darker than
+  C's. On the 1280 by 720 frames the sky at the top of the picture at 12.5 s is (159, 190, 206) in the port,
+  saturation 0.23, value 0.81; C's is (167, 212, 241), saturation 0.31, value 0.95, which is `eve_sky.tres`'s horizon
+  colour (0.66, 0.84, 0.95) untonemapped. The port's inputs are that same colour (the parts test pins it), so the
+  grey is the tonemapper's, not the sky's: AgX pulls a pale blue toward grey, and its saturation of 1.4 does not bring
+  it back. Saturation 2.0 over-saturated the sea ((0, 135, 230) near the bottom of the frame against C's (31, 110, 179))
+  and left the sky dull ((148, 192, 215)); an exposure of 1.35 with saturation 1.5 lifted the sky to (176, 205, 220)
+  and the sea to (30, 150, 215), still not C's. Mean colour of the sea under the ship (a 240 by 90 px patch), hue,
+  saturation, value: at 11.4 s the port 200, 0.62, 0.80 and C 206, 0.64, 0.85; at 12.5 s the port 201, 0.50, 0.57 and
+  C 206, 0.57, 0.65; at 14.0 s the port 200, 0.46, 0.68 and C 205, 0.58, 0.88 (the patches also catch some of the
+  ship and the haze, so read the trend, not the digits). Linear would give C's colours but clips the core (Task 13
+  measured 6.5 percent of the frame clipped against 0.9 percent for AgX; the spec allows 3). Left as built, for the
+  user to judge: a Linear sky with the core capped another way is the alternative.
+- **10.4 s framing.** The ship is smaller (about 130 px wide against C's 190) and seen from above, with the clouds
+  hazed blue, where C skims low beside a white cloud top. The dive cloud moved to (-190, 235, 1340) and its base
+  height of 254 leaves a 3 m window (Task 12). The beat is the same.
+- **The hull glow and the canopy.** The hull glow's side-and-top wrap is a new formula and the canopy shader dropped
+  C's `heat_sheen`; at 3.5, 5.0 and 6.8 s both read as a cyan-lit hull and glass, without C's white-hot edges.
+- **The thumb.** The left thumb that sticks out at Brace 1 (Task 6) is not seen in any close-up frame: at 3.4 and
+  3.6 s the arms end below the frame, and later the dashboard hides them.
+- **Sparks** repeat their path every 1.2 s of lifetime. The frames at 4.8, 6.0 and 7.2 s show 180 sparks, each at its
+  own phase, and no repetition is visible: kept.
+- **Wake threads**: 108 threads at a noise scale of 1.2 against C's 90 read as finer, softer streaks at 9.8 and
+  10.4 s, of the same look.
+- **A yaw snap** on the near-vertical shots: the mp4's frame-to-frame change from 8.0 to 11.8 s never exceeds 1.7
+  times its median, so no jump.
+- **The flame texture** differs from C's in its details because the port's noise uses an unsigned-integer hash; the
+  look is the same.
+
+### Cost
+
+Task 18 measured, at 1920 by 1080 on GL, a median GPU time between 1.6 and 3.4 ms at every moment. On ANGLE the whole
+run has a slowest frame of 15.39 ms and a 99th percentile of 12.5 ms, with no frame over 16.7 ms: no deviation from
+Goal 11. Movie Maker ignores `--resolution`, so `tools/render_eve_entry.sh` writes a temporary `override.cfg` to render
+at 1280 by 720; the mp4 starts with about 11 covered black frames (0.18 s), so an mp4 time is the run's time plus
+0.18 s.
+
+### Tests
+
+Counted from real runs at the end of the build: the timeline test 32, the parts test 56, the game flow test 29, the
+seated pose test 7, the editor test 15, the warm-up test 1 (run on GL and on ANGLE) and the look test 5 (run on GL and
+on ANGLE). All pass.
+
+### Answers to the open assumptions
+
+- Under `-s` the autoloads are children of the root but not ready until the first `process_frame`: the tests await
+  it, and do not add the autoloads themselves.
+- Seeking to the timeline's end while it plays stops it without `AnimationFinished`. The skip therefore seeks to 1 ms
+  before the end with an update-only seek (`Seek(length - 0.001, true, true)`): that seek applies the end state
+  without firing the method and audio keys again, which a plain `Seek(x, true)` does, and the timeline then
+  finishes by itself.
+- The editor's scrubbing and `reset_on_save` go through the C# setters (the editor test proves it).
+- The AnimationPlayer at priority 0 writes its keys before the nodes at priority 100 process: components read the
+  values of the same frame.
+- Compatibility tonemaps (Filmic, ACES and AgX) and blends with `blend_premul_alpha` on both drivers. AgX at a
+  saturation of 1.4 was picked for the core (share of the frame clipped: Filmic 7.8 percent, ACES 9.9, Linear 6.5,
+  AgX 0.9, 0.4 with the cyan cap).
+- One warm-up frame was not enough: see "Shader warm-up (Task 16)" (ten frames, three quads per material). The GL run
+  of the warm-up test is nearly warm because of the driver's cache.
+
+### Other records
+
+- **The ocean** is an exception to "no `SCREEN_UV` or depth texture in a shader under `assets/cutscenes/`": the game's
+  `sea.gdshader` still reads `SCREEN_UV` and a depth texture, for the water's depth and not for a pattern stuck to
+  the screen, and its `TIME` is stopped by `waves_per_hour` at 0. This deviates from the design's no-screen-pattern
+  test, which covers the cutscene's own shaders. `cloud_puff.gdshader`'s 1e-20 floor on the facet normal is a
+  justified exception to the divisor rule (the cross product is in square metres, about 1e-6 near the camera).
+- **"One AnimationPlayer"** is read as one owned by the cutscene scene (`Timeline`); the pilot's and the Titan's own
+  players live inside their instanced sub-scenes (Task 10).
+- `Stage/World:Distance` is a Bezier track (8 keys, 0.43 m from C's path; no cubic grid track came within 1 m).
+  `GameManager` stays as on slide 24 (`_Ready`); the camera and the overlay subscribe in `_Ready` and call
+  `RequestReady()` on exit.
+- `PREVIEW_SWOOP_PUFF_PX` is 69.55, measured at the keyed fov (Task 12). The still tolerance is 2/255 (renderer
+  noise). The fire test compares the fire alone to C's pure light.
+- The editor writes the values components set on themselves (process priority 100, layers, the light colours derived
+  from the look, Flare Near and Far): they are in the canonical scene files.
+- `test_reveal_lit_side` was already satisfied before the reveal was rekeyed (the sun lit the flank), so the Sun was
+  not turned.
+- **Footrest: not needed.** `test_feet_hidden` passed: the hull hides both marks, so no model change was asked of the
+  user.
