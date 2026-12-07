@@ -37,6 +37,12 @@ uniform float spin; // rad/s
 // Above 0, a sprite fades out as the camera comes near it: from 3 × near_fade × its size away to near_fade × its size.
 uniform float near_fade;
 
+// Spawn 2: at one of the field's spots (a crater, a fissure's spurt), in the event frame, a particle's own pick of
+// spot_count; `reach` spreads it in a disc round the spot and `height` is above the spot.
+uniform vec3 spot_at[16];
+uniform int spot_count;
+
+const int SPOTS = 2; // spawn: at the spots
 const int CREST = 1; // spawn: on the crest
 const float CREST_FALL = 3.4; // s the crest takes to fall (TidalWaveLook.CrestHeight): the spray's height shrinks over it
 const int SOFT = 1;
@@ -84,6 +90,13 @@ void vertex() {
 		float base = max(patch_ground_at(crest), sea_level);
 		velocity.xz = vec2(cos_turn * velocity.x + sin_turn * velocity.z, -sin_turn * velocity.x + cos_turn * velocity.z);
 		at = vec3(cos_turn * crest.x + sin_turn * crest.y, base + lift, -sin_turn * crest.x + cos_turn * crest.y);
+	} else if (spawn == SPOTS) {
+		int pick = clamp(int(climate_random(id, cycle, 9u) * float(max(spot_count, 1))), 0, 15);
+		float turn = climate_random(id, cycle, 2u) * TAU;
+		vec2 born = vec2(cos(turn), sin(turn)) * sqrt(climate_random(id, cycle, 3u)) * reach;
+		vec3 spot = spot_at[pick];
+		at = vec3(spot.x + born.x, spot.y + spread(height, id, cycle, 4u), spot.z + born.y);
+		alive = alive && spot_count > 0;
 	} else {
 		// Born in the disc round the root, `height` above the ground or the sea under its birthplace.
 		float turn = climate_random(id, cycle, 2u) * TAU;

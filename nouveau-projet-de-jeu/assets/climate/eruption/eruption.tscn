@@ -1,0 +1,99 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/climate/Eruption.cs" id="1_eruption"]
+[ext_resource type="Script" path="res://scripts/climate/WarningDisc.cs" id="2_disc"]
+[ext_resource type="Script" path="res://scripts/climate/AshBlanket.cs" id="3_blanket"]
+[ext_resource type="Script" path="res://scripts/climate/BillowField.cs" id="4_billows"]
+[ext_resource type="Script" path="res://scripts/climate/SpriteField.cs" id="5_sprites"]
+[ext_resource type="Script" path="res://scripts/climate/LavaRibbon.cs" id="6_ribbon"]
+[ext_resource type="Shader" path="res://assets/climate/eruption/ash_billows.gdshader" id="7_ash"]
+[ext_resource type="Shader" path="res://assets/climate/eruption/lava_core.gdshader" id="8_core"]
+[ext_resource type="Shader" path="res://assets/climate/eruption/lava_glow.gdshader" id="9_glow"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_column"]
+resource_local_to_scene = true
+shader = ExtResource("7_ash")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cloud"]
+resource_local_to_scene = true
+shader = ExtResource("7_ash")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_river_core"]
+resource_local_to_scene = true
+render_priority = 3
+shader = ExtResource("8_core")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fissure_core"]
+resource_local_to_scene = true
+render_priority = 3
+shader = ExtResource("8_core")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_river_glow"]
+resource_local_to_scene = true
+render_priority = 4
+shader = ExtResource("9_glow")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fissure_glow"]
+resource_local_to_scene = true
+render_priority = 4
+shader = ExtResource("9_glow")
+
+[node name="Eruption" type="Node3D"]
+script = ExtResource("1_eruption")
+
+[node name="AshBlanket" type="MeshInstance3D" parent="."]
+script = ExtResource("3_blanket")
+
+[node name="WarningDisc" type="MeshInstance3D" parent="."]
+script = ExtResource("2_disc")
+
+[node name="Column" type="MultiMeshInstance3D" parent="."]
+material_override = SubResource("ShaderMaterial_column")
+script = ExtResource("4_billows")
+
+[node name="Cloud" type="MultiMeshInstance3D" parent="."]
+material_override = SubResource("ShaderMaterial_cloud")
+script = ExtResource("4_billows")
+
+[node name="RiverCore" type="MeshInstance3D" parent="."]
+material_override = SubResource("ShaderMaterial_river_core")
+script = ExtResource("6_ribbon")
+
+[node name="RiverGlow" type="MeshInstance3D" parent="."]
+material_override = SubResource("ShaderMaterial_river_glow")
+script = ExtResource("6_ribbon")
+
+[node name="FissureCore" type="MeshInstance3D" parent="."]
+material_override = SubResource("ShaderMaterial_fissure_core")
+script = ExtResource("6_ribbon")
+
+[node name="FissureGlow" type="MeshInstance3D" parent="."]
+material_override = SubResource("ShaderMaterial_fissure_glow")
+script = ExtResource("6_ribbon")
+
+[node name="Flakes" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("5_sprites")
+
+[node name="Fountain" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("5_sprites")
+
+[node name="SmokeBuild" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("5_sprites")
+
+[node name="SmokeStrong" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("5_sprites")
+
+[node name="CraterGlow" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("5_sprites")
+
+[node name="ColumnGlow" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("5_sprites")
+
+[node name="Sparks" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("5_sprites")
+
+[node name="Embers" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("5_sprites")
+
+[node name="CoolingSmoke" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("5_sprites")

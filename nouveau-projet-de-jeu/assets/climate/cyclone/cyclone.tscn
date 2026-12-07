@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/climate/Cyclone.cs" id="1_cyclone"]
+[ext_resource type="Script" path="res://scripts/climate/WarningDisc.cs" id="2_disc"]
+[ext_resource type="Script" path="res://scripts/climate/BillowField.cs" id="3_billows"]
+[ext_resource type="Script" path="res://scripts/climate/SpriteField.cs" id="4_sprites"]
+[ext_resource type="Shader" path="res://assets/climate/cyclone/cyclone_deck.gdshader" id="5_deck"]
+[ext_resource type="Shader" path="res://assets/climate/cyclone/cyclone_shaft.gdshader" id="6_shaft"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_deck"]
+resource_local_to_scene = true
+shader = ExtResource("5_deck")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shaft"]
+resource_local_to_scene = true
+render_priority = 6
+shader = ExtResource("6_shaft")
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_shaft"]
+top_radius = 3.4
+bottom_radius = 3.4
+height = 1.0
+radial_segments = 16
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[node name="Cyclone" type="Node3D"]
+script = ExtResource("1_cyclone")
+
+[node name="WarningDisc" type="MeshInstance3D" parent="."]
+script = ExtResource("2_disc")
+
+[node name="Deck" type="MultiMeshInstance3D" parent="."]
+material_override = SubResource("ShaderMaterial_deck")
+script = ExtResource("3_billows")
+
+[node name="Shaft" type="MeshInstance3D" parent="."]
+extra_cull_margin = 16384.0
+material_override = SubResource("ShaderMaterial_shaft")
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_shaft")
+
+[node name="FirstRain" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("4_sprites")
+
+[node name="Rain" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("4_sprites")
+
+[node name="Splashes" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("4_sprites")
+
+[node name="Leaves" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("4_sprites")
+
+[node name="Whitecaps" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("4_sprites")

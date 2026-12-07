@@ -6,7 +6,7 @@ namespace CapitalSpatial.Climate.Model;
 public enum RateCurve { Build, Strength, Clearing, Presence, Extra0, Extra1, Extra2, Extra3 }
 
 /// <summary>Where particles are born.</summary>
-public enum SpawnShape { Disc, Crest }
+public enum SpawnShape { Disc, Crest, Spots }
 
 /// <summary>How a sprite's alpha falls off.</summary>
 public enum SpriteShape { Hard, Soft, Hex, SoftRect }

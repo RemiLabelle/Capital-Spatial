@@ -279,3 +279,7 @@ transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 
 
 [node name="ClimateSpawn4" type="Marker3D" parent="ClimateSpawns"]
 transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 5.0000, -1.5000, 45.0000)
+
+[node name="EruptionSpawn" type="Marker3D" parent="ClimateSpawns"]
+editor_description = "Where the eruption's zone is centred: 36 m south of the crater, the lava lake of Land/Volcano at (10, 16.1, -45). Its height is the ground's there."
+transform = Transform3D(1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 10.0000, -0.7536, -9.0000)
