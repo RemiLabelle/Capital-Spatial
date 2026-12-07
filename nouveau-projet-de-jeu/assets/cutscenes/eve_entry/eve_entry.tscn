@@ -1,21 +1,21 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bjitcq3hujovl"]
 
-[ext_resource type="Script" path="res://scripts/cutscenes/CutsceneController.cs" id="controller"]
-[ext_resource type="PackedScene" path="res://assets/cutscenes/eve_entry/flight_world.tscn" id="world"]
-[ext_resource type="PackedScene" path="res://assets/cutscenes/eve_entry/entry_ship.tscn" id="ship"]
-[ext_resource type="Script" path="res://scripts/cutscenes/CutsceneCamera.cs" id="camera"]
-[ext_resource type="Environment" path="res://assets/cutscenes/eve_entry/eve_entry_sky.tres" id="sky"]
-[ext_resource type="Script" path="res://scripts/cutscenes/CinemaOverlay.cs" id="overlay"]
-[ext_resource type="Script" path="res://scripts/cutscenes/CutsceneWarmup.cs" id="warmup"]
+[ext_resource type="AudioStream" uid="uid://7ofdd35mspe0" path="res://assets/cutscenes/eve_entry/sfx/alarm.wav" id="audio_alarm"]
+[ext_resource type="AudioStream" uid="uid://chuw4xoxgypa8" path="res://assets/cutscenes/eve_entry/sfx/boom.wav" id="audio_boom"]
+[ext_resource type="AudioStream" uid="uid://c7rccofrbpeks" path="res://assets/cutscenes/eve_entry/sfx/crackle.wav" id="audio_crackle"]
+[ext_resource type="AudioStream" uid="uid://5oxcrm1ni3pp" path="res://assets/cutscenes/eve_entry/sfx/whoosh.wav" id="audio_whoosh"]
+[ext_resource type="Script" uid="uid://dem2anulr11at" path="res://scripts/cutscenes/CutsceneCamera.cs" id="camera"]
+[ext_resource type="Script" uid="uid://ce0cya8g55bb6" path="res://scripts/cutscenes/CutsceneController.cs" id="controller"]
 [ext_resource type="Resource" path="res://assets/cutscenes/eve_entry/cues/crackle.tres" id="crackle_cue"]
-[ext_resource type="AudioStream" path="res://assets/cutscenes/eve_entry/sfx/cockpit_hum_loop.wav" id="loop_cockpit_hum_loop"]
-[ext_resource type="AudioStream" path="res://assets/cutscenes/eve_entry/sfx/rumble_loop.wav" id="loop_rumble_loop"]
-[ext_resource type="AudioStream" path="res://assets/cutscenes/eve_entry/sfx/roar_loop.wav" id="loop_roar_loop"]
-[ext_resource type="AudioStream" path="res://assets/cutscenes/eve_entry/sfx/wind_loop.wav" id="loop_wind_loop"]
-[ext_resource type="AudioStream" path="res://assets/cutscenes/eve_entry/sfx/boom.wav" id="audio_boom"]
-[ext_resource type="AudioStream" path="res://assets/cutscenes/eve_entry/sfx/alarm.wav" id="audio_alarm"]
-[ext_resource type="AudioStream" path="res://assets/cutscenes/eve_entry/sfx/whoosh.wav" id="audio_whoosh"]
-[ext_resource type="AudioStream" path="res://assets/cutscenes/eve_entry/sfx/crackle.wav" id="audio_crackle"]
+[ext_resource type="AudioStream" uid="uid://dlqyof4m2a6c6" path="res://assets/cutscenes/eve_entry/sfx/cockpit_hum_loop.wav" id="loop_cockpit_hum_loop"]
+[ext_resource type="AudioStream" uid="uid://j3hsm5kiyruc" path="res://assets/cutscenes/eve_entry/sfx/roar_loop.wav" id="loop_roar_loop"]
+[ext_resource type="AudioStream" uid="uid://b00rn38vupvfl" path="res://assets/cutscenes/eve_entry/sfx/rumble_loop.wav" id="loop_rumble_loop"]
+[ext_resource type="AudioStream" uid="uid://dg4kabh1t3oap" path="res://assets/cutscenes/eve_entry/sfx/wind_loop.wav" id="loop_wind_loop"]
+[ext_resource type="Script" uid="uid://swe4c4d2fts0" path="res://scripts/cutscenes/CinemaOverlay.cs" id="overlay"]
+[ext_resource type="PackedScene" uid="uid://ce25m5vagxgsj" path="res://assets/cutscenes/eve_entry/entry_ship.tscn" id="ship"]
+[ext_resource type="Environment" uid="uid://6acb0vn2qn81" path="res://assets/cutscenes/eve_entry/eve_entry_sky.tres" id="sky"]
+[ext_resource type="Script" uid="uid://b40avgpp8ei3o" path="res://scripts/cutscenes/CutsceneWarmup.cs" id="warmup"]
+[ext_resource type="PackedScene" uid="uid://8v0hhvqmhdhj" path="res://assets/cutscenes/eve_entry/flight_world.tscn" id="world"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_trigger"]
 radius = 50.0
@@ -503,7 +503,6 @@ tracks/39/keys = {
 "values": [Vector3(0, 0, 0)]
 }
 
-
 [sub_resource type="Animation" id="Animation_opening"]
 length = 15.2
 markers = [{
@@ -569,7 +568,7 @@ tracks/2/path = NodePath("Stage/World:Pitch")
 tracks/2/interp = 1
 tracks/2/loop_wrap = true
 tracks/2/keys = {
-"times": PackedFloat32Array(0, 6.633333333333334, 7.133333333333334, 7.633333333333334, 8.166666666666666, 8.733333333333333, 9.033333333333333, 9.7, 10.4, 10.466666666666667, 10.533333333333333, 11.033333333333333, 11.1, 11.166666666666666, 11.233333333333333, 11.333333333333334, 11.433333333333334, 11.733333333333333, 12.333333333333334, 12.833333333333334, 13.233333333333333, 13.7, 13.933333333333334, 14.533333333333333, 15.2),
+"times": PackedFloat32Array(0, 6.633333, 7.133333, 7.633333, 8.166667, 8.733334, 9.033334, 9.7, 10.4, 10.466666, 10.533334, 11.033334, 11.1, 11.166667, 11.233334, 11.333333, 11.433333, 11.733334, 12.333333, 12.833333, 13.233334, 13.7, 13.933333, 14.533334, 15.2),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
 "values": [0.08587532164911832, 11.5856, 11.0722, 12.0187, 14.7647, 19.4411, 20.6638, 29.1901, 35.4987, 39.17, 41.6, 14.0, 14.32, 15.1724, 14.9312, 13.3077, 10.8738, 8.3414, 4.1494, 2.0259, 1.8061, 4.2358, 4.207, 3.062, 0.3073]
@@ -872,7 +871,7 @@ tracks/27/keys = {
 "times": PackedFloat32Array(0, 3.3, 3.4, 3.5333333, 3.6666667, 3.7333333, 3.8333333, 3.9, 4, 4.0666666, 4.1666665, 4.233333, 4.3333335, 4.4, 4.5, 4.5666666, 4.6666665, 4.733333, 4.8333335, 4.9333334, 5.0333333, 5.133333, 5.266667, 5.366667, 5.4666667, 5.766667, 5.9666667, 6.1666665, 6.366667, 6.6, 6.8, 7.0333333, 7.233333, 7.4666667, 7.633333, 7.8333335, 8, 8.2, 8.366667, 8.566667, 8.9, 9.166667, 9.433333, 10.633333, 10.766666, 10.866667, 11, 11.133333, 11.233334, 11.366667, 11.5, 11.633333, 11.766666, 15.2),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [0.0, 13.2, 13.613636363636363, 14.207575757575757, 14.85, 15.18939393939394, 15.721212121212123, 16.09090909090909, 16.668181818181818, 17.068181818181817, 17.690909090909095, 18.12121212121212, 18.78939393939394, 19.250000000000004, 19.963636363636365, 20.454545454545453, 21.21363636363637, 21.734848484848484, 22.53939393939394, 23.371212121212125, 24.230303030303027, 25.11666666666667, 26.34090909090909, 27.29090909090909, 28.268181818181823, 31.2840108401084, 33.31978319783198, 35.37506775067751, 37.449864498644985, 39.89512195121951, 42.01219512195122, 44.50677506775068, 46.66612466124661, 49.210027100271006, 51.04336043360434, 53.261246612466124, 55.12439024390244, 57.3780487804878, 59.271002710027105, 61.56043360433604, 65.41951219512195, 68.54579945799458, 71.70677506775068, 86.09969868173256, 87.66354048964219, 88.79687382297551, 90.25525423728813, 91.65337099811674, 92.66241054613934, 93.95506591337099, 95.18745762711863, 96.35958568738229, 97.47145009416195, 124.93999999999998]
+"values": [0.0, 13.2, 13.613636363636363, 14.207575757575755, 14.85, 15.18939393939394, 15.721212121212124, 16.09090909090909, 16.668181818181818, 17.068181818181817, 17.690909090909095, 18.12121212121212, 18.78939393939394, 19.250000000000004, 19.963636363636365, 20.454545454545453, 21.21363636363637, 21.734848484848484, 22.53939393939394, 23.371212121212125, 24.230303030303027, 25.11666666666667, 26.34090909090909, 27.29090909090909, 28.268181818181823, 31.2840108401084, 33.31978319783198, 35.37506775067751, 37.449864498644985, 39.89512195121951, 42.01219512195122, 44.50677506775068, 46.66612466124661, 49.210027100271006, 51.04336043360434, 53.26124661246613, 55.12439024390244, 57.3780487804878, 59.271002710027105, 61.56043360433604, 65.41951219512195, 68.54579945799458, 71.70677506775068, 86.09969868173256, 87.66354048964219, 88.79687382297551, 90.25525423728811, 91.65337099811674, 92.66241054613934, 93.955065913371, 95.18745762711865, 96.35958568738228, 97.47145009416197, 124.93999999999998]
 }
 tracks/28/type = "value"
 tracks/28/imported = false
@@ -884,7 +883,7 @@ tracks/28/keys = {
 "times": PackedFloat32Array(7.4, 7.6, 7.9, 8.4, 8.766666, 9, 9.333333, 9.6, 10.1, 10.333333, 10.6, 10.633333),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [0.09269415913533992, 0.09579693028719503, 0.13453033312222545, 0.20778740676352728, 0.2205846164848849, 0.224151372205717, 0.22104332676310928, 0.2090693439144301, 0.23858245776916812, 0.22460367739042159, 0.2188285265826238, 0.08745137787340226]
+"values": [0.09269415913533992, 0.09579693028719503, 0.13453033312222543, 0.20778740676352728, 0.2205846164848849, 0.224151372205717, 0.22104332676310928, 0.2090693439144301, 0.23858245776916812, 0.2246036773904216, 0.2188285265826238, 0.08745137787340226]
 }
 tracks/29/type = "value"
 tracks/29/imported = false
@@ -1163,107 +1162,109 @@ tracks/49/keys = {
 "values": [Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, -0.1396), Vector3(0, 0, -0.0524), Vector3(0, 0, -0.0524)]
 }
 
-
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_eve_entry"]
 _data = {
 &"RESET": SubResource("Animation_reset"),
 &"opening": SubResource("Animation_opening")
 }
 
-[node name="EveEntry" type="Node3D" node_paths=PackedStringArray("_timeline", "_camera", "_trigger")]
+[node name="EveEntry" type="Node3D" unique_id=589366973 node_paths=PackedStringArray("_timeline", "_camera", "_trigger")]
 script = ExtResource("controller")
 _timeline = NodePath("Timeline")
 _camera = NodePath("Camera")
 _startEffect = ExtResource("crackle_cue")
 _trigger = NodePath("Trigger")
 
-[node name="Warmup" type="Node" parent="." node_paths=PackedStringArray("Stage", "Camera")]
+[node name="Warmup" type="Node" parent="." unique_id=614962292 node_paths=PackedStringArray("Stage", "Camera")]
 script = ExtResource("warmup")
 Stage = NodePath("../Stage")
 Camera = NodePath("../Camera")
 
-[node name="Stage" type="Node3D" parent="."]
-visible = false
+[node name="Stage" type="Node3D" parent="." unique_id=1273647282]
 process_mode = 4
+visible = false
 
-[node name="World" parent="Stage" instance=ExtResource("world")]
+[node name="World" parent="Stage" unique_id=174015789 instance=ExtResource("world")]
+transform = Transform3D(1, 0, 0, 0, 0.99999887, -0.0014988065, 0, 0.0014988065, 0.99999887, 0, 0, 0)
 Altitude = 899.165
-Distance = 0.0
-Pitch = 0.08587532164911832
+Pitch = 0.085875325
 
-[node name="Ship" parent="Stage" instance=ExtResource("ship")]
+[node name="Ship" parent="Stage" unique_id=247456465 instance=ExtResource("ship")]
 
-[node name="Body" parent="Stage/Ship" index="0" node_paths=PackedStringArray("Timeline")]
+[node name="Body" parent="Stage/Ship" index="0" unique_id=1182520667 node_paths=PackedStringArray("Timeline")]
 Timeline = NodePath("../../../Timeline")
 
-[node name="Plasma" parent="Stage/Ship/Body" index="2" node_paths=PackedStringArray("Timeline")]
+[node name="Plasma" parent="Stage/Ship/Body" index="2" unique_id=2080786219 node_paths=PackedStringArray("Timeline")]
 Timeline = NodePath("../../../../Timeline")
 
-[node name="Camera" type="Camera3D" parent="."]
+[node name="Flare" parent="Stage/Ship/Body/Plasma" index="3" unique_id=1797409358]
+Near = 25.0
+Far = 90.0
+
+[node name="Camera" type="Camera3D" parent="." unique_id=760709433]
+process_priority = 100
+transform = Transform3D(-0.98837173, 0.010093294, -0.15172182, 0, 0.9977945, 0.06637828, 0.15205719, 0.065606415, -0.9861918, -1.42, 2.73, -7.15)
 environment = ExtResource("sky")
+fov = 16.0
+near = 0.1
 far = 40000.0
 script = ExtResource("camera")
 Eye = Vector3(-1.42, 2.73, -7.15)
 Target = Vector3(-0.62, 2.38, -1.95)
-fov = 16.0
-Roll = 0.0
-near = 0.1
-Shake = 0.0
-ShakePhase = 0.0
 
-[node name="Overlay" type="CanvasLayer" parent="."]
+[node name="Overlay" type="CanvasLayer" parent="." unique_id=1389623410]
+process_priority = 100
+layer = 11
 script = ExtResource("overlay")
-Letterbox = 0.0
-Fade = 0.0
 Flash = Color(1, 1, 1, 0)
 
-[node name="Sound" type="Node" parent="."]
+[node name="Sound" type="Node" parent="." unique_id=84849698]
 
-[node name="Hum" type="AudioStreamPlayer" parent="Sound"]
+[node name="Hum" type="AudioStreamPlayer" parent="Sound" unique_id=1005474413]
 stream = ExtResource("loop_cockpit_hum_loop")
 volume_db = -60.0
 bus = &"SFX"
 
-[node name="Rumble" type="AudioStreamPlayer" parent="Sound"]
+[node name="Rumble" type="AudioStreamPlayer" parent="Sound" unique_id=928524081]
 stream = ExtResource("loop_rumble_loop")
 volume_db = -60.0
 bus = &"SFX"
 
-[node name="Roar" type="AudioStreamPlayer" parent="Sound"]
+[node name="Roar" type="AudioStreamPlayer" parent="Sound" unique_id=1130728799]
 stream = ExtResource("loop_roar_loop")
 volume_db = -60.0
 bus = &"SFX"
 
-[node name="Wind" type="AudioStreamPlayer" parent="Sound"]
+[node name="Wind" type="AudioStreamPlayer" parent="Sound" unique_id=1439881168]
 stream = ExtResource("loop_wind_loop")
 volume_db = -60.0
 bus = &"SFX"
 
-[node name="Whoosh" type="AudioStreamPlayer" parent="Sound"]
+[node name="Whoosh" type="AudioStreamPlayer" parent="Sound" unique_id=1879341510]
 volume_db = -5.0
 bus = &"SFX"
 
-[node name="Crackle" type="AudioStreamPlayer" parent="Sound"]
+[node name="Crackle" type="AudioStreamPlayer" parent="Sound" unique_id=318127337]
 volume_db = -3.0
 bus = &"SFX"
 
-[node name="Alarm" type="AudioStreamPlayer" parent="Sound"]
+[node name="Alarm" type="AudioStreamPlayer" parent="Sound" unique_id=62735771]
 volume_db = -20.0
 bus = &"SFX"
 
-[node name="Boom" type="AudioStreamPlayer" parent="Sound"]
+[node name="Boom" type="AudioStreamPlayer" parent="Sound" unique_id=1176688278]
 volume_db = -2.0
 bus = &"SFX"
 
-[node name="Trigger" type="Area3D" parent="."]
+[node name="Trigger" type="Area3D" parent="." unique_id=1874662936]
 collision_layer = 0
-collision_mask = 1
 monitorable = false
 
-[node name="Shape" type="CollisionShape3D" parent="Trigger"]
+[node name="Shape" type="CollisionShape3D" parent="Trigger" unique_id=1206769407]
 shape = SubResource("SphereShape3D_trigger")
 
-[node name="Timeline" type="AnimationPlayer" parent="."]
+[node name="Timeline" type="AnimationPlayer" parent="." unique_id=1300828519]
 libraries/ = SubResource("AnimationLibrary_eve_entry")
 
 [editable path="Stage/Ship"]
+[editable path="Stage/Ship/Body/Titan"]

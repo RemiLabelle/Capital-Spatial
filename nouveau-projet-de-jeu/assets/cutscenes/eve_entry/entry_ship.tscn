@@ -1,29 +1,43 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ce25m5vagxgsj"]
 
-[ext_resource type="Script" path="res://scripts/cutscenes/ShipBuffet.cs" id="1_buffet"]
-[ext_resource type="PackedScene" path="res://assets/space/titan/titan.glb" id="2_titan"]
-[ext_resource type="PackedScene" path="res://assets/space/titan/titan_pilot.tscn" id="3_pilot"]
-[ext_resource type="Script" path="res://scripts/cutscenes/plasma/EntryPlasma.cs" id="4_plasma"]
+[ext_resource type="Script" uid="uid://uckkjjbw4y6a" path="res://scripts/cutscenes/ShipBuffet.cs" id="1_buffet"]
+[ext_resource type="PackedScene" uid="uid://cdvhmfuhthvys" path="res://assets/space/titan/titan.glb" id="2_titan"]
+[ext_resource type="PackedScene" uid="uid://c4jypydrcwnu4" path="res://assets/space/titan/titan_pilot.tscn" id="3_pilot"]
+[ext_resource type="Script" uid="uid://cfs0i6inw6v8s" path="res://scripts/cutscenes/plasma/EntryPlasma.cs" id="4_plasma"]
 [ext_resource type="Resource" path="res://assets/cutscenes/eve_entry/plasma/plasma_neon.tres" id="5_look"]
-[ext_resource type="Script" path="res://scripts/cutscenes/plasma/BowShock.cs" id="6_bow"]
-[ext_resource type="Script" path="res://scripts/cutscenes/plasma/PlasmaTubeMesh.cs" id="7_tube"]
-[ext_resource type="Shader" path="res://assets/cutscenes/eve_entry/plasma/bow_shock.gdshader" id="8_bow_shader"]
-[ext_resource type="Script" path="res://scripts/cutscenes/plasma/PlasmaWake.cs" id="9_wake"]
-[ext_resource type="Shader" path="res://assets/cutscenes/eve_entry/plasma/plasma_wake.gdshader" id="10_wake_shader"]
-[ext_resource type="Script" path="res://scripts/cutscenes/plasma/HeadFlare.cs" id="11_flare"]
-[ext_resource type="Shader" path="res://assets/cutscenes/eve_entry/plasma/head_flare.gdshader" id="12_flare_shader"]
-[ext_resource type="Script" path="res://scripts/cutscenes/plasma/PlasmaSparks.cs" id="13_sparks"]
-[ext_resource type="Shader" path="res://assets/cutscenes/eve_entry/plasma/plasma_sparks.gdshader" id="14_sparks_shader"]
-[ext_resource type="Script" path="res://scripts/cutscenes/plasma/HullGlow.cs" id="15_hull"]
-[ext_resource type="Shader" path="res://assets/cutscenes/eve_entry/plasma/hull_glow.gdshader" id="16_hull_shader"]
-[ext_resource type="Script" path="res://scripts/cutscenes/plasma/CanopyGlow.cs" id="17_canopy"]
-[ext_resource type="Shader" path="res://assets/cutscenes/eve_entry/plasma/canopy_glow.gdshader" id="18_canopy_shader"]
-[ext_resource type="Script" path="res://scripts/cutscenes/plasma/AlertLamp.cs" id="19_alert"]
+[ext_resource type="Script" uid="uid://bdj00h2ailsff" path="res://scripts/cutscenes/plasma/BowShock.cs" id="6_bow"]
+[ext_resource type="Script" uid="uid://btykwunt7kgh3" path="res://scripts/cutscenes/plasma/PlasmaTubeMesh.cs" id="7_tube"]
+[ext_resource type="Shader" uid="uid://xxva22nfl7ai" path="res://assets/cutscenes/eve_entry/plasma/bow_shock.gdshader" id="8_bow_shader"]
+[ext_resource type="Script" uid="uid://d381e5ia8d2t" path="res://scripts/cutscenes/plasma/PlasmaWake.cs" id="9_wake"]
+[ext_resource type="Shader" uid="uid://b4uyxddlj583q" path="res://assets/cutscenes/eve_entry/plasma/plasma_wake.gdshader" id="10_wake_shader"]
+[ext_resource type="Script" uid="uid://b6biigacnmr1s" path="res://scripts/cutscenes/plasma/HeadFlare.cs" id="11_flare"]
+[ext_resource type="Shader" uid="uid://djrpl10v8rfow" path="res://assets/cutscenes/eve_entry/plasma/head_flare.gdshader" id="12_flare_shader"]
+[ext_resource type="Script" uid="uid://dlpv1gpetyg5p" path="res://scripts/cutscenes/plasma/PlasmaSparks.cs" id="13_sparks"]
+[ext_resource type="Shader" uid="uid://carvuh3o1ix50" path="res://assets/cutscenes/eve_entry/plasma/plasma_sparks.gdshader" id="14_sparks_shader"]
+[ext_resource type="Script" uid="uid://c5ob23rdfi1l0" path="res://scripts/cutscenes/plasma/HullGlow.cs" id="15_hull"]
+[ext_resource type="Shader" uid="uid://d2w783b614xxe" path="res://assets/cutscenes/eve_entry/plasma/hull_glow.gdshader" id="16_hull_shader"]
+[ext_resource type="Script" uid="uid://b16pykyalsmh1" path="res://scripts/cutscenes/plasma/CanopyGlow.cs" id="17_canopy"]
+[ext_resource type="Shader" uid="uid://b8kvtfk5xrtyl" path="res://assets/cutscenes/eve_entry/plasma/canopy_glow.gdshader" id="18_canopy_shader"]
+[ext_resource type="Script" uid="uid://dtxnsdtbpoceg" path="res://scripts/cutscenes/plasma/AlertLamp.cs" id="19_alert"]
 
 [sub_resource type="PrimitiveMesh" id="PrimitiveMesh_outer"]
+resource_local_to_scene = false
+resource_name = ""
+lightmap_size_hint = Vector2i(0, 0)
+custom_aabb = AABB(0, 0, 0, 0, 0, 0)
+flip_faces = false
+add_uv2 = false
+uv2_padding = 2.0
 script = ExtResource("7_tube")
 
 [sub_resource type="PrimitiveMesh" id="PrimitiveMesh_inner"]
+resource_local_to_scene = false
+resource_name = ""
+lightmap_size_hint = Vector2i(0, 0)
+custom_aabb = AABB(0, 0, 0, 0, 0, 0)
+flip_faces = false
+add_uv2 = false
+uv2_padding = 2.0
 script = ExtResource("7_tube")
 TipZ = -5.45
 Length = 7.0
@@ -31,7 +45,70 @@ EndWidth = 3.8863
 AxisYFrom = 1.45
 AxisYTo = 2.35
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_outer"]
+render_priority = 1
+shader = ExtResource("8_bow_shader")
+shader_parameter/core_color = null
+shader_parameter/mid_color = null
+shader_parameter/edge_color = null
+shader_parameter/tail_color = null
+shader_parameter/heat = null
+shader_parameter/fx_time = null
+shader_parameter/fx_seconds = null
+shader_parameter/noise_scale = null
+shader_parameter/brightness = null
+shader_parameter/fresnel_power = null
+shader_parameter/rim = null
+shader_parameter/face_glow = null
+shader_parameter/tip_glow = null
+shader_parameter/streak_contrast = null
+shader_parameter/silhouette_soft = null
+shader_parameter/tip_z = null
+shader_parameter/end_z = null
+shader_parameter/centre_y = null
+shader_parameter/face_point = null
+shader_parameter/face_clear = null
+shader_parameter/face_cone = null
+shader_parameter/face_cone_soft = null
+shader_parameter/cover = null
+shader_parameter/cover_gain = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_inner"]
+render_priority = 1
+shader = ExtResource("8_bow_shader")
+shader_parameter/core_color = null
+shader_parameter/mid_color = null
+shader_parameter/edge_color = null
+shader_parameter/tail_color = null
+shader_parameter/heat = null
+shader_parameter/fx_time = null
+shader_parameter/fx_seconds = null
+shader_parameter/noise_scale = null
+shader_parameter/brightness = null
+shader_parameter/fresnel_power = null
+shader_parameter/rim = null
+shader_parameter/face_glow = 0.55
+shader_parameter/tip_glow = 1.2
+shader_parameter/streak_contrast = 1.6
+shader_parameter/silhouette_soft = null
+shader_parameter/tip_z = null
+shader_parameter/end_z = null
+shader_parameter/centre_y = null
+shader_parameter/face_point = null
+shader_parameter/face_clear = null
+shader_parameter/face_cone = null
+shader_parameter/face_cone_soft = null
+shader_parameter/cover = null
+shader_parameter/cover_gain = null
+
 [sub_resource type="PrimitiveMesh" id="PrimitiveMesh_wake"]
+resource_local_to_scene = false
+resource_name = ""
+lightmap_size_hint = Vector2i(0, 0)
+custom_aabb = AABB(0, 0, 0, 0, 0, 0)
+flip_faces = false
+add_uv2 = false
+uv2_padding = 2.0
 script = ExtResource("7_tube")
 TipZ = 0.5
 Length = 460.0
@@ -40,58 +117,121 @@ EndWidth = 14.0
 HeightRatioFrom = 0.72
 HeightRatioTo = 0.9
 AxisYFrom = 2.6
-AxisYTo = 2.6
 Sides = 64
 Rings = 64
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_outer"]
-render_priority = 1
-shader = ExtResource("8_bow_shader")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_inner"]
-render_priority = 1
-shader = ExtResource("8_bow_shader")
-shader_parameter/face_glow = 0.55
-shader_parameter/tip_glow = 1.2
-shader_parameter/streak_contrast = 1.6
-
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_wake"]
+render_priority = 0
 shader = ExtResource("10_wake_shader")
+shader_parameter/core_color = null
+shader_parameter/mid_color = null
+shader_parameter/edge_color = null
+shader_parameter/tail_color = null
+shader_parameter/heat = null
+shader_parameter/fx_time = null
+shader_parameter/fx_seconds = null
+shader_parameter/noise_scale = null
+shader_parameter/brightness = null
+shader_parameter/trail = null
+shader_parameter/near_fade = null
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_flare"]
 render_priority = 0
 shader = ExtResource("12_flare_shader")
+shader_parameter/core_color = null
+shader_parameter/mid_color = null
+shader_parameter/edge_color = null
+shader_parameter/tail_color = null
+shader_parameter/heat = null
+shader_parameter/fx_time = null
+shader_parameter/fx_seconds = null
+shader_parameter/noise_scale = null
+shader_parameter/brightness = null
+shader_parameter/size = null
+shader_parameter/hidden_closer_than = null
+shader_parameter/whole_farther_than = null
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sparks"]
 render_priority = 2
 shader = ExtResource("14_sparks_shader")
+shader_parameter/core_color = null
+shader_parameter/mid_color = null
+shader_parameter/edge_color = null
+shader_parameter/tail_color = null
+shader_parameter/heat = null
+shader_parameter/fx_time = null
+shader_parameter/fx_seconds = null
+shader_parameter/noise_scale = null
+shader_parameter/brightness = null
+shader_parameter/amount = null
+shader_parameter/lifetime = null
+shader_parameter/speed_min = null
+shader_parameter/speed_max = null
+shader_parameter/spread = null
+shader_parameter/seed = null
+shader_parameter/spark_color = null
+shader_parameter/streak_length = null
+shader_parameter/streak_width = null
+shader_parameter/shock_tip_z = null
+shader_parameter/shock_end_z = null
+shader_parameter/shock_width = null
+shader_parameter/shock_height_ratio = null
+shader_parameter/shock_axis_y = null
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hull"]
+render_priority = 0
 shader = ExtResource("16_hull_shader")
+shader_parameter/core_color = null
+shader_parameter/mid_color = null
+shader_parameter/edge_color = null
+shader_parameter/tail_color = null
+shader_parameter/heat = null
+shader_parameter/fx_time = null
+shader_parameter/fx_seconds = null
+shader_parameter/noise_scale = null
+shader_parameter/brightness = null
+shader_parameter/to_ship = null
+shader_parameter/inflate = null
+shader_parameter/nose_z = null
+shader_parameter/tail_z = null
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_canopy"]
+render_priority = 0
 shader = ExtResource("18_canopy_shader")
+shader_parameter/core_color = null
+shader_parameter/mid_color = null
+shader_parameter/edge_color = null
+shader_parameter/tail_color = null
+shader_parameter/heat = null
+shader_parameter/fx_time = null
+shader_parameter/fx_seconds = null
+shader_parameter/noise_scale = null
+shader_parameter/brightness = null
+shader_parameter/glow = null
+shader_parameter/inflate = null
 
-[node name="Ship" type="Node3D"]
+[node name="Ship" type="Node3D" unique_id=1063332857]
 editor_description = "The Titan in flight with the astronaut in the left seat and the re-entry plasma, for the Eve entry cutscene. Keep Body, Titan and Plasma at the origin, unrotated: the plasma's parts work in the ship's space (nose toward -Z). Key Body:Buffet and the parts under Body/Plasma, and the pilot's Brace on Body/Pilot/Astronaut/MainCharacter/Skeleton3D/SeatedPose. Body/Titan has no physics, and its Cockpit is on render layer 20 (the cabin) with the pilot, so only the cabin lights light the cabin."
 
-[node name="Body" type="Node3D" parent="."]
+[node name="Body" type="Node3D" parent="." unique_id=1182520667]
+process_priority = 100
 script = ExtResource("1_buffet")
 
-[node name="Titan" parent="Body" instance=ExtResource("2_titan")]
+[node name="Titan" parent="Body" unique_id=1551743026 instance=ExtResource("2_titan")]
 
-[node name="Cockpit" parent="Body/Titan" index="0"]
+[node name="Cockpit" parent="Body/Titan" index="0" unique_id=500958688]
 layers = 524288
 
-[node name="Pilot" parent="Body" instance=ExtResource("3_pilot")]
+[node name="Pilot" parent="Body" unique_id=251256412 instance=ExtResource("3_pilot")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 1.695, -2)
 
-[node name="Plasma" type="Node3D" parent="Body" node_paths=PackedStringArray("ContactLight")]
+[node name="Plasma" type="Node3D" parent="Body" unique_id=2080786219 node_paths=PackedStringArray("ContactLight")]
+process_priority = 100
 script = ExtResource("4_plasma")
 Look = ExtResource("5_look")
 ContactLight = NodePath("ContactLight")
 
-[node name="ContactLight" type="OmniLight3D" parent="Body/Plasma"]
+[node name="ContactLight" type="OmniLight3D" parent="Body/Plasma" unique_id=2093158368]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.5, -8)
 light_color = Color(0.16, 0.82, 1, 1)
 light_energy = 0.0
@@ -100,72 +240,79 @@ light_cull_mask = 4294443007
 omni_range = 90.0
 omni_attenuation = 0.8
 
-[node name="BowShock" type="Node3D" parent="Body/Plasma"]
+[node name="BowShock" type="Node3D" parent="Body/Plasma" unique_id=1999357912]
+process_priority = 100
 script = ExtResource("6_bow")
 Outer = SubResource("PrimitiveMesh_outer")
 Inner = SubResource("PrimitiveMesh_inner")
 OuterMaterial = SubResource("ShaderMaterial_outer")
 InnerMaterial = SubResource("ShaderMaterial_inner")
 
-[node name="Wake" type="Node3D" parent="Body/Plasma"]
+[node name="Wake" type="Node3D" parent="Body/Plasma" unique_id=2031283460]
+process_priority = 100
 script = ExtResource("9_wake")
 Mesh = SubResource("PrimitiveMesh_wake")
 Material = SubResource("ShaderMaterial_wake")
 
-[node name="Flare" type="Node3D" parent="Body/Plasma"]
+[node name="Flare" type="Node3D" parent="Body/Plasma" unique_id=1797409358]
+process_priority = 100
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -5.7)
 script = ExtResource("11_flare")
 Material = SubResource("ShaderMaterial_flare")
 
-[node name="Sparks" type="Node3D" parent="Body/Plasma"]
+[node name="Sparks" type="Node3D" parent="Body/Plasma" unique_id=1247988585]
+process_priority = 100
 script = ExtResource("13_sparks")
 Material = SubResource("ShaderMaterial_sparks")
 
-[node name="HullGlow" type="Node3D" parent="Body/Plasma" node_paths=PackedStringArray("Titan", "HullLight")]
+[node name="HullGlow" type="Node3D" parent="Body/Plasma" unique_id=1245433820 node_paths=PackedStringArray("Titan", "HullLight")]
+process_priority = 100
 script = ExtResource("15_hull")
 Titan = NodePath("../../Titan")
 HullLight = NodePath("HullLight")
 Material = SubResource("ShaderMaterial_hull")
 
-[node name="HullLight" type="OmniLight3D" parent="Body/Plasma/HullGlow"]
+[node name="HullLight" type="OmniLight3D" parent="Body/Plasma/HullGlow" unique_id=893311598]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -7.2)
-light_color = Color(1, 0.7, 0.35, 1)
+light_color = Color(0.23249999, 0.845, 1, 1)
 light_energy = 0.0
 light_specular = 0.2
 light_cull_mask = 1
 omni_range = 18.0
 omni_attenuation = 1.2
 
-[node name="CanopyGlow" type="Node3D" parent="Body/Plasma" node_paths=PackedStringArray("Titan", "KeyLight", "FillLight")]
+[node name="CanopyGlow" type="Node3D" parent="Body/Plasma" unique_id=42846269 node_paths=PackedStringArray("Titan", "KeyLight", "FillLight")]
+process_priority = 100
 script = ExtResource("17_canopy")
 Titan = NodePath("../../Titan")
 KeyLight = NodePath("KeyLight")
 FillLight = NodePath("FillLight")
 Material = SubResource("ShaderMaterial_canopy")
 
-[node name="KeyLight" type="OmniLight3D" parent="Body/Plasma/CanopyGlow"]
+[node name="KeyLight" type="OmniLight3D" parent="Body/Plasma/CanopyGlow" unique_id=480756488]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3, 2.85, -2.8)
-light_color = Color(1, 0.55, 0.2, 1)
+light_color = Color(0.66, 0.86, 1, 1)
 light_energy = 0.0
 light_specular = 0.3
 light_cull_mask = 524288
 omni_range = 6.0
 omni_attenuation = 0.7
 
-[node name="FillLight" type="OmniLight3D" parent="Body/Plasma/CanopyGlow"]
+[node name="FillLight" type="OmniLight3D" parent="Body/Plasma/CanopyGlow" unique_id=858315657]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 3.3, -3.4)
-light_color = Color(1, 0.72, 0.42, 1)
+light_color = Color(0.66, 0.86, 1, 1)
 light_energy = 0.0
 light_specular = 0.1
 light_cull_mask = 524288
 omni_range = 8.0
 omni_attenuation = 0.6
 
-[node name="AlertLamp" type="Node3D" parent="Body/Plasma" node_paths=PackedStringArray("Lamp")]
+[node name="AlertLamp" type="Node3D" parent="Body/Plasma" unique_id=339465721 node_paths=PackedStringArray("Lamp")]
+process_priority = 100
 script = ExtResource("19_alert")
 Lamp = NodePath("Lamp")
 
-[node name="Lamp" type="OmniLight3D" parent="Body/Plasma/AlertLamp"]
+[node name="Lamp" type="OmniLight3D" parent="Body/Plasma/AlertLamp" unique_id=1488830759]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.25, 2.95, -1.35)
 light_color = Color(1, 0.12, 0.08, 1)
 light_energy = 0.0
