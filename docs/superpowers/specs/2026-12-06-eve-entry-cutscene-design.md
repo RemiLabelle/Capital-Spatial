@@ -663,7 +663,7 @@ Differences beyond the list, and what was done:
   does read (cyan over the cloud at 6.8 and 10.4 s); the rule that fails is the test's 3 times.
   **Open decision for the user, not settled by the build:** AgX stays (the committed look, the greyer sky), because
   Linear does not pass `test_fire_reads_over_cloud` as written. Switching to Linear needs the test's `FIRE_OVER_C`
-  lowered to 2 (the fire still reads about 2 times C's own light), plus the cloud colour above.
+  lowered to 2 (the fire still reads about 2 times C's own light), plus the cloud colour above and `cover_gain` 1.0 in `bow_shock.gdshader` (590 against 268 is 2.2 times; the default 2.0 gives 1.9).
 - **10.4 s framing.** The ship is smaller (about 130 px wide against C's 190) and seen from above, with the clouds
   hazed blue, where C skims low beside a white cloud top. The dive cloud moved to (-190, 235, 1340) and its base
   height of 254 leaves a 3 m window (Task 12). The beat is the same.
