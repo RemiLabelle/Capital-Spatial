@@ -40,6 +40,8 @@ const TESTS := [
 	"test_a_wave_signals_each_phase_once",
 	"test_freeing_a_wave_mid_run_restores_everything",
 	"test_freeing_eve_mid_wave_logs_nothing",
+	"test_freeing_a_palm_of_a_wave_held_apart_still_finishes",
+	"test_freeing_the_surface_of_a_wave_held_apart_still_finishes",
 	"test_a_wave_replays_the_same_frames",
 	"test_wave_frames_do_not_depend_on_the_step",
 	"test_a_frozen_wave_stays_still",
@@ -193,6 +195,8 @@ func _initialize() -> void:
 	await run(test_a_wave_signals_each_phase_once)
 	await run(test_freeing_a_wave_mid_run_restores_everything)
 	await run(test_freeing_eve_mid_wave_logs_nothing)
+	await run(test_freeing_a_palm_of_a_wave_held_apart_still_finishes)
+	await run(test_freeing_the_surface_of_a_wave_held_apart_still_finishes)
 	await run(test_a_wave_replays_the_same_frames)
 	await run(test_wave_frames_do_not_depend_on_the_step)
 	await run(test_a_frozen_wave_stays_still)
@@ -846,7 +850,87 @@ func test_freeing_eve_mid_wave_logs_nothing() -> void:
 	check(true, "test_freeing_eve_mid_wave_logs_nothing", "Ève freed at %.1f s of a wave's run" % LEAN_AT)
 
 
-## Two runs draw the same frames at WAVE_REPLAY_TIMES. Guard: each of them differs from the frame before Play().
+## A wave under the tree's root, outside Ève, which it finds through Surface, at the surface's spawn; disabled, so only
+## Advance() moves it.
+func wave_apart(surface: Node3D) -> Node3D:
+	var wave: Node3D = load(EFFECT % [WAVE_KIND, WAVE_KIND]).instantiate()
+	wave.process_mode = Node.PROCESS_MODE_DISABLED
+	wave.Surface = surface
+	wave.position = (surface.get_node(SPAWNS + WAVE_SPAWN) as Node3D).global_position
+	root.add_child(wave)
+	return wave
+
+
+## What a held-apart wave leaves once it has run to Gone with something of Ève freed at LEAN_AT: each phase once and
+## Finished once, the Environment, the Sun's energy and the surviving palms' materials back.
+## (what is left of Ève). It says whether all of that held; the engine logging anything fails the test.
+func held_apart_leaves(wave: Node3D, heard: Array, world_environment: WorldEnvironment,
+		environment: Environment, sun: DirectionalLight3D, energy: float, palms: Array, overrides: Array) -> bool:
+	go_on(wave, WAVE_TOTAL)
+	wave.Advance(1e-6)
+	var back := true
+	if is_instance_valid(world_environment):
+		back = back and world_environment.environment == environment
+	if is_instance_valid(sun):
+		back = back and sun.light_energy == energy
+	for i in palms.size():
+		if is_instance_valid(palms[i]):
+			back = back and palms[i].material_override == overrides[i]
+	return back and heard == WAVE_ONE_RUN
+
+
+## One palm of Ève freed mid-run, under a wave held apart from her, does not stop it: the palms still there are bent on, and at
+## Gone it has said each phase and Finished once, put everything back, and logged nothing. Guard: the wave had bent the palms
+## and tinted the sky before the palm was freed.
+func test_freeing_a_palm_of_a_wave_held_apart_still_finishes() -> void:
+	var surface := await new_surface("eve")
+	var wave := wave_apart(surface)
+	var heard := listen(wave)
+	var world_environment := surface.get_node("Environment") as WorldEnvironment
+	var environment := world_environment.environment
+	var sun := surface.get_node("Sun") as DirectionalLight3D
+	var energy := sun.light_energy
+	var palms := scenery_palms(surface)
+	var overrides := palms.map(func(palm: MeshInstance3D) -> Material: return palm.material_override)
+	run_to(wave, LEAN_AT)
+	var tinted := world_environment.environment != environment
+	var bent_ones := range(palms.size()).filter(func(i: int) -> bool: return palms[i].material_override != overrides[i])
+	var bent := bent_ones.size()
+	(palms[bent_ones[0]] as MeshInstance3D).free()
+	var survivors := palms.size() - 1
+	var left_alone := held_apart_leaves(wave, heard, world_environment, environment, sun, energy, palms, overrides)
+	await settle(WAVE_FREED_SETTLE)
+	check(tinted and bent > 0 and left_alone, "test_freeing_a_palm_of_a_wave_held_apart_still_finishes",
+			"1 of %d palms freed at %.1f s (the sky %s, %d palms bent): %d survivors; the wave then %s" % [palms.size(), LEAN_AT,
+			"tinted" if tinted else "not tinted", bent, survivors,
+			"finished with the world back" if left_alone else "left the world changed or missed a phase: %s" % [heard]])
+	wave.queue_free()
+	surface.free()
+
+
+## Ève freed mid-run, under a wave held apart from her, does not stop it either: at Gone it has said each phase and Finished
+## once and logged nothing. Guard: the wave had tinted the sky and bent the palms before Ève was freed.
+func test_freeing_the_surface_of_a_wave_held_apart_still_finishes() -> void:
+	var surface := await new_surface("eve")
+	var wave := wave_apart(surface)
+	var heard := listen(wave)
+	var world_environment := surface.get_node("Environment") as WorldEnvironment
+	var tinted_before := false
+	run_to(wave, LEAN_AT)
+	tinted_before = world_environment.environment != null and wave.SentUniforms().size() > 0
+	surface.free()
+	go_on(wave, WAVE_TOTAL)
+	wave.Advance(1e-6)
+	await settle(WAVE_FREED_SETTLE)
+	check(tinted_before and heard == WAVE_ONE_RUN, "test_freeing_the_surface_of_a_wave_held_apart_still_finishes",
+			"Ève freed at %.1f s of a wave held apart from her; the wave then said %s" % [LEAN_AT, heard])
+	wave.queue_free()
+
+
+## Two runs draw the same frames at WAVE_REPLAY_TIMES, to within agree_within_a_bit: where the wave's disc and water
+## overlap a pixel on a rounding boundary flips by 1/255 between frames of one unchanged state on every driver, so byte
+## equality would fail one run in three with nothing the wave does. Guard: each of them differs from the frame before
+## Play() by more than that.
 func test_a_wave_replays_the_same_frames() -> void:
 	var surface := await new_surface("eve")
 	var wave := new_effect(surface, WAVE_KIND, WAVE_SPAWN)
@@ -862,8 +946,8 @@ func test_a_wave_replays_the_same_frames() -> void:
 		go_on(wave, WAVE_TOTAL)
 		wave.Advance(1e-6)
 		runs.append(frames)
-	var same := range(WAVE_REPLAY_TIMES.size()).map(func(i: int) -> bool: return same_frame(runs[0][i], runs[1][i]))
-	var shown := range(WAVE_REPLAY_TIMES.size()).map(func(i: int) -> bool: return not same_frame(before, runs[0][i]))
+	var same := range(WAVE_REPLAY_TIMES.size()).map(func(i: int) -> bool: return agree_within_a_bit(runs[0][i], runs[1][i]))
+	var shown := range(WAVE_REPLAY_TIMES.size()).map(func(i: int) -> bool: return not agree_within_a_bit(before, runs[0][i]))
 	check(not same.has(false) and not shown.has(false), "test_a_wave_replays_the_same_frames",
 			"at %s s the runs draw the same frame: %s; the first differs from the one before Play(): %s"
 			% [WAVE_REPLAY_TIMES, same, shown])
@@ -923,7 +1007,7 @@ func test_a_frozen_wave_stays_still() -> void:
 	var first := await settled_shot()
 	var moved_still := 0
 	for i in FROZEN_FRAMES:
-		moved_still += 0 if same_frame(first, await shot()) else 1
+		moved_still += 0 if agree_within_a_bit(first, await shot()) else 1
 	Engine.time_scale = 1.0
 	var inside := 0
 	var outside := 0
@@ -932,7 +1016,7 @@ func test_a_frozen_wave_stays_still() -> void:
 		inside += counts[0]
 		outside += counts[1]
 	Engine.time_scale = 0.0
-	var shown := not same_frame(before, first)
+	var shown := not agree_within_a_bit(before, first)
 	check(moved_still == 0 and outside == 0 and inside > 0 and shown, "test_a_frozen_wave_stays_still",
 			("at time scale 0, %d of %d frames moved; at time scale 1 over %d frames %d pixels moved where water shows and %d"
 			+ " elsewhere; the wave's frame %s the one before Play()") % [moved_still, FROZEN_FRAMES, TIME_FRAMES, inside,

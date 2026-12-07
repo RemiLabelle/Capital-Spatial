@@ -269,8 +269,10 @@ func material_of_file(path: String, uniforms: Dictionary) -> ShaderMaterial:
 	return material
 
 
-## The same picture: byte for byte on native GL. On ANGLE a radiance re-bake differs from the load-time bake by
-## one least significant bit on a pixel, for good, so there each channel may differ by 1/255.
+## The same picture: byte for byte on native GL, for frames that overlay no blended layers. On ANGLE a radiance re-bake
+## differs from the load-time bake by one least significant bit on a pixel, for good, so there each channel may differ
+## by 1/255. A frame where blended layers overlap (the wave's disc and water) is not byte-stable even on GL: see
+## agree_within_a_bit.
 func same_frame(a: Image, b: Image) -> bool:
 	if a.get_size() != b.get_size():
 		return false
@@ -282,6 +284,31 @@ func same_frame(a: Image, b: Image) -> bool:
 		if absi(to[i] - from[i]) > 1:
 			return false
 	return true
+
+
+## The most pixels, as a share of the frame, that agree_within_a_bit lets differ at all: a handful of 480x270's 129600.
+const A_BIT_SHARE := 0.001
+
+
+## The same picture to within the renderer's own noise, on every driver: no channel of any pixel differs by more than
+## 1/255 and at most A_BIT_SHARE of the pixels differ at all. Where the wave's red disc and its water overlap, a pixel
+## whose blend lies on a rounding boundary flips by 1/255 between consecutive frames of one unchanged state on native GL
+## too (a frame at the wave's flood showed 2 pixels doing it, always the same two, always between the same two values,
+## with nothing advanced, in the first run as in the second, with shadows off and with the wave's layers hidden one by one
+## until one of the two was gone: no run history, no real time, only the blend's last bit). That is the contract two runs
+## of one moment keep. A real difference, a leftover tint or a shifted crest, moves far more pixels by far more.
+func agree_within_a_bit(a: Image, b: Image) -> bool:
+	if a.get_size() != b.get_size():
+		return false
+	var from := a.get_data()
+	var to := b.get_data()
+	var differing := 0
+	for at in range(0, from.size(), 4):
+		var most := maxi(absi(to[at] - from[at]), maxi(absi(to[at + 1] - from[at + 1]), absi(to[at + 2] - from[at + 2])))
+		if most > 1:
+			return false
+		differing += 1 if most > 0 or to[at + 3] != from[at + 3] else 0
+	return differing <= A_BIT_SHARE * a.get_width() * a.get_height()
 
 
 func is_angle() -> bool:
