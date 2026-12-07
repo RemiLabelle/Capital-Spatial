@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/characters/manager/manager.glb" id="1_3h83b"]
+[ext_resource type="Script" path="res://scripts/cutscenes/Glance.cs" id="2_mtlwd"]
+[ext_resource type="PackedScene" path="res://assets/props/bill/bill_20.tscn" id="3_20eqx"]
+
+[node name="Manager" unique_id=1495220901 instance=ExtResource("1_3h83b")]
+
+[node name="Glance" type="SkeletonModifier3D" parent="Manager/Skeleton3D" parent_id_path=PackedInt32Array(2094078833) index="2" unique_id=88556358]
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 0
+auto_translate_mode = 0
+editor_description = ""
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+rotation_edit_mode = 0
+rotation_order = 2
+top_level = false
+visible = true
+visibility_parent = NodePath("")
+active = true
+influence = 1.0
+script = ExtResource("2_mtlwd")
+
+[node name="RightHandBill" type="BoneAttachment3D" parent="Manager/Skeleton3D" parent_id_path=PackedInt32Array(2094078833) index="3" unique_id=433300561]
+transform = Transform3D(0.70523816, -0.5600431, -0.43473014, -0.43473014, -0.8259814, 0.35883665, -0.56004316, -0.06407499, -0.82598156, -0.5131918, 0.9673378, 0.002473604)
+visible = false
+bone_name = "RightHand"
+bone_idx = 29
+
+[node name="Bill" parent="Manager/Skeleton3D/RightHandBill" index="0" unique_id=1793581176 instance=ExtResource("3_20eqx")]
+transform = Transform3D(-0.9707282, 0.0014058114, -0.2401774, -0.24018133, -0.005684301, 0.9707122, -5.501788e-07, 0.99998325, 0.005855579, 0.040008545, 0.16491699, -0.072757244)
+
+[node name="AnimationPlayer" parent="." index="1" unique_id=2059472067]
+autoplay = &"Idle"
+playback_default_blend_time = 0.25

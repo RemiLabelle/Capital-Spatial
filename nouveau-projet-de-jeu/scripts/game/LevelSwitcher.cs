@@ -25,6 +25,9 @@ public partial class LevelSwitcher : Node3D
     /// <summary>The name of the level in the tree, empty before Prepare.</summary>
     public StringName Current { get; private set; } = new();
 
+    /// <summary>The level of that name, shown or waiting out of the tree, or null if there is none (a level that was shown and replaced is freed).</summary>
+    public Node Instance(StringName level) => _instances.TryGetValue(level, out Node instance) && IsInstanceValid(instance) ? instance : null;
+
     /// <summary>Instantiates every level, out of the tree, and shows First. A second call does nothing.</summary>
     public void Prepare()
     {

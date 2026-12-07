@@ -101,9 +101,9 @@ public partial class Glance : SkeletonModifier3D
 
         Quaternion neckGlobal = skeleton.GetBoneGlobalPose(_binding.Neck).Basis.GetRotationQuaternion();
         Quaternion chestGlobal = chest;
-        Quaternion neckNew = neckTurnInSkeleton * neckGlobal;
+        Quaternion neckNew = (neckTurnInSkeleton * neckGlobal).Normalized(); // a product of unit quaternions can drift past the tolerance Inverse() demands
         skeleton.SetBonePoseRotation(_binding.Neck, chestGlobal.Inverse() * neckNew);
-        Quaternion headNew = headTurnInSkeleton * neckTurnInSkeleton * headRotation;
+        Quaternion headNew = (headTurnInSkeleton * neckTurnInSkeleton * headRotation).Normalized();
         skeleton.SetBonePoseRotation(_binding.Head, neckNew.Inverse() * headNew);
     }
 

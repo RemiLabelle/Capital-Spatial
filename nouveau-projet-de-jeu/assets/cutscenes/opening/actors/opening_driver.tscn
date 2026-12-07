@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/characters/taxi_driver/taxi_driver.glb" id="1_budpc"]
+[ext_resource type="Script" path="res://scripts/cutscenes/Glance.cs" id="2_nnv4h"]
+[ext_resource type="PackedScene" path="res://assets/props/bill/bill_20.tscn" id="3_s7vki"]
+
+[node name="TaxiDriver" unique_id=240291122 instance=ExtResource("1_budpc")]
+
+[node name="Glance" type="SkeletonModifier3D" parent="TaxiDriver/Skeleton3D" parent_id_path=PackedInt32Array(1202312013) index="2" unique_id=2131864540]
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 0
+auto_translate_mode = 0
+editor_description = ""
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+rotation_edit_mode = 0
+rotation_order = 2
+top_level = false
+visible = true
+visibility_parent = NodePath("")
+active = true
+influence = 1.0
+script = ExtResource("2_nnv4h")
+
+[node name="RightHandBill" type="BoneAttachment3D" parent="TaxiDriver/Skeleton3D" parent_id_path=PackedInt32Array(1202312013) index="3" unique_id=483903851]
+transform = Transform3D(0.7052385, -0.56004286, -0.43472993, -0.43473005, -0.8259816, 0.35883653, -0.5600428, -0.064075164, -0.82598203, -0.5211026, 0.9301325, 0.0023784675)
+visible = false
+bone_name = "RightHand"
+bone_idx = 29
+
+[node name="Bill" parent="TaxiDriver/Skeleton3D/RightHandBill" index="0" unique_id=1263347901 instance=ExtResource("3_s7vki")]
+transform = Transform3D(0.9705214, 0.0026902787, 0.24100077, 0.2410123, -0.0056499965, -0.9705061, -0.0012491237, 0.9999804, -0.006131622, 0.039764404, 0.16523743, -0.07255888)
+
+[node name="AnimationPlayer" parent="." index="1" unique_id=372173346]
+autoplay = &"Idle"
+playback_default_blend_time = 0.25
