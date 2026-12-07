@@ -65,3 +65,12 @@ func stop_effects() -> void:
 	for player: Node in root.get_node("AudioManager").get_children():
 		if player is AudioStreamPlayer3D:
 			player.stop()
+
+
+## Waits until the Eve entry scene's Warmup has compiled the shaders (at once when it already has): a test that adds
+## the real eve_entry.tscn awaits this before it checks or plays anything. A headless run waits one frame for it.
+func await_warmup(scene: Node) -> void:
+	var warmup := scene.get_node("Warmup")
+	if not warmup.Done:
+		await warmup.WarmedUp
+		await process_frame # the continuation runs inside the signal's emission: a free there frees its emitter

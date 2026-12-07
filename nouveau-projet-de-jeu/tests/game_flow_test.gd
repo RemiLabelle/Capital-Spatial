@@ -35,6 +35,8 @@ const TESTS := [
 	"test_skip_outside_a_run_does_nothing",
 	"test_freed_mid_run_returns_to_gameplay",
 	"test_freed_before_playing_changes_nothing",
+	"test_warmup_restores",
+	"test_freed_on_the_warmup_frame",
 	"test_inert_until_played",
 	"test_full_run_hands_back",
 	"test_a_long_frame_ends_once",
@@ -71,6 +73,8 @@ const TRANSFORM_TOLERANCE := 1e-5
 const LONG_FRAME := 2.0
 const SKIP_AT := 5.0
 const SKIP_WATCH_FRAMES := 30
+# The warm-up's quads: their side in metres.
+const QUAD_SIDE := 0.01
 # The stub's ending once its opening has played to the end, as ending() reads it.
 const WATCHED_ENDING := {
 	"state": GAMEPLAY,
@@ -119,6 +123,8 @@ func _initialize() -> void:
 	await run(test_skip_outside_a_run_does_nothing)
 	await run(test_freed_mid_run_returns_to_gameplay)
 	await run(test_freed_before_playing_changes_nothing)
+	await run(test_warmup_restores)
+	await run(test_freed_on_the_warmup_frame)
 	await run(test_inert_until_played)
 	await run(test_full_run_hands_back)
 	await run(test_a_long_frame_ends_once)
@@ -442,6 +448,37 @@ func test_freed_before_playing_changes_nothing() -> void:
 	tear_down_stub()
 
 
+## With a host camera current, once WarmedUp has come: the host camera is current again, the Stage hidden and not
+## processing, no warm-up quad left under it, and the host as it was.
+func test_warmup_restores() -> void:
+	await set_up_real()
+	var stage := real.get_node("Stage") as Node3D
+	var quads := stage.find_children("*", "GeometryInstance3D", true, false).filter(func(node: Node) -> bool:
+		return (node is MeshInstance3D and node.mesh is QuadMesh and node.mesh.size == Vector2(QUAD_SIDE, QUAD_SIDE)) \
+			or (node is MultiMeshInstance3D and node.multimesh.instance_count == 1))
+	var warmup := real.get_node("Warmup")
+	var restored: bool = gameplay_camera.current and root.get_camera_3d() == gameplay_camera and not stage.visible \
+		and not stage.can_process() and host_state() == host_before
+	check(warmup.Done and restored and quads.is_empty() and warmup.get_child_count() == 0 and game().State == GAMEPLAY,
+		"test_warmup_restores",
+		("done %s; host camera current, stage hidden and off, host as it was: %s; %d quads left under the stage, "
+		+ "%d nodes under the warm-up") % [warmup.Done, restored, quads.size(), warmup.get_child_count()])
+	tear_down_real()
+
+
+## The scene freed on its first frame, while its warm-up waits for the frame: nothing is logged, the game state is
+## unchanged and the host camera is current.
+func test_freed_on_the_warmup_frame() -> void:
+	add_real()
+	real.free()
+	await frames(3)
+	var unchanged: bool = game().State == GAMEPLAY and probe.Transitions.is_empty() and finished.is_empty()
+	check(unchanged and gameplay_camera.current and root.get_camera_3d() == gameplay_camera,
+		"test_freed_on_the_warmup_frame", "state %d, transitions %s, %d Finished; host camera current %s"
+		% [game().State, probe.Transitions, finished.size(), gameplay_camera.current])
+	tear_down_real()
+
+
 ## The scene in its host before it is played: the host's environment, camera and light as they were, the stage hidden
 ## and not processing, the camera and the overlay not processing, nothing sounding, and no collision object of the
 ## scene in physics but the trigger.
@@ -754,10 +791,18 @@ func keys_silent() -> bool:
 		and not (stub.get_node("Sfx") as AudioStreamPlayer).playing
 
 
-## A real-scene test's start: a gameplay camera, current and registered, a host (a world environment with the space
-## sky, a sun) and the real scene in it, its Finished counted in finished, a probe watching the game state, then two
-## frames for the camera and the overlay to settle. host_before is the host before the scene came in.
+## A real-scene test's start: add_real(), then the scene's warm-up awaited and two frames for the camera and the overlay
+## to settle.
 func set_up_real() -> void:
+	add_real()
+	await await_warmup(real)
+	await frames(2)
+
+
+## A gameplay camera, current and registered, a host (a world environment with the space sky, a sun) and the real scene
+## in it, its Finished counted in finished, a probe watching the game state. host_before is the host before the scene
+## came in.
+func add_real() -> void:
 	gameplay_camera = Camera3D.new()
 	root.add_child(gameplay_camera)
 	gameplay_camera.make_current()
@@ -777,7 +822,6 @@ func set_up_real() -> void:
 	probe = load(PROBE).new()
 	probe.Watch()
 	stop(effect_players())
-	await frames(2)
 
 
 func tear_down_real() -> void:

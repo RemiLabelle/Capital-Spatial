@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/cutscenes/CutsceneCamera.cs" id="camera"]
 [ext_resource type="Environment" path="res://assets/cutscenes/eve_entry/eve_entry_sky.tres" id="sky"]
 [ext_resource type="Script" path="res://scripts/cutscenes/CinemaOverlay.cs" id="overlay"]
+[ext_resource type="Script" path="res://scripts/cutscenes/CutsceneWarmup.cs" id="warmup"]
 [ext_resource type="Resource" path="res://assets/cutscenes/eve_entry/cues/crackle.tres" id="crackle_cue"]
 [ext_resource type="AudioStream" path="res://assets/cutscenes/eve_entry/sfx/cockpit_hum_loop.wav" id="loop_cockpit_hum_loop"]
 [ext_resource type="AudioStream" path="res://assets/cutscenes/eve_entry/sfx/rumble_loop.wav" id="loop_rumble_loop"]
@@ -1175,6 +1176,11 @@ _timeline = NodePath("Timeline")
 _camera = NodePath("Camera")
 _startEffect = ExtResource("crackle_cue")
 _trigger = NodePath("Trigger")
+
+[node name="Warmup" type="Node" parent="." node_paths=PackedStringArray("Stage", "Camera")]
+script = ExtResource("warmup")
+Stage = NodePath("../Stage")
+Camera = NodePath("../Camera")
 
 [node name="Stage" type="Node3D" parent="."]
 visible = false

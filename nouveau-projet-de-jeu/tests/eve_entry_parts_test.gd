@@ -92,6 +92,8 @@ const TESTS := [
 	"test_buffet_zero_is_still",
 	"test_lights_stay_shown",
 	"test_no_ship_physics",
+	"test_warmup_gathers_every_material",
+	"test_draw_point_in_every_light",
 	"test_no_garbage_per_frame",
 	"test_no_global_state_in_code",
 ]
@@ -105,6 +107,10 @@ const CUTSCENE_ASSETS := "res://assets/cutscenes"
 const GLOBAL_CALLS := ["GD.Seed", "GD.Randf", "GD.Randi", "GD.RandRange", "GD.Randomize", "Random.Shared",
 		"Time.Get", "DateTime", "OS.GetTicks", "Environment.TickCount", "Stopwatch"]
 const GLOBAL_SHADER_NAMES := ["TIME", "SCREEN_UV", "VIEWPORT_SIZE", "hint_depth_texture"]
+# test_warmup_gathers_every_material: the moments, in seconds, at which the materials drawn are read (the clouds, the
+# plasma, the glows and the reveal are all on show at one of them).
+const GATHER_TIMES := [1.0, 6.8, 10.5, 13.0]
+const EVE_ENTRY := "res://assets/cutscenes/eve_entry/eve_entry.tscn"
 # GameState's values, as GDScript passes and reads them.
 const GAMEPLAY := 0
 const CUTSCENE := 1
@@ -1685,6 +1691,108 @@ func test_no_ship_physics() -> void:
 	ship.free()
 
 
+## After WarmedUp, every material a GeometryInstance3D under the Stage draws at 1, 6.8, 10.5 and 13 s while visible in
+## the tree (its override, else its surface's override, else its mesh's material) is in what Gather() returned, which
+## keeps the hidden instances; and every gathered material drawn at none of the four moments belongs only to instances
+## hidden at all four (Land's Sea, with sea_material.tres), so an unexplained extra fails.
+func test_warmup_gathers_every_material() -> void:
+	var scene: Node = load(EVE_ENTRY).instantiate()
+	root.add_child(scene)
+	await await_warmup(scene)
+	var gathered: Array = scene.get_node("Warmup").Gather()
+	var timeline := scene.get_node("Timeline") as AnimationPlayer
+	timeline.assigned_animation = "opening"
+	var instances := scene.get_node("Stage").find_children("*", "GeometryInstance3D", true, false)
+	var drawn := []
+	var ever_shown := []
+	for time: float in GATHER_TIMES:
+		timeline.seek(time, true)
+		await process_frame
+		await process_frame
+		for instance: GeometryInstance3D in instances:
+			if instance.is_visible_in_tree():
+				ever_shown.append(instance)
+				for material: Material in materials_drawn_by(instance):
+					if not drawn.has(material):
+						drawn.append(material)
+	var missing := []
+	for material: Material in drawn:
+		if not gathered.has(material):
+			missing.append(material)
+	var extra := []
+	var hidden_only := 0
+	for material: Material in gathered:
+		if drawn.has(material):
+			continue
+		var users := instances.filter(func(instance: GeometryInstance3D) -> bool:
+			return materials_drawn_by(instance).has(material))
+		if users.is_empty() or users.any(func(instance: GeometryInstance3D) -> bool: return ever_shown.has(instance)):
+			extra.append(material)
+		else:
+			hidden_only += 1
+	check(not gathered.is_empty() and drawn.size() >= 10 and missing.is_empty() and extra.is_empty()
+		and hidden_only >= 1, "test_warmup_gathers_every_material",
+		"%d gathered, %d drawn at %s s; drawn but not gathered %s; gathered, not drawn, and not only of hidden "
+		% [gathered.size(), drawn.size(), GATHER_TIMES, missing] + "instances %s; %d gathered for hidden instances only"
+		% [extra, hidden_only])
+	scene.free()
+	await process_frame
+	stop_effects()
+
+
+## What an instance draws: its override, else for each surface its override or its mesh's material (a MultiMesh's
+## mesh for a MultiMeshInstance3D).
+func materials_drawn_by(instance: GeometryInstance3D) -> Array:
+	if instance.material_override != null:
+		return [instance.material_override]
+	var found := []
+	if instance is MeshInstance3D and instance.mesh != null:
+		for surface in instance.mesh.get_surface_count():
+			found.append(instance.get_active_material(surface))
+	elif instance is MultiMeshInstance3D and instance.multimesh != null and instance.multimesh.mesh != null:
+		for surface in instance.multimesh.mesh.get_surface_count():
+			found.append(instance.multimesh.mesh.surface_get_material(surface))
+	return found.filter(func(material: Material) -> bool: return material != null)
+
+
+## DrawPoint, in world space, is within omni_range of every OmniLight3D under the Stage that is not the Titan's own
+## (ContactLight, HullLight, KeyLight, FillLight, AlertLamp's Lamp), within spot_range and the cone of every such
+## SpotLight3D, and within omni_range of at least one of the Titan's own cabin lights. The Titan's lights are treated
+## apart: CorridorLight's and DashboardLight's ranges do not overlap, so no point is inside both, and the shader
+## variants depend on the light types that reach a material, not on how many.
+func test_draw_point_in_every_light() -> void:
+	var scene: Node = load(EVE_ENTRY).instantiate()
+	root.add_child(scene)
+	await await_warmup(scene)
+	var stage := scene.get_node("Stage")
+	var point: Vector3 = stage.get_node("Ship").to_global(scene.get_node("Warmup").DrawPoint)
+	var titan := stage.get_node("Ship/Body/Titan")
+	var lights := stage.find_children("*", "Light3D", true, false)
+	var outside := []
+	var own := []
+	var cone_lights := 0
+	for light: Light3D in lights:
+		if titan.is_ancestor_of(light):
+			if light is OmniLight3D and light.global_position.distance_to(point) <= light.omni_range:
+				own.append(light.name)
+		elif light is OmniLight3D:
+			if light.global_position.distance_to(point) > light.omni_range:
+				outside.append(light.name)
+		elif light is SpotLight3D:
+			cone_lights += 1
+			var to_point := point - light.global_position
+			var angle := rad_to_deg((-light.global_basis.z).angle_to(to_point))
+			if to_point.length() > light.spot_range or angle > light.spot_angle:
+				outside.append(light.name)
+	var omnis := lights.filter(func(light: Light3D) -> bool: return light is OmniLight3D and not titan.is_ancestor_of(light))
+	check(outside.is_empty() and omnis.size() >= 5 and not own.is_empty(), "test_draw_point_in_every_light",
+		"%d omni lights and %d spot lights beyond the Titan's; outside of their reach: %s; the Titan's cabin lights "
+		% [omnis.size(), cone_lights, outside] + "reaching it: %s" % [own])
+	scene.free()
+	await process_frame
+	stop_effects()
+
+
 ## The whole opening, played at 1/60 s frames in the game's own state, makes no C# garbage frame after frame: C# frees
 ## garbage in one go, a long frame now and then. Counted from the first frame after PlayOpening has returned, after the
 ## run's first frame, to the last frame before the one that reaches the end. The ends are left out: they hold only the
@@ -1697,6 +1805,7 @@ func test_no_garbage_per_frame() -> void:
 	root.get_node("CameraManager").RegisterGameplayCamera(gameplay_camera)
 	var scene: Node = load("res://assets/cutscenes/eve_entry/eve_entry.tscn").instantiate()
 	root.add_child(scene)
+	await await_warmup(scene)
 	var timeline := scene.get_node("Timeline") as AnimationPlayer
 	await process_frame
 	var probe: RefCounted = load(PROBE).new()

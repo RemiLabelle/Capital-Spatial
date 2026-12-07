@@ -1335,6 +1335,7 @@ func test_seek_equals_play() -> void:
 func test_global_rng_untouched() -> void:
 	var scene := instance()
 	root.add_child(scene)
+	await await_warmup(scene)
 	var timeline := scene.get_node("Timeline") as AnimationPlayer
 	timeline.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	timeline.play("opening")
@@ -1385,6 +1386,7 @@ func sought_looks(times: Array, step: float) -> Dictionary:
 		root.get_node("CameraManager").RegisterGameplayCamera(gameplay_camera)
 		var watched := watched_scene()
 		var scene: Node = watched.scene
+		await await_warmup(scene)
 		var timeline := scene.get_node("Timeline") as AnimationPlayer
 		timeline.assigned_animation = "opening"
 		timeline.seek(time, true)
@@ -1408,6 +1410,7 @@ func played_looks(step: float) -> Dictionary:
 	root.get_node("CameraManager").RegisterGameplayCamera(gameplay_camera)
 	var watched := watched_scene()
 	var scene: Node = watched.scene
+	await await_warmup(scene)
 	var timeline := scene.get_node("Timeline") as AnimationPlayer
 	timeline.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	var probe: RefCounted = load(PROBE).new()

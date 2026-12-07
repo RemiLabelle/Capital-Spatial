@@ -1,0 +1,276 @@
+using System.Collections.Generic;
+using Godot;
+
+namespace CapitalSpatial.Cutscenes;
+
+/// <summary>
+/// Compiles every shader variant the run uses while the scene loads, so the first run never hitches: a material
+/// compiles on its first draw (hundreds of ms on GL, seconds on ANGLE), and which variant it compiles depends on the
+/// render state it is first drawn in. Once its parent is ready, it shows the Stage and makes the Camera current (its
+/// environment, fog and glow with it), then draws every material under the Stage on 1 cm quads: at DrawPoint, which
+/// every light of the cutscene reaches, one quad on layer 1 and one on layer 20, and beyond the reach of every light
+/// one more on layer 1 (the world is lit by the sun alone, and a material outside every positional light's range is a
+/// variant of its own). Shadow casting is on, and a material a MultiMeshInstance3D draws goes on a one-instance
+/// MultiMesh of the same flags instead (instancing is a variant too). With them goes one black canvas pixel, for the
+/// canvas shader of the overlay. After a few drawn frames (the sky's reflection map takes several) it frees them all,
+/// hides the Stage, gives the camera back and emits WarmedUp.
+/// A headless run never draws and RenderingServer.FramePostDraw never fires there, so it waits one ProcessFrame
+/// instead. In the editor Done is true at once and nothing is drawn.
+/// The variants it compiles are those of the light types present at load. A host light of another type (a spot light,
+/// a shadowed omni) that is on during the warm-up but hidden during the run leaves the run's variants cold: the host
+/// hides its lights for the warm-up frame too.
+/// </summary>
+[Tool]
+[GlobalClass]
+public partial class CutsceneWarmup : Node
+{
+    // A quad's side, in metres: small enough to hide behind the pilot's face, drawn all the same.
+    const float QuadSide = 0.01f;
+    // Added to twice the longest reach of a light, in metres, to place the quads that no light reaches.
+    const float ReachMargin = 20f;
+    // Two points closer than this, in metres, have no direction between them.
+    const float SameSpot = 1e-4f;
+    // Render layer 1 (the outside) and layer 20 (cutscene_cabin), as the visual layers masks.
+    const uint OutsideLayer = 1u;
+    const uint CabinLayer = 1u << 19;
+    const string HeadlessDisplay = "headless";
+    // How many frames it draws. The sky's reflection map is filtered one level per frame (about eight), and a cold
+    // ANGLE spends 20 ms or more on each of them: left to the run they are its first frames.
+    const int DrawnFrames = 10;
+
+    bool _done;
+
+    /// <summary>Where the quads are drawn, in the Stage's Ship space, in metres. The default is the face point.</summary>
+    [ExportGroup("Warm-up")]
+    [Export(PropertyHint.None, "suffix:m")]
+    public Vector3 DrawPoint { get; set; } = new(-0.62f, 2.38f, -1.95f);
+
+    /// <summary>The cutscene's stage: every material under it is drawn. It is shown for the frame, then hidden.</summary>
+    [Export]
+    public Node3D Stage { get; set; }
+
+    /// <summary>The cutscene's camera, current for the frame: its environment, fog and glow are the run's.</summary>
+    [Export]
+    public Camera3D Camera { get; set; }
+
+    /// <summary>Whether the warm-up has finished: at once in the editor, after its drawn frame in the game.</summary>
+    public bool Done => _done;
+
+    /// <summary>Emitted once, when the quads are gone and the stage and the camera are as they were.</summary>
+    [Signal]
+    public delegate void WarmedUpEventHandler();
+
+    public override string[] _GetConfigurationWarnings()
+    {
+        var warnings = new List<string>();
+        if (Stage == null)
+            warnings.Add("Stage is not set: nothing is warmed up.");
+        if (Camera == null)
+            warnings.Add("Camera is not set: the shaders compile without the run's fog and glow.");
+        return warnings.ToArray();
+    }
+
+    public override async void _Ready()
+    {
+        if (Engine.IsEditorHint())
+        {
+            _done = true;
+            return;
+        }
+
+        // Its parent's ready comes after its own, and the internal children it must find (the shells, the sparks, the
+        // puffs, the glow copies) exist only then.
+        Node parent = GetParent();
+        if (parent != null && !parent.IsNodeReady())
+            await ToSignal(parent, Node.SignalName.Ready);
+        if (!IsInstanceValid(this)) return;
+        if (Stage == null)
+        {
+            Finish();
+            return;
+        }
+
+        // What the frame changes is kept in locals: the scene may be freed while it waits.
+        Camera3D before = GetViewport().GetCamera3D();
+        Camera3D camera = Camera;
+        Node3D stage = Stage;
+        SceneTree tree = GetTree();
+        stage.Visible = true;
+        if (camera != null) camera.MakeCurrent();
+        List<Node> quads = AddQuads();
+        quads.Add(AddCanvasPixel());
+
+        if (DisplayServer.GetName() == HeadlessDisplay)
+            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        else
+            for (int frame = 0; frame < DrawnFrames; frame++)
+                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+
+        bool alive = IsInstanceValid(this);
+        if (alive)
+        {
+            foreach (Node quad in quads)
+                if (IsInstanceValid(quad)) quad.Free();
+            stage.Visible = false;
+        }
+        if (IsInstanceValid(before) && before.IsInsideTree())
+            before.MakeCurrent();
+        else if (IsInstanceValid(camera) && camera.IsInsideTree())
+            camera.ClearCurrent();
+        if (alive) Finish();
+    }
+
+    /// <summary>
+    /// Every distinct material drawn by a GeometryInstance3D under the Stage, internal children and hidden instances
+    /// included: its MaterialOverride, else each surface's override, else each surface's mesh material. A material
+    /// drawn in two ways (a mesh and a MultiMesh) is listed once.
+    /// </summary>
+    public Material[] Gather()
+    {
+        var found = new List<Material>();
+        foreach (Draw draw in Draws())
+            if (!found.Contains(draw.Material)) found.Add(draw.Material);
+        return found.ToArray();
+    }
+
+    // One material and the MultiMesh that draws it (null for a MeshInstance3D).
+    readonly struct Draw
+    {
+        public readonly Material Material;
+        public readonly MultiMesh Source;
+
+        public Draw(Material material, MultiMesh source)
+        {
+            Material = material;
+            Source = source;
+        }
+
+        // Which variant it needs: 0 for a mesh, else the MultiMesh's instancing flags.
+        public int Variant => Source == null ? 0
+            : 1 + (int)Source.TransformFormat + (Source.UseColors ? 2 : 0) + (Source.UseCustomData ? 4 : 0);
+    }
+
+    void Finish()
+    {
+        _done = true;
+        EmitSignal(SignalName.WarmedUp);
+    }
+
+    // One draw per distinct material and variant under the Stage.
+    List<Draw> Draws()
+    {
+        var draws = new List<Draw>();
+        if (Stage == null) return draws;
+        var seen = new HashSet<(Material, int)>();
+        foreach (Node node in Stage.FindChildren("*", "GeometryInstance3D", true, false))
+        {
+            var instance = (GeometryInstance3D)node;
+            MultiMesh source = (instance as MultiMeshInstance3D)?.Multimesh;
+            foreach (Material material in MaterialsOf(instance, source))
+            {
+                var draw = new Draw(material, source);
+                if (seen.Add((material, draw.Variant))) draws.Add(draw);
+            }
+        }
+        return draws;
+    }
+
+    // What an instance draws: its override, else for each surface its override, else its mesh's material.
+    static IEnumerable<Material> MaterialsOf(GeometryInstance3D instance, MultiMesh source)
+    {
+        if (instance.MaterialOverride != null)
+        {
+            yield return instance.MaterialOverride;
+            yield break;
+        }
+
+        Mesh mesh = (instance as MeshInstance3D)?.Mesh ?? source?.Mesh;
+        if (mesh == null) yield break;
+        for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+        {
+            Material material = (instance as MeshInstance3D)?.GetSurfaceOverrideMaterial(surface)
+                ?? mesh.SurfaceGetMaterial(surface);
+            if (material != null) yield return material;
+        }
+    }
+
+    // For each draw, one quad on each of the two layers at DrawPoint, and one on layer 1 beyond the reach of every
+    // light, on the same line of sight and the same size on the screen.
+    List<Node> AddQuads()
+    {
+        var quads = new List<Node>();
+        Node3D ship = Stage.GetNodeOrNull<Node3D>("Ship") ?? Stage;
+        var mesh = new QuadMesh { Size = new Vector2(QuadSide, QuadSide), FlipFaces = true };
+        Vector3 near = ship.ToGlobal(DrawPoint);
+        Vector3 eye = Camera != null ? Camera.GlobalPosition : near + Vector3.Forward;
+        float distance = Mathf.Max(near.DistanceTo(eye), SameSpot);
+        float reach = LightReach();
+        Vector3 far = near + (near - eye) / distance * reach;
+        float farScale = 1f + reach / distance;
+        foreach (Draw draw in Draws())
+        {
+            foreach (uint layer in new[] { OutsideLayer, CabinLayer })
+                quads.Add(AddQuad(ship, draw, mesh, layer, near, 1f, eye));
+            quads.Add(AddQuad(ship, draw, mesh, OutsideLayer, far, farScale, eye));
+        }
+        return quads;
+    }
+
+    // One black pixel on the screen's corner, for the canvas shader the overlay's rects use: a host that draws no
+    // canvas item before the run (the preview) would compile it in the run's first frame, 40 ms on a cold ANGLE.
+    Node AddCanvasPixel()
+    {
+        var layer = new CanvasLayer();
+        layer.AddChild(new ColorRect { Size = Vector2.One, Color = Colors.Black });
+        AddChild(layer);
+        return layer;
+    }
+
+    // How far from DrawPoint no positional light of the Stage reaches, in metres: its longest range, doubled, and a
+    // margin.
+    float LightReach()
+    {
+        float longest = 0f;
+        foreach (Node node in Stage.FindChildren("*", "Light3D", true, false))
+        {
+            if (node is OmniLight3D omni) longest = Mathf.Max(longest, omni.OmniRange);
+            else if (node is SpotLight3D spot) longest = Mathf.Max(longest, spot.SpotRange);
+        }
+        return longest * 2f + ReachMargin;
+    }
+
+    // One quad of the draw on a layer, at a place in world space, turned to face the eye.
+    static GeometryInstance3D AddQuad(Node3D ship, Draw draw, Mesh mesh, uint layer, Vector3 place, float scale,
+        Vector3 eye)
+    {
+        GeometryInstance3D quad = draw.Source == null ? new MeshInstance3D { Mesh = mesh }
+            : InstancedQuad(draw.Source, mesh);
+        quad.MaterialOverride = draw.Material;
+        quad.Layers = layer;
+        quad.CastShadow = GeometryInstance3D.ShadowCastingSetting.On;
+        ship.AddChild(quad);
+        quad.GlobalPosition = place;
+        quad.Scale = Vector3.One * scale;
+        if (place.DistanceTo(eye) > SameSpot)
+            quad.LookAt(eye);
+        return quad;
+    }
+
+    // A MultiMeshInstance3D of one instance of the quad, with the source's flags: they pick the instanced variant.
+    static MultiMeshInstance3D InstancedQuad(MultiMesh source, Mesh quad)
+    {
+        var multimesh = new MultiMesh
+        {
+            TransformFormat = source.TransformFormat,
+            UseColors = source.UseColors,
+            UseCustomData = source.UseCustomData,
+            Mesh = quad,
+            InstanceCount = 1,
+        };
+        multimesh.SetInstanceTransform(0, Transform3D.Identity);
+        if (source.UseColors) multimesh.SetInstanceColor(0, Colors.White);
+        if (source.UseCustomData) multimesh.SetInstanceCustomData(0, Colors.White);
+        // A shader may place an instance by INSTANCE_ID, so the box must not be left to the one quad.
+        return new MultiMeshInstance3D { Multimesh = multimesh, CustomAabb = new Aabb(-Vector3.One, Vector3.One * 2f) };
+    }
+}
