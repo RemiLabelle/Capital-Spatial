@@ -69,7 +69,7 @@ public partial class Subtitles : CanvasLayer
     // Made by Claude.
     public override void _EnterTree()
     {
-        if (!Engine.IsEditorHint())
+        if (!Engine.IsEditorHint() && IsInstanceValid(GameManager.Instance))
             GameManager.Instance.StateChanged += OnStateChanged;
     }
 
