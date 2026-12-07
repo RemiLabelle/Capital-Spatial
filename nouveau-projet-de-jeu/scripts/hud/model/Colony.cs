@@ -73,6 +73,7 @@ public static class Costs
     // Made by Claude.
     public static IReadOnlyList<Quantity> Parts(Cost cost) =>
         new[] { new Quantity(ResourceKind.Fe, cost.Iron), new Quantity(ResourceKind.Pl, cost.Plastic) }
+            // Made by Claude.
             .Where(p => p.Amount > 0).ToList();
 }
 

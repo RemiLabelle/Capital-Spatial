@@ -52,6 +52,7 @@ public sealed class ColonySimulation
 
     // Made by Claude.
     int DocksStanding() => new[] { Eve, Adam }.Sum(c => new[] { BuildingKind.DeliveryDock, BuildingKind.ReceivingDock }
+        // Made by Claude.
         .Count(kind => c.Buildings.Any(b => b.Kind == kind && !b.Destroyed)));
 
     // Made by Claude.

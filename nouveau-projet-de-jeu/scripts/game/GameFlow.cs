@@ -54,7 +54,6 @@ public partial class GameFlow : Node
     public override void _Ready()
     {
         CallDeferred(MethodName.Initialize);
-        if (OS.GetCmdlineUserArgs().Contains("--verify-flow")) AddChild(new Verification.FlowVerification { Flow = this });
     }
 
     // The levels are prepared by the intro's own _Ready, which runs after this node's.
@@ -114,7 +113,7 @@ public partial class GameFlow : Node
         foreach (var (planet, name) in new[] { (Planet.Eve, "eve"), (Planet.Adam, "adam") })
         {
             var session = new PlanetSession();
-            session.Setup(Levels.GetInstance(name) as Node3D ?? throw new System.InvalidOperationException($"no level {name}"), planet, _feed);
+            session.Setup(Levels.Instance(name) as Node3D ?? throw new System.InvalidOperationException($"no level {name}"), planet, _feed);
             _sessions[planet] = session;
         }
     }
@@ -123,7 +122,7 @@ public partial class GameFlow : Node
     // Made by Claude.
     void PrepareAtmospheres()
     {
-        var belt = Levels.GetInstance("belt")!;
+        var belt = Levels.Instance("belt")!;
         foreach (var (planet, name) in new[] { (Planet.Eve, "Eve"), (Planet.Adam, "Adam") })
         {
             var area = belt.GetNode<Area3D>($"{name}/AtmosphereEntry");
@@ -233,7 +232,7 @@ public partial class GameFlow : Node
     // Made by Claude.
     void PlaceTitanNear(Planet planet)
     {
-        var belt = Levels.GetInstance("belt")!;
+        var belt = Levels.Instance("belt")!;
         var from = belt.GetNode<Node3D>(planet == Planet.Eve ? "Eve" : "Adam").Position;
         var other = belt.GetNode<Node3D>(planet == Planet.Eve ? "Adam" : "Eve").Position;
         var away = (other - from).Normalized();
@@ -278,7 +277,7 @@ public partial class GameFlow : Node
     {
         _feed.Send(HudFeed.SignalName.GameStateChanged, (int)state);
         if (state != Hud.Model.GameState.Space) return;
-        var belt = Levels.GetInstance("belt")!;
+        var belt = Levels.Instance("belt")!;
         var camera = Titan.GetNodeOrNull<Camera3D>("CameraRig/SpringArm3D/Camera3D");
         _feed.Send(HudFeed.SignalName.SpaceViewChanged, camera!, Titan, belt.GetNode<Node3D>("Eve"), SpaceMarkRadius, belt.GetNode<Node3D>("Adam"), SpaceMarkRadius);
     }

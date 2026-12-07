@@ -2,7 +2,6 @@
 
 [ext_resource type="Environment" path="res://assets/surface/adam_sky.tres" id="1_sky"]
 [ext_resource type="PackedScene" path="res://assets/surface/adam_land.tscn" id="2_land"]
-[ext_resource type="PackedScene" path="res://tools/surface_walker.tscn" id="3_walker"]
 
 [node name="AdamSurface" type="Node3D"]
 
@@ -19,7 +18,3 @@ shadow_enabled = true
 directional_shadow_max_distance = 120.0
 
 [node name="Land" parent="." instance=ExtResource("2_land")]
-
-[node name="Walker" parent="." instance=ExtResource("3_walker")]
-arrival_path = NodePath("../Land/Runway/RunwayAdam/Arrival")
-play_area_path = NodePath("../Land/PlayArea")

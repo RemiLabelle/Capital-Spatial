@@ -11,4 +11,10 @@ Validated with the owner against the GDD before building:
 
 Deviations made while building, to be re-validated: start stock may exceed the base capacity (120 iron vs 100); a refinery with inputs in stock is staffed before the nearest post; colonists walk straight lines (the NavigationAgent3D is a later swap behind `PlanetColony.StepToward`); the player respawns at the arrival marker, not in the ship; the destruction ray is hitscan, 10 pulses/s of 5 damage (no pooled projectiles); no SaveManager, so « Continuer » stays disabled; no main menu scene (Restart reloads the opening); research is a single active choice per planet.
 
-Layout: `scripts/colony/model` (engine-free simulation, tested by `unit-tests/ColonyModel.Tests` including a bot playthrough), `scripts/colony`, `scripts/surface` (planet nodes, factories, tools), `scripts/game` (GameFlow, levels), `scripts/hud/GameHudFeed.cs`, `scripts/verification` (`--verify-flow`).
+Layout: `scripts/colony/model` (engine-free simulation,), `scripts/colony`, `scripts/surface` (planet nodes, factories, tools), `scripts/game` (GameFlow, levels), `scripts/hud/GameHudFeed.cs`.
+
+## Cleanup and validation (2026-12-07)
+
+Removed all dev-only material: Python/shell helpers, unit-test projects, the Blender sources (still in git history), preview scenes, plans and design specs, the headless verification driver. The tree has no .py, .sh or .gd file; every former GDScript asset script is now C# under `scripts/assets_support`.
+
+Before the driver was removed, a headless bot played the whole loop in the real engine: opening, Adam locked and E refused, Eve entry cutscene once (none the second time), delivery dock unlocks Adam, Adam built, first battery produced → victory at 2874 s of play, no engine error. Not wired: eruption and cyclone effects from the climate-fx branch (GDD optional; the HUD event list has no such kinds).

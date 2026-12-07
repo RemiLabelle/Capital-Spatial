@@ -23,8 +23,10 @@ public partial class MaterialPickup : Area3D
         CollisionLayer = 0;
         CollisionMask = 4;
         AddChild(new CollisionShape3D { Shape = new SphereShape3D { Radius = 1.6f } });
-        BodyEntered += OnBodyEntered;
     }
+
+    // Made by Claude.
+    public override void _EnterTree() => BodyEntered += OnBodyEntered;
 
     // Made by Claude.
     public override void _ExitTree() => BodyEntered -= OnBodyEntered;

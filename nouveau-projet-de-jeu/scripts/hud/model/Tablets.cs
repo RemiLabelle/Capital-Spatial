@@ -205,6 +205,7 @@ public static class Menus
                 new MenuStat("Population", report.Population.ToString()),
                 new MenuStat("Bâtiments", report.Buildings.ToString()),
             },
+            // Made by Claude.
             Buttons((MenuChoice.KeepBuilding, "Continuer à bâtir", true)), null);
 
     // Made by Claude.

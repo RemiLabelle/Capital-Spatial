@@ -46,11 +46,6 @@ public partial class PlanetSession : Node
         Feed = feed;
         Name = "PlanetSession";
         level.AddChild(this);
-        if (level.GetNodeOrNull("Walker") is { } walker)
-        {
-            level.RemoveChild(walker);
-            walker.Free();
-        }
         string runway = planet == Hud.Model.Planet.Eve ? "RunwayEve" : "RunwayAdam";
         Arrival = level.GetNode<Node3D>($"Land/Runway/{runway}/Arrival");
         ReadWater();

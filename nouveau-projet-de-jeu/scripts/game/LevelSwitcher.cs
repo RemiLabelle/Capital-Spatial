@@ -22,11 +22,6 @@ public partial class LevelSwitcher : Node3D
     [Export]
     public Godot.Collections.Array<StringName> Persistent { get; set; } = new();
 
-    /// <summary>The instance of a level, in the tree or not; null for an unknown or freed level.</summary>
-    // Made by Claude.
-    public Node GetInstance(StringName level) =>
-        _instances.TryGetValue(level, out Node node) && IsInstanceValid(node) ? node : null;
-
     /// <summary>The level Prepare shows.</summary>
     [Export]
     public StringName First { get; set; }
@@ -35,6 +30,7 @@ public partial class LevelSwitcher : Node3D
     public StringName Current { get; private set; } = new();
 
     /// <summary>The level of that name, shown or waiting out of the tree, or null if there is none (a level that was shown and replaced is freed).</summary>
+    // Made by Claude.
     public Node Instance(StringName level) => _instances.TryGetValue(level, out Node instance) && IsInstanceValid(instance) ? instance : null;
 
     /// <summary>Instantiates every level, out of the tree, and shows First. A second call does nothing.</summary>

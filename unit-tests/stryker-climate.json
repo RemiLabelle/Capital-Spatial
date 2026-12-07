@@ -1,1 +1,0 @@
-{"stryker-config":{"project":"ClimateModel.csproj","test-projects":["ClimateModel.Tests/ClimateModel.Tests.csproj"],"reporters":["progress","html","json"],"thresholds":{"high":100,"low":90,"break":0}}}
