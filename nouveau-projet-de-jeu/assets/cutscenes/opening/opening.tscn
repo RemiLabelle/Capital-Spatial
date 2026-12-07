@@ -30,6 +30,7 @@
 [ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/taxi_hover.wav" id="28_mpdc6"]
 [ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/turbine_spool.wav" id="29_dymee"]
 [ext_resource type="AudioStream" path="res://assets/cutscenes/opening/sfx/warp.wav" id="30_nkmx6"]
+[ext_resource type="PackedScene" path="res://assets/space/titan/titan_thrust.tscn" id="31_thrust"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_01hdn"]
 radius = 1.5
@@ -2239,6 +2240,54 @@ tracks/73/keys = {
 "update": 1,
 "values": [false]
 }
+tracks/74/type = "value"
+tracks/74/imported = false
+tracks/74/enabled = true
+tracks/74/path = NodePath("Stage/Ship/Titan/EngineFrontLeft/Thrust:Length")
+tracks/74/interp = 1
+tracks/74/loop_wrap = true
+tracks/74/keys = {
+"times": PackedFloat32Array(0, 94.5, 95.5, 96, 96.25, 96.5, 96.75, 97, 97.25, 97.5, 97.75, 98, 98.25, 98.5, 98.75, 99, 99.25, 99.5, 99.75, 100, 100.25, 100.5, 100.75, 101, 101.25, 101.5, 101.75, 102, 102.25, 102.5, 102.75, 103, 103.25, 103.5, 103.75, 104, 104.25, 104.5, 104.75, 105, 105.25, 105.5, 105.75, 106, 106.25, 106.5, 107.5, 122.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.000, 0.000, 0.150, 0.150, 0.155, 0.157, 0.160, 0.162, 0.163, 0.163, 0.167, 0.178, 0.194, 0.217, 0.242, 0.267, 0.293, 0.318, 0.343, 0.369, 0.394, 0.420, 0.445, 0.471, 0.496, 0.522, 0.547, 0.572, 0.598, 0.623, 0.649, 0.674, 0.700, 0.725, 0.751, 0.776, 0.802, 0.827, 0.852, 0.878, 0.903, 0.929, 0.954, 0.975, 0.989, 1.000, 0.300, 0.300]
+}
+tracks/75/type = "value"
+tracks/75/imported = false
+tracks/75/enabled = true
+tracks/75/path = NodePath("Stage/Ship/Titan/EngineFrontRight/Thrust:Length")
+tracks/75/interp = 1
+tracks/75/loop_wrap = true
+tracks/75/keys = {
+"times": PackedFloat32Array(0, 94.5, 95.5, 96, 96.25, 96.5, 96.75, 97, 97.25, 97.5, 97.75, 98, 98.25, 98.5, 98.75, 99, 99.25, 99.5, 99.75, 100, 100.25, 100.5, 100.75, 101, 101.25, 101.5, 101.75, 102, 102.25, 102.5, 102.75, 103, 103.25, 103.5, 103.75, 104, 104.25, 104.5, 104.75, 105, 105.25, 105.5, 105.75, 106, 106.25, 106.5, 107.5, 122.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.000, 0.000, 0.150, 0.150, 0.155, 0.157, 0.160, 0.162, 0.163, 0.163, 0.167, 0.178, 0.194, 0.217, 0.242, 0.267, 0.293, 0.318, 0.343, 0.369, 0.394, 0.420, 0.445, 0.471, 0.496, 0.522, 0.547, 0.572, 0.598, 0.623, 0.649, 0.674, 0.700, 0.725, 0.751, 0.776, 0.802, 0.827, 0.852, 0.878, 0.903, 0.929, 0.954, 0.975, 0.989, 1.000, 0.300, 0.300]
+}
+tracks/76/type = "value"
+tracks/76/imported = false
+tracks/76/enabled = true
+tracks/76/path = NodePath("Stage/Ship/Titan/EngineRearLeft/Thrust:Length")
+tracks/76/interp = 1
+tracks/76/loop_wrap = true
+tracks/76/keys = {
+"times": PackedFloat32Array(0, 94.5, 95.5, 96, 96.25, 96.5, 96.75, 97, 97.25, 97.5, 97.75, 98, 98.25, 98.5, 98.75, 99, 99.25, 99.5, 99.75, 100, 100.25, 100.5, 100.75, 101, 101.25, 101.5, 101.75, 102, 102.25, 102.5, 102.75, 103, 103.25, 103.5, 103.75, 104, 104.25, 104.5, 104.75, 105, 105.25, 105.5, 105.75, 106, 106.25, 106.5, 107.5, 122.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.000, 0.000, 0.150, 0.150, 0.155, 0.157, 0.160, 0.162, 0.163, 0.163, 0.167, 0.178, 0.194, 0.217, 0.242, 0.267, 0.293, 0.318, 0.343, 0.369, 0.394, 0.420, 0.445, 0.471, 0.496, 0.522, 0.547, 0.572, 0.598, 0.623, 0.649, 0.674, 0.700, 0.725, 0.751, 0.776, 0.802, 0.827, 0.852, 0.878, 0.903, 0.929, 0.954, 0.975, 0.989, 1.000, 0.300, 0.300]
+}
+tracks/77/type = "value"
+tracks/77/imported = false
+tracks/77/enabled = true
+tracks/77/path = NodePath("Stage/Ship/Titan/EngineRearRight/Thrust:Length")
+tracks/77/interp = 1
+tracks/77/loop_wrap = true
+tracks/77/keys = {
+"times": PackedFloat32Array(0, 94.5, 95.5, 96, 96.25, 96.5, 96.75, 97, 97.25, 97.5, 97.75, 98, 98.25, 98.5, 98.75, 99, 99.25, 99.5, 99.75, 100, 100.25, 100.5, 100.75, 101, 101.25, 101.5, 101.75, 102, 102.25, 102.5, 102.75, 103, 103.25, 103.5, 103.75, 104, 104.25, 104.5, 104.75, 105, 105.25, 105.5, 105.75, 106, 106.25, 106.5, 107.5, 122.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.000, 0.000, 0.150, 0.150, 0.155, 0.157, 0.160, 0.162, 0.163, 0.163, 0.167, 0.178, 0.194, 0.217, 0.242, 0.267, 0.293, 0.318, 0.343, 0.369, 0.394, 0.420, 0.445, 0.471, 0.496, 0.522, 0.547, 0.572, 0.598, 0.623, 0.649, 0.674, 0.700, 0.725, 0.751, 0.776, 0.802, 0.827, 0.852, 0.878, 0.903, 0.929, 0.954, 0.975, 0.989, 1.000, 0.300, 0.300]
+}
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_bq2jl"]
 _data = {
@@ -2291,6 +2340,18 @@ visible = false
 [node name="Pilot" type="Node3D" parent="Stage/Ship/Titan" unique_id=1654752248 instance=ExtResource("10_imcfn")]
 editor_description = "titan_pilot.tscn with his hands reaching the Titan's controls: at Brace 1 his right wrist is on the Throttle's grip and his left on the front end of the left armrest. Place it as titan_pilot.tscn: its origin is his seat, at (-0.62, 1.695, -2.0) in the Titan's frame. The marks are in the seat's frame: the Throttle is at (-0.19, 1.73, -2.10) in the Titan's frame (the Titan's Model/Throttle), the armrest's end at (-0.96, 1.78, -1.97)."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 1.695, -2)
+
+[node name="Thrust" parent="Stage/Ship/Titan/EngineFrontLeft" instance=ExtResource("31_thrust")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.6)
+
+[node name="Thrust" parent="Stage/Ship/Titan/EngineFrontRight" instance=ExtResource("31_thrust")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.6)
+
+[node name="Thrust" parent="Stage/Ship/Titan/EngineRearLeft" instance=ExtResource("31_thrust")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.6)
+
+[node name="Thrust" parent="Stage/Ship/Titan/EngineRearRight" instance=ExtResource("31_thrust")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.6)
 
 [node name="Arrival" type="Marker3D" parent="." unique_id=1567804451]
 transform = Transform3D(0.66913056, 0, -0.74314487, 0, 1, 0, 0.74314487, 0, 0.66913056, 217.4675, 8, 241.5221)
