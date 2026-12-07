@@ -102,8 +102,8 @@ small planet and fixing each flaw on it.
    starts after the skip.
 10. **Inert until played.** Before the trigger fires, the cutscene shows nothing, plays nothing, has no collider in
     physics apart from its trigger, and leaves the host's environment, cameras and lights untouched. The one
-    exception is its shader warm-up: one frame when it enters the tree, which the host covers with its loading
-    screen (see "How it runs").
+    exception is its shader warm-up: ten drawn frames when it enters the tree (see "As built"), which the host covers
+    with its loading screen (see "How it runs").
 11. **Cost.** At 1920×1080 on the dev machine (RTX 3060), every named moment renders in at most 8.3 ms GPU on native
     OpenGL (median of 120 frames); the whole run holds 60 fps on ANGLE with vsync off; the cutscene's C# allocates
     0 bytes per frame. **No hitch:** no frame of the run takes over 33 ms, frames under full black included, on GL
@@ -161,24 +161,26 @@ Paths are under `nouveau-projet-de-jeu/` unless they start with `docs/`.
 | `scripts/game/GameState.cs`, `GameManager.cs`, `CameraManager.cs` | Slides 24 – 26. Namespace `CapitalSpatial.Game`. |
 | `scripts/cutscenes/CutsceneController.cs` | Slide 28 plus the trigger, skip and `Finished`. Namespace `CapitalSpatial.Cutscenes` (all of `scripts/cutscenes`). |
 | `scripts/cutscenes/CutsceneTiming.cs` | One constant: the process priority every component applies at, after the timeline. |
+| `scripts/cutscenes/Keyed.cs`, `CutsceneRun.cs`, `Warnings.cs`, `SeededNoise.cs` | The helpers the components share: a setter that stores a new value; what the camera and the overlay share about a run; the editor's configuration warnings; the seeded noise of every shake and flicker. |
 | `scripts/cutscenes/CutsceneCamera.cs` | Camera from keyed eye, target, roll and shake. |
 | `scripts/cutscenes/CinemaOverlay.cs` | Flash, fade and letterbox. |
 | `scripts/cutscenes/FlightWorld.cs`, `CloudDeck.cs` | The world that moves; the cloud deck. |
 | `scripts/cutscenes/SeatedPose.cs`, `ShipBuffet.cs` | The pilot's seated pose; the ship's shaking. |
-| `scripts/cutscenes/plasma/*.cs` | `EntryPlasma`, `PlasmaLook`, `PlasmaTubeMesh`, `BowShock`, `PlasmaWake`, `HeadFlare`, `PlasmaSparks`, `HullGlow`, `CanopyGlow`, `AlertLamp`. Namespace `CapitalSpatial.Cutscenes.Plasma`. |
-| `scripts/cutscenes/CutsceneWarmup.cs` | Draws every shader of the cutscene for one frame when the scene enters the tree in the game, then frees what it drew (the climate design's `ClimateWarmup`). |
+| `scripts/cutscenes/plasma/*.cs` | `EntryPlasma`, `PlasmaPart` (the base of the parts), `PlasmaLook`, `PlasmaTubeMesh`, `BowShock`, `PlasmaWake`, `HeadFlare`, `PlasmaSparks`, `HullGlow`, `CanopyGlow`, `AlertLamp`, `TitanParts` (checks the Titan's nodes the glows read). Namespace `CapitalSpatial.Cutscenes.Plasma`. |
+| `scripts/cutscenes/CutsceneWarmup.cs` | Draws every shader of the cutscene for ten frames (see "As built") when the scene enters the tree in the game, then frees what it drew and drains the finalizers (the climate design's `ClimateWarmup`). |
 | `scripts/cutscenes/CutscenePreview.cs` | Preview helper: plays the cutscene when its scene starts; quits after `Finished` when asked. Never in a game scene (the `HudStandIn` precedent). |
 | `assets/audio/audio_manager.tscn` | The autoload scene: root `AudioManager`, child `MusicPlayer` (slide 14). |
 | `default_bus_layout.tres` | Master (hard limiter, ceiling -1.5 dB), Music (0 dB), SFX (+1 dB). |
 | `assets/cutscenes/eve_entry/eve_entry.tscn` | The cutscene scene. |
+| `assets/cutscenes/eve_entry/entry_ship.tscn` | The ship: the Titan, the pilot, `ShipBuffet` and the plasma, instanced by `eve_entry.tscn`. |
 | `assets/cutscenes/eve_entry/eve_entry_preview.tscn` | The cutscene plus `CutscenePreview`, for renders and for watching it. |
 | `assets/cutscenes/eve_entry/eve_entry_sky.tres` | The camera's environment: Eve's day sky (the colours of `eve_sky.tres`), fog 150 → 2600 m, glow, Linear output (no tonemapper). |
 | `assets/cutscenes/eve_entry/cloud_puff.gdshader`, `cloud_puff.tres`, `ocean.tres` | Puffs; the ocean's material on the game's `sea.gdshader`. |
 | `assets/cutscenes/eve_entry/plasma/*` | `plasma.gdshaderinc`, `bow_shock`, `plasma_wake`, `head_flare`, `plasma_sparks`, `hull_glow`, `canopy_glow` shaders; `plasma_neon.tres` (the one look). |
 | `assets/cutscenes/eve_entry/sfx/*.wav`, `cues/crackle.tres` | The eight generated sounds; the start effect's cue. |
 | `assets/space/titan/titan_pilot.tscn` | The seated pilot: the astronaut, his `SeatedPose` and its marks, placed from his seat. |
-| `tests/*`, `tools/*` | See "Tests" and "Tools". |
-| `unit-tests/tools/crap.py`, `godot_mutants.py` | One option each to name the test and namespace (defaults unchanged). |
+| `tests/*`, `tools/*` | See "Tests" and "Tools". `tests/run_eve_entry_gc_stress.sh` and `tools/eve_entry_tool_run.gd` (the start of the preview's run, shared by the frames and cost tools) are among them. |
+| `unit-tests/tools/crap.py`, `godot_mutants.py`, `godot_tests.py` | `--test` (both) and `--namespace` (`crap.py`) repeat, each to name a test or a namespace prefix (defaults unchanged); `godot_tests.py` holds the HUD's test path and the fixed-fps rule they share. |
 | `docs/superpowers/specs/2026-12-06-eve-entry-concept-C-sheet.png` | The reference. |
 
 `project.godot` gains the three autoloads in this order (CameraManager's `_Ready` reads `GameManager.Instance`):
@@ -197,8 +199,8 @@ Each is the slide's code, byte for byte apart from indentation and these deviati
 | `AudioPlayerPool` | 15 – 16 | Namespace; `#nullable enable`; one line `player.MaxDb = cue.VolumeDb;`. At distance 0 (the slide's own start effect plays at the camera) a 3D player sounds at `MaxDb`, +3 dB, whatever the cue says; the preview measured -8 and -20 dB cues coming out alike. |
 | `GameState` | 24 | Namespace. |
 | `GameManager` | 25 | Namespace; `#nullable enable`; `using Godot;` and `public partial class GameManager : Node` around the members the slide shows. |
-| `CameraManager` | 26 | Namespace; `#nullable enable`. |
-| `CutsceneController` | 28 | Namespace; `#nullable enable`; `using System.Threading.Tasks;`. Additions, each because slide 29 or the GDD asks for it and no slide shows the code: `[Export] Area3D _trigger`, `_Ready` connecting `BodyEntered`, `OnTriggerBodyEntered`; `[Signal] Finished`, emitted after `SetState(GameState.Gameplay)`; skip; the cut-off guard. |
+| `CameraManager` | 26 | Namespace; `#nullable enable`; `using Godot;` (the slide shows no `using`). |
+| `CutsceneController` | 28 | Namespace; `#nullable enable`; `using` lines for `System.Threading.Tasks`, `CapitalSpatial.Audio`, `CapitalSpatial.Game` and `Godot` (the slide shows none). Additions, each because slide 29 or the GDD asks for it and no slide shows the code: `[Export] Area3D _trigger`, `_Ready` connecting `BodyEntered`, `OnTriggerBodyEntered`, which waits for the `Warmup` child (when there is one and it is not `Done`) before `PlayOpening`; `[Signal] Finished`, emitted after `SetState(GameState.Gameplay)`; skip; the cut-off guard. |
 
 The namespaces are forced: the HUD already has `CapitalSpatial.Hud.Model.GameState` (seven states), and a global
 `GameState` hides it and breaks `Hud.cs` (checked by compiling). The slides' `private` fields and `[Export] private`
@@ -207,7 +209,9 @@ stay in these classes only.
 **The controller's additions.**
 - **Trigger.** `OnTriggerBodyEntered` is `async void` and awaits `PlayOpening()`, so an exception reaches Godot's
   log instead of vanishing with a discarded task. It plays once per instance and only while
-  `GameManager.Instance.IsGameplay`.
+  `GameManager.Instance.IsGameplay`. When a child `CutsceneWarmup` named `Warmup` exists and is not `Done`, it first
+  awaits its `WarmedUp`, then checks that the game is still in `Gameplay` and the node still in the tree, so a body
+  that reaches the trigger during the load never starts a run on cold shaders.
 - **Skip.** In `_UnhandledInput`, while its run is on, `skip_cinematic` seeks the timeline to its end. The timeline
   then finishes as if watched: the end keys apply, `AnimationFinished` fires, and the slide's `PlayOpening` ends
   normally.
@@ -256,7 +260,7 @@ EveEntry (Node3D, CutsceneController)  _timeline, _camera, _startEffect = cues/c
 ### How it runs
 
 0. **Warm-up.** When the scene enters the tree in the game, `CutsceneWarmup` draws one small quad per cutscene
-   shader in front of the current camera for one frame, under the scene's lights and the camera's environment, then
+   shader in front of the current camera for ten drawn frames (see "As built"), under the scene's lights and the camera's environment, then
    frees them. Compatibility compiles a shader on its first draw (the climate design measured 0.2 s per unshaded
    shader, and 0.7 s on GL, 2.2 s on ANGLE, for a lit one), and a slow frame would also make the timeline skip
    ahead by its length. Warming up at load keeps every frame of the run on time.
@@ -274,7 +278,7 @@ EveEntry (Node3D, CutsceneController)  _timeline, _camera, _startEffect = cues/c
    26) → `CinemaOverlay`, which listens to `GameManager.StateChanged` (and unsubscribes in `_ExitTree`), clears the
    screen → `Finished`.
 5. **Hosting rule** (for the later flight work). The cutscene never touches its host. The host loads it behind its
-   loading screen, so the warm-up frame is not seen. While the state is `Cutscene`, the host hides its own world,
+   loading screen, so the warm-up frames are not seen. While the state is `Cutscene`, the host hides its own world,
    lights and HUD (it hears `GameManager.StateChanged`, as `CameraManager` does); otherwise its sun would light the
    stage and draw a second sun disc in the sky. A host that changes scene on `Finished` does it under its own black.
 
@@ -496,12 +500,14 @@ repo's pattern (`extends SceneTree`, `check()`, `const TESTS`, `logged_errors.gd
 
 ## Tools
 
-- `tools/eve_entry_frames.gd`: stills at named moments, for the proof and for review.
-- `tools/eve_entry_cost.gd`: GPU and CPU time at the named moments, in `sea_cost.gd`'s pattern.
-- `tools/render_eve_entry.sh <godot> <ffmpeg> <out.mp4>`: Movie Maker at 60 fps and 1280×720 through
+- `tools/eve_entry_frames.gd -- <out folder> [times...]`: stills at named moments (sorted, each a number), for the proof
+  and for review; windowed, `--resolution 1280x720 --fixed-fps 60`.
+- `tools/eve_entry_cost.gd`: GPU and CPU time at the named moments, in `sea_cost.gd`'s pattern; windowed, with
+  `--resolution 1920x1080 --fullscreen` for an exact 1080p.
+- `tools/render_eve_entry.sh <godot> <ffmpeg> <out.mp4>` (ffprobe beside ffmpeg, or on PATH): Movie Maker at 60 fps and 1280×720 through
   `eve_entry_preview.tscn`, muxed to mp4 with sound.
-- `tools/make_eve_entry_sounds.sh <ffmpeg>`: regenerates the eight sounds.
-- `tools/eve_entry_proof_sheet.sh <ffmpeg> <port folder> <C folder> <out.png>`: rebuilds the proof sheet from the two
+- `tools/make_eve_entry_sounds.sh <ffmpeg> <output folder>` (bash): regenerates the eight sounds.
+- `tools/eve_entry_proof_sheet.sh <ffmpeg> <port folder> <C folder> <out.png> [times...]`: rebuilds the proof sheet from the two
   folders of stills (ffmpeg `hstack`, `vstack` and `drawtext`).
 
 ## Proof against the preview
@@ -549,7 +555,7 @@ moment the beat, the framing and the palette match, except:
 - `reset_on_save` applies RESET through the C# setters before the file is written.
 - The AnimationPlayer (priority 0) writes its keys before nodes at priority 100 process.
 - Compatibility does tonemapping (Filmic, ACES or AgX; the port keeps Linear) and `blend_premul_alpha` on both drivers.
-- One warm-up frame under the scene's lights and environment compiles the variants the run uses (the warm-up test
+- A warm-up under the scene's lights and environment compiles the variants the run uses (the warm-up test
   proves it or shows what to add).
 
 ## Left to the builder
@@ -583,7 +589,7 @@ about eight frames of 22 to 40 ms):
 - **One black canvas pixel**, for the canvas shader of the overlay: a host that draws no canvas item before the run
   (the preview) would compile it in the run's first frame (40 ms).
 
-Hosting consequence: the opening shot is visible for those ten frames (21.8 s on a cold ANGLE cache, under half a
+Hosting consequence: the opening shot is visible for those ten frames (22.3 s on a cold ANGLE cache, the last measured, under half a
 second on GL, with a 1 px black pixel in the corner), so the host covers the picture from the scene's entering the
 tree until `WarmedUp`. The class comment of `CutsceneWarmup` states this rule. Materials used as a
 `MaterialOverlay` are gathered and drawn too.
@@ -681,9 +687,69 @@ at 1280 by 720; the mp4 starts with about 11 covered black frames (0.18 s), so a
 
 ### Tests
 
-Counted from real runs at the end of the build: the timeline test 32, the parts test 56, the game flow test 29, the
-seated pose test 7, the editor test 15, the warm-up test 1 (run on GL and on ANGLE) and the look test 5 (run on GL and
-on ANGLE). All pass.
+Counted from real runs at the end of the final review fixes: the timeline test 34, the parts test 68, the game flow
+test 34, the seated pose test 11, the editor test 16, the warm-up test 2 (its runner, on GL and on ANGLE) and the look
+test 5 (run on GL and on ANGLE). All pass. The rest of the repo's tests pass too (headless, windowed, the three editor
+runners, and 179 unit tests with `dotnet test`), and the GC stress script gives 0 crashing runs of 40 (20 of each
+test).
+
+### Complexity, duplication and mutants (Task 20)
+
+- **Tools.** `unit-tests/tools/crap.py` and `godot_mutants.py` take a repeatable `--test <res path>` (default
+  `res://tests/hud_test.gd`); `crap.py` also a repeatable `--namespace <prefix>` (default `CapitalSpatial.Hud.`, with
+  `CapitalSpatial.Hud.Model.` still left out). With several tests, coverlet runs once per test and a method's coverage
+  is the best any test gave it; a test other than the default runs with `--fixed-fps 60`. The HUD runs are unchanged.
+  `godot_mutants.py` runs a mutant's tests again (twice at most) when a test process crashed instead of failing, which
+  the garbage-collector race below makes necessary.
+- **Complexity.** The four cutscene tests with `Audio.`, `Game.` and `Cutscenes.` leave no method above the CRAP
+  threshold of 10 (worst 10.0, which is not above it). To get there the long methods were split, and the code that
+  eleven components repeated moved into three small helpers: `Keyed.Store` (a setter that stores a new value),
+  `CutsceneRun` (`On`, `Unsubscribe`, `ShowAtOnce`, `Rest`: what the camera and the overlay share about a run) and
+  `Warnings.Of` (the editor's configuration warnings). `CutsceneWarmup` keeps its asynchronous steps nested in one
+  method, `HullGlow` and `BowShock` cache their materials; behaviour is unchanged (the tests above are the proof).
+- **Duplication.** `dry.py` over `scripts/cutscenes`, `audio` and `game`: 0 pairs at 0.8 or above (it was 682 before the
+  helpers).
+- **Mutants.** `godot_mutants.py` ran over the controller, the overlay, the camera, the world, the plasma hub and the
+  three helpers, with the four tests: 62 killed, 16 survived and 2 did not build. New assertions went after the
+  survivors: the game applies a stored value on its next pass and not at once, what was set before a node is ready shows
+  the moment it is, a collider nobody owns leaves physics too, a skip is consumed, the world's `Ground` warns. The files
+  that had survivors ran again: 68 killed, 8 survived, 2 did not build. Of those 8, `FlightWorld.cs:140` then fell to
+  the world test and `CutsceneRun.cs:30` to the editor test (each run by hand: the mutant tool does not run the editor).
+  Still alive, and why:
+  - `CinemaOverlay.cs:144` (`Visible = false` as `true`) and `:146` (`AddChild(rect, false, ...)` as `true`): equivalent.
+    `_Ready` applies at once and `Apply` sets every rect's `Visible`; the third argument of `AddChild` only decides how
+    the engine names a node that has no name, and each rect is named.
+  - `CutsceneRun.cs:19` (`||` as `&&`, and `return false` as `true`): reached only in the editor or after the game has
+    quit (the autoloads are gone); neither can be set up in a test without freeing an autoload. The editor test was
+    run by hand under each (`||` as `&&`, `return false` as `true`) and passes with both, so they survive: the `&&` mutant
+    differs from the code only when exactly one operand holds (the game up in the editor, or the game gone outside
+    it), and the `true` mutant only makes an editor node ask for `_Ready` again, which builds nothing twice.
+  - `EntryPlasma.cs:106` and `:107` (the editor's at-once pass over the contact light and the parts): equivalent for
+    every observation but one made inside the same editor frame as a keyed change. The editor test now checks that the
+    camera, the world and the ground are placed in the seek itself (it kills `CutsceneRun.cs:30` by hand), and that the
+    shell shows in the seek; the parts' pass survived it, because each part also shows itself on its own keyed
+    values.
+- **Slides.** Each slide class was diffed against its slide, token by token. Only the deviations the table lists remain,
+  plus two the table did not: `CameraManager` has `using Godot;`, and `CutsceneController` has the `using`s for
+  `System.Threading.Tasks`, `CapitalSpatial.Audio`, `CapitalSpatial.Game` and `Godot` (they are in the table now).
+- **A latent race at load, found on the way.** Godot's .NET glue swaps a RefCounted wrapper's GC handle between strong
+  and weak as its native reference count moves, and the finalizer thread disposes wrappers that are garbage. A wrapper
+  that C# drops while the native object lives (a `new QuadMesh()` handed to a `MeshInstance3D`, a glb `Mesh` fetched to
+  be copied) is disposed on the finalizer thread, and if the main thread fetches or instances the same native object
+  at that moment the handle is "not initialized" (`gchandle.is_released`, exit 132). It is not caused by per-frame
+  reads of script Resources: the run allocates nothing, so no collection happens during it; the window is the load
+  (instancing, each part's `Build`, the deck, the warm-up) and, in the tests, the next instancing of a scene a test
+  freed. Two fixes. Every wrapper the plasma, the deck and the warm-up create or fetch and drop is kept in a field for
+  the node's lifetime; and `CutsceneWarmup` drains the finalizers once on the main thread after its drawn frames
+  (`GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect()`), before `WarmedUp`. The test harness drains them after
+  every test and before quitting. `tests/run_eve_entry_gc_stress.sh` runs the timeline and parts tests 20 times each
+  with `DOTNET_GCgen0size` at 40000 (or `$GEN0`). Before the fix: 0 crashes in 40 runs at 40000 and 17 in 40 at 20000
+  (all in the timeline test, 17 of its 20). After: 0 in 40 at 40000 and 0 in 40 at 20000. The old code with only the
+  harness's drain still crashed 1 run in 10 at 20000, so the kept wrappers matter too. The harness's drain also took
+  the post-quit "ObjectDB instances were leaked" lines from 2 of 5 game-flow runs to 0 of 5.
+- **Noise.** After quitting, a headless run may print `ObjectDB instances were leaked` and `resources still in use`
+  (the game flow test, the editor runners, the ANGLE look run, which is known); the new `SeatedPose` test makes the
+  component log its missing-mark errors on purpose, and the harness counts them.
 
 ### Answers to the open assumptions
 
@@ -723,3 +789,20 @@ on ANGLE). All pass.
   not turned.
 - **Footrest: not needed.** `test_feet_hidden` passed: the hull hides both marks, so no model change was asked of the
   user.
+
+### Final review fixes
+
+The whole-branch review led to one fix wave. What a reader needs from it: the trigger now waits for the warm-up
+(`CutsceneController` holds the run until `WarmedUp` when a `Warmup` child is still working, and the preview does
+not wait for a warm-up that is done or absent); `CutsceneWarmup` drains the finalizers once after its drawn frames,
+and the plasma, the deck and the warm-up keep every wrapper they drop in a field (see "A latent race at load");
+`tests/run_eve_entry_gc_stress.sh` is the stress script for that race. The seated pose binds again once its marks or
+bones appear, the shared seeded noise is `SeededNoise`, the plasma parts read their hub and clocks once a frame, and
+the bow shock rebuilds a shell when its mesh or material changes. New tests came with each: the game flow test is now
+34, the parts test 68, the timeline test 34, the seated pose test 11 and the editor test 16, the counts of the
+verifier's run at the end of the wave. That run also kept the measures of the build: CRAP worst 10.0 over the
+audio, game and cutscene namespaces, and no duplicated pair at 0.8 in `scripts/cutscenes`, `audio` and `game`. The tools were hardened: `render_eve_entry.sh` finds ffprobe beside ffmpeg or
+on PATH and cleans up on a signal, `eve_entry_proof_sheet.sh` takes folders with spaces, `eve_entry_frames.gd` sorts
+its times and rejects a non-number, the frames and cost tools share `eve_entry_tool_run.gd`, `crap.py` refuses
+`--test` without `--godot` and retries a crashed run once, and `godot_mutants.py` runs the tests on the unmutated
+code first and reports a mutant whose tests crash or time out as inconclusive.

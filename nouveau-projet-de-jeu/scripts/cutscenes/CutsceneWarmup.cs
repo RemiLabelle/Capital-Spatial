@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Godot;
 
@@ -13,8 +14,11 @@ namespace CapitalSpatial.Cutscenes;
 /// variant of its own). Shadow casting is on, and a material a MultiMeshInstance3D draws goes on a one-instance
 /// MultiMesh of the same flags instead (instancing is a variant too). With them goes one black canvas pixel, for the
 /// canvas shader of the overlay. After a few drawn frames (the sky's reflection map takes several) it frees them all,
-/// hides the Stage, gives the camera back and emits WarmedUp.
-/// Hosting rule: for those DrawnFrames frames (ten: 21.8 s on a cold ANGLE shader cache, under half a second on GL)
+/// hides the Stage, gives the camera back, drains the .NET finalizers once on the main thread (the loading dropped
+/// wrappers of RefCounted objects the engine still holds; a finalizer thread that disposes one while the main thread
+/// fetches the same object ends the game with "Handle is not initialized", and the run allocates nothing, so no
+/// collection happens during it) and emits WarmedUp.
+/// Hosting rule: for those DrawnFrames frames (ten: 22.3 s on a cold ANGLE shader cache, under half a second on GL)
 /// the Stage's opening shot is on screen, with one black pixel in the screen's corner. The host must cover the
 /// picture (a loading screen or a black fade) from the scene's entering the tree until WarmedUp.
 /// A headless run never draws and RenderingServer.FramePostDraw never fires there, so it waits one ProcessFrame
@@ -33,6 +37,8 @@ public partial class CutsceneWarmup : Node
     const float ReachMargin = 20f;
     // Two points closer than this, in metres, have no direction between them.
     const float SameSpot = 1e-4f;
+    // A line of sight within this of vertical (1 minus the cosine of the angle to Up) has no usable up vector.
+    const float NearVertical = 1e-3f;
     // Render layer 1 (the outside) and layer 20 (cutscene_cabin), as the visual layers masks.
     const uint OutsideLayer = 1u;
     const uint CabinLayer = 1u << 19;
@@ -42,13 +48,20 @@ public partial class CutsceneWarmup : Node
     const int DrawnFrames = 10;
 
     bool _done;
+    // The meshes and MultiMeshes the quads are built from and the meshes it fetched to list the materials, kept until
+    // the quads are gone: a wrapper C# drops while the engine holds the object can crash the load.
+    readonly List<Resource> _kept = new();
 
-    /// <summary>Where the quads are drawn, in the Stage's Ship space, in metres. The default is the face point.</summary>
+    /// <summary>
+    /// Where the quads are drawn, in the Stage's Ship space, in metres. The default is the face point.
+    /// </summary>
     [ExportGroup("Warm-up")]
     [Export(PropertyHint.None, "suffix:m")]
     public Vector3 DrawPoint { get; set; } = new(-0.62f, 2.38f, -1.95f);
 
-    /// <summary>The cutscene's stage: every material under it is drawn. It is shown for the frame, then hidden.</summary>
+    /// <summary>
+    /// The cutscene's stage: every material under it is drawn. It is shown for the frame, then hidden.
+    /// </summary>
     [Export]
     public Node3D Stage { get; set; }
 
@@ -66,7 +79,8 @@ public partial class CutsceneWarmup : Node
     // Made by Claude.
     public override string[] _GetConfigurationWarnings() => Warnings.Of(
         (Stage == null, "Stage is not set: nothing is warmed up."),
-        (Camera == null, "Camera is not set: the shaders compile without the run's fog and glow."));
+        (Camera == null, "Camera is not set: the shaders compile without the run's fog and glow, and the quads face "
+            + "the viewport's current camera, or away from the view when there is none."));
 
     // Made by Claude.
     public override void _Ready()
@@ -136,12 +150,14 @@ public partial class CutsceneWarmup : Node
 
     // What it waits for to have drawn the quads, and how many times: a headless run never draws and FramePostDraw
     // never fires there, so it waits one ProcessFrame instead.
+    // Made by Claude.
     (GodotObject Source, StringName Signal, int Count) DrawnFrame() =>
         DisplayServer.GetName() == HeadlessDisplay
             ? (GetTree(), SceneTree.SignalName.ProcessFrame, 1)
             : (RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw, DrawnFrames);
 
-    // Frees the quads and hides the Stage (unless the scene was freed meanwhile), gives the camera back, then finishes.
+    // Frees the quads and hides the Stage (unless the scene or the Stage was freed meanwhile), gives the camera back,
+    // drains the finalizers, then finishes.
     // Made by Claude.
     void Restore(Frame frame)
     {
@@ -150,10 +166,24 @@ public partial class CutsceneWarmup : Node
         {
             foreach (Node quad in frame.Quads)
                 if (IsInstanceValid(quad)) quad.Free();
-            frame.Stage.Visible = false;
+            if (IsInstanceValid(frame.Stage)) frame.Stage.Visible = false;
+            _kept.Clear();
         }
         GiveCameraBack(frame.Before, frame.Camera);
-        if (alive) Finish();
+        if (!alive) return;
+        DrainFinalizers();
+        Finish();
+    }
+
+    // The loading is done and the run allocates nothing, so this is the quiet point to let the garbage collector run
+    // every finalizer of the wrappers loading dropped, on the main thread: left to the finalizer thread they may
+    // race a main-thread fetch of the same native object ("Handle is not initialized") and end the game.
+    // Made by Claude.
+    static void DrainFinalizers()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
     }
 
     // Made by Claude.
@@ -228,7 +258,7 @@ public partial class CutsceneWarmup : Node
     // What an instance draws: its override, else for each surface its override, else its mesh's material; and its
     // overlay, drawn over every surface whatever the rest.
     // Made by Claude.
-    static List<Material> MaterialsOf(GeometryInstance3D instance, MultiMesh source)
+    List<Material> MaterialsOf(GeometryInstance3D instance, MultiMesh source)
     {
         var drawn = new List<Material>();
         AddIfSet(drawn, instance.MaterialOverlay);
@@ -238,15 +268,16 @@ public partial class CutsceneWarmup : Node
     }
 
     // Made by Claude.
-    static void AddSurfaces(List<Material> drawn, MeshInstance3D meshInstance, MultiMesh source)
+    void AddSurfaces(List<Material> drawn, MeshInstance3D meshInstance, MultiMesh source)
     {
         Mesh mesh = MeshOf(meshInstance, source);
+        if (mesh != null) _kept.Add(mesh);
         for (int surface = 0; mesh != null && surface < mesh.GetSurfaceCount(); surface++)
             AddIfSet(drawn, SurfaceMaterial(meshInstance, mesh, surface));
     }
 
     // Made by Claude.
-    static Mesh MeshOf(MeshInstance3D meshInstance, MultiMesh source) =>
+    Mesh MeshOf(MeshInstance3D meshInstance, MultiMesh source) =>
         meshInstance != null ? meshInstance.Mesh : source?.Mesh;
 
     // A surface's override, else its mesh's material.
@@ -268,8 +299,9 @@ public partial class CutsceneWarmup : Node
         var quads = new List<Node>();
         Node3D ship = Stage.GetNodeOrNull<Node3D>("Ship") ?? Stage;
         var mesh = new QuadMesh { Size = new Vector2(QuadSide, QuadSide), FlipFaces = true };
+        _kept.Add(mesh);
         Vector3 near = ship.ToGlobal(DrawPoint);
-        Vector3 eye = Camera != null ? Camera.GlobalPosition : near + Vector3.Forward;
+        Vector3 eye = EyeOr(near + Vector3.Forward);
         float distance = Mathf.Max(near.DistanceTo(eye), SameSpot);
         float reach = LightReach();
         Vector3 far = near + (near - eye) / distance * reach;
@@ -281,6 +313,15 @@ public partial class CutsceneWarmup : Node
             quads.Add(AddQuad(ship, draw, mesh, OutsideLayer, far, farScale, eye));
         }
         return quads;
+    }
+
+    // Where the quads face: the Camera, else the viewport's current camera (the host's, current for the warm-up), else
+    // the fallback.
+    // Made by Claude.
+    Vector3 EyeOr(Vector3 fallback)
+    {
+        Camera3D view = Camera ?? GetViewport().GetCamera3D();
+        return view != null ? view.GlobalPosition : fallback;
     }
 
     // One black pixel on the screen's corner, for the canvas shader the overlay's rects use: a host that draws no
@@ -310,7 +351,7 @@ public partial class CutsceneWarmup : Node
 
     // One quad of the draw on a layer, at a place in world space, turned to face the eye.
     // Made by Claude.
-    static GeometryInstance3D AddQuad(Node3D ship, Draw draw, Mesh mesh, uint layer, Vector3 place, float scale,
+    GeometryInstance3D AddQuad(Node3D ship, Draw draw, Mesh mesh, uint layer, Vector3 place, float scale,
         Vector3 eye)
     {
         GeometryInstance3D quad = draw.Source == null ? new MeshInstance3D { Mesh = mesh }
@@ -322,13 +363,19 @@ public partial class CutsceneWarmup : Node
         quad.GlobalPosition = place;
         quad.Scale = Vector3.One * scale;
         if (place.DistanceTo(eye) > SameSpot)
-            quad.LookAt(eye);
+            quad.LookAt(eye, UpFor(eye - place));
         return quad;
     }
 
+    // The up vector for a quad looking along a line of sight: Up, unless the line is nearly vertical (then Back), as
+    // the cutscene camera does, so LookAt never gets an up parallel to the line.
+    // Made by Claude.
+    static Vector3 UpFor(Vector3 sight) =>
+        Mathf.Abs(sight.Normalized().Dot(Vector3.Up)) > 1f - NearVertical ? Vector3.Back : Vector3.Up;
+
     // A MultiMeshInstance3D of one instance of the quad, with the source's flags: they pick the instanced variant.
     // Made by Claude.
-    static MultiMeshInstance3D InstancedQuad(MultiMesh source, Mesh quad)
+    MultiMeshInstance3D InstancedQuad(MultiMesh source, Mesh quad)
     {
         var multimesh = new MultiMesh
         {
@@ -341,6 +388,7 @@ public partial class CutsceneWarmup : Node
         multimesh.SetInstanceTransform(0, Transform3D.Identity);
         if (source.UseColors) multimesh.SetInstanceColor(0, Colors.White);
         if (source.UseCustomData) multimesh.SetInstanceCustomData(0, Colors.White);
+        _kept.Add(multimesh);
         // A shader may place an instance by INSTANCE_ID, so the box must not be left to the one quad.
         return new MultiMeshInstance3D { Multimesh = multimesh, CustomAabb = new Aabb(-Vector3.One, Vector3.One * 2f) };
     }

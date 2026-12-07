@@ -3,19 +3,17 @@ using Godot;
 
 namespace CapitalSpatial.Cutscenes;
 
-/// <summary>
-/// Sits the astronaut in his seat whatever clip his AnimationPlayer plays (he has no sitting clip). It runs after the
-/// clip has posed him: it puts his hip joint on Seat, his ankles on the foot marks and his wrists on his thighs (the
-/// rest marks) or, as he braces, at the armrests' ends (the brace marks), each leg and arm reaching with two bones.
-/// His spine, neck, head and face keep the clip, so his acting still reads. Brace also closes his fingers and leans him
-/// back. The grip closes each finger joint about the axis his clips close it about (his flexion axis), unlike the
-/// preview, which closed them about the bone's X and so bent this rig's fingers sideways. The marks are Marker3D nodes,
-/// so they can be moved or keyed too. The built-in influence blends from the clip's standing pose (0) to seated (1).
-/// It reads each bone's pose in the skeleton's space from a cache it fills once a frame and keeps in step with what it
-/// writes. It needs all seven marks and every bone it moves. It checks them when it first meets his skeleton and again
-/// after the editor reloads the C# assembly (the marks also if one goes after that): with one missing it logs one error
-/// and leaves him to his clip until it checks again.
-/// </summary>
+/// <summary> Sits the astronaut in his seat whatever clip his AnimationPlayer plays (he has no sitting clip). It runs
+/// after the clip has posed him: it puts his hip joint on Seat, his ankles on the foot marks and his wrists on his
+/// thighs (the rest marks) or, as he braces, at the armrests' ends (the brace marks), each leg and arm reaching with
+/// two bones. His spine, neck, head and face keep the clip, so his acting still reads. Brace also closes his fingers
+/// and leans him back. The grip closes each finger joint about the axis his clips close it about (his flexion axis).
+/// The marks are Marker3D nodes, so they can be moved or keyed too. The built-in influence blends from the clip's
+/// standing pose (0) to seated (1). It reads each bone's pose in the skeleton's space from a cache it fills once a
+/// frame and keeps in step with what it writes. It needs all seven marks and every bone it moves. It checks them when
+/// it first meets his skeleton, after the editor reloads the C# assembly and when a mark goes: with one missing it logs
+/// one error (again only when what is missing changes) and leaves him to his clip, and it binds again on the first
+/// frame that has them all, so marks assigned in the inspector after the node was added take effect at once. </summary>
 [Tool]
 [GlobalClass]
 public partial class SeatedPose : SkeletonModifier3D
@@ -31,8 +29,8 @@ public partial class SeatedPose : SkeletonModifier3D
     const float ReachSlack = 1e-4f;
     // The axes his clips close his finger joints about, each in the bone's rest frame: a positive turn closes the hand.
     // Measured over his nine acting clips, which turn each joint about one axis only. A Proximal (knuckle) axis is the
-    // mean of his index and middle fingers' (1.5° apart), an Intermediate one likewise (3° apart); the two joints' axes
-    // are 19° apart. His hands are mirrored: a right axis is the left one with y and z negated.
+    // mean of his index and middle fingers' (1.5° apart), an Intermediate one likewise (3° apart); the two joints'
+    // axes are 19° apart. His hands are mirrored: a right axis is the left one with y and z negated.
     static readonly Vector3 LeftProximalFlexion = new Vector3(-0.321f, 0f, 0.947f).Normalized();
     static readonly Vector3 RightProximalFlexion = new Vector3(-0.321f, 0f, -0.947f).Normalized();
     static readonly Vector3 LeftIntermediateFlexion = new Vector3(0.007f, 0f, 1f).Normalized();
@@ -65,6 +63,7 @@ public partial class SeatedPose : SkeletonModifier3D
     {
         public Skeleton3D Skeleton;
         public bool Complete; // whether the skeleton has every bone it moves and all seven marks were set
+        public string Missing = ""; // what was not there when it was not Complete
         public int Hips;
         public Limb LeftLeg, RightLeg, LeftArm, RightArm;
         public int[] GripBones; // the bone of each joint in Grip
@@ -123,7 +122,13 @@ public partial class SeatedPose : SkeletonModifier3D
         }
     }
 
+    // Fingers pointing this close to straight along the up axis (or two opposed) have no palm side to turn about.
+    const float MostParallel = 0.999f;
+
     Binding _binding; // null until it first runs, and again after the editor reloads the C# assembly
+    // The seven marks by name, in one array filled in place each time: asking whether they are all there runs every
+    // frame.
+    (string Name, Node3D Mark)[] _marks;
 
     /// <summary>
     /// How far he braces: 0 relaxed, wrists on his thighs; 1 gripping the armrests' ends, fingers closed, leaning back
@@ -184,13 +189,36 @@ public partial class SeatedPose : SkeletonModifier3D
     // Made by Claude.
     public override string[] _GetConfigurationWarnings()
     {
+        var warnings = new List<string>();
         var unset = new List<string>();
         foreach ((string name, Node3D mark) in Marks())
-            if (mark == null) unset.Add(name);
-        return unset.Count == 0
-            ? []
-            : [$"Marks not set: {string.Join(", ", unset)}. All seven are needed: without them it logs an error when "
-                + "it first runs and leaves him standing in his clip."];
+            if (!IsInstanceValid(mark)) unset.Add(name);
+        if (unset.Count > 0)
+            warnings.Add($"Marks not set: {string.Join(", ", unset)}. All seven are needed: without them it logs an "
+                + "error when it first runs and leaves him standing in his clip.");
+        string fingers = FingersProblem();
+        if (fingers != null) warnings.Add(fingers);
+        return warnings.ToArray();
+    }
+
+    // What is wrong with RestFingers and BraceFingers, or null: each must point somewhere, not along the up axis, and
+    // the two not opposite ways (his fingers turn between them through the straight line, which passes through zero).
+    // Made by Claude.
+    string FingersProblem()
+    {
+        foreach ((string name, Vector3 fingers) in new[] { (nameof(RestFingers), RestFingers),
+                     (nameof(BraceFingers), BraceFingers) })
+        {
+            if (fingers.LengthSquared() < 1e-6f)
+                return $"{name} is zero: his fingers have no direction, so his hand keeps its rest orientation.";
+            if (Mathf.Abs(fingers.Normalized().Y) > MostParallel)
+                return $"{name} points along the up axis: his palm has no side to face, so his hand keeps its "
+                    + "rest orientation.";
+        }
+        if (RestFingers.Normalized().Dot(BraceFingers.Normalized()) < -MostParallel)
+            return "RestFingers and BraceFingers point opposite ways: his fingers turn through zero as he braces, "
+                + "so his hand keeps its rest orientation.";
+        return null;
     }
 
     // Made by Claude.
@@ -211,14 +239,23 @@ public partial class SeatedPose : SkeletonModifier3D
         CurlFingers(skeleton, brace);
     }
 
-    // Binds to the skeleton when it has not, or its marks changed; whether it can pose him.
+    // Binds to the skeleton when it has not, or a mark went; while it cannot, it looks again each frame (a mark set or
+    // a bone named since). Whether it can pose him.
     // Made by Claude.
     bool IsBound(Skeleton3D skeleton)
     {
-        if (_binding == null || _binding.Skeleton != skeleton || (_binding.Complete && !MarksSet()))
-            _binding = Bind(skeleton);
+        if (NeedsBinding(skeleton)) _binding = Bind(skeleton, MissingOf(skeleton));
         return _binding.Complete;
     }
+
+    // Made by Claude.
+    bool NeedsBinding(Skeleton3D skeleton) =>
+        _binding == null || _binding.Skeleton != skeleton || !_binding.Complete || !MarksSet();
+
+    // What a failed binding to this skeleton lacked, so Bind reports only the names that are new.
+    // Made by Claude.
+    string MissingOf(Skeleton3D skeleton) =>
+        _binding is { Complete: false } failed && failed.Skeleton == skeleton ? failed.Missing : "";
 
     // Made by Claude.
     void PlaceLimbs(Skeleton3D skeleton, Transform3D toSkeleton, float brace)
@@ -240,23 +277,27 @@ public partial class SeatedPose : SkeletonModifier3D
             Curl(skeleton, _binding.GripBones[i], Grip[i].Axis, curl * Grip[i].Share, brace);
     }
 
-    (string Name, Node3D Mark)[] Marks() =>
-    [
-        (nameof(Seat), Seat), (nameof(LeftFoot), LeftFoot), (nameof(RightFoot), RightFoot),
-        (nameof(LeftHandRest), LeftHandRest), (nameof(RightHandRest), RightHandRest),
-        (nameof(LeftHandBrace), LeftHandBrace), (nameof(RightHandBrace), RightHandBrace),
-    ];
+    // The seven marks by name, in the array kept for it (it is filled each call, so a frame allocates nothing).
+    (string Name, Node3D Mark)[] Marks()
+    {
+        _marks ??= new (string, Node3D)[7];
+        _marks[0] = (nameof(Seat), Seat);
+        _marks[1] = (nameof(LeftFoot), LeftFoot);
+        _marks[2] = (nameof(RightFoot), RightFoot);
+        _marks[3] = (nameof(LeftHandRest), LeftHandRest);
+        _marks[4] = (nameof(RightHandRest), RightHandRest);
+        _marks[5] = (nameof(LeftHandBrace), LeftHandBrace);
+        _marks[6] = (nameof(RightHandBrace), RightHandBrace);
+        return _marks;
+    }
 
     // Made by Claude.
-    bool MarksSet() => BodyMarksSet() && HandMarksSet();
-
-    // Made by Claude.
-    bool BodyMarksSet() => IsInstanceValid(Seat) && IsInstanceValid(LeftFoot) && IsInstanceValid(RightFoot);
-
-    // Made by Claude.
-    bool HandMarksSet() =>
-        IsInstanceValid(LeftHandRest) && IsInstanceValid(RightHandRest)
-        && IsInstanceValid(LeftHandBrace) && IsInstanceValid(RightHandBrace);
+    bool MarksSet()
+    {
+        foreach ((string _, Node3D mark) in Marks())
+            if (!IsInstanceValid(mark)) return false;
+        return true;
+    }
 
     // A leg: the knee ahead and up, the ankle on `ankle`, the sole flat but for FootPitch.
     // Made by Claude.
@@ -281,14 +322,26 @@ public partial class SeatedPose : SkeletonModifier3D
         Vector3 elbow = MiddleJoint(arm, shoulder, wrist, pole);
         Aim(skeleton, arm.Upper, elbow - shoulder);
         Aim(skeleton, arm.Lower, wrist - _binding.Global[arm.Lower].Origin);
-        Vector3 fingers = RestFingers.Normalized().Lerp(BraceFingers.Normalized(), brace).Normalized();
+        Vector3 fingers = RestFingers.Normalized().Lerp(BraceFingers.Normalized(), brace);
         var up = new Vector3(0f, arm.Side, 0f);
-        Vector3 palmSide = (up - fingers * fingers.Dot(up)).Normalized();
+        Vector3 palmSide = Vector3.Zero;
+        if (fingers.LengthSquared() >= 1e-6f)
+        {
+            fingers = fingers.Normalized();
+            palmSide = up - fingers * fingers.Dot(up);
+        }
+        if (palmSide.LengthSquared() < 1e-6f)
+        {
+            // No direction to point or no side to face (the configuration warning says so): the hand keeps its rest.
+            SetGlobalBasis(skeleton, arm.End, skeleton.GetBoneGlobalRest(arm.End).Basis);
+            return;
+        }
+        palmSide = palmSide.Normalized();
         SetGlobalBasis(skeleton, arm.End, new Basis(palmSide, fingers, palmSide.Cross(fingers)));
     }
 
-    // A finger joint, from the clip's rotation toward its grip, its rest closed `curl` radians about `axis` (in its rest
-    // frame), by `brace`.
+    // A finger joint, from the clip's rotation toward its grip, its rest closed `curl` radians about `axis` (in its
+    // rest frame), by `brace`.
     // Made by Claude.
     void Curl(Skeleton3D skeleton, int bone, Vector3 axis, float curl, float brace)
     {
@@ -347,9 +400,10 @@ public partial class SeatedPose : SkeletonModifier3D
     }
 
     // Checks the seven marks, finds every bone it moves on `skeleton` and orders the cache. With a mark or a bone
-    // missing, one error, and he is left to his clip: the binding comes back not Complete.
+    // missing, one error (none when `before`, what the last try found missing, says the same), and he is left to his
+    // clip: the binding comes back not Complete.
     // Made by Claude.
-    Binding Bind(Skeleton3D skeleton)
+    Binding Bind(Skeleton3D skeleton, string before)
     {
         var missing = new List<string>();
         foreach ((string name, Node3D mark) in Marks())
@@ -376,8 +430,9 @@ public partial class SeatedPose : SkeletonModifier3D
         binding.Complete = missing.Count == 0;
         if (!binding.Complete)
         {
-            GD.PushError($"SeatedPose on skeleton {skeleton.Name}: no {string.Join(", ", missing)}; "
-                + "he is left to his clip.");
+            binding.Missing = string.Join(", ", missing);
+            if (binding.Missing != before)
+                GD.PushError($"SeatedPose on skeleton {skeleton.Name}: no {binding.Missing}; he is left to his clip.");
             return binding;
         }
         foreach (Limb limb in new[] { binding.LeftLeg, binding.RightLeg, binding.LeftArm, binding.RightArm })

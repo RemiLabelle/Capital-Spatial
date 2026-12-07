@@ -22,12 +22,7 @@ public partial class ShipBuffet : Node3D
     static readonly Vector3 TurnRows = new(290f, 320f, 350f);
     const float TurnYRate = 0.7f;
 
-    readonly FastNoiseLite _noise = new()
-    {
-        Seed = 5,
-        NoiseType = FastNoiseLite.NoiseTypeEnum.Simplex,
-        Frequency = 1f,
-    };
+    readonly FastNoiseLite _noise = SeededNoise.Simplex(5);
     float _buffet;
 
     /// <summary>The cutscene's timeline: its position is the shake's clock. Unset, the shake stands still.</summary>

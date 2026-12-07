@@ -19,7 +19,7 @@ void vertex() {
 void fragment() {
 	float u = UV.y;
 	// The tube shows up to trail of its length, fading out from a share of that.
-	float shown = (1.0 - smoothstep(trail * 0.35,max(trail, 1e-4), u)) * smoothstep(0.0, 0.04, u);
+	float shown = (1.0 - smoothstep(trail * 0.35, max(trail, 1e-4), u)) * smoothstep(0.0, 0.04, u);
 	float through = pow(min(abs(dot(NORMAL, VIEW)) / max(length(NORMAL), 1e-4), 1.0), 1.6);
 	float flow = fx_time * 5.0;
 	float streaks = plasma_fbm_wrapped(vec2(UV.x, u * 3.0 - flow), int(round(34.0 * noise_scale)));

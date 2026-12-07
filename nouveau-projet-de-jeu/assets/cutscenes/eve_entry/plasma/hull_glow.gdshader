@@ -17,6 +17,8 @@ varying vec3 ship_normal;
 void vertex() {
 	VERTEX += NORMAL * inflate;
 	ship_position = (to_ship * vec4(VERTEX, 1.0)).xyz;
+	// mat3(to_ship) turns a normal correctly for a rotation and a uniform scale, which is all the Titan has (titan.glb
+	// has no scale); a non-uniform scale in the glb would need the inverse transpose.
 	ship_normal = normalize(mat3(to_ship) * NORMAL);
 }
 

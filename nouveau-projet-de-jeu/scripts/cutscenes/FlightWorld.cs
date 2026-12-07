@@ -10,7 +10,8 @@ namespace CapitalSpatial.Cutscenes;
 /// x = -IslandOffset.X of ground space, over (-IslandOffset.X, -(IslandOffset.Y + Distance)).
 /// Keyed setters store; it applies once per frame after the timeline, and at once in the editor. It lives under the
 /// cutscene's Stage, whose process is off outside a run. In the game it takes every collision object below it out of
-/// physics as it comes in: the land brings its ground, rocks, deposits and areas.
+/// physics as it comes in, once, at _Ready: the land brings its ground, rocks, deposits and areas. The world's children
+/// are fixed at load, so a collision object added below it later stays in physics.
 /// </summary>
 [Tool]
 [GlobalClass]

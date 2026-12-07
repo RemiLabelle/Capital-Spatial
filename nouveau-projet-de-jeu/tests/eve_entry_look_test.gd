@@ -35,7 +35,7 @@ const FIRE_AT := 10.0
 const FIRE_OVER_C := 3.0
 const FIRE_FLOOR := 0.001
 # Concept C's own look of the fire, which the baseline puts back next to Cover 0 and Rim 0: the shells' edge and core
-# colours, and the head flare's render priority (Task 13 changed them to cyan, a capped core and 0).
+# colours, and the head flare's render priority (the shipped look has them cyan, with a capped core and priority 0).
 const C_EDGE_COLOR := Color(0.18, 0.3, 1.0)
 const C_CORE_COLOR := Color(0.9, 0.97, 1.0)
 const C_FLARE_PRIORITY := 3
@@ -45,10 +45,9 @@ const HULL_GLOW := PLASMA + "/HullGlow"
 const FLARE := PLASMA + "/Flare"
 # Every node that draws the fire: the shells, the wake, the head flare, the sparks and the hull glow (its light; its
 # copies on the Titan's meshes are hidden separately). CanopyGlow and AlertLamp stay.
-const FIRE_PARTS := [PLASMA + "/BowShock", PLASMA + "/Wake", PLASMA + "/Flare", PLASMA + "/Sparks", PLASMA + "/HullGlow"]
+const FIRE_PARTS := [PLASMA + "/BowShock", PLASMA + "/Wake", PLASMA + "/Flare", PLASMA + "/Sparks",
+	PLASMA + "/HullGlow"]
 const HULL_COPY := "HullGlowCopy"
-const SCRATCH := ".superpowers/sdd/2026-12-06-eve-entry-cutscene/scratch/t13"
-const SCRATCH_REVEAL := ".superpowers/sdd/2026-12-06-eve-entry-cutscene/scratch/t14"
 # A frame that shows something: at least this share of its pixels is further from the median colour than this.
 const BUSY_SHARE := 0.05
 const BUSY_DISTANCE := 8
@@ -57,8 +56,8 @@ const START_FRAMES := 600
 const SETTLE_FRAMES := 3
 const STILL_AT := 5.0
 const STILL_FRAMES := 10
-# Two renders of one paused moment differ by 1 in a few dozen pixels and by 2 in one now and then, on both drivers
-# (kept the same with the sparks, the wake, the pilot and the clouds each hidden in turn): the renderer is not bit-stable.
+# Two renders of one paused moment differ by 1 in a few dozen pixels and by 2 in one now and then, on both drivers (kept
+# the same with the sparks, the wake, the pilot and the clouds each hidden in turn): the renderer is not bit-stable.
 const STILL_TOLERANCE := 2
 const RATE_AT := 8.5
 const RATE_TOLERANCE := 2
@@ -70,11 +69,10 @@ const SUN := "EveEntry/Stage/World/Ground/Sun"
 const REVEAL_AT := 13.0
 # Concept C's frame at 13.0 s (1280x720, black bars included), cut with
 #   ffmpeg -ss 13.0 -i 2026-12-06-eve-entry-concept-C-one-take.mp4 -frames:v 1 13.0.png
-# The box around the ship, read by eye with 10 px of margin: x 715 to 985, y 330 to 490 (the ship itself spans about
-# x 725 to 975, y 340 to 480). And the mean Rec. 709 luma (0 to 1) of the pixels inside the box whose colour is further
-# than 0.1 (in any channel) from the median of the box's border pixels, per channel: the ship, not the sky around it
-# (29861 of the box's 43200 pixels; measured with Pillow and numpy on the box's pixels / 255).
-const PREVIEW_SHIP_RECT_13S := Rect2i(715, 330, 270, 160)
+# The mean Rec. 709 luma (0 to 1) of the pixels inside a box around the ship (read by eye with 10 px of margin: x 715
+# to 985, y 330 to 490) whose colour is further than 0.1 (in any channel) from the median of the box's border pixels,
+# per channel: the ship, not the sky around it (29861 of the box's 43200 pixels; measured with Pillow and numpy on the
+# box's pixels / 255).
 const PREVIEW_SHIP_LUMA_13S := 0.536176
 const PREVIEW_FRAME_WIDTH := 1280.0
 const PREVIEW_SHIP_MARGIN := 10.0
@@ -87,11 +85,8 @@ const SKELETON := "EveEntry/Stage/Ship/Body/Pilot/Astronaut/MainCharacter/Skelet
 func _initialize() -> void:
 	begin()
 	await process_frame # the autoloads are ready only from here
-	await run(test_core_not_clipped)
-	await run(test_fire_reads_over_cloud)
-	await run(test_frozen_moment_is_still)
-	await run(test_frame_rate_does_not_matter)
-	await run(test_reveal_lit_side)
+	for test: String in TESTS:
+		await run(Callable(self, test))
 	finish(TESTS)
 
 
@@ -150,10 +145,10 @@ func test_fire_reads_over_cloud() -> void:
 	var on := fire_pixels(image_on, image_off, rows)
 	var c_look := fire_pixels(image_c, image_off, rows)
 	var needed := FIRE_OVER_C * maxf(c_look, FIRE_FLOOR * picture_pixels)
-	save_frames(image_on, image_off, image_c)
 	check(busy_share(image_on) >= BUSY_SHARE and not copies.is_empty() and on > 0 and on >= needed,
 		"test_fire_reads_over_cloud",
-		"fire pixels at %.1f s: %d as keyed, %d with C's pure light and colours, %.0f needed (%.0fx that or %.1f %% of the %d-pixel picture)"
+		("fire pixels at %.1f s: %d as keyed, %d with C's pure light and colours, %.0f needed "
+		+ "(%.0fx that or %.1f %% of the %d-pixel picture)")
 		% [FIRE_AT, on, c_look, needed, FIRE_OVER_C, FIRE_FLOOR * 100.0, picture_pixels])
 	await end_run(preview)
 
@@ -210,10 +205,10 @@ func test_reveal_lit_side() -> void:
 	var angle := rad_to_deg((sun.global_basis.z).angle_to(camera.global_position - centre))
 	var luma := ship_luma(image, box)
 	check(ship != null and box.size.x > 0 and angle <= MOST_LIT_ANGLE and luma > PREVIEW_SHIP_LUMA_13S,
-		"test_reveal_lit_side", ("at %.1f s the sun and the camera are %.1f degrees apart seen from the ship (at most %.0f); "
-		+ "its box %s has a mean luma of %.4f (the preview's %.4f)") % [REVEAL_AT, angle, MOST_LIT_ANGLE, box, luma,
-		PREVIEW_SHIP_LUMA_13S])
-	save_reveal_frame(image, "reveal_%.1fs.png" % REVEAL_AT)
+		"test_reveal_lit_side",
+		("at %.1f s the sun and the camera are %.1f degrees apart seen from the ship (at most %.0f); "
+		+ "its box %s has a mean luma of %.4f (the preview's %.4f)")
+		% [REVEAL_AT, angle, MOST_LIT_ANGLE, box, luma, PREVIEW_SHIP_LUMA_13S])
 	await end_run(preview)
 
 
@@ -297,16 +292,6 @@ func fire_pixels(image: Image, without: Image, rows: Vector2i) -> int:
 	return count
 
 
-## The three frames of the fire test, for looking at: the scratch folder, when it exists (a checkout without it saves nothing).
-func save_frames(on: Image, off: Image, c_look: Image) -> void:
-	var folder := ProjectSettings.globalize_path("res://").path_join("../" + SCRATCH)
-	if not DirAccess.dir_exists_absolute(folder):
-		return
-	on.save_png(folder.path_join("fire_10s_on.png"))
-	off.save_png(folder.path_join("fire_10s_off.png"))
-	c_look.save_png(folder.path_join("fire_10s_c_look.png"))
-
-
 ## The Titan's meshes (internal children left out), whose boxes make the ship's.
 func ship_meshes(preview: Node) -> Array:
 	return preview.get_node(SHIP_MODEL).find_children("*", "MeshInstance3D", true, false)
@@ -348,8 +333,8 @@ func ship_box(preview: Node, camera: Camera3D, image: Image) -> Rect2i:
 	return Rect2i(from, (to - from).max(Vector2i.ZERO))
 
 
-## The mean Rec. 709 luma of the pixels of a box that differ, in some channel, from the median of the box's border pixels
-## (per channel) by more than SHIP_DIFFERS: the ship, not the sky around it. 0 when none does.
+## The mean Rec. 709 luma of the pixels of a box that differ, in some channel, from the median of the box's border
+## pixels (per channel) by more than SHIP_DIFFERS: the ship, not the sky around it. 0 when none does.
 func ship_luma(image: Image, box: Rect2i) -> float:
 	if box.size.x < 3 or box.size.y < 3:
 		return 0.0
@@ -364,7 +349,7 @@ func ship_luma(image: Image, box: Rect2i) -> float:
 	for channel in 3:
 		var values := border.map(func(c: Color) -> float: return c[channel])
 		values.sort()
-		median.append(values[values.size() / 2])
+		median.append(values[int(values.size() / 2.0)])
 	var sum := 0.0
 	var count := 0
 	for y in range(box.position.y, box.end.y):
@@ -374,13 +359,6 @@ func ship_luma(image: Image, box: Rect2i) -> float:
 				sum += 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
 				count += 1
 	return sum / count if count > 0 else 0.0
-
-
-## A frame of the reveal, for looking at: the scratch folder, when it exists.
-func save_reveal_frame(image: Image, file: String) -> void:
-	var folder := ProjectSettings.globalize_path("res://").path_join("../" + SCRATCH_REVEAL)
-	if DirAccess.dir_exists_absolute(folder):
-		image.save_png(folder.path_join(file))
 
 
 func end_run(preview: Node) -> void:

@@ -7,7 +7,8 @@ extends "res://tests/cutscene_harness.gd"
 ## dotnet build "Nouveau projet de jeu.sln"
 ## godot --headless --path . --fixed-fps 60 -s tests/eve_entry_timeline_test.gd
 ## The harness it extends fails a test on what the engine logs, and quits with 1 if a test fails or never reported.
-## _initialize() runs the tests in the order of TESTS: a new test is its name added there and a function of that name.
+## _initialize() runs every test named in TESTS, in that order: a new test is its name added there and a function of
+## that name.
 
 const SCENE := "res://assets/cutscenes/eve_entry/eve_entry.tscn"
 const SKY := "res://assets/cutscenes/eve_entry/eve_entry_sky.tres"
@@ -17,6 +18,7 @@ const TESTS := [
 	"test_structure",
 	"test_tracks_resolve",
 	"test_four_track_types",
+	"test_beats_are_where_the_spec_has_them",
 	"test_keys_on_the_grid",
 	"test_fade_ends_black",
 	"test_reset_is_idle",
@@ -33,6 +35,7 @@ const TESTS := [
 	"test_eye_acceleration",
 	"test_no_rubber_band",
 	"test_roll_rate",
+	"test_picture_top_never_pops",
 	"test_shake_quiet_on_his_face",
 	"test_feet_hidden",
 	"test_pitch_follows_the_path",
@@ -86,16 +89,14 @@ const SEA_RADIUS := 9000.0
 # neighbours, cannot follow it: its best with 10 keys is about 1.3 m (searched over key frames, minimax values).
 const WORLD_TOLERANCE := 1.0
 # The swoop baseline: the largest on-screen move of any puff centre of the cloud deck between two 1/30 s samples from
-# 9.6 to 10.45 s, measured on the converted C keys of Task 10 (commit 2b3c20c's eve_entry.tscn: the camera and world keys
-# before Tasks 11 and 12 rekeyed them, which this file no longer holds) through a 1280x720 SubViewport camera with the
-# CutsceneCamera's keyed fov at each sample, its near, far and keep_aspect, over the puffs that are in front of the
-# camera and inside the picture at both samples (27 samples; the worst at 10.4667 s). The deck is the one of Task 12:
-# Count 800, Radius 2400, BaseHeight 254, Thickness 70, ClearCentre (-223, 1097), ClearRadius 320, LaneHalfWidth 200,
-# LaneEnd 3098, DiveCloud (-190, 235, 1340), DeckSeed 7: 4466 puffs with the low clouds and the dive cloud. (Task 10
-# measured 122.26 over the earlier deck, BaseHeight 300 and DiveCloud (-190, 240, 1252.5), with the camera's fov at 0 s,
-# 16 degrees, copied once instead of the keyed one: 70.46 px with the keyed fov over that deck.)
+# 9.6 to 10.45 s, measured on the converted C keys (the camera and world keys as first converted from C's) through a
+# 1280x720 SubViewport camera with the CutsceneCamera's keyed fov at each sample, its near, far and keep_aspect, over
+# the puffs that are in front of the camera and inside the picture at both samples (27 samples; the worst at
+# 10.4667 s). The deck: Count 800, Radius 2400, BaseHeight 254, Thickness 70, ClearCentre (-223, 1097), ClearRadius 320,
+# LaneHalfWidth 200, LaneEnd 3098, DiveCloud (-190, 235, 1340), DeckSeed 7: 4466 puffs with the low clouds and the dive
+# cloud.
 const PREVIEW_SWOOP_PUFF_PX := 69.55
-# C's ShakeSpeed keys: linear between them, 8 a second after the last.
+# C's ShakeSpeed keys: linear between them, then 8 a second (the last key's) to the end.
 const C_SHAKE_TIMES := [0.0, 3.3, 5.5, 9.6, 10.62, 11.8]
 const C_SHAKE_SPEED := [4.0, 4.0, 10.0, 12.0, 12.0, 8.0]
 # The tracks with a 10.619 / 10.62 pair in C, as paths: [the key C had before the pair, its value at 10.619, its
@@ -140,6 +141,8 @@ const TURNAROUND := -60.0
 # The roll's change per 1/60 s sample, in degrees, stays under this.
 const ROLL_STEP := 0.5
 const QUIET_SHAKE := 0.1
+# The picture's top turns by less than this, in degrees, between two 1/60 s samples (test_picture_top_never_pops).
+const TOP_TURN_STEP := 3.0
 const FRAME_SIZE := Vector2i(1280, 720)
 # The flight tests. The nose follows the flown path within this many degrees wherever the flash is not yet white, and
 # turns by less than PITCH_STEP degrees per 1/60 s sample everywhere.
@@ -190,38 +193,8 @@ const RNG_SEED := 7
 func _initialize() -> void:
 	begin()
 	await process_frame # the autoloads are ready only from here
-	await run(test_structure)
-	await run(test_tracks_resolve)
-	await run(test_four_track_types)
-	await run(test_keys_on_the_grid)
-	await run(test_fade_ends_black)
-	await run(test_reset_is_idle)
-	await run(test_loops_never_jump)
-	await run(test_island_where_c_had_it)
-	await run(test_world_keys_are_few)
-	await run(test_shake_phase_is_the_integral)
-	await run(test_brace_is_eased)
-	await run(test_steps_under_the_white)
-	await run(test_no_constant_tracks)
-	await run(test_no_light_toggles)
-	await run(test_face_in_sight)
-	await run(test_push_in_is_steady)
-	await run(test_eye_acceleration)
-	await run(test_no_rubber_band)
-	await run(test_roll_rate)
-	await run(test_shake_quiet_on_his_face)
-	await run(test_feet_hidden)
-	await run(test_pitch_follows_the_path)
-	await run(test_pitch_is_smooth)
-	await run(test_white_before_the_puffs)
-	await run(test_into_and_out_of_the_deck)
-	await run(test_sea_past_the_fog)
-	await run(test_swoop_puff_motion)
-	await run(test_glow_follows_the_fire)
-	await run(test_reveal_moves)
-	await run(test_reveal_island_holds)
-	await run(test_seek_equals_play)
-	await run(test_global_rng_untouched)
+	for test: String in TESTS:
+		await run(Callable(self, test))
 	finish(TESTS)
 
 
@@ -244,7 +217,8 @@ func test_structure() -> void:
 	var players_ok: bool = owned == [timeline] and inside.size() == players.size() - 1 and players.size() >= 3 \
 		and animations == ["RESET", "opening"] and is_equal_approx(timeline.get_animation("opening").length, LENGTH)
 	var readers := nodes_of(scene).filter(func(node: Node) -> bool: return "Timeline" in node)
-	var readers_ok: bool = readers.size() >= 2 and readers.all(func(node: Node) -> bool: return node.get("Timeline") == timeline)
+	var readers_ok: bool = readers.size() >= 2 \
+		and readers.all(func(node: Node) -> bool: return node.get("Timeline") == timeline)
 	var trigger := scene.get_node("Trigger") as Area3D
 	var shapes := trigger.find_children("*", "CollisionShape3D", true, false)
 	var trigger_ok: bool = trigger.collision_layer == 0 and trigger.collision_mask == 1 and trigger.monitoring \
@@ -254,13 +228,15 @@ func test_structure() -> void:
 		and scene.get("_trigger") == trigger and scene.get("_startEffect") != null
 	var previews := nodes_of(scene).filter(func(node: Node) -> bool:
 		return node.get_script() != null and node.get_script().resource_path == PREVIEW_SCRIPT)
-	var detail := "camera %s, players %s (%d owned, %d inside), animations %s, %d Timeline readers %s, trigger %s, " 		+ "the controller wired %s, %d preview nodes"
+	var detail := ("camera %s, players %s (%d owned, %d inside), animations %s, %d Timeline readers %s, trigger %s, "
+		+ "the controller wired %s, %d preview nodes")
 	check(camera_ok and players_ok and readers_ok and trigger_ok and wired and previews.is_empty(), "test_structure",
 		detail % [camera_ok, players_ok, owned.size(), inside.size(), animations, readers.size(), readers_ok,
 		trigger_ok, wired, previews.size()])
 	scene.free()
 
 
+## Every track of `opening` and `RESET` resolves to a node and a property, and there are more than forty of them.
 func test_tracks_resolve() -> void:
 	var scene := instance()
 	var bad := []
@@ -305,6 +281,42 @@ func test_four_track_types() -> void:
 	scene.free()
 
 
+## The scene's one-shot beats are at the spec's timeline table: each track below has exactly these keys, each within a
+## frame (1/30 s) of its time. The alarm sounds at 2.63 s as he is surprised (his clip starts at 2.5 s), the start
+## effect plays at 3.33 s, the whooshes at 3.0, 9.7 and 11.2 s, the crackles at 5.0 and 7.4 s, the boom at 10.43 s; the
+## flash runs from 10.37 to 11.4 s and the fade is out of black by 0.6 s and back to it from 14.3 s.
+func test_beats_are_where_the_spec_has_them() -> void:
+	var scene := instance()
+	var animation := opening_of(scene)
+	var sound := "Sound/"
+	var beats := [
+		[Animation.TYPE_AUDIO, sound + "Alarm", [2.6333]],
+		[Animation.TYPE_AUDIO, sound + "Whoosh", [3.0, 9.7, 11.2]],
+		[Animation.TYPE_AUDIO, sound + "Crackle", [5.0, 7.4]],
+		[Animation.TYPE_AUDIO, sound + "Boom", [10.4333]],
+		[Animation.TYPE_METHOD, ".", [3.3333]],
+		[Animation.TYPE_ANIMATION, PILOT + "/Astronaut/AnimationPlayer", [0.0, 2.5]],
+		[Animation.TYPE_VALUE, "Overlay:Fade", [0.0, 0.6, 14.3, 15.2]],
+		[Animation.TYPE_VALUE, "Overlay:Flash", [0.0, 10.3667, 10.4333, 10.4667, 10.5333, 10.6333, 11.0, 11.4]],
+		[Animation.TYPE_VALUE, BRACE, [0.0, 2.6, 3.4]],
+	]
+	var off := []
+	for beat: Array in beats:
+		var track := animation.find_track(NodePath(beat[1]), beat[0])
+		var wanted: Array = beat[2]
+		var found := []
+		for key in animation.track_get_key_count(track) if track >= 0 else 0:
+			found.append(animation.track_get_key_time(track, key))
+		var ok := found.size() == wanted.size()
+		for key in wanted.size() if ok else 0:
+			ok = ok and absf(found[key] - wanted[key]) <= FRAME
+		if not ok:
+			off.append("%s: keys at %s, wanted %s" % [beat[1], found, wanted])
+	check(off.is_empty(), "test_beats_are_where_the_spec_has_them", "%d tracks; off: %s" % [beats.size(), off])
+	scene.free()
+
+
+## Every key time is on the 1/30 s grid, and no two keys of a track are closer than a frame.
 func test_keys_on_the_grid() -> void:
 	var scene := instance()
 	var animation := opening_of(scene)
@@ -396,6 +408,7 @@ func test_reset_is_idle() -> void:
 	scene.free()
 
 
+## No loop's volume changes by more than LOOP_STEP_DB between two 1/60 s samples, over the whole run.
 func test_loops_never_jump() -> void:
 	var scene := instance()
 	var animation := opening_of(scene)
@@ -467,15 +480,23 @@ func test_world_keys_are_few() -> void:
 	scene.free()
 
 
-## The shake's phase is C's shake speed, integrated: 124.94 in all, 27.2 of it after C's last key at 11.8 s.
+## The shake's phase is C's shake speed, integrated (C_SHAKE_TIMES and C_SHAKE_SPEED: 124.94 in all, 27.2 of it after
+## C's last key at 11.8 s): the keyed phase ends within 0.01 of the integral and gains the tail's share within 0.02.
 func test_shake_phase_is_the_integral() -> void:
 	var scene := instance()
 	var animation := opening_of(scene)
 	var phase := animation.find_track(^"Camera:ShakePhase", Animation.TYPE_VALUE)
+	var expected := 0.0
+	for key in C_SHAKE_TIMES.size() - 1:
+		expected += (C_SHAKE_SPEED[key] + C_SHAKE_SPEED[key + 1]) / 2.0 * (C_SHAKE_TIMES[key + 1] - C_SHAKE_TIMES[key])
+	var expected_tail: float = C_SHAKE_SPEED[-1] * (LENGTH - C_SHAKE_TIMES[-1])
+	expected += expected_tail
 	var end: float = animation.value_track_interpolate(phase, LENGTH)
-	var tail := end - float(animation.value_track_interpolate(phase, 11.8))
-	check(phase >= 0 and absf(end - 124.94) <= 0.01 and absf(tail - 27.2) <= 0.02, "test_shake_phase_is_the_integral",
-		"%.3f at the end (124.94 ± 0.01), %.3f of it after 11.8 s (27.2 ± 0.02)" % [end, tail])
+	var tail := end - float(animation.value_track_interpolate(phase, C_SHAKE_TIMES[-1]))
+	check(phase >= 0 and absf(end - expected) <= 0.01 and absf(tail - expected_tail) <= 0.02,
+		"test_shake_phase_is_the_integral",
+		"%.3f at the end (%.3f ± 0.01), %.3f of it after %.1f s (%.3f ± 0.02)"
+		% [end, expected, tail, C_SHAKE_TIMES[-1], expected_tail])
 	scene.free()
 
 
@@ -589,6 +610,7 @@ func test_face_in_sight() -> void:
 	var meshes := hull_meshes(scene)
 	var blocked := []
 	var samples := 0
+	var control := crosses_hull(scene, meshes)
 	for step in range(roundi(FACE_FROM / SAMPLE), roundi(FACE_TO / SAMPLE) + 1):
 		var time := step * SAMPLE
 		pose(scene, time)
@@ -600,9 +622,10 @@ func test_face_in_sight() -> void:
 		samples += 1
 		if not hidden.is_empty():
 			blocked.append("%.3f s (%d of 5)" % [time, hidden.size()])
-	check(head >= 0 and meshes.size() > 0 and blocked.is_empty(), "test_face_in_sight",
-		"%d samples, head bone %d, %d hull meshes; blocked at %d: first %s, last %s"
-		% [samples, head, meshes.size(), blocked.size(), blocked.slice(0, 1), blocked.slice(-1)])
+	check(head >= 0 and meshes.size() > 0 and control and blocked.is_empty(), "test_face_in_sight",
+		"%d samples, head bone %d, %d hull meshes, a ray through the hull's middle hits it: %s; blocked at %d: "
+		% [samples, head, meshes.size(), control, blocked.size()]
+		+ "first %s, last %s" % [blocked.slice(0, 1), blocked.slice(-1)])
 	scene.free()
 
 
@@ -701,6 +724,7 @@ func test_no_rubber_band() -> void:
 	scene.free()
 
 
+## The camera's roll changes by under ROLL_STEP degrees between two 1/60 s samples, over the whole run.
 func test_roll_rate() -> void:
 	var scene := instance()
 	var animation := opening_of(scene)
@@ -717,14 +741,46 @@ func test_roll_rate() -> void:
 	scene.free()
 
 
+## The picture's top (the camera's Y) turns by under 3 degrees between two 1/60 s samples of the keyed Eye, Target and
+## Roll, wherever the flash is not yet white: a shot that crossed the camera's near-vertical band would flip its up from
+## +Y to +Z and pop the picture. The shake is not part of it (Shake 0 here: its own tests cover it).
+func test_picture_top_never_pops() -> void:
+	var scene := instance()
+	var animation := opening_of(scene)
+	var camera = load(CAMERA_SCRIPT).new()
+	var worst := 0.0
+	var where := 0.0
+	var counted := 0
+	var previous := Vector3.ZERO
+	for step in range(0, roundi(LENGTH / SAMPLE) + 1):
+		var time := step * SAMPLE
+		camera.Eye = camera_at(animation, "Eye", time)
+		camera.Target = camera_at(animation, "Target", time)
+		camera.Roll = camera_at(animation, "Roll", time)
+		var top: Vector3 = (camera.Shot() as Transform3D).basis.y
+		if step > 0 and flash_at(animation, time) < WHITE and flash_at(animation, time - SAMPLE) < WHITE:
+			var turn := rad_to_deg(top.angle_to(previous))
+			counted += 1
+			if turn > worst:
+				worst = turn
+				where = time
+		previous = top
+	check(counted > 0 and worst < TOP_TURN_STEP, "test_picture_top_never_pops",
+		"the most is %.3f degrees per 1/60 s at %.3f s over %d samples (under %.1f)" % [worst, where, counted,
+		TOP_TURN_STEP])
+	camera.free()
+	scene.free()
+
+
+## The camera's shake stays at most QUIET_SHAKE from the start to FACE_TO (3.3 s): his face is steady.
 func test_shake_quiet_on_his_face() -> void:
 	var scene := instance()
 	var animation := opening_of(scene)
 	var worst := 0.0
 	for step in range(0, roundi(FACE_TO / SAMPLE) + 1):
 		worst = maxf(worst, camera_at(animation, "Shake", step * SAMPLE))
-	check(worst <= QUIET_SHAKE + 1e-6, "test_shake_quiet_on_his_face", "the most is %.3f from 0 to %.1f s (at most %.1f)"
-		% [worst, FACE_TO, QUIET_SHAKE])
+	check(worst <= QUIET_SHAKE + 1e-6, "test_shake_quiet_on_his_face",
+		"the most is %.3f from 0 to %.1f s (at most %.1f)" % [worst, FACE_TO, QUIET_SHAKE])
 	scene.free()
 
 
@@ -746,6 +802,7 @@ func test_feet_hidden() -> void:
 	var shot := Camera3D.new()
 	shot.set_script(load(CAMERA_SCRIPT))
 	var feet := [scene.get_node(PILOT + "/Marks/LeftFoot"), scene.get_node(PILOT + "/Marks/RightFoot")]
+	var control := crosses_hull(scene, meshes)
 	var showing := []
 	for step in range(0, roundi(LENGTH / SAMPLE) + 1):
 		var time := step * SAMPLE
@@ -772,14 +829,16 @@ func test_feet_hidden() -> void:
 		else:
 			spans.append([entry[0], entry[0], entry[1]])
 	var lines := spans.map(func(span: Array) -> String: return "%.3f to %.3f s: %s" % span)
-	check(showing.is_empty(), "test_feet_hidden", "%d samples show a foot mark: %s" % [showing.size(), "; ".join(lines)])
+	check(control and showing.is_empty(), "test_feet_hidden",
+		"a ray through the hull's middle hits it: %s; %d samples show a foot mark: %s"
+		% [control, showing.size(), "; ".join(lines)])
 	shot.free()
 	view.free()
 	scene.free()
 
 
-## The nose follows the flown path: at every 1/60 s sample where the flash is not yet white, Pitch is within 2 degrees of
-## the pitch of the path the keyed Altitude and Distance fly (their change over the 1/30 s around the sample).
+## The nose follows the flown path: at every 1/60 s sample where the flash is not yet white, Pitch is within 2 degrees
+## of the pitch of the path the keyed Altitude and Distance fly (their change over the 1/30 s around the sample).
 func test_pitch_follows_the_path() -> void:
 	var scene := instance()
 	var animation := opening_of(scene)
@@ -799,7 +858,8 @@ func test_pitch_follows_the_path() -> void:
 		if miss > PITCH_TOLERANCE:
 			off.append("%.3f s (%.1f)" % [time, miss])
 	check(samples > 0 and off.is_empty(), "test_pitch_follows_the_path",
-		"%d samples where the flash is under %s, the worst %.2f degrees off the path (limit %s); over at %d: first %s, last %s"
+		("%d samples where the flash is under %s, the worst %.2f degrees off the path (limit %s); over at %d: "
+			+ "first %s, last %s")
 		% [samples, WHITE, worst, PITCH_TOLERANCE, off.size(), off.slice(0, 1), off.slice(-1)])
 	scene.free()
 
@@ -852,8 +912,8 @@ func test_white_before_the_puffs() -> void:
 
 
 ## The ship goes in at the deck's top and comes out under it: inside the deck's height band at every sample of the punch
-## (10.45 to 10.9 s), below its lowest puff from 11.0 s on; the dive cloud lies under the ship's path at 10.45 s; and the
-## camera at 11.1 s is inside the clearing. The deck is its own clouds, not the low clouds or the dive cloud.
+## (10.45 to 10.9 s), below its lowest puff from 11.0 s on; the dive cloud lies under the ship's path at 10.45 s; and
+## the camera at 11.1 s is inside the clearing. The deck is its own clouds, not the low clouds or the dive cloud.
 func test_into_and_out_of_the_deck() -> void:
 	var scene := instance()
 	var animation := opening_of(scene)
@@ -881,9 +941,10 @@ func test_into_and_out_of_the_deck() -> void:
 		if ship.y > centre.y and Vector2(ship.x - centre.x, ship.z - centre.z).length() <= dive[1][index]:
 			below += 1
 	var camera := to_ground(scene, animation, CLEARING_AT, camera_at(animation, "Eye", CLEARING_AT))
-	var in_clearing := Vector2(camera.x, camera.z).distance_to(clearing) <= clear_radius
 	var from_clearing := Vector2(camera.x, camera.z).distance_to(clearing)
-	var detail := "deck band %.1f to %.1f m; outside it in the punch at %d samples (first %s); not below it from 11 s at %d "
+	var in_clearing := from_clearing <= clear_radius
+	var detail := "deck band %.1f to %.1f m; outside it in the punch at %d samples (first %s); "
+	detail += "not below it from 11 s at %d "
 	detail += "(first %s); the ship at 10.45 s is over %d of the dive cloud's %d puffs, inside their reach from above; "
 	detail += "the camera at 11.1 s is %.0f m from the clearing's middle (radius %s)"
 	check(deck[0].size() > 0 and outside.is_empty() and above.is_empty() and below > 0 and in_clearing,
@@ -910,7 +971,8 @@ func test_sea_past_the_fog() -> void:
 			nearest = edge
 			nearest_at = time
 	check(nearest > fog_end + SEA_MARGIN, "test_sea_past_the_fog",
-		"the edge is at least %.0f m away at %.3f s (fog ends at %s, plus %s)" % [nearest, nearest_at, fog_end, SEA_MARGIN])
+		"the edge is at least %.0f m away at %.3f s (fog ends at %s, plus %s)"
+		% [nearest, nearest_at, fog_end, SEA_MARGIN])
 	scene.free()
 
 
@@ -1021,8 +1083,8 @@ func test_reveal_moves() -> void:
 	check(rotation >= 0 and farthest >= REVEAL_MOVE * FRAME_SIZE.x and highest - lowest >= SHIP_BANK_SPAN
 		and lowest >= -SHIP_BANK_LIMIT and highest <= SHIP_BANK_LIMIT, "test_reveal_moves",
 		"the ship's centre is %.0f px from where it was at %.1f s (at least %.0f); its bank runs %.2f to %.2f degrees "
-		% [farthest, REVEAL_FROM, REVEAL_MOVE * FRAME_SIZE.x, lowest, highest] + "(a span of %.1f at least, within +-%.0f)"
-		% [SHIP_BANK_SPAN, SHIP_BANK_LIMIT])
+		% [farthest, REVEAL_FROM, REVEAL_MOVE * FRAME_SIZE.x, lowest, highest]
+		+ "(a span of %.1f at least, within +-%.0f)" % [SHIP_BANK_SPAN, SHIP_BANK_LIMIT])
 	view.free()
 	scene.free()
 
@@ -1069,6 +1131,15 @@ func hull_meshes(scene: Node) -> Array:
 			if candidate is MeshInstance3D and candidate.mesh != null:
 				found.append([candidate, candidate.mesh.generate_triangle_mesh()])
 	return found
+
+
+## The positive control of the sight tests: whether a segment through the hull's middle, 100 m long along any of the
+## three axes, meets the hull or the cockpit as they stand now (a test that finds nothing in the way proves little
+## unless the same helper finds the hull where it is).
+func crosses_hull(scene: Node, meshes: Array) -> bool:
+	var centre := ship_centre(scene)
+	return [Vector3.UP, Vector3.RIGHT, Vector3.BACK].any(func(axis: Vector3) -> bool:
+		return hull_between(meshes, centre + axis * 50.0, centre - axis * 50.0))
 
 
 ## Whether the segment from one point to another meets the hull or the cockpit, by their global transforms now.
@@ -1118,8 +1189,8 @@ func ship_in_ground(scene: Node, animation: Animation, time: float) -> Vector3:
 
 
 ## The puffs of the clouds as [centres, radii, bottoms, tops] in Ground space: the largest radius of each puff and the
-## height of its lowest and its highest point. `which` is "all" of them, the "deck" alone (without the low clouds and the
-## dive cloud) or the "dive" cloud alone.
+## height of its lowest and its highest point. `which` is "all" of them, the "deck" alone (without the low clouds and
+## the dive cloud) or the "dive" cloud alone.
 func puff_arrays(scene: Node, which: String) -> Array:
 	var clouds := scene.get_node(WORLD + "/Ground/Clouds")
 	var count: int = clouds.Count
@@ -1249,9 +1320,10 @@ func same(a: Variant, b: Variant) -> bool:
 	return is_equal_approx(a, b) if a is float else a == b
 
 
-## Over the reveal the island is where C had it: at 12.5, 13.0 and 14.0 s the middle of the land (the box of its meshes),
-## through the 1280x720 picture of the CutsceneCamera, lies at least ISLAND_EDGE of the width from either side edge and
-## within ISLAND_TOLERANCE of the width of C's place (C_ISLAND_X). The ship's drift must not turn the view away.
+## Over the reveal the island is where C had it: at 12.5, 13.0 and 14.0 s the middle of the land (the box of its
+## meshes), through the 1280x720 picture of the CutsceneCamera, lies at least ISLAND_EDGE of the width from either side
+## edge and within ISLAND_TOLERANCE of the width of C's place (C_ISLAND_X). The ship's drift must not turn the view
+## away.
 func test_reveal_island_holds() -> void:
 	var scene := posed_scene()
 	var camera := scene.get_node("Camera") as Camera3D
@@ -1275,8 +1347,8 @@ func test_reveal_island_holds() -> void:
 		inside = inside and at >= ISLAND_EDGE and at <= 1.0 - ISLAND_EDGE
 		report += " %.1f s: %.3f (C %.3f)" % [C_ISLAND_TIMES[index], at, C_ISLAND_X[index]]
 	check(inside and worst <= ISLAND_TOLERANCE, "test_reveal_island_holds",
-		"the island's centre, as a fraction of the width:" + report + "; at least %.2f from the edges, within %.2f of C's"
-		% [ISLAND_EDGE, ISLAND_TOLERANCE])
+		"the island's centre, as a fraction of the width:" + report
+		+ "; at least %.2f from the edges, within %.2f of C's" % [ISLAND_EDGE, ISLAND_TOLERANCE])
 	view.free()
 	scene.free()
 
@@ -1317,7 +1389,8 @@ func test_seek_equals_play() -> void:
 		var sought := await sought_looks(played.at, step)
 		for index in SEEK_TIMES.size():
 			var tolerance: float = sought.bone_change[index]
-			var off := look_gap(sought.looks[index], played.looks[index] if index < played.looks.size() else {}, tolerance)
+			var seen: Dictionary = played.looks[index] if index < played.looks.size() else {}
+			var off := look_gap(sought.looks[index], seen, tolerance)
 			shots += 1
 			values = sought.looks[index].size()
 			if off[0] > worst:
@@ -1326,8 +1399,8 @@ func test_seek_equals_play() -> void:
 			report += " %s" % snappedf(tolerance, 0.0001)
 		report += ";"
 	check(worst <= 0.0 and shots == SEEK_TIMES.size() * SEEK_STEPS.size() and values > 30,
-		"test_seek_equals_play", ("%d looks of %d values; beyond the allowed gap by %s (%s); the bones' allowed gap per "
-		+ "time at each step:%s") % [shots, values, worst, worst_name, report])
+		"test_seek_equals_play", ("%d looks of %d values; beyond the allowed gap by %s (%s); "
+		+ "the bones' allowed gap per time at each step:%s") % [shots, values, worst, worst_name, report])
 
 
 ## Sought to 3.5 s, then played by hand to 4.5 s, the scene draws nothing from the global generator: the same number

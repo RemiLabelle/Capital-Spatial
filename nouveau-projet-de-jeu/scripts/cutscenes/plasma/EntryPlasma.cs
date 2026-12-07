@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Linq;
 using Godot;
 
@@ -19,9 +18,15 @@ public partial class EntryPlasma : Node3D
     float _heat;
     float _brightness = 1f;
 
+    // The two clocks as read this frame (ReadClocks), which the parts draw with: the timeline is asked once a frame,
+    // not by each part for each material.
+    internal double FrameSeconds { get; private set; }
+    internal float FrameClock { get; private set; }
+
     /// <summary>
     /// The plasma's colours, pattern and light energies (plasma_neon.tres). Without one the parts draw nothing.
     /// </summary>
+    [ExportGroup("Sources")]
     [Export]
     public PlasmaLook Look
     {
@@ -40,7 +45,12 @@ public partial class EntryPlasma : Node3D
     /// </summary>
     [Export] public OmniLight3D ContactLight { get; set; }
 
-    /// <summary>How hot the plasma is: 0 none (every part hidden), 1 the hottest.</summary>
+    /// <summary>
+    /// How hot the plasma is, from 0 to 1 the hottest. At 0 (up to 0.001) Heat hides the bow shock, the hull glow and
+    /// the flare, and the hull light's energy is Heat² of its own. The other parts follow their own amounts, whatever
+    /// the Heat: the wake its Trail, the sparks their Amount, the canopy's glass and lights CanopyGlow.Glow and the
+    /// alarm lamp AlertLamp.Alert. Heat is also the shaders' heat uniform, so it colours what those parts draw.
+    /// </summary>
     [ExportGroup("Fire")]
     [Export(PropertyHint.Range, "0,1")]
     public float Heat
@@ -78,7 +88,10 @@ public partial class EntryPlasma : Node3D
     /// Seconds times the look's FlickerSpeed (1 without a look): the plasma's flow, the hull's flicker and the cabin's
     /// surges.
     /// </summary>
-    public float Clock => (float)(Seconds * (_look != null ? _look.FlickerSpeed : 1f));
+    public float Clock => ClockAt(Seconds);
+
+    // Made by Claude.
+    float ClockAt(double seconds) => (float)(seconds * (_look != null ? _look.FlickerSpeed : 1f));
 
     /// <summary>The setting mistakes the editor shows on the node, each with what it does at run time.</summary>
     // Made by Claude.
@@ -94,26 +107,41 @@ public partial class EntryPlasma : Node3D
         ApplyContactLight();
     }
 
+    // The hub is processed before its parts (a parent before its children at one priority), so the parts find the
+    // frame's clocks read.
     // Made by Claude.
-    public override void _Process(double delta) => ApplyContactLight();
+    public override void _Process(double delta)
+    {
+        ReadClocks();
+        ApplyContactLight();
+    }
+
+    /// <summary>
+    /// Reads the timeline and the look's flicker speed into the clocks the parts draw with this frame: the hub does it
+    /// once a frame, a part before its first apply and the editor's at-once ones.
+    /// </summary>
+    // Made by Claude.
+    internal void ReadClocks()
+    {
+        FrameSeconds = Seconds;
+        FrameClock = ClockAt(FrameSeconds);
+    }
 
     // A setter stored a new value. The editor shows it at once, on the hub's light and on every part, so scrubbing
     // needs no frame; the game applies it on the next pass, each part in its own _Process.
     // Made by Claude.
     void Stored()
     {
-        if (Engine.IsEditorHint() && IsInsideTree()) ShowAtOnce();
+        if (Engine.IsEditorHint() && IsInsideTree()) ApplyNow();
     }
 
     // Made by Claude.
-    void ShowAtOnce()
+    void ApplyNow()
     {
         ApplyContactLight();
-        GetChildren().OfType<PlasmaPart>().ToList().ForEach(StorePart);
+        foreach (PlasmaPart part in GetChildren().OfType<PlasmaPart>())
+            part.Stored();
     }
-
-    // Made by Claude.
-    static void StorePart(PlasmaPart part) => part.Stored();
 
     // Made by Claude.
     void ApplyContactLight()

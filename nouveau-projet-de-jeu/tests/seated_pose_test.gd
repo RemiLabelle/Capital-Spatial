@@ -21,6 +21,9 @@ const TESTS := [
 	"test_clip_change_is_a_cut",
 	"test_seated_after_a_script_reload",
 	"test_missing_mark_leaves_him_to_his_clip",
+	"test_marks_set_after_the_first_run",
+	"test_missing_bone_is_one_error_then_seats_him",
+	"test_degenerate_fingers_warn_and_do_not_break_the_hand",
 ]
 const SKELETON := "Astronaut/MainCharacter/Skeleton3D"
 const PLAYER := "Astronaut/AnimationPlayer"
@@ -180,7 +183,8 @@ func test_clear_of_the_seat() -> void:
 	var samples := 0
 	var deepest := 0.0 # in a shape other than a seat box
 	var sunk := 0.0 # below the cushion, in a seat box
-	var over := -INF # the most a vertex went past what it may, in metres: deeper than MOST_DEPTH, or sunk past MOST_SINK
+	# the most a vertex went past what it may, in metres: deeper than MOST_DEPTH, or sunk past MOST_SINK
+	var over := -INF
 	var where := "none"
 	for moment: Array in moments(pilot) if four_each else []:
 		for brace: float in BRACES:
@@ -216,8 +220,9 @@ func test_clear_of_the_seat() -> void:
 	pilot.free()
 	var convex := shapes.all(func(shape: Dictionary) -> bool: return not shape.planes.is_empty())
 	check(samples > 0 and four_each and convex and not shapes.is_empty() and over <= 0.0, "test_clear_of_the_seat",
-		("%d samples; %d shapes, all convex: %s; four influences a vertex: %s; deepest in a shape %.4f m (most %.3f), " +
-			"below the cushion %.4f m (most %.3f); the most past either: %.4f m (%s)")
+		("%d samples; %d shapes, all convex: %s; four influences a vertex: %s; " +
+			"deepest in a shape %.4f m (most %.3f), below the cushion %.4f m (most %.3f); " +
+			"the most past either: %.4f m (%s)")
 			% [samples, shapes.size(), convex, four_each, deepest, MOST_DEPTH, sunk, MOST_SINK, over, where])
 
 
@@ -258,11 +263,12 @@ func test_seated_after_a_script_reload() -> void:
 	pilot.free()
 	check(posed and changed.is_empty() and off_seat <= HIPS_EPSILON, "test_seated_after_a_script_reload",
 		("posed before and after: %s; bones not as before: %s; hips %.5f m from the seat (most %.3f); " +
-			"%s at %.1f s, Brace %.1f") % [posed, changed, off_seat, HIPS_EPSILON, RELOAD_CLIP, RELOAD_AT, RELOAD_BRACE])
+			"%s at %.1f s, Brace %.1f")
+			% [posed, changed, off_seat, HIPS_EPSILON, RELOAD_CLIP, RELOAD_AT, RELOAD_BRACE])
 
 
-## A mark freed after he was seated is one error (the log only counts them), and he is left to his clip from then on (the hips off the
-## seat); the editor's warning names each mark not set, and says nothing when all seven are.
+## A mark freed after he was seated is one error (the log only counts them), and he is left to his clip from then on
+## (the hips off the seat); the editor's warning names each mark not set, and says nothing when all seven are.
 func test_missing_mark_leaves_him_to_his_clip() -> void:
 	var problems := []
 	for mark: String in MARKS:
@@ -277,7 +283,8 @@ func test_missing_mark_leaves_him_to_his_clip() -> void:
 		var errors := logged.take()
 		var warnings: PackedStringArray = modifier.call("_GetConfigurationWarnings")
 		if not (seated <= HIPS_EPSILON and left > HIPS_EPSILON and errors.contains("logged 1 ")):
-			problems.append("%s: seated %.5f m off, then %.5f m off, and the log said \"%s\"" % [mark, seated, left, errors])
+			problems.append("%s: seated %.5f m off, then %.5f m off, and the log said \"%s\""
+				% [mark, seated, left, errors])
 		if not (warnings.size() == 1 and warnings[0].contains(mark)):
 			problems.append("%s: warned %s" % [mark, warnings])
 		pilot.free()
@@ -290,6 +297,105 @@ func test_missing_mark_leaves_him_to_his_clip() -> void:
 	check(problems.is_empty() and said.size() == 1 and set_up.is_empty(), "test_missing_mark_leaves_him_to_his_clip",
 		"%d marks tried; problems: %s; a bare SeatedPose warns %s; the pilot's warns %s"
 		% [MARKS.size(), problems, said, set_up])
+
+
+## A SeatedPose whose marks were never set logs one error at its first run and leaves him to his clip (the hips off the
+## seat); once the marks are set it seats him, without another error: the order of work in the editor.
+func test_marks_set_after_the_first_run() -> void:
+	var pilot: Node3D = PILOT.instantiate()
+	var modifier: Node = pilot.get_node(MODIFIER)
+	for mark: String in MARKS:
+		modifier.set(mark, null)
+	pilot.position = SEAT_IN_TITAN
+	root.add_child(pilot)
+	await process_frame
+	var skeleton: Skeleton3D = pilot.get_node(SKELETON)
+	var hips := skeleton.find_bone("Hips")
+	var seat: Vector3 = pilot.get_node("Marks/Seat").global_position
+	var bare := miss(sample(pilot, RELOAD_CLIP, RELOAD_AT, 0.0), skeleton, hips, seat)
+	var errors := logged.take()
+	for mark: String in MARKS:
+		modifier.set(mark, pilot.get_node("Marks/" + mark))
+	var seated := miss(sample(pilot, RELOAD_CLIP, RELOAD_AT, 0.0), skeleton, hips, seat)
+	var after := logged.take()
+	pilot.free()
+	check(bare > HIPS_EPSILON and errors.contains("logged 1 ") and seated <= HIPS_EPSILON and after.is_empty(),
+		"test_marks_set_after_the_first_run",
+		("unset marks: hips %.5f m off the seat, the log said \"%s\"; "
+		+ "marks set: %.5f m off (most %.3f), the log said \"%s\"")
+		% [bare, errors, seated, HIPS_EPSILON, after])
+
+
+## A skeleton without one of the bones he moves is one error at the first run and he is left to his clip; the bone
+## appearing (named again) seats him, without another error.
+func test_missing_bone_is_one_error_then_seats_him() -> void:
+	var pilot: Node3D = PILOT.instantiate()
+	var skeleton: Skeleton3D = pilot.get_node(SKELETON)
+	var index := skeleton.find_bone("LeftIndexProximal")
+	rename_bone(skeleton, index, "LeftIndexProximalGone")
+	pilot.position = SEAT_IN_TITAN
+	root.add_child(pilot)
+	await process_frame
+	var hips := skeleton.find_bone("Hips")
+	var seat: Vector3 = pilot.get_node("Marks/Seat").global_position
+	var gone := miss(sample(pilot, RELOAD_CLIP, RELOAD_AT, 0.0), skeleton, hips, seat)
+	var errors := logged.take()
+	rename_bone(skeleton, index, "LeftIndexProximal")
+	var back := miss(sample(pilot, RELOAD_CLIP, RELOAD_AT, 0.0), skeleton, hips, seat)
+	var after := logged.take()
+	pilot.free()
+	check(index >= 0 and gone > HIPS_EPSILON and errors.contains("logged 1 ") and back <= HIPS_EPSILON
+			and after.is_empty(), "test_missing_bone_is_one_error_then_seats_him",
+		("bone gone: hips %.5f m off the seat, the log said \"%s\"; "
+		+ "bone back: %.5f m off (most %.3f), the log said \"%s\"")
+		% [gone, errors, back, HIPS_EPSILON, after])
+
+
+## RestFingers or BraceFingers zero, parallel to his up axis, or opposed to the other leaves no singular hand: each is
+## warned about, and at every brace every bone's pose stays finite and a rotation. A good pair warns nothing.
+func test_degenerate_fingers_warn_and_do_not_break_the_hand() -> void:
+	var cases := {
+		"RestFingers zero": ["RestFingers", Vector3.ZERO],
+		"BraceFingers zero": ["BraceFingers", Vector3.ZERO],
+		"RestFingers up": ["RestFingers", Vector3.UP],
+		"BraceFingers down": ["BraceFingers", Vector3.DOWN],
+		"BraceFingers opposed": ["BraceFingers", Vector3(0.0, 0.45, -1.0)],
+	}
+	var problems := []
+	var pilot: Node3D = await seat_pilot()
+	var skeleton: Skeleton3D = pilot.get_node(SKELETON)
+	var modifier: Node = pilot.get_node(MODIFIER)
+	var good: PackedStringArray = modifier.call("_GetConfigurationWarnings")
+	for name: String in cases:
+		var export: String = cases[name][0]
+		var kept: Vector3 = modifier.get(export)
+		modifier.set(export, cases[name][1])
+		var warnings: PackedStringArray = modifier.call("_GetConfigurationWarnings")
+		if not (warnings.size() == 1 and warnings[0].contains(export)):
+			problems.append("%s: warned %s" % [name, warnings])
+		for brace: float in BRACES:
+			var poses := sample(pilot, RELOAD_CLIP, RELOAD_AT, brace)
+			var broken := poses.size() != skeleton.get_bone_count() or poses.any(func(pose: Transform3D) -> bool:
+				return not pose.is_finite() or absf(pose.basis.determinant() - 1.0) > 0.01)
+			if broken:
+				problems.append("%s at Brace %.1f: a bone's pose is not a finite rotation" % [name, brace])
+		modifier.set(export, kept)
+	pilot.free()
+	check(problems.is_empty() and good.is_empty(), "test_degenerate_fingers_warn_and_do_not_break_the_hand",
+		"%d settings tried; problems: %s; the good pair warns %s" % [cases.size(), problems, good])
+
+
+## Names a bone anew, and the bind of each of his meshes' skins that names it (on a copy of the skin: the engine logs a
+## bind whose bone is not there, and the skins are shared).
+func rename_bone(skeleton: Skeleton3D, bone: int, name: String) -> void:
+	var old := skeleton.get_bone_name(bone)
+	skeleton.set_bone_name(bone, name)
+	for mesh_name: String in MESHES:
+		var mesh: MeshInstance3D = skeleton.get_node(mesh_name)
+		mesh.skin = mesh.skin.duplicate()
+		for bind in mesh.skin.get_bind_count():
+			if mesh.skin.get_bind_name(bind) == old:
+				mesh.skin.set_bind_name(bind, name)
 
 
 ## The pilot at his seat in the Titan's frame, a frame later: global transforms are read only after one.

@@ -23,9 +23,8 @@ public partial class CutsceneController : Node3D
 
     private bool _played;
 
-    // The instance check covers the game quitting, which frees the autoloads too.
-    private bool Running => IsInstanceValid(GameManager.Instance) && GameManager.Instance.State == GameState.Cutscene
-        && _timeline.CurrentAnimation == "opening";
+    // CutsceneRun.On's instance check covers the game quitting, which frees the autoloads too.
+    private bool Running => CutsceneRun.On && _timeline.CurrentAnimation == "opening";
 
     // Made by Claude.
     public override void _Ready()
@@ -74,6 +73,22 @@ public partial class CutsceneController : Node3D
             return;
 
         _played = true;
-        await PlayOpening();
+        if (await CanPlayAfterWarmup())
+            await PlayOpening();
     }
+
+    // Waits for the warm-up when it has not finished; false when the scene or the game state moved on meanwhile.
+    // Made by Claude.
+    private async Task<bool> CanPlayAfterWarmup()
+    {
+        if (GetNodeOrNull("Warmup") is not CutsceneWarmup { Done: false } warmup)
+            return true;
+
+        await ToSignal(warmup, CutsceneWarmup.SignalName.WarmedUp);
+        return StillInGameplay();
+    }
+
+    // Made by Claude.
+    private bool StillInGameplay() =>
+        IsInsideTree() && IsInstanceValid(GameManager.Instance) && GameManager.Instance.IsGameplay;
 }

@@ -9,10 +9,11 @@ extends "res://tests/cutscene_harness.gd"
 
 const AUDIO_CUE := "res://scripts/audio/AudioCue.cs"
 const CONTROLLER := "res://scripts/cutscenes/CutsceneController.cs"
+const WARMUP := "res://scripts/cutscenes/CutsceneWarmup.cs"
 const PROBE := "res://tests/CutsceneProbe.cs"
 const EVE_ENTRY := "res://assets/cutscenes/eve_entry/eve_entry.tscn"
 const PREVIEW := "res://assets/cutscenes/eve_entry/eve_entry_preview.tscn"
-const EVE_LAND :="res://assets/surface/eve_land.tscn"
+const EVE_LAND := "res://assets/surface/eve_land.tscn"
 const SPACE_ENVIRONMENT := "res://assets/space/sky/space_environment.tres"
 const TESTS := [
 	"test_autoloads_exist_in_order",
@@ -38,6 +39,11 @@ const TESTS := [
 	"test_freed_before_playing_changes_nothing",
 	"test_warmup_restores",
 	"test_freed_on_the_warmup_frame",
+	"test_trigger_waits_for_the_warmup",
+	"test_warmup_without_a_camera_faces_the_host_camera",
+	"test_warmup_with_the_host_camera_straight_above",
+	"test_warmup_survives_the_stage_freed_alone",
+	"test_preview_without_a_stage_plays",
 	"test_preview_covers_the_warmup",
 	"test_inert_until_played",
 	"test_full_run_hands_back",
@@ -127,6 +133,11 @@ func _initialize() -> void:
 	await run(test_freed_before_playing_changes_nothing)
 	await run(test_warmup_restores)
 	await run(test_freed_on_the_warmup_frame)
+	await run(test_trigger_waits_for_the_warmup)
+	await run(test_warmup_without_a_camera_faces_the_host_camera)
+	await run(test_warmup_with_the_host_camera_straight_above)
+	await run(test_warmup_survives_the_stage_freed_alone)
+	await run(test_preview_without_a_stage_plays)
 	await run(test_preview_covers_the_warmup)
 	await run(test_inert_until_played)
 	await run(test_full_run_hands_back)
@@ -265,8 +276,9 @@ func test_pool_levels() -> void:
 			wrong.append(i)
 		else:
 			pitches.append(used[0].pitch_scale)
-	check(wrong.is_empty(), "test_pool_levels", "plays off the cue's levels %s; pitch %s to %s"
-		% [wrong, pitches.min(), pitches.max()])
+	var varied: bool = not pitches.is_empty() and pitches.max() > pitches.min()
+	check(wrong.is_empty() and varied, "test_pool_levels", "plays off the cue's levels %s; pitch %s to %s (varied %s)"
+		% [wrong, pitches.min(), pitches.max(), varied])
 	stop(players)
 
 
@@ -347,19 +359,27 @@ func test_trigger_ignores_other_layers() -> void:
 
 
 func test_trigger_ignores_bodies_during_cutscene() -> void:
+	# The control: the same body, entering in Gameplay, starts the run.
+	set_up_stub()
+	var seen := add_body(LAYER_1)
+	await move([seen], Vector3.ZERO)
+	var seen_playing := timeline().is_playing()
+	seen.free()
+	tear_down_stub()
 	set_up_stub()
 	game().SetState(CUTSCENE)
 	var body := add_body(LAYER_1)
 	await move([body], Vector3.ZERO)
 	var playing := timeline().is_playing()
 	game().SetState(GAMEPLAY)
-	check(not playing, "test_trigger_ignores_bodies_during_cutscene",
-		"a body entered during Cutscene: timeline playing %s" % playing)
+	check(seen_playing and not playing, "test_trigger_ignores_bodies_during_cutscene",
+		"in Gameplay the body starts the run %s; entering during Cutscene: timeline playing %s" % [seen_playing, playing])
 	body.free()
 	tear_down_stub()
 
 
-## Skipped before the start effect's key (0.1 s) and the one-shot's (0.2 s): neither may sound.
+## Skipped before the start effect's key (0.1 s) and the one-shot's (0.2 s): neither may sound. The press is consumed:
+## nothing after the controller in the input chain sees it.
 func test_skip_gives_the_same_ending() -> void:
 	set_up_stub()
 	probe.Play(stub)
@@ -368,8 +388,10 @@ func test_skip_gives_the_same_ending() -> void:
 	await frames(2)
 	var end := ending()
 	var silent := keys_silent()
-	check(end == WATCHED_ENDING and silent, "test_skip_gives_the_same_ending",
-		"2 frames after the skip: ending %s; the method and audio keys never fired %s" % [end, silent])
+	var handled := root.is_input_handled()
+	check(end == WATCHED_ENDING and silent and handled, "test_skip_gives_the_same_ending",
+		"2 frames after the skip: ending %s; the method and audio keys never fired %s; the press handled %s"
+		% [end, silent, handled])
 	tear_down_stub()
 
 
@@ -482,6 +504,127 @@ func test_freed_on_the_warmup_frame() -> void:
 	tear_down_real()
 
 
+## The trigger sees a body before the warm-up is done: the state stays Gameplay until WarmedUp, then the run starts (the
+## Stage shown, the cutscene's camera current) and hands back as any run does.
+func test_trigger_waits_for_the_warmup() -> void:
+	add_real()
+	var warmup := real.get_node("Warmup")
+	var body := Node3D.new()
+	real.get_node("Trigger").body_entered.emit(body)
+	var waiting: bool = not warmup.Done and game().State == GAMEPLAY and probe.Transitions.is_empty()
+	await warmup.WarmedUp
+	await process_frame
+	var stage := real.get_node("Stage") as Node3D
+	var started: bool = game().State == CUTSCENE and stage.visible and (real.get_node("Camera") as Camera3D).current
+	await seconds(RUN_SECONDS)
+	var handed_back: bool = game().State == GAMEPLAY and gameplay_camera.current and finished.size() == 1 \
+		and probe.Transitions == ["Gameplay>Cutscene", "Cutscene>Gameplay"]
+	check(waiting and started and handed_back, "test_trigger_waits_for_the_warmup",
+		("Gameplay until WarmedUp %s; then the Stage shown and the cutscene camera current %s; handed back %s "
+		+ "(state %d, %d Finished, transitions %s)") % [waiting, started, handed_back, game().State,
+		finished.size(), probe.Transitions])
+	body.free()
+	tear_down_real()
+
+
+## A warm-up on a stage of one box, in a bare holder, with no Camera of its own, under a host camera at a place: the
+## holder, the stage and the warm-up. The warm-up starts as its parent becomes ready, so the quads are in the stage
+## when this returns.
+func add_warmup_rig(camera_at: Vector3) -> Array:
+	gameplay_camera = Camera3D.new()
+	gameplay_camera.position = camera_at
+	root.add_child(gameplay_camera)
+	gameplay_camera.make_current()
+	var stage := Node3D.new()
+	stage.name = "Stage"
+	var box := MeshInstance3D.new()
+	box.mesh = BoxMesh.new()
+	box.material_override = StandardMaterial3D.new()
+	stage.add_child(box)
+	var warmup: Node = load(WARMUP).new()
+	warmup.name = "Warmup"
+	warmup.Stage = stage
+	var holder := Node3D.new()
+	holder.add_child(warmup)
+	holder.add_child(stage)
+	root.add_child(holder)
+	return [holder, stage, warmup]
+
+
+## The warm-up's quads under the stage, and the smallest cosine between where one faces and the way to the host camera.
+func quads_facing_the_host_camera(stage: Node3D) -> Array:
+	var quads := stage.find_children("*", "MeshInstance3D", true, false).filter(func(node: Node) -> bool:
+		return node.mesh is QuadMesh and node.mesh.size == Vector2(QUAD_SIDE, QUAD_SIDE))
+	var least := 1.0
+	for quad: MeshInstance3D in quads:
+		var to_eye := (gameplay_camera.global_position - quad.global_position).normalized()
+		least = minf(least, -quad.global_basis.z.dot(to_eye))
+	return [quads.size(), least]
+
+
+## A Stage with no Camera: the quads face the host's current camera (not a made-up direction), the warm-up finishes and
+## the host camera is current again.
+func test_warmup_without_a_camera_faces_the_host_camera() -> void:
+	var rig := add_warmup_rig(Vector3(7, 3, 5))
+	var facing := quads_facing_the_host_camera(rig[1])
+	await frames(3)
+	var warmup: Node = rig[2]
+	check(warmup.Done and facing[0] == 3 and facing[1] > 0.999 and gameplay_camera.current
+		and root.get_camera_3d() == gameplay_camera, "test_warmup_without_a_camera_faces_the_host_camera",
+		"done %s; %d quads, least cosine to the host camera %s; host camera current %s"
+		% [warmup.Done, facing[0], facing[1], gameplay_camera.current])
+	rig[0].free()
+	gameplay_camera.free()
+
+
+## The host camera straight above the draw point: the quads still face it, and nothing is logged for a look-at whose
+## up vector is parallel to its direction.
+func test_warmup_with_the_host_camera_straight_above() -> void:
+	var rig := add_warmup_rig(Vector3(-0.62, 50, -1.95))
+	var facing := quads_facing_the_host_camera(rig[1])
+	await frames(3)
+	var warmup: Node = rig[2]
+	check(warmup.Done and facing[0] == 3 and facing[1] > 0.999, "test_warmup_with_the_host_camera_straight_above",
+		"done %s; %d quads, least cosine to the host camera %s" % [warmup.Done, facing[0], facing[1]])
+	rig[0].free()
+	gameplay_camera.free()
+
+
+## The Stage freed alone while the warm-up waits for its frame: the warm-up still finishes (WarmedUp comes, so a host
+## waiting on it does not hang) and the host camera is current again.
+func test_warmup_survives_the_stage_freed_alone() -> void:
+	var rig := add_warmup_rig(Vector3(7, 3, 5))
+	rig[1].free()
+	await frames(3)
+	var warmup: Node = rig[2]
+	check(warmup.Done and gameplay_camera.current and root.get_camera_3d() == gameplay_camera,
+		"test_warmup_survives_the_stage_freed_alone", "done %s; host camera current %s"
+		% [warmup.Done, gameplay_camera.current])
+	rig[0].free()
+	gameplay_camera.free()
+
+
+## The preview whose warm-up has no Stage finishes it at once, before the preview looks: the opening plays and the
+## Cover goes (the preview must not wait for a WarmedUp that already came).
+func test_preview_without_a_stage_plays() -> void:
+	var preview: Node = load(PREVIEW).instantiate()
+	preview.get_node("EveEntry/Warmup").Stage = null
+	root.add_child(preview)
+	var warmup := preview.get_node("EveEntry/Warmup")
+	var cover := preview.get_node("Cover") as CanvasLayer
+	var timeline := preview.get_node("EveEntry/Timeline") as AnimationPlayer
+	var waited := 0
+	while not timeline.is_playing() and waited < 60:
+		await process_frame
+		waited += 1
+	check(warmup.Done and timeline.is_playing() and not cover.visible, "test_preview_without_a_stage_plays",
+		"warm-up done %s; opening playing %s after %d frames; Cover visible %s"
+		% [warmup.Done, timeline.is_playing(), waited, cover.visible])
+	preview.free()
+	stop(effect_players())
+	await frames(2)
+
+
 ## The preview, the cutscene's only host: its black Cover is in the tree and visible while the warm-up runs, and gone
 ## once WarmedUp has come and by the time the opening plays.
 func test_preview_covers_the_warmup() -> void:
@@ -505,8 +648,8 @@ func test_preview_covers_the_warmup() -> void:
 		waited += 1
 	var uncovered: bool = cover != null and not cover.visible and timeline.is_playing()
 	check(covered and black and above and uncovered, "test_preview_covers_the_warmup",
-		"covered before WarmedUp %s; black rect ignoring the mouse %s; above the other layers %s %s; hidden once the opening plays %s"
-		% [covered, black, above, layers, uncovered])
+		("covered before WarmedUp %s; black rect ignoring the mouse %s; above the other layers %s %s;"
+		+ " hidden once the opening plays %s") % [covered, black, above, layers, uncovered])
 	preview.free()
 	stop(effect_players())
 	await frames(2)
@@ -797,12 +940,15 @@ func frames(count: int) -> void:
 		await process_frame
 
 
-## Enter, through Input as a key press comes: Input hands it to _UnhandledInput at the next frame's start.
+## Enter, through Input as a key press comes: Input hands it to _UnhandledInput at the next frame's start. The press
+## is parsed at once; the release follows after that frame, so the action is not left pressed for later tests.
 func press_skip() -> void:
 	var skip := InputEventAction.new()
 	skip.action = &"skip_cinematic"
 	skip.pressed = true
 	Input.parse_input_event(skip)
+	await process_frame
+	Input.action_release(&"skip_cinematic") # no event, so the press stays the last one handled
 
 
 ## What a run leaves behind, to compare with WATCHED_ENDING.

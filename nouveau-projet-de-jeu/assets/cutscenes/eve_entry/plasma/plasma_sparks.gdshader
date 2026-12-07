@@ -29,7 +29,7 @@ uniform vec2 shock_axis_y = vec2(1.5, 2.6);
 const float START_FROM = 0.12;
 const float START_TO = 0.42;
 
-varying float life; // how bright the spark is for its age: 0.6 at its start, 1 soon after, fading to 0 at its end
+varying float life; // how bright the spark is for its age: 0 at its start, 1 soon after, fading to 0 at its end
 varying float hotness; // 0 to 1: how hot this spark burns
 
 // A direction of length 1; a zero vector gives zero, not a division by zero.
@@ -71,7 +71,8 @@ void vertex() {
 	vec3 world = centre + along * VERTEX.y * streak + side * VERTEX.x * streak_width * shown;
 	VERTEX = (VIEW_MATRIX * vec4(world, 1.0)).xyz;
 	float t = age / span;
-	life = mix(0.6, 1.0, clamp(t / 0.15, 0.0, 1.0)) * clamp((1.0 - t) / 0.85, 0.0, 1.0);
+	// A spark that starts again fades in over the first 5% of its life, so it does not pop in.
+	life = smoothstep(0.0, 0.05, t) * mix(0.6, 1.0, clamp(t / 0.15, 0.0, 1.0)) * clamp((1.0 - t) / 0.85, 0.0, 1.0);
 	hotness = spark_number(spark, 7);
 }
 

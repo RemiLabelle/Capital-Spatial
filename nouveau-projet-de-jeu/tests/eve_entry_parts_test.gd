@@ -43,7 +43,9 @@ const WARMUP := "res://scripts/cutscenes/CutsceneWarmup.cs"
 const CLOUD_DECK := "res://scripts/cutscenes/CloudDeck.cs"
 const TESTS := [
 	"test_position_reads_the_timeline",
+	"test_position_of_a_freed_timeline_is_zero",
 	"test_overlay_idle_does_not_process",
+	"test_ready_applies_what_was_set_before",
 	"test_overlay_applies_every_frame_in_a_run",
 	"test_bars_frame_239",
 	"test_overlay_maps_values",
@@ -55,6 +57,7 @@ const TESTS := [
 	"test_camera_follows_its_parent",
 	"test_camera_shake_zero_is_exact",
 	"test_camera_shake_is_a_function_of_phase",
+	"test_camera_eye_on_target_looks_ahead",
 	"test_camera_straight_down_is_finite",
 	"test_camera_idle_does_not_process",
 	"test_camera_applies_every_frame_in_a_run",
@@ -79,17 +82,24 @@ const TESTS := [
 	"test_clock_reads_the_timeline",
 	"test_brightness_is_the_product",
 	"test_contact_light_takes_the_mid_color",
+	"test_bow_shock_uniform_values",
+	"test_bow_shock_rebuilds_a_new_shell",
+	"test_part_follows_its_hub",
 	"test_trail_amount_flare_zero_hide",
 	"test_sparks_box_holds_them",
+	"test_sparks_start_on_the_bow_shock",
 	"test_part_uniforms_exist",
 	"test_sparks_have_no_simulation",
 	"test_sparks_use_real_seconds",
+	"test_sparks_fade_in",
 	"test_flare_keeps_the_pull",
 	"test_wake_reaches_its_length",
 	"test_titan_parts_found",
 	"test_second_titan_unchanged",
 	"test_cabin_layers",
 	"test_zero_hides_the_glow",
+	"test_hull_glow_reports_a_missing_name",
+	"test_cabin_lights_apply_when_they_change",
 	"test_lamp_blinks_in_real_seconds",
 	"test_buffet_zero_is_still",
 	"test_lights_stay_shown",
@@ -172,6 +182,7 @@ const SHAKE := 0.6
 const PHASE := 3.2
 const NEXT_PHASE := 3.2001
 const PHASE_STEP := 1e-3
+const RUN_FRAMES := 5
 # test_camera_applies_every_frame_in_a_run keys Eye from EYE_FROM to EYE_TO over RAMP_FRAMES frames, along X only;
 # each frame's transform must be that frame's Shot() within TRANSFORM_EPSILON in every entry.
 const EYE_FROM := Vector3(-3, 2.5, -8)
@@ -270,6 +281,24 @@ const PRODUCT_EPSILON := 1e-6
 # test_contact_light_takes_the_mid_color edits the look's MidColor to this while it plays.
 const NEW_MID := Color(1, 0.4, 0.1)
 
+# test_bow_shock_uniform_values: the values it sets on the bow shock, the outer shell's defaults (P's bow shock), and
+# the Heat up to which the shells hide. test_part_follows_its_hub's second Heat. The new shells of
+# test_bow_shock_rebuilds_a_new_shell and test_sparks_start_on_the_bow_shock.
+const FACE_POINT := Vector3(-0.4, 2.1, -1.5)
+const FACE_CLEAR := 0.7
+const COVER := 0.6
+const RIM := 0.3
+const OUTER_TIP := -5.95
+const OUTER_LENGTH := 8.6
+const COLD_HEAT := 0.001
+const OTHER_HEAT := 0.9
+const NEW_TIP := -4.0
+const NEW_SHELL_LENGTH := 9.0
+const NEW_WIDTH := 5.0
+# test_cabin_lights_apply_when_they_change: a CabinLights level, and an energy set by hand.
+const HALF := 0.5
+const HAND_SET := 7.0
+
 # The wake, the flare and the sparks, by the names the scene gives them: each part's script, its shader, and the
 # uniforms it sets beyond PlasmaPart.SetShared's, which its script names only through cached StringNames.
 const WAKE_UNIFORMS := ["trail"]
@@ -328,6 +357,7 @@ const SHIP_LIGHTS := 8
 # test_configuration_warnings: what each node that warns in the editor needs set, by its script. A part also needs an
 # EntryPlasma for its parent.
 const WARNING_NEEDS := {
+	WORLD: ["Ground"],
 	WARMUP: ["Stage", "Camera"],
 	CLOUD_DECK: ["PuffMaterial", "Sun", "World"],
 	PLASMA: ["Look", "Timeline", "ContactLight"],
@@ -384,6 +414,23 @@ func test_position_reads_the_timeline() -> void:
 	timeline.free()
 
 
+## A timeline freed while a component still holds it reads 0 and logs nothing (a scene freed mid-run).
+func test_position_of_a_freed_timeline_is_zero() -> void:
+	var probe = load(PROBE).new()
+	var timeline := AnimationPlayer.new()
+	var library := AnimationLibrary.new()
+	var clip := Animation.new()
+	clip.length = CLIP_LENGTH
+	library.add_animation(&"clip", clip)
+	timeline.add_animation_library(&"", library)
+	root.add_child(timeline)
+	timeline.play(&"clip")
+	await process_frame
+	timeline.free()
+	var position: float = probe.TimelinePosition(timeline)
+	check(position == 0.0, "test_position_of_a_freed_timeline_is_zero", "a freed timeline reads %s" % position)
+
+
 # --- CinemaOverlay ---
 
 
@@ -394,17 +441,53 @@ func test_overlay_idle_does_not_process() -> void:
 	var idle: bool = overlay.is_processing()
 	overlay.Fade = 0.5
 	var woken: bool = overlay.is_processing()
+	var unapplied := rect(overlay, "Black").color.a
 	await process_frame
 	var black := rect(overlay, "Black").color.a
 	var after: bool = overlay.is_processing()
 	overlay.Fade = 0.5
 	var same_value: bool = overlay.is_processing()
 	var state: int = game().State
-	check(state == GAMEPLAY and not idle and woken and absf(black - 0.5) <= EPSILON and not after and not same_value,
-		"test_overlay_idle_does_not_process", "in state %d: processing after an idle frame %s; Fade 0.5 switches it"
-		% [state, idle] + " on %s, a frame later black %s and processing %s; the same value again switches it on %s"
-		% [woken, black, after, same_value])
+	check(state == GAMEPLAY and not idle and woken and unapplied == 0.0 and absf(black - 0.5) <= EPSILON and not after
+		and not same_value, "test_overlay_idle_does_not_process", "in state %d: processing after an idle frame %s;"
+		% [state, idle] + " Fade 0.5 switches it on %s, with black still %s; a frame later black %s and processing %s;"
+		% [woken, unapplied, black, after] + " the same value again switches it on %s" % [same_value])
 	overlay.free()
+
+
+## What was set before the node came into the tree shows the moment it is ready, not a frame later.
+func test_ready_applies_what_was_set_before() -> void:
+	var overlay: Node = load(OVERLAY).new()
+	overlay.Fade = 1.0
+	overlay.Letterbox = 1.0
+	root.add_child(overlay)
+	var overlay_shown := shown(overlay)
+	var camera: Node = load(CAMERA).new()
+	camera.Eye = EYE
+	camera.Target = TARGET
+	root.add_child(camera)
+	var world: Node3D = load(WORLD).new()
+	var ground := Node3D.new()
+	world.add_child(ground)
+	world.set("Ground", ground)
+	world.Altitude = ALTITUDE
+	world.Distance = DISTANCE
+	world.IslandOffset = ISLAND_OFFSET
+	root.add_child(world)
+	var plasma := make_plasma()
+	var light := OmniLight3D.new()
+	plasma.add_child(light)
+	plasma.ContactLight = light
+	root.add_child(plasma)
+	var mid: Color = plasma.Look.MidColor
+	check(overlay_shown == ["TopBar", "BottomBar", "Black"]
+		and camera.transform.origin == EYE and ground.position == GROUND_AT and light.light_color == mid,
+		"test_ready_applies_what_was_set_before",
+		"overlay shows %s; camera at %s (set to %s); ground at %s (set to %s);"
+		% [overlay_shown, camera.transform.origin, EYE, ground.position, GROUND_AT] + " contact light %s (MidColor %s)"
+		% [light.light_color, mid])
+	for node: Node in [overlay, camera, world, plasma]:
+		node.free()
 
 
 ## In a run the overlay processes every frame, so what a timeline (priority 0) keys is on screen that same frame, even
@@ -548,7 +631,8 @@ func test_overlay_clears_on_gameplay() -> void:
 	await process_frame
 	var after := shown(overlay)
 	check(before == RECTS and values == [0.0, 0.0, 0.0] and flash.is_equal_approx(Color(FLASH, 0.0))
-		and after.is_empty(), "test_overlay_clears_on_gameplay", "shown before %s; on Gameplay Flash alpha, Fade, Letterbox %s, Flash %s;"
+		and after.is_empty(), "test_overlay_clears_on_gameplay",
+		"shown before %s; on Gameplay Flash alpha, Fade, Letterbox %s, Flash %s;"
 		% [before, values, flash] + " a frame later shown %s" % [after])
 	overlay.free()
 
@@ -639,7 +723,8 @@ func test_camera_shake_zero_is_exact() -> void:
 
 
 ## Two cameras with the same values shake alike (each its own noise, seeded the same), and a phase a hair later
-## moves the eye a hair: the shake is a smooth function of ShakePhase and nothing else.
+## moves the eye a hair: the shake is a smooth function of ShakePhase and nothing else. In the tree, over a few run
+## frames at a fixed phase, the camera stands where its Shot() is and does not move: no clock moves the shake.
 func test_camera_shake_is_a_function_of_phase() -> void:
 	var first = load(CAMERA).new()
 	var second = load(CAMERA).new()
@@ -653,11 +738,42 @@ func test_camera_shake_is_a_function_of_phase() -> void:
 	second.ShakePhase = NEXT_PHASE
 	var next_shot: Transform3D = second.Shot()
 	var step := first_shot.origin.distance_to(next_shot.origin)
-	check(first_shot == second_shot and step <= PHASE_STEP, "test_camera_shake_is_a_function_of_phase",
-		"Shake %s at phase %s: %s and %s; at %s the eye moved %s m" % [SHAKE, PHASE, first_shot, second_shot,
-		NEXT_PHASE, step])
+	var running = add_camera(root)
+	running.Eye = EYE
+	running.Target = OBLIQUE
+	running.Shake = SHAKE
+	running.ShakePhase = PHASE
+	await process_frame
+	game().SetState(CUTSCENE)
+	var drifted := [] # run frames whose transform was not the first frame's
+	var held: Transform3D = running.transform
+	for frame in RUN_FRAMES:
+		await process_frame
+		if running.transform != held:
+			drifted.append(frame)
+	game().SetState(GAMEPLAY)
+	await process_frame
+	check(first_shot == second_shot and step <= PHASE_STEP and held == first_shot and drifted.is_empty(),
+		"test_camera_shake_is_a_function_of_phase",
+		("Shake %s at phase %s: %s and %s; at %s the eye moved %s m; in the "
+		+ "tree it stood at %s, and its transform changed on run frames %s")
+		% [SHAKE, PHASE, first_shot, second_shot, NEXT_PHASE, step, held, drifted])
+	running.free()
 	first.free()
 	second.free()
+
+
+## An eye on its target has no line of sight: the shot is finite, stands at the eye, looks ahead (-Z) and logs nothing.
+func test_camera_eye_on_target_looks_ahead() -> void:
+	var camera = load(CAMERA).new()
+	camera.Eye = EYE
+	camera.Target = EYE
+	var shot: Transform3D = camera.Shot()
+	var looking := -shot.basis.z
+	check(shot.is_finite() and shot.origin == EYE and looking.is_equal_approx(Vector3.FORWARD)
+		and shot.basis.is_conformal(), "test_camera_eye_on_target_looks_ahead",
+		"eye and target %s: %s, looking along %s" % [EYE, shot, looking])
+	camera.free()
 
 
 ## Straight down, where looking at the target with up = Y has no answer, the shot is still finite and looks down.
@@ -680,6 +796,7 @@ func test_camera_idle_does_not_process() -> void:
 	var idle: bool = camera.is_processing()
 	camera.Eye = EYE
 	var woken: bool = camera.is_processing()
+	var unapplied: Vector3 = camera.transform.origin
 	await process_frame
 	var placed: Transform3D = camera.transform
 	var shot: Transform3D = camera.Shot()
@@ -687,10 +804,11 @@ func test_camera_idle_does_not_process() -> void:
 	camera.Eye = EYE
 	var same_value: bool = camera.is_processing()
 	var state: int = game().State
-	check(state == GAMEPLAY and not idle and woken and placed == shot and placed.origin == EYE and not after
-		and not same_value, "test_camera_idle_does_not_process", "in state %d: processing after an idle frame %s;"
-		% [state, idle] + " Eye %s switches it on %s, a frame later at %s (its shot %s) and processing %s;"
-		% [EYE, woken, placed.origin, shot.origin, after] + " the same value again switches it on %s" % [same_value])
+	check(state == GAMEPLAY and not idle and woken and unapplied != EYE and placed == shot and placed.origin == EYE
+		and not after and not same_value, "test_camera_idle_does_not_process", "in state %d: processing after an idle"
+		% [state] + " frame %s; Eye %s switches it on %s, still at %s; a frame later at %s (its shot %s) and"
+		% [idle, EYE, woken, unapplied, placed.origin, shot.origin] + " processing %s; the same value again switches"
+		% [after] + " it on %s" % [same_value])
 	camera.free()
 
 
@@ -792,6 +910,7 @@ func test_world_places_ground() -> void:
 	world.Altitude = ALTITUDE
 	world.Distance = DISTANCE
 	world.IslandOffset = ISLAND_OFFSET
+	var unplaced: Vector3 = world.Ground.position
 	await process_frame
 	var placed: Vector3 = world.Ground.position
 	var level := sea_ahead(world)
@@ -803,11 +922,12 @@ func test_world_places_ground() -> void:
 	var turned: Basis = world.WorldBasis()
 	var dive := Basis(Vector3.RIGHT, deg_to_rad(PITCH))
 	var turn_then_dive := Basis(Vector3.UP, deg_to_rad(HEADING)) * dive
-	check(placed == GROUND_AT and pitched.is_equal_approx(dive) and turned.is_equal_approx(turn_then_dive)
-		and dived.y > level.y, "test_world_places_ground", "Altitude %s, Distance %s, IslandOffset %s: ground at %s;"
-		% [ALTITUDE, DISTANCE, ISLAND_OFFSET, placed] + " Pitch %s: %s (about X: %s); Heading %s too: %s (about Y,"
-		% [PITCH, pitched, dive, HEADING, turned] + " then X: %s); the sea %s m ahead, y %.1f level, %.1f pitched"
-		% [turn_then_dive, AHEAD, level.y, dived.y])
+	check(unplaced != GROUND_AT and placed == GROUND_AT and pitched.is_equal_approx(dive)
+		and turned.is_equal_approx(turn_then_dive) and dived.y > level.y, "test_world_places_ground",
+		"Altitude %s, Distance %s, IslandOffset %s: ground at %s," % [ALTITUDE, DISTANCE, ISLAND_OFFSET, unplaced]
+		+ " then at %s;" % [placed]
+		+ " Pitch %s: %s (about X: %s); Heading %s too: %s (about Y," % [PITCH, pitched, dive, HEADING, turned]
+		+ " then X: %s); the sea %s m ahead, y %.1f level, %.1f pitched" % [turn_then_dive, AHEAD, level.y, dived.y])
 	world.free()
 
 
@@ -827,6 +947,7 @@ func test_path_pitch() -> void:
 ## collision object below it disabled and removed from its physics space, so nothing touches it and it touches nothing.
 func test_world_colliders_out_of_physics() -> void:
 	var world: Node = FLIGHT_WORLD.instantiate()
+	world.add_child(StaticBody3D.new()) # one nobody owns, as code makes them: the scene's own are owned
 	root.add_child(world)
 	var colliders := world.find_children("*", "CollisionObject3D", true, false)
 	var in_physics := colliders.filter(func(node: CollisionObject3D) -> bool:
@@ -1227,6 +1348,109 @@ func test_contact_light_takes_the_mid_color() -> void:
 	plasma.free()
 
 
+## Each shell's own uniforms are what the scene gives it: tip_z and end_z the shape's TipZ and its TipZ + Length (the
+## outer shell's defaults, INNER_SHELL's), face_point, face_clear, cover and rim the part's values, fresnel_power the
+## look's. The shells hide at Heat 0.001 and show above it.
+func test_bow_shock_uniform_values() -> void:
+	var plasma := add_plasma(root)
+	var bow: Node = plasma.get_node("BowShock")
+	bow.FacePoint = FACE_POINT
+	bow.FaceClear = FACE_CLEAR
+	bow.Cover = COVER
+	bow.Rim = RIM
+	plasma.Heat = WARM
+	await process_frame
+	var materials := shell_materials(plasma)
+	var look: Resource = plasma.Look
+	var ends := [[OUTER_TIP, OUTER_TIP + OUTER_LENGTH], [INNER_SHELL.TipZ, INNER_SHELL.TipZ + INNER_SHELL.Length]]
+	var wrong := []
+	for i in materials.size():
+		var material: ShaderMaterial = materials[i]
+		var got := []
+		for uniform: String in ["tip_z", "end_z", "face_point", "face_clear", "cover", "rim", "fresnel_power"]:
+			got.append(material.get_shader_parameter(uniform))
+		var wanted := [ends[i][0], ends[i][1], FACE_POINT, FACE_CLEAR, COVER, RIM, look.FresnelPower]
+		var same := got.size() == wanted.size()
+		for k in wanted.size():
+			if got[k] == null:
+				same = false
+			elif got[k] is Vector3:
+				same = same and got[k].is_equal_approx(wanted[k])
+			else:
+				same = same and is_equal_approx(got[k], wanted[k])
+		if not same:
+			wrong.append("%s: %s, wanted %s" % [SHELLS[i], got, wanted])
+	plasma.Heat = COLD_HEAT
+	await process_frame
+	var at_threshold := shells_shown(plasma)
+	plasma.Heat = COLD_HEAT * 2.0
+	await process_frame
+	var above := shells_shown(plasma)
+	check(materials.size() == SHELLS.size() and wrong.is_empty() and at_threshold == [false, false]
+		and above == [true, true], "test_bow_shock_uniform_values",
+		"wrong values %s; shells shown at Heat %s: %s, at %s: %s" % [wrong, COLD_HEAT, at_threshold, COLD_HEAT * 2.0,
+		above])
+	plasma.free()
+
+
+## Setting Outer after the shells are built draws the new shape: the shell's mesh is the new tube and its tip_z the
+## new tip; Inner and the materials likewise; and an unset Outer removes its shell.
+func test_bow_shock_rebuilds_a_new_shell() -> void:
+	var plasma := add_plasma(root)
+	var bow: Node = plasma.get_node("BowShock")
+	plasma.Heat = WARM
+	await process_frame
+	var tube: Mesh = load(TUBE).new()
+	tube.TipZ = NEW_TIP
+	tube.Length = NEW_SHELL_LENGTH
+	bow.Outer = tube
+	var inner_tube: Mesh = load(TUBE).new()
+	inner_tube.TipZ = NEW_TIP + 1.0
+	bow.Inner = inner_tube
+	var new_material := ShaderMaterial.new()
+	new_material.shader = load(BOW_SHOCK_SHADER)
+	bow.InnerMaterial = new_material
+	await process_frame
+	var shells := shells_of(plasma)
+	var two := shells.size() == 2
+	var outer: Mesh = shells[0].mesh if two else null
+	var inner: Mesh = shells[1].mesh if two else null
+	var outer_tip: Variant = shells[0].material_override.get_shader_parameter("tip_z") if two else null
+	var inner_tip: Variant = shells[1].material_override.get_shader_parameter("tip_z") if two else null
+	var inner_heat: Variant = shells[1].material_override.get_shader_parameter("heat") if two else null
+	bow.Outer = null
+	await process_frame
+	var left := shells_of(plasma).size()
+	check(outer == tube and inner == inner_tube and outer_tip == NEW_TIP and inner_tip == NEW_TIP + 1.0
+		and inner_heat == WARM and left == 1, "test_bow_shock_rebuilds_a_new_shell",
+		"Outer set to a tube from %s: the outer shell's mesh is it %s, its tip_z %s; Inner from %s: mesh %s, tip_z %s, "
+		% [NEW_TIP, outer == tube, outer_tip, NEW_TIP + 1.0, inner == inner_tube, inner_tip]
+		+ "heat %s after a new InnerMaterial; %d shell left once Outer is unset" % [inner_heat, left])
+	plasma.free()
+
+
+## A part follows its hub: moved from one plasma to another it draws with the other's Heat.
+func test_part_follows_its_hub() -> void:
+	var first := add_plasma_parts(root)
+	var second := add_plasma(root)
+	first.Heat = WARM
+	second.Heat = OTHER_HEAT
+	var wake: Node = first.get_node("Wake")
+	wake.Trail = WARM
+	await process_frame
+	var drawn := drawn_of(wake)
+	var before: Variant = drawn.material_override.get_shader_parameter("heat") if drawn else null
+	first.remove_child(wake)
+	second.add_child(wake)
+	await process_frame
+	var after: Variant = drawn.material_override.get_shader_parameter("heat") if drawn else null
+	check(before == WARM and is_equal_approx(after, OTHER_HEAT), "test_part_follows_its_hub",
+		"the wake under a plasma at Heat %s draws with %s; moved under one at %s: %s" % [WARM, before, OTHER_HEAT,
+		after])
+	first.free()
+	second.free()
+
+
 # --- The plasma's wake, flare and sparks: PlasmaWake, HeadFlare, PlasmaSparks ---
 
 
@@ -1386,10 +1610,57 @@ func test_sparks_use_real_seconds() -> void:
 	timeline.free()
 
 
+## The sparks start on the bow shock's outer shell as the scene draws it: with a BowShock beside them, their shock_*
+## uniforms are its Outer's (TipZ, EndZ, width); with none, a tube's defaults.
+func test_sparks_start_on_the_bow_shock() -> void:
+	var plasma := make_plasma()
+	var bow := make_bow_shock()
+	var tube: Mesh = load(TUBE).new()
+	tube.TipZ = NEW_TIP
+	tube.Length = NEW_SHELL_LENGTH
+	tube.EndWidth = NEW_WIDTH
+	bow.set("Outer", tube)
+	plasma.add_child(bow)
+	var sparks: Node3D = load(SPARKS).new()
+	var material := ShaderMaterial.new()
+	material.shader = load(SPARKS_SHADER)
+	sparks.set("Material", material)
+	plasma.add_child(sparks)
+	root.add_child(plasma)
+	var bare := add_plasma_parts(root)
+	await process_frame
+	var drawn := drawn_of(sparks)
+	var set_up: ShaderMaterial = drawn.material_override if drawn else null
+	var got := []
+	for uniform: String in ["shock_tip_z", "shock_end_z", "shock_width"]:
+		got.append(set_up.get_shader_parameter(uniform) if set_up else null)
+	var default_tube: Mesh = load(TUBE).new()
+	var bare_drawn := drawn_of(bare.get_node("Sparks"))
+	var bare_material: ShaderMaterial = bare_drawn.material_override if bare_drawn else null
+	var bare_tip: Variant = bare_material.get_shader_parameter("shock_tip_z") if bare_material else null
+	check(got.size() == 3 and got[0] == NEW_TIP and got[1] == NEW_TIP + NEW_SHELL_LENGTH
+		and got[2] == Vector2(tube.StartWidth, NEW_WIDTH) and bare_tip == default_tube.TipZ,
+		"test_sparks_start_on_the_bow_shock", "the bow shock's Outer from %s to %s with its end %s wide: the sparks' "
+		% [NEW_TIP, NEW_TIP + NEW_SHELL_LENGTH, NEW_WIDTH] + "shock_tip_z, shock_end_z, shock_width %s; with the "
+		% [got] + "default Outer the sparks' tip %s (the default's %s)" % [bare_tip, default_tube.TipZ])
+	plasma.free()
+	bare.free()
+
+
+## A spark that starts again is faded in, not popped in: in the shader the brightness for the spark's age, t of its
+## life, is multiplied by a smoothstep rising from 0 at t = 0, so it is 0 the instant it respawns.
+func test_sparks_fade_in() -> void:
+	var code := code_of(FileAccess.get_file_as_string(SPARKS_SHADER))
+	var pattern := RegEx.create_from_string("life\\s*=[^;]*smoothstep\\(\\s*0\\.0\\s*,[^;]*t\\s*\\)")
+	var fades := pattern.search(code) != null
+	check(fades, "test_sparks_fade_in", "the shader's life is faded in from 0 at the start of a spark's life: %s"
+		% [fades])
+
+
 ## The flare keeps the preview's pull, up to 12 m toward the camera, and sizes its quad by the depth it is drawn at over
 ## the projection's focal entry, which is negative under Compatibility: the code divides by its floored absolute value
 ## and reads it no other way. A scan of the shader's code, comments and whitespace left out; the flare's size on screen
-## is checked against the preview in Task 19.
+## is checked against the preview by the look test and the render proof.
 func test_flare_keeps_the_pull() -> void:
 	var code := code_of(FileAccess.get_file_as_string(FLARE_SHADER))
 	var reads := code.count(FOCAL)
@@ -1618,6 +1889,49 @@ func test_zero_hides_the_glow() -> void:
 	ship.free()
 
 
+## A Titan missing the hull's meshes is one error naming them, also when the material is not set.
+func test_hull_glow_reports_a_missing_name() -> void:
+	var counts := []
+	for material: bool in [false, true]:
+		var plasma: Node = load(PLASMA).new()
+		var glow: Node3D = load(HULL_GLOW).new()
+		var bare := Node3D.new()
+		glow.set("Titan", bare)
+		if material:
+			glow.set("Material", ShaderMaterial.new())
+		plasma.add_child(glow)
+		logged.take()
+		root.add_child(plasma)
+		counts.append(logged.take())
+		plasma.free()
+		bare.free()
+	var one := "the engine logged 1 errors or warnings"
+	check(counts.size() == 2 and counts[0].contains(one) and counts[1].contains(one),
+		"test_hull_glow_reports_a_missing_name", "a bare Titan, without and with a Material: %s" % [counts])
+
+
+## CabinLights is written to the Titan's cabin when it changes, not every frame: a cabin light set by hand after the
+## first frame keeps its value until CabinLights changes again, and then follows it.
+func test_cabin_lights_apply_when_they_change() -> void:
+	var ship := add_ship(root)
+	var canopy := ship_part(ship, "CanopyGlow")
+	var light: Light3D = ship.get_node("Body/Titan/CockpitLight")
+	var built := light.light_energy
+	canopy.CabinLights = HALF
+	await process_frame
+	var dimmed := light.light_energy
+	light.light_energy = HAND_SET
+	await process_frame
+	var kept := light.light_energy
+	canopy.CabinLights = 0.0
+	await process_frame
+	var out := light.light_energy
+	check(is_equal_approx(dimmed, built * HALF) and kept == HAND_SET and out == 0.0,
+		"test_cabin_lights_apply_when_they_change", "the cockpit light as built %s, at CabinLights %s: %s; set to %s "
+		% [built, HALF, dimmed, HAND_SET] + "by hand, a frame later: %s; at CabinLights 0: %s" % [kept, out])
+	ship.free()
+
+
 ## The lamp blinks in real seconds: with Alert 1, sampled every 1/FPS s of the timeline over BLINK_SECONDS, its energy
 ## changes level every HALF_BLINK s within one sample, at the look's FlickerSpeed 1.3 and again at 2.
 func test_lamp_blinks_in_real_seconds() -> void:
@@ -1691,7 +2005,8 @@ func test_lights_stay_shown() -> void:
 		canopy.CabinLights = 1.0 - level
 		await process_frame
 		for light: Light3D in lights:
-			if not light.is_visible_in_tree() or ((light is OmniLight3D or light is SpotLight3D) and light.shadow_enabled):
+			var casts: bool = (light is OmniLight3D or light is SpotLight3D) and light.shadow_enabled
+			if not light.is_visible_in_tree() or casts:
 				problems.append("%s at %s" % [ship.get_path_to(light), level])
 	check(lights.size() == SHIP_LIGHTS and problems.is_empty(), "test_lights_stay_shown",
 		"%d lights, wanted %d; hidden or casting shadows: %s" % [lights.size(), SHIP_LIGHTS, problems])
@@ -1846,7 +2161,8 @@ func test_draw_point_in_every_light() -> void:
 			var angle := rad_to_deg((-light.global_basis.z).angle_to(to_point))
 			if to_point.length() > light.spot_range or angle > light.spot_angle:
 				outside.append(light.name)
-	var omnis := lights.filter(func(light: Light3D) -> bool: return light is OmniLight3D and not titan.is_ancestor_of(light))
+	var omnis := lights.filter(func(light: Light3D) -> bool:
+		return light is OmniLight3D and not titan.is_ancestor_of(light))
 	check(outside.is_empty() and omnis.size() >= 5 and not own.is_empty(), "test_draw_point_in_every_light",
 		"%d omni lights and %d spot lights beyond the Titan's; outside of their reach: %s; the Titan's cabin lights "
 		% [omnis.size(), cone_lights, outside] + "reaching it: %s" % [own])
@@ -1858,8 +2174,8 @@ func test_draw_point_in_every_light() -> void:
 ## The whole opening, played at 1/60 s frames in the game's own state, makes no C# garbage frame after frame: C# frees
 ## garbage in one go, a long frame now and then. Counted from the first frame after PlayOpening has returned, after the
 ## run's first frame, to the last frame before the one that reaches the end. The ends are left out: they hold only the
-## slide controller's one-off allocations (the StringName from "opening", ToSignal's awaiter, the async box, the signal's
-## arguments), which the slide code fixes and which are not per-frame.
+## slide controller's one-off allocations (the StringName from "opening", ToSignal's awaiter, the async box, the
+## signal's arguments), which the slide code fixes and which are not per-frame.
 func test_no_garbage_per_frame() -> void:
 	var gameplay_camera := Camera3D.new()
 	root.add_child(gameplay_camera)
@@ -1923,7 +2239,8 @@ func test_configuration_warnings() -> void:
 		for missing: String in [""] + WARNING_NEEDS[script]:
 			var node := configured(script, missing, spare, true)
 			var warnings: PackedStringArray = node.call("_GetConfigurationWarnings")
-			var right: bool = warnings.is_empty() if missing.is_empty() 				else warnings.size() == 1 and warnings[0].contains(missing)
+			var right: bool = warnings.is_empty() if missing.is_empty() \
+				else warnings.size() == 1 and warnings[0].contains(missing)
 			if not right:
 				problems.append("%s without %s: %s" % [script.get_file(), missing, warnings])
 			release(node)

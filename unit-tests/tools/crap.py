@@ -12,7 +12,9 @@ assembly with coverlet.console and runs tests/hud_test.gd headless under it. Cov
 the assembly it is given, so a throwaway copy of HudModel.dll stands beside the game's as that anchor.
 --test (repeatable, default res://tests/hud_test.gd) names the tests to run; with several, coverlet runs once per
 test and each method is scored by its best coverage across the runs. --namespace (repeatable, default
-CapitalSpatial.Hud.) names the class prefixes kept. Any test other than the HUD's runs with --fixed-fps 60.
+CapitalSpatial.Hud.) names the class prefixes kept. Both need --godot. Any test other than the HUD's runs with
+--fixed-fps 60 (godot_tests.py, shared with godot_mutants.py). A Godot run that fails under coverlet is run once more,
+then stops with an error.
 """
 import argparse
 import pathlib
@@ -21,6 +23,8 @@ import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+
+from godot_tests import HUD_TEST, fixed_fps_args
 
 
 def crap(complexity: int, coverage: float) -> float:
@@ -37,12 +41,9 @@ GAME = pathlib.Path("../nouveau-projet-de-jeu").resolve()
 GAME_BIN = GAME / ".godot/mono/temp/bin/Debug"
 
 
-HUD_TEST = "res://tests/hud_test.gd"
-
-
 def godot_args(test: str) -> str:
-    """The Godot command line of a test: the HUD's as it always was, every other test with fixed steps."""
-    fixed = "" if test == HUD_TEST else "--fixed-fps 60 "
+    """The Godot command line of a test, as one string for coverlet's --targetargs."""
+    fixed = "".join(f"{arg} " for arg in fixed_fps_args(test))
     return f'--headless --path "{GAME}" {fixed}-s {test}'
 
 
@@ -50,18 +51,27 @@ def build_game() -> None:
     subprocess.run(["dotnet", "build", str(GAME / "Nouveau projet de jeu.sln"), "-nologo", "-v", "q"], check=True)
 
 
+ATTEMPTS = 2
+
+
 def run_godot_coverage(godot: str, test: str, report: pathlib.Path) -> pathlib.Path:
+    """Coverlet's run of a test, tried again once when Godot crashes (a GC finalizer race in the C# bindings);
+    a second failure stops with a clear message."""
     anchor = GAME_BIN / "zz_coverage_anchor.dll"
     shutil.copy(next(pathlib.Path("HudModel/bin").rglob("HudModel.dll")), anchor)
     try:
-        subprocess.run(["dotnet", "coverlet", str(anchor), "--target", godot,
-                        "--targetargs", godot_args(test),
-                        "--format", "cobertura", "--output", str(report),
-                        "--exclude-by-file", "**/*.generated.cs"],
-                       check=True)
+        for attempt in range(1, ATTEMPTS + 1):
+            run = subprocess.run(["dotnet", "coverlet", str(anchor), "--target", godot,
+                                  "--targetargs", godot_args(test),
+                                  "--format", "cobertura", "--output", str(report),
+                                  "--exclude-by-file", "**/*.generated.cs"])
+            if run.returncode == 0:
+                return report
+            print(f"crap.py: {test} under coverlet exited {run.returncode} (attempt {attempt} of {ATTEMPTS})",
+                  file=sys.stderr)
+        sys.exit(f"crap.py: {test} failed under coverlet {ATTEMPTS} times: no coverage for it")
     finally:
         anchor.unlink(missing_ok=True)
-    return report
 
 
 HUD = "CapitalSpatial.Hud."
@@ -100,6 +110,8 @@ def main() -> int:
     parser.add_argument("--test", action="append", help=f"a Godot test to run under coverlet (default {HUD_TEST})")
     parser.add_argument("--namespace", action="append", help=f"a class-name prefix to score (default {HUD})")
     args = parser.parse_args()
+    if (args.test or args.namespace) and not args.godot:
+        parser.error("--test and --namespace need --godot")
     with tempfile.TemporaryDirectory() as tmp:
         rows = list(methods(run_coverage(pathlib.Path(tmp))))
         if args.godot:

@@ -42,6 +42,18 @@ public partial class CutsceneProbe : RefCounted
         }
     }
 
+    /// <summary>
+    /// Runs every pending finalizer on the calling (main) thread, for the harness to call before quitting: left to the
+    /// finalizer thread, wrappers of RefCounted objects the tests dropped are disposed while the engine shuts down, and
+    /// the process may print "ObjectDB instances were leaked" or "resources still in use" after the verdict.
+    /// </summary>
+    public void DrainFinalizers()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+    }
+
     /// <summary>CutsceneTiming.Position.</summary>
     public double TimelinePosition(AnimationPlayer timeline) => CutsceneTiming.Position(timeline);
 

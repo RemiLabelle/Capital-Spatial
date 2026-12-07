@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Godot;
 
 namespace CapitalSpatial.Cutscenes.Plasma;
@@ -28,6 +27,7 @@ public partial class HeadFlare : PlasmaPart
 
     MeshInstance3D _quad; // null until _Ready, and when Material was not set then
     ShaderMaterial _material; // the copy of Material the quad draws with
+    QuadMesh _mesh; // the quad's shape, kept: a wrapper C# drops while the engine holds the object can crash the load
     float _size;
     float _near = 45f;
     float _far = 160f;
@@ -99,10 +99,11 @@ public partial class HeadFlare : PlasmaPart
     {
         if (Material == null) return null;
         _material = (ShaderMaterial)Material.Duplicate();
+        _mesh = new QuadMesh();
         var quad = new MeshInstance3D
         {
             Name = "Quad",
-            Mesh = new QuadMesh(),
+            Mesh = _mesh,
             MaterialOverride = _material,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             ExtraCullMargin = CullMargin,

@@ -40,12 +40,7 @@ public partial class CutsceneCamera : Camera3D
     float _shakePhase;
     float _shakeMetres = 0.05f;
     float _shakeDegrees = 2.2f;
-    readonly FastNoiseLite _noise = new()
-    {
-        Seed = 11,
-        NoiseType = FastNoiseLite.NoiseTypeEnum.Simplex,
-        Frequency = 1f,
-    };
+    readonly FastNoiseLite _noise = SeededNoise.Simplex(11);
 
     /// <summary>Where the camera is, in metres, in its parent's space (ship space: nose toward -Z, up +Y).</summary>
     [ExportGroup("Shot")]
