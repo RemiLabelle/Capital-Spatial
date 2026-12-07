@@ -71,6 +71,7 @@ public sealed class PlanetColony
     }
 
     /// <summary>Where the eruption's zone is centred, if the planet has a volcano.</summary>
+    // Made by Claude.
     public (float X, float Z)? EruptionSpawn { get; set; }
 
     /// <summary>Where a climate event may appear (Marker3D points of the level).</summary>
