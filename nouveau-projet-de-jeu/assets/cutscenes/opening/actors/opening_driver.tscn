@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://assets/characters/taxi_driver/taxi_driver.glb" id="1_budpc"]
 [ext_resource type="Script" path="res://scripts/cutscenes/Glance.cs" id="2_nnv4h"]
 [ext_resource type="PackedScene" path="res://assets/props/bill/bill_20.tscn" id="3_s7vki"]
+[ext_resource type="Script" path="res://scripts/cutscenes/ShortestPathSweeps.cs" id="4_sweep"]
 
 [node name="TaxiDriver" unique_id=240291122 instance=ExtResource("1_budpc")]
 
@@ -37,3 +38,11 @@ transform = Transform3D(0.9705214, 0.0026902787, 0.24100077, 0.2410123, -0.00564
 [node name="AnimationPlayer" parent="." index="1" unique_id=372173346]
 autoplay = &"Idle"
 playback_default_blend_time = 0.25
+
+[node name="ReachStraight" type="Node" parent="." node_paths=PackedStringArray("Player")]
+script = ExtResource("4_sweep")
+Player = NodePath("../AnimationPlayer")
+Clip = &"TakeBill"
+Tracks = Array[NodePath]([NodePath("TaxiDriver/Skeleton3D:RightLowerArm"), NodePath("TaxiDriver/Skeleton3D:RightHand")])
+From = 1.5
+To = 2.0
