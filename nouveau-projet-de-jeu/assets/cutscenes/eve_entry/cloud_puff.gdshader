@@ -5,7 +5,7 @@ render_mode cull_back, shadows_disabled;
 // The underside is lit by the sea and the sky (a soft blue-white glow), so a puff seen from below stays a cloud and not
 // a flat grey slab, a little more on the facets turned toward the sun, which CloudDeck gives as sun_side.
 
-uniform vec3 cloud_color : source_color = vec3(0.97, 0.98, 1.0);
+uniform vec3 cloud_color : source_color = vec3(0.84, 0.85, 0.87);
 uniform vec3 belly_color : source_color = vec3(0.74, 0.82, 0.93); // the underside, in the shade
 uniform float belly_light = 0.5; // how much the sea and sky light the underside
 uniform float near_fade_from = 6.0; // metres: closer than this, the puff is gone

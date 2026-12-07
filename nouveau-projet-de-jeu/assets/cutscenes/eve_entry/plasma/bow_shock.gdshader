@@ -27,7 +27,7 @@ uniform float face_clear : hint_range(0.0, 1.0) = 0.0; // how much fire the cone
 uniform float face_cone = 9.0;
 uniform float face_cone_soft = 6.0;
 uniform float cover : hint_range(0.0, 1.0) = 0.0; // 0 = the fire adds light only; 1 = it covers what is behind it
-uniform float cover_gain = 2.0; // how fast the covering grows with the glow: more = the fire covers what is behind it sooner
+uniform float cover_gain = 1.0; // how fast the covering grows with the glow: more = the fire covers what is behind it sooner
 
 varying vec3 local_camera;
 varying vec3 local_vertex;

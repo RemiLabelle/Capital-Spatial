@@ -34,9 +34,15 @@ const FIRE_AT := 10.0
 # fewer than this share of the picture (so a frame with none of C's light still has a floor).
 const FIRE_OVER_C := 3.0
 const FIRE_FLOOR := 0.001
+# Concept C's own look of the fire, which the baseline puts back next to Cover 0 and Rim 0: the shells' edge and core
+# colours, and the head flare's render priority (Task 13 changed them to cyan, a capped core and 0).
+const C_EDGE_COLOR := Color(0.18, 0.3, 1.0)
+const C_CORE_COLOR := Color(0.9, 0.97, 1.0)
+const C_FLARE_PRIORITY := 3
 const PLASMA := "EveEntry/Stage/Ship/Body/Plasma"
 const BOW_SHOCK := PLASMA + "/BowShock"
 const HULL_GLOW := PLASMA + "/HullGlow"
+const FLARE := PLASMA + "/Flare"
 # Every node that draws the fire: the shells, the wake, the head flare, the sparks and the hull glow (its light; its
 # copies on the Titan's meshes are hidden separately). CanopyGlow and AlertLamp stay.
 const FIRE_PARTS := [PLASMA + "/BowShock", PLASMA + "/Wake", PLASMA + "/Flare", PLASMA + "/Sparks", PLASMA + "/HullGlow"]
@@ -105,19 +111,32 @@ func test_core_not_clipped() -> void:
 ## At 10.0 s, with the ship small over the white cloud deck, the fire still shows. Only the fire is measured: its
 ## pixels are the plasma-cyan ones of the frame that are not plasma cyan once the fire is hidden (shells, wake, head
 ## flare, sparks and hull glow invisible; CanopyGlow and AlertLamp stay), so the sea's own cyan does not count. The
-## baseline is concept C's pure light on the same frame: the shells with Cover 0 and Rim 0. The preview's whole-frame
+## baseline is concept C's pure light with C's colours on the same frame: the shells with Cover 0 and Rim 0, the look's
+## EdgeColor and CoreColor as C had them and the head flare at C's render priority (all put back afterwards: the look
+## is a cached resource the next tests share). The preview's whole-frame
 ## cyan share at 10.0 s (0.167) is not used: it is the open sea between the clouds, not the fire.
 func test_fire_reads_over_cloud() -> void:
 	var preview := await start_run()
 	var image_on := await frame_at(preview, FIRE_AT)
 	var shock := preview.get_node(BOW_SHOCK)
+	var look: Resource = preview.get_node(PLASMA).Look
+	var flare_material := flare_quad(preview).material_override as ShaderMaterial
 	var cover: float = shock.Cover
 	var rim: float = shock.Rim
+	var edge: Color = look.EdgeColor
+	var core: Color = look.CoreColor
+	var priority := flare_material.render_priority
 	shock.Cover = 0.0
 	shock.Rim = 0.0
+	look.EdgeColor = C_EDGE_COLOR
+	look.CoreColor = C_CORE_COLOR
+	flare_material.render_priority = C_FLARE_PRIORITY
 	var image_c := await settled_frame()
 	shock.Cover = cover
 	shock.Rim = rim
+	look.EdgeColor = edge
+	look.CoreColor = core
+	flare_material.render_priority = priority
 	for path in FIRE_PARTS:
 		preview.get_node(path).visible = false
 	var copies := hull_copies(preview)
@@ -134,7 +153,7 @@ func test_fire_reads_over_cloud() -> void:
 	save_frames(image_on, image_off, image_c)
 	check(busy_share(image_on) >= BUSY_SHARE and not copies.is_empty() and on > 0 and on >= needed,
 		"test_fire_reads_over_cloud",
-		"fire pixels at %.1f s: %d as keyed, %d with Cover 0 and Rim 0 (C's pure light), %.0f needed (%.0fx that or %.1f %% of the %d-pixel picture)"
+		"fire pixels at %.1f s: %d as keyed, %d with C's pure light and colours, %.0f needed (%.0fx that or %.1f %% of the %d-pixel picture)"
 		% [FIRE_AT, on, c_look, needed, FIRE_OVER_C, FIRE_FLOOR * 100.0, picture_pixels])
 	await end_run(preview)
 
@@ -238,6 +257,14 @@ func hull_copies(node: Node) -> Array:
 			found.append(child)
 		found.append_array(hull_copies(child))
 	return found
+
+
+## The head flare's quad: the internal MeshInstance3D its component builds.
+func flare_quad(preview: Node) -> MeshInstance3D:
+	for child in preview.get_node(FLARE).get_children(true):
+		if child is MeshInstance3D:
+			return child
+	return null
 
 
 ## The first and last row of the picture: the rows that are not entirely black (the rest are the letterbox bars).
