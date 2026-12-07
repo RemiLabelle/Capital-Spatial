@@ -12,7 +12,9 @@ public partial class CutsceneController : Node3D
     // AnimationFinished, so PlayOpening would never end. A plain Seek(x, true) fires the latest method and audio keys
     // again, so the start effect and the last one-shots would sound after the skip. The update-only seek applies the
     // value keys, and the timeline's next step reaches the end and emits AnimationFinished as if watched.
-    private const double SkipLead = 0.001;
+    // The engine compares positions with a tolerance that grows with the length (about 1e-5 of it), so on a
+    // two-minute timeline 0.001 s counts as the end itself. 0.01 s is still under one frame.
+    private const double SkipLead = 0.01;
 
     [Signal] public delegate void FinishedEventHandler();
 
