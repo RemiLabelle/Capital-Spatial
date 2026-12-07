@@ -233,11 +233,16 @@ public partial class SeatedPose : SkeletonModifier3D
     // a bone named since). Whether it can pose him.
     bool IsBound(Skeleton3D skeleton)
     {
-        if (_binding == null || _binding.Skeleton != skeleton || !_binding.Complete || !MarksSet())
-            _binding = Bind(skeleton, _binding is { Complete: false } failed && failed.Skeleton == skeleton
-                ? failed.Missing : "");
+        if (NeedsBinding(skeleton)) _binding = Bind(skeleton, MissingOf(skeleton));
         return _binding.Complete;
     }
+
+    bool NeedsBinding(Skeleton3D skeleton) =>
+        _binding == null || _binding.Skeleton != skeleton || !_binding.Complete || !MarksSet();
+
+    // What a failed binding to this skeleton lacked, so Bind reports only the names that are new.
+    string MissingOf(Skeleton3D skeleton) =>
+        _binding is { Complete: false } failed && failed.Skeleton == skeleton ? failed.Missing : "";
 
     void PlaceLimbs(Skeleton3D skeleton, Transform3D toSkeleton, float brace)
     {

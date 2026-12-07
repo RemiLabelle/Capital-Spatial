@@ -69,6 +69,24 @@ public abstract partial class PlasmaPart : Node3D
     protected abstract void Apply();
 
     /// <summary>
+    /// A hidden internal child of the mesh instance that draws the same mesh again with the given material, which casts
+    /// no shadow: the overlay a part shows when it applies.
+    /// </summary>
+    protected static MeshInstance3D AddOverlay(MeshInstance3D source, Mesh mesh, string name, ShaderMaterial material)
+    {
+        var copy = new MeshInstance3D
+        {
+            Name = name,
+            Mesh = mesh,
+            MaterialOverride = material,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Visible = false,
+        };
+        source.AddChild(copy, false, InternalMode.Front);
+        return copy;
+    }
+
+    /// <summary>
     /// Gives a material what every plasma shader shares (plasma.gdshaderinc): the look's colours and noise scale, the
     /// hub's heat, the two clocks (fx_time = Clock, fx_seconds = Seconds, as the hub read them this frame) and the
     /// brightness, the look's times the hub's. Needs Plasma and its Look.

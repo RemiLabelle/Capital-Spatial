@@ -114,26 +114,11 @@ public partial class HullGlow : PlasmaPart
     void AddGlow(MeshInstance3D source)
     {
         var material = (ShaderMaterial)Material.Duplicate();
-        _copies.Add(AddCopy(source, material));
+        Mesh mesh = source.Mesh;
+        _meshes.Add(mesh);
+        _copies.Add(AddOverlay(source, mesh, "HullGlowCopy", material));
         _materials.Add(material);
         _sources.Add(source);
         _sent.Add(default);
-    }
-
-    // A copy of the mesh, hidden, drawn with its own copy of the material, an internal child of the mesh.
-    MeshInstance3D AddCopy(MeshInstance3D source, ShaderMaterial material)
-    {
-        Mesh mesh = source.Mesh;
-        _meshes.Add(mesh);
-        var copy = new MeshInstance3D
-        {
-            Name = "HullGlowCopy",
-            Mesh = mesh,
-            MaterialOverride = material,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            Visible = false,
-        };
-        source.AddChild(copy, false, InternalMode.Front);
-        return copy;
     }
 }

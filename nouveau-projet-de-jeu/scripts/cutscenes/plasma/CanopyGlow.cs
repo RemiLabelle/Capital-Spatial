@@ -177,16 +177,7 @@ public partial class CanopyGlow : PlasmaPart
         _material = (ShaderMaterial)Material.Duplicate();
         Mesh mesh = source.Mesh;
         _kept.Add(mesh);
-        var copy = new MeshInstance3D
-        {
-            Name = "CanopyGlowCopy",
-            Mesh = mesh,
-            MaterialOverride = _material,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            Visible = false,
-        };
-        source.AddChild(copy, false, InternalMode.Front);
-        return copy;
+        return AddOverlay(source, mesh, "CanopyGlowCopy", _material);
     }
 
     // What the game dims: the Titan's three cabin lights as built, and the emissive surfaces of the Cockpit, each on a

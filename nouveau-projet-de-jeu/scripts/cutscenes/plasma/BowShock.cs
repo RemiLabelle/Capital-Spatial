@@ -176,22 +176,20 @@ public partial class BowShock : PlasmaPart
     // editor, in the game on the next frame.
     void RebuildOuter()
     {
-        if (!_built) return;
-        _outerShell = Replace(_outerShell, "OuterShell", _outer, _outerMaterial);
-        Stored();
+        if (_built) _outerShell = Replace(_outerShell, "OuterShell", _outer, _outerMaterial);
     }
 
     void RebuildInner()
     {
-        if (!_built) return;
-        _innerShell = Replace(_innerShell, "InnerShell", _inner, _innerMaterial);
-        Stored();
+        if (_built) _innerShell = Replace(_innerShell, "InnerShell", _inner, _innerMaterial);
     }
 
     Shell Replace(Shell old, string name, PlasmaTubeMesh shape, ShaderMaterial template)
     {
         old?.Node.Free();
-        return BuildShell(name, shape, template);
+        Shell shell = BuildShell(name, shape, template);
+        Stored();
+        return shell;
     }
 
     protected override void Apply()

@@ -67,13 +67,20 @@ public partial class CutsceneController : Node3D
             return;
 
         _played = true;
-        if (GetNodeOrNull("Warmup") is CutsceneWarmup { Done: false } warmup)
-        {
-            await ToSignal(warmup, CutsceneWarmup.SignalName.WarmedUp);
-            if (!IsInsideTree() || !IsInstanceValid(GameManager.Instance) || !GameManager.Instance.IsGameplay)
-                return;
-        }
-
-        await PlayOpening();
+        if (await CanPlayAfterWarmup())
+            await PlayOpening();
     }
+
+    // Waits for the warm-up when it has not finished; false when the scene or the game state moved on meanwhile.
+    private async Task<bool> CanPlayAfterWarmup()
+    {
+        if (GetNodeOrNull("Warmup") is not CutsceneWarmup { Done: false } warmup)
+            return true;
+
+        await ToSignal(warmup, CutsceneWarmup.SignalName.WarmedUp);
+        return StillInGameplay();
+    }
+
+    private bool StillInGameplay() =>
+        IsInsideTree() && IsInstanceValid(GameManager.Instance) && GameManager.Instance.IsGameplay;
 }

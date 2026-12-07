@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 
 namespace CapitalSpatial.Cutscenes.Plasma;
@@ -131,10 +132,8 @@ public partial class EntryPlasma : Node3D
     void ApplyNow()
     {
         ApplyContactLight();
-        foreach (Node child in GetChildren())
-        {
-            if (child is PlasmaPart part) part.Stored();
-        }
+        foreach (PlasmaPart part in GetChildren().OfType<PlasmaPart>())
+            part.Stored();
     }
 
     void ApplyContactLight()

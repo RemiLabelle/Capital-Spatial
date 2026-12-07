@@ -25,18 +25,26 @@ public partial class CutscenePreview : Node
 
     public override void _Ready() => Run();
 
-    async void Run()
+    async void Run() => await Guarded(PlayWhenWarm, "the run");
+
+    async Task PlayWhenWarm()
+    {
+        await WaitForWarmup();
+        Cover.Visible = false;
+        QuitWhenFinished();
+        await Cutscene.PlayOpening();
+    }
+
+    // An exception in an async void method would go unseen; this reports it to the log instead.
+    static async Task Guarded(Func<Task> work, string what)
     {
         try
         {
-            await WaitForWarmup();
-            Cover.Visible = false;
-            QuitWhenFinished();
-            await Cutscene.PlayOpening();
+            await work();
         }
         catch (Exception exception)
         {
-            GD.PushError($"CutscenePreview: the run failed: {exception}");
+            GD.PushError($"CutscenePreview: {what} failed: {exception}");
         }
     }
 
@@ -53,16 +61,16 @@ public partial class CutscenePreview : Node
             Cutscene.Finished += Quit;
     }
 
-    async void Quit()
+    async void Quit() => await Guarded(QuitAfterDelay, "quitting");
+
+    async Task QuitAfterDelay()
     {
-        try
-        {
-            await ToSignal(GetTree().CreateTimer(QuitDelay), SceneTreeTimer.SignalName.Timeout);
-            if (IsInsideTree()) GetTree().Quit();
-        }
-        catch (Exception exception)
-        {
-            GD.PushError($"CutscenePreview: quitting failed: {exception}");
-        }
+        await ToSignal(GetTree().CreateTimer(QuitDelay), SceneTreeTimer.SignalName.Timeout);
+        QuitIfInTree();
+    }
+
+    void QuitIfInTree()
+    {
+        if (IsInsideTree()) GetTree().Quit();
     }
 }
