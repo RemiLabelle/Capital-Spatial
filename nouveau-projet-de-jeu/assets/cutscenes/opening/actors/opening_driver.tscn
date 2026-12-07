@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://assets/characters/taxi_driver/taxi_driver.glb" id="1_budpc"]
 [ext_resource type="Script" path="res://scripts/cutscenes/Glance.cs" id="2_nnv4h"]
 [ext_resource type="PackedScene" path="res://assets/props/bill/bill_20.tscn" id="3_s7vki"]
-[ext_resource type="Script" path="res://scripts/cutscenes/ShortestPathSweeps.cs" id="4_sweep"]
+[ext_resource type="Script" path="res://scripts/cutscenes/ArmReach.cs" id="4_reach"]
 
 [node name="TaxiDriver" unique_id=240291122 instance=ExtResource("1_budpc")]
 
@@ -26,7 +26,10 @@ active = true
 influence = 1.0
 script = ExtResource("2_nnv4h")
 
-[node name="RightHandBill" type="BoneAttachment3D" parent="TaxiDriver/Skeleton3D" parent_id_path=PackedInt32Array(1202312013) index="3" unique_id=483903851]
+[node name="ArmReach" type="SkeletonModifier3D" parent="TaxiDriver/Skeleton3D" index="3"]
+script = ExtResource("4_reach")
+
+[node name="RightHandBill" type="BoneAttachment3D" parent="TaxiDriver/Skeleton3D" parent_id_path=PackedInt32Array(1202312013) index="4" unique_id=483903851]
 transform = Transform3D(0.7052385, -0.56004286, -0.43472993, -0.43473005, -0.8259816, 0.35883653, -0.5600428, -0.064075164, -0.82598203, -0.5211026, 0.9301325, 0.0023784675)
 visible = false
 bone_name = "RightHand"
@@ -38,11 +41,3 @@ transform = Transform3D(0.9705214, 0.0026902787, 0.24100077, 0.2410123, -0.00564
 [node name="AnimationPlayer" parent="." index="1" unique_id=372173346]
 autoplay = &"Idle"
 playback_default_blend_time = 0.25
-
-[node name="ReachStraight" type="Node" parent="." node_paths=PackedStringArray("Player")]
-script = ExtResource("4_sweep")
-Player = NodePath("../AnimationPlayer")
-Clip = &"TakeBill"
-Tracks = Array[NodePath]([NodePath("TaxiDriver/Skeleton3D:RightLowerArm"), NodePath("TaxiDriver/Skeleton3D:RightHand")])
-From = 1.5
-To = 2.0
