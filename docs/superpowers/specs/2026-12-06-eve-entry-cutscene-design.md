@@ -687,10 +687,11 @@ at 1280 by 720; the mp4 starts with about 11 covered black frames (0.18 s), so a
 
 ### Tests
 
-Counted from real runs at the end of the build: the timeline test 32, the parts test 59, the game flow test 29, the
-seated pose test 8, the editor test 15, the warm-up test 1 (run on GL and on ANGLE) and the look test 5 (run on GL and
-on ANGLE). All pass. The rest of the repo's tests pass too (headless, windowed, the three editor runners, and 179 unit
-tests with `dotnet test`).
+Counted from real runs at the end of the final review fixes: the timeline test 34, the parts test 68, the game flow
+test 34, the seated pose test 11, the editor test 16, the warm-up test 2 (its runner, on GL and on ANGLE) and the look
+test 5 (run on GL and on ANGLE). All pass. The rest of the repo's tests pass too (headless, windowed, the three editor
+runners, and 179 unit tests with `dotnet test`), and the GC stress script gives 0 crashing runs of 40 (20 of each
+test).
 
 ### Complexity, duplication and mutants (Task 20)
 
@@ -798,8 +799,9 @@ and the plasma, the deck and the warm-up keep every wrapper they drop in a field
 `tests/run_eve_entry_gc_stress.sh` is the stress script for that race. The seated pose binds again once its marks or
 bones appear, the shared seeded noise is `SeededNoise`, the plasma parts read their hub and clocks once a frame, and
 the bow shock rebuilds a shell when its mesh or material changes. New tests came with each: the game flow test is now
-34, the parts test 68, the timeline test 34, the seated pose test 11 and the editor test 16 (the verifier's run at the
-end of the wave gives the final counts). The tools were hardened: `render_eve_entry.sh` finds ffprobe beside ffmpeg or
+34, the parts test 68, the timeline test 34, the seated pose test 11 and the editor test 16, the counts of the
+verifier's run at the end of the wave. That run also kept the measures of the build: CRAP worst 10.0 over the
+audio, game and cutscene namespaces, and no duplicated pair at 0.8 in `scripts/cutscenes`, `audio` and `game`. The tools were hardened: `render_eve_entry.sh` finds ffprobe beside ffmpeg or
 on PATH and cleans up on a signal, `eve_entry_proof_sheet.sh` takes folders with spaces, `eve_entry_frames.gd` sorts
 its times and rejects a non-number, the frames and cost tools share `eve_entry_tool_run.gd`, `crap.py` refuses
 `--test` without `--godot` and retries a crashed run once, and `godot_mutants.py` runs the tests on the unmutated
