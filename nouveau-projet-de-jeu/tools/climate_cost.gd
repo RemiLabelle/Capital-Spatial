@@ -172,14 +172,15 @@ func play_frames(label: String, effect: Node3D) -> void:
 			"later_call": median(rest_calls), "budget": BUDGET_PLAY})
 
 
-## The reading alone: what PlaceReading makes of the place, on a fresh effect each of READING_RUNS times (a played effect
+## The reading alone: what Play() makes of the place at once (the zone and the faces; a wave's patch is read later, in
+## bands, see band_times), on a fresh effect each of READING_RUNS times (a played effect
 ## keeps its reading). The first is after the Play() runs above, so the assembly is warm.
 func reading_times(label: String, surface: Node3D, kind: String, spawn: String) -> void:
 	var times := []
 	for _n in READING_RUNS:
 		var fresh := new_effect(surface, kind, spawn)
 		var started := Time.get_ticks_usec()
-		fresh.ReadingShoreAngle()
+		fresh.ReadingAtPlay()
 		times.append((Time.get_ticks_usec() - started) / 1000.0)
 		fresh.free()
 	print("%s reading: first %.2f ms, median %.2f ms, worst %.2f ms" % [label, times[0], median(times.slice(1)), maximum(times)])

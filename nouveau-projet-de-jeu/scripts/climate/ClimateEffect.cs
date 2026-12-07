@@ -259,6 +259,13 @@ public abstract partial class ClimateEffect : Node3D
     /// </summary>
     public float[] ReadingPatchHeights() => _run?.Place.Patch?.Heights ?? [];
 
+    /// <summary>
+    /// For the cost bench: makes the reading Play() makes at once (<see cref="PlaceReading.ReadZone"/>: the zone and the
+    /// faces, not the wave's patch, which the run reads over its first half second) and drops it. Unlike
+    /// <see cref="ReadingShoreAngle"/>, which reads everything, this is what Play() pays for the reading.
+    /// </summary>
+    public void ReadingAtPlay() => PlaceReading.ReadZone(this, FindSurface(), Needs);
+
     /// <summary>For tests: the reading's <see cref="PlaceReading.Seaward"/>.</summary>
     public Vector2 ReadingSeaward() => Reading().Seaward;
 
