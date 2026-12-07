@@ -639,8 +639,9 @@ Differences beyond the list, and what was done:
   saturation, value: at 11.4 s the port 200, 0.62, 0.80 and C 206, 0.64, 0.85; at 12.5 s the port 201, 0.50, 0.57 and
   C 206, 0.57, 0.65; at 14.0 s the port 200, 0.46, 0.68 and C 205, 0.58, 0.88 (the patches also catch some of the
   ship and the haze, so read the trend, not the digits). Linear would give C's colours but clips the core (Task 13
-  measured 6.5 percent of the frame clipped against 0.9 percent for AgX; the spec allows 3). Left as built, for the
-  user to judge: a Linear sky with the core capped another way is the alternative.
+  measured 6.5 percent of the frame clipped against 0.9 percent for AgX; the spec allows 3). **Open decision for the user, not settled by the build:** (a) accept
+  AgX's greyer sky as the Eve day sky (as built), or (b) switch the sky to Linear tonemapping, which gives C's colours,
+  and cap the core another way so clipping stays under 3 percent of the frame. Nothing was changed pending that choice.
 - **10.4 s framing.** The ship is smaller (about 130 px wide against C's 190) and seen from above, with the clouds
   hazed blue, where C skims low beside a white cloud top. The dive cloud moved to (-190, 235, 1340) and its base
   height of 254 leaves a 3 m window (Task 12). The beat is the same.
