@@ -18,7 +18,7 @@ namespace CapitalSpatial.Cutscenes;
 /// wrappers of RefCounted objects the engine still holds; a finalizer thread that disposes one while the main thread
 /// fetches the same object ends the game with "Handle is not initialized", and the run allocates nothing, so no
 /// collection happens during it) and emits WarmedUp.
-/// Hosting rule: for those DrawnFrames frames (ten: 21.8 s on a cold ANGLE shader cache, under half a second on GL)
+/// Hosting rule: for those DrawnFrames frames (ten: 22.3 s on a cold ANGLE shader cache, under half a second on GL)
 /// the Stage's opening shot is on screen, with one black pixel in the screen's corner. The host must cover the
 /// picture (a loading screen or a black fade) from the scene's entering the tree until WarmedUp.
 /// A headless run never draws and RenderingServer.FramePostDraw never fires there, so it waits one ProcessFrame
