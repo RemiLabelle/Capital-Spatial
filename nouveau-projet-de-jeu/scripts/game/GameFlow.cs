@@ -203,7 +203,10 @@ public partial class GameFlow : Node
         var entry = EveEntryScene.Instantiate<CutsceneController>();
         AddChild(entry);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        // The warm-up shows the stage, takes the camera and gives it back (the Titan's) once its frames are drawn:
+        // started before it ends, the cutscene would lose its camera and its stage. The black fade covers it.
+        if (entry.GetNodeOrNull("Warmup") is CutsceneWarmup { Done: false } warmup)
+            await ToSignal(warmup, CutsceneWarmup.SignalName.WarmedUp);
         SendState(Hud.Model.GameState.Cinematic);
         var playing = entry.PlayOpening();
         await Fade(0f, 0.3f);
