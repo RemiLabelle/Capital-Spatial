@@ -92,7 +92,7 @@ public sealed class BuildTool : IPlayerTool
     // Made by Claude.
     Node3D MakeGhost()
     {
-        var ghost = BuildingFactory.CreateModel(Kind, _session.Planet);
+        var ghost = BuildingFactory.CreateModel(Kind, _session.Planet, solid: false);
         _session.Level.AddChild(ghost);
         return ghost;
     }
