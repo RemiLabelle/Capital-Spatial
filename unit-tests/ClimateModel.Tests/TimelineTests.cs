@@ -133,6 +133,35 @@ public class TimelineTests
         Assert.Equal(0.0, Sand.Clearing(t));
     }
 
+    [Theory]
+    [InlineData(7.675301149509287, 7.6231110895313225, 2.6438238569596506)]
+    [InlineData(3.3, 0.7, 2.9)]
+    [InlineData(0.1, 0.3, 0.7)]
+    [InlineData(10, 20, 3)]
+    public void Every_envelope_is_exactly_zero_at_Gone_for_odd_durations(double w, double a, double d)
+    {
+        var tl = new EventTimeline(w, a, d);
+        foreach (var t in new[] { tl.Total, Math.BitIncrement(tl.Total), tl.Total + 100.0, double.PositiveInfinity })
+        {
+            Assert.Equal(1.0, tl.Clearing(t));
+            Assert.Equal(0.0, tl.Build(t));
+            Assert.Equal(0.0, tl.Strength(t));
+            Assert.Equal(0.0, tl.Presence(t));
+            Assert.Equal(0.0, TidalWaveLook.PalmLean(tl, t));
+        }
+    }
+
+    [Fact]
+    public void Every_envelope_is_exactly_zero_at_Gone_for_random_durations()
+    {
+        var rng = new Random(1234);
+        for (var i = 0; i < 20000; i++)
+        {
+            var tl = new EventTimeline(0.05 + rng.NextDouble() * 20, 0.05 + rng.NextDouble() * 20, 0.05 + rng.NextDouble() * 20);
+            Assert.True(tl.Clearing(tl.Total) == 1.0 && tl.Build(tl.Total) == 0.0, $"{tl.Warning}, {tl.Active}, {tl.Dissipation}");
+        }
+    }
+
     [Fact]
     public void Short_durations_stay_finite_and_end_at_zero()
     {

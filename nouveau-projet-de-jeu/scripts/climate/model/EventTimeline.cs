@@ -86,8 +86,11 @@ public sealed class EventTimeline
     public double Strength(double t) =>
         Ease.Smooth(_activeStart, _activeStart + 1.5, t) * (1.0 - Ease.Smooth(_dissipatingStart, Total, t));
 
-    /// <summary>0 until the dissipation starts, then 1 by its end.</summary>
-    public double Clearing(double t) => Ease.Clamp01((t - _dissipatingStart) / Dissipation);
+    /// <summary>
+    /// 0 until the dissipation starts, then 1 by its end. It divides by <c>Total - start</c>, as Strength and
+    /// Presence do, so it is exactly 1 at <see cref="Total"/> even when the durations are not exactly representable.
+    /// </summary>
+    public double Clearing(double t) => Ease.Clamp01((t - _dissipatingStart) / (Total - _dissipatingStart));
 
     /// <summary>1 while the event is on screen, falling to 0 over its last second (or less when it is shorter).</summary>
     public double Presence(double t) => 1.0 - Ease.Smooth(Total - Math.Min(1.0, Dissipation), Total, t);

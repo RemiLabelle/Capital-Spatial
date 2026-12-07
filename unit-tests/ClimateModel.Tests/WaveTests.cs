@@ -118,6 +118,9 @@ public class WaveTests
     [InlineData(1.0, 1.0, 0.5)]
     [InlineData(10.0, 1.0, 0.5)]
     [InlineData(0.05, 0.05, 0.05)]
+    [InlineData(7.675301149509287, 7.6231110895313225, 2.6438238569596506)]
+    [InlineData(3.3, 0.7, 2.9)]
+    [InlineData(0.1, 0.3, 0.7)]
     public void Wave_curves_end_at_zero_for_any_durations(double w, double a, double d)
     {
         var tl = new EventTimeline(w, a, d);
@@ -136,5 +139,7 @@ public class WaveTests
         Assert.Equal(0.0, TidalWaveLook.FloodRise(tl, tl.Total));
         Assert.Equal(0.0, TidalWaveLook.CrashWindow(tl, tl.Total));
         Assert.Equal(0.0, TidalWaveLook.PalmLean(tl, tl.Total));
+        Assert.Equal(0.0, tl.Build(tl.Total));
+        Assert.Equal(0.0, TidalWaveLook.PalmLean(tl, double.PositiveInfinity));
     }
 }
