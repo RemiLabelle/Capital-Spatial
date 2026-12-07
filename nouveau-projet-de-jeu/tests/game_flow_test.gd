@@ -359,7 +359,8 @@ func test_trigger_ignores_bodies_during_cutscene() -> void:
 	tear_down_stub()
 
 
-## Skipped before the start effect's key (0.1 s) and the one-shot's (0.2 s): neither may sound.
+## Skipped before the start effect's key (0.1 s) and the one-shot's (0.2 s): neither may sound. The press is consumed:
+## nothing after the controller in the input chain sees it.
 func test_skip_gives_the_same_ending() -> void:
 	set_up_stub()
 	probe.Play(stub)
@@ -368,8 +369,10 @@ func test_skip_gives_the_same_ending() -> void:
 	await frames(2)
 	var end := ending()
 	var silent := keys_silent()
-	check(end == WATCHED_ENDING and silent, "test_skip_gives_the_same_ending",
-		"2 frames after the skip: ending %s; the method and audio keys never fired %s" % [end, silent])
+	var handled := root.is_input_handled()
+	check(end == WATCHED_ENDING and silent and handled, "test_skip_gives_the_same_ending",
+		"2 frames after the skip: ending %s; the method and audio keys never fired %s; the press handled %s"
+		% [end, silent, handled])
 	tear_down_stub()
 
 

@@ -96,6 +96,7 @@ func test_scrub() -> void:
 	var opened := camera.transform
 	var camera_moved := true
 	var camera_follows := true
+	var at_once := true
 	var world_ok := true
 	var world_detail := ""
 	var overlay_ok := black != null
@@ -104,9 +105,14 @@ func test_scrub() -> void:
 	var ground_at := {}
 	var pose_at := {}
 	var shell_at := false
+	var shell_at_once := false
 	timeline.assigned_animation = "opening"
 	for t in SCRUB_TIMES:
 		timeline.seek(t, true)
+		# In the editor a value a track set shows at once, with no frame between (the game applies it on its next pass).
+		at_once = at_once and camera.transform.is_equal_approx(camera.call("Shot")) 			and world.basis.is_equal_approx(world.call("WorldBasis")) 			and ground.position.is_equal_approx(world.call("GroundPosition"))
+		if t == 6.8:
+			shell_at_once = shell.visible
 		await frames(SETTLE_FRAMES)
 		camera_at[t] = camera.transform
 		camera_moved = camera_moved and not camera.transform.is_equal_approx(opened)
@@ -127,12 +133,15 @@ func test_scrub() -> void:
 			overlay_ok = overlay_ok and rect_ok
 			overlay_detail += "; %.1f s Fade %.3f rect alpha %.3f" % [t, fade, black.color.a]
 		pose_at[t] = bone_poses(skeleton)
-	check(camera_moved and camera_follows and camera_at[0.5] != camera_at[13.0], "test_scrub_moves_the_camera",
-			"transform at 0.5 s %s, at 13.0 s %s; moved from the file's: %s; equals Shot(): %s" % [
-			camera_at[0.5].origin, camera_at[13.0].origin, camera_moved, camera_follows])
+	check(camera_moved and camera_follows and at_once and camera_at[0.5] != camera_at[13.0],
+			"test_scrub_moves_the_camera",
+			"transform at 0.5 s %s, at 13.0 s %s; moved from the file's: %s; equals Shot(): %s; camera, world and ground"
+			% [camera_at[0.5].origin, camera_at[13.0].origin, camera_moved, camera_follows]
+			+ " placed in the seek itself: %s" % [at_once])
 	check(world_ok and ground_at[0.5] != ground_at[13.0], "test_scrub_turns_the_world",
 			"Ground at 0.5 s %s, at 13.0 s %s;%s" % [ground_at[0.5], ground_at[13.0], world_detail])
-	check(shell_at, "test_scrub_shows_a_shell", "BowShock/OuterShell visible at 6.8 s: %s" % [shell_at])
+	check(shell_at and shell_at_once, "test_scrub_shows_a_shell",
+			"BowShock/OuterShell visible at 6.8 s: in the seek itself %s, three frames on %s" % [shell_at_once, shell_at])
 	check(overlay_ok, "test_scrub_sets_the_overlay", overlay_detail)
 	var differing := 0
 	for i in pose_at[0.5].size():

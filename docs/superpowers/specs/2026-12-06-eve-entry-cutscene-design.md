@@ -197,8 +197,8 @@ Each is the slide's code, byte for byte apart from indentation and these deviati
 | `AudioPlayerPool` | 15 – 16 | Namespace; `#nullable enable`; one line `player.MaxDb = cue.VolumeDb;`. At distance 0 (the slide's own start effect plays at the camera) a 3D player sounds at `MaxDb`, +3 dB, whatever the cue says; the preview measured -8 and -20 dB cues coming out alike. |
 | `GameState` | 24 | Namespace. |
 | `GameManager` | 25 | Namespace; `#nullable enable`; `using Godot;` and `public partial class GameManager : Node` around the members the slide shows. |
-| `CameraManager` | 26 | Namespace; `#nullable enable`. |
-| `CutsceneController` | 28 | Namespace; `#nullable enable`; `using System.Threading.Tasks;`. Additions, each because slide 29 or the GDD asks for it and no slide shows the code: `[Export] Area3D _trigger`, `_Ready` connecting `BodyEntered`, `OnTriggerBodyEntered`; `[Signal] Finished`, emitted after `SetState(GameState.Gameplay)`; skip; the cut-off guard. |
+| `CameraManager` | 26 | Namespace; `#nullable enable`; `using Godot;` (the slide shows no `using`). |
+| `CutsceneController` | 28 | Namespace; `#nullable enable`; `using` lines for `System.Threading.Tasks`, `CapitalSpatial.Audio`, `CapitalSpatial.Game` and `Godot` (the slide shows none). Additions, each because slide 29 or the GDD asks for it and no slide shows the code: `[Export] Area3D _trigger`, `_Ready` connecting `BodyEntered`, `OnTriggerBodyEntered`; `[Signal] Finished`, emitted after `SetState(GameState.Gameplay)`; skip; the cut-off guard. |
 
 The namespaces are forced: the HUD already has `CapitalSpatial.Hud.Model.GameState` (seven states), and a global
 `GameState` hides it and breaks `Hud.cs` (checked by compiling). The slides' `private` fields and `[Export] private`
@@ -681,9 +681,55 @@ at 1280 by 720; the mp4 starts with about 11 covered black frames (0.18 s), so a
 
 ### Tests
 
-Counted from real runs at the end of the build: the timeline test 32, the parts test 56, the game flow test 29, the
-seated pose test 7, the editor test 15, the warm-up test 1 (run on GL and on ANGLE) and the look test 5 (run on GL and
-on ANGLE). All pass.
+Counted from real runs at the end of the build: the timeline test 32, the parts test 59, the game flow test 29, the
+seated pose test 8, the editor test 15, the warm-up test 1 (run on GL and on ANGLE) and the look test 5 (run on GL and
+on ANGLE). All pass. The rest of the repo's tests pass too (headless, windowed, the three editor runners, and 179 unit
+tests with `dotnet test`).
+
+### Complexity, duplication and mutants (Task 20)
+
+- **Tools.** `unit-tests/tools/crap.py` and `godot_mutants.py` take a repeatable `--test <res path>` (default
+  `res://tests/hud_test.gd`); `crap.py` also a repeatable `--namespace <prefix>` (default `CapitalSpatial.Hud.`, with
+  `CapitalSpatial.Hud.Model.` still left out). With several tests, coverlet runs once per test and a method's coverage
+  is the best any test gave it; a test other than the default runs with `--fixed-fps 60`. The HUD runs are unchanged.
+  `godot_mutants.py` runs a mutant's tests again (twice at most) when a test process crashed instead of failing, which
+  the garbage-collector race below makes necessary.
+- **Complexity.** The four cutscene tests with `Audio.`, `Game.` and `Cutscenes.` leave no method above the CRAP
+  threshold of 10 (worst 10.0, which is not above it). To get there the long methods were split, and the code that
+  eleven components repeated moved into three small helpers: `Keyed.Store` (a setter that stores a new value),
+  `CutsceneRun` (`On`, `Unsubscribe`, `ShowAtOnce`, `Rest`: what the camera and the overlay share about a run) and
+  `Warnings.Of` (the editor's configuration warnings). `CutsceneWarmup` keeps its asynchronous steps nested in one
+  method, `HullGlow` and `BowShock` cache their materials; behaviour is unchanged (the tests above are the proof).
+- **Duplication.** `dry.py` over `scripts/cutscenes`, `audio` and `game`: 0 pairs at 0.8 or above (it was 682 before the
+  helpers).
+- **Mutants.** `godot_mutants.py` ran over the controller, the overlay, the camera, the world, the plasma hub and the
+  three helpers, with the four tests: 62 killed, 16 survived and 2 did not build. New assertions went after the
+  survivors: the game applies a stored value on its next pass and not at once, what was set before a node is ready shows
+  the moment it is, a collider nobody owns leaves physics too, a skip is consumed, the world's `Ground` warns. The files
+  that had survivors ran again: 68 killed, 8 survived, 2 did not build. Of those 8, `FlightWorld.cs:140` then fell to
+  the world test and `CutsceneRun.cs:30` to the editor test (each run by hand: the mutant tool does not run the editor).
+  Still alive, and why:
+  - `CinemaOverlay.cs:144` (`Visible = false` as `true`) and `:146` (`AddChild(rect, false, ...)` as `true`): equivalent.
+    `_Ready` applies at once and `Apply` sets every rect's `Visible`; the third argument of `AddChild` only decides how
+    the engine names a node that has no name, and each rect is named.
+  - `CutsceneRun.cs:19` (`||` as `&&`, and `return false` as `true`): reached only in the editor or after the game has
+    quit (the autoloads are gone); neither can be set up in a test without freeing an autoload.
+  - `EntryPlasma.cs:106` and `:107` (the editor's at-once pass over the contact light and the parts): equivalent for
+    every observation but one made inside the same editor frame as a keyed change. The editor test now checks that the
+    camera, the world and the ground are placed in the seek itself (it kills `CutsceneRun.cs:30` by hand), and that the
+    shell shows in the seek; the parts' pass survived it, because each part also shows itself on its own keyed
+    values.
+- **Slides.** Each slide class was diffed against its slide, token by token. Only the deviations the table lists remain,
+  plus two the table did not: `CameraManager` has `using Godot;`, and `CutsceneController` has the `using`s for
+  `System.Threading.Tasks`, `CapitalSpatial.Audio`, `CapitalSpatial.Game` and `Godot` (they are in the table now).
+- **A latent race, found on the way.** Reading a C# script `Resource` (`PlasmaLook`, `PlasmaTubeMesh`) every frame can
+  hit Godot's garbage-collector finalizer race (`gchandle.is_released`, exit 132, "Handle is not initialized"). It is
+  reproduced on the code as it stood before this task (HEAD, with `DOTNET_GCgen0size=40000`), so it is not new. The
+  refactor first made it frequent in the timeline test; the nested `async void` steps in `CutsceneWarmup` and the
+  cached materials took it back to 0 crashes in 20 runs. A game that plays the opening could still meet it in theory.
+- **Noise.** After quitting, a headless run may print `ObjectDB instances were leaked` and `resources still in use`
+  (the game flow test, the editor runners, the ANGLE look run, which is known); the new `SeatedPose` test makes the
+  component log its missing-mark errors on purpose, and the harness counts them.
 
 ### Answers to the open assumptions
 

@@ -44,6 +44,7 @@ const CLOUD_DECK := "res://scripts/cutscenes/CloudDeck.cs"
 const TESTS := [
 	"test_position_reads_the_timeline",
 	"test_overlay_idle_does_not_process",
+	"test_ready_applies_what_was_set_before",
 	"test_overlay_applies_every_frame_in_a_run",
 	"test_bars_frame_239",
 	"test_overlay_maps_values",
@@ -328,6 +329,7 @@ const SHIP_LIGHTS := 8
 # test_configuration_warnings: what each node that warns in the editor needs set, by its script. A part also needs an
 # EntryPlasma for its parent.
 const WARNING_NEEDS := {
+	WORLD: ["Ground"],
 	WARMUP: ["Stage", "Camera"],
 	CLOUD_DECK: ["PuffMaterial", "Sun", "World"],
 	PLASMA: ["Look", "Timeline", "ContactLight"],
@@ -394,17 +396,52 @@ func test_overlay_idle_does_not_process() -> void:
 	var idle: bool = overlay.is_processing()
 	overlay.Fade = 0.5
 	var woken: bool = overlay.is_processing()
+	var unapplied := rect(overlay, "Black").color.a
 	await process_frame
 	var black := rect(overlay, "Black").color.a
 	var after: bool = overlay.is_processing()
 	overlay.Fade = 0.5
 	var same_value: bool = overlay.is_processing()
 	var state: int = game().State
-	check(state == GAMEPLAY and not idle and woken and absf(black - 0.5) <= EPSILON and not after and not same_value,
-		"test_overlay_idle_does_not_process", "in state %d: processing after an idle frame %s; Fade 0.5 switches it"
-		% [state, idle] + " on %s, a frame later black %s and processing %s; the same value again switches it on %s"
-		% [woken, black, after, same_value])
+	check(state == GAMEPLAY and not idle and woken and unapplied == 0.0 and absf(black - 0.5) <= EPSILON and not after
+		and not same_value, "test_overlay_idle_does_not_process", "in state %d: processing after an idle frame %s;"
+		% [state, idle] + " Fade 0.5 switches it on %s, with black still %s; a frame later black %s and processing %s;"
+		% [woken, unapplied, black, after] + " the same value again switches it on %s" % [same_value])
 	overlay.free()
+
+
+## What was set before the node came into the tree shows the moment it is ready, not a frame later.
+func test_ready_applies_what_was_set_before() -> void:
+	var overlay: Node = load(OVERLAY).new()
+	overlay.Fade = 1.0
+	overlay.Letterbox = 1.0
+	root.add_child(overlay)
+	var overlay_shown := shown(overlay)
+	var camera: Node = load(CAMERA).new()
+	camera.Eye = EYE
+	camera.Target = TARGET
+	root.add_child(camera)
+	var world: Node3D = load(WORLD).new()
+	var ground := Node3D.new()
+	world.add_child(ground)
+	world.set("Ground", ground)
+	world.Altitude = ALTITUDE
+	world.Distance = DISTANCE
+	world.IslandOffset = ISLAND_OFFSET
+	root.add_child(world)
+	var plasma := make_plasma()
+	var light := OmniLight3D.new()
+	plasma.add_child(light)
+	plasma.ContactLight = light
+	root.add_child(plasma)
+	var mid: Color = plasma.Look.MidColor
+	check(overlay_shown == ["TopBar", "BottomBar", "Black"]
+		and camera.transform.origin == EYE and ground.position == GROUND_AT and light.light_color == mid,
+		"test_ready_applies_what_was_set_before", "overlay shows %s; camera at %s (set to %s); ground at %s (set to %s);"
+		% [overlay_shown, camera.transform.origin, EYE, ground.position, GROUND_AT] + " contact light %s (MidColor %s)"
+		% [light.light_color, mid])
+	for node: Node in [overlay, camera, world, plasma]:
+		node.free()
 
 
 ## In a run the overlay processes every frame, so what a timeline (priority 0) keys is on screen that same frame, even
@@ -680,6 +717,7 @@ func test_camera_idle_does_not_process() -> void:
 	var idle: bool = camera.is_processing()
 	camera.Eye = EYE
 	var woken: bool = camera.is_processing()
+	var unapplied: Vector3 = camera.transform.origin
 	await process_frame
 	var placed: Transform3D = camera.transform
 	var shot: Transform3D = camera.Shot()
@@ -687,10 +725,11 @@ func test_camera_idle_does_not_process() -> void:
 	camera.Eye = EYE
 	var same_value: bool = camera.is_processing()
 	var state: int = game().State
-	check(state == GAMEPLAY and not idle and woken and placed == shot and placed.origin == EYE and not after
-		and not same_value, "test_camera_idle_does_not_process", "in state %d: processing after an idle frame %s;"
-		% [state, idle] + " Eye %s switches it on %s, a frame later at %s (its shot %s) and processing %s;"
-		% [EYE, woken, placed.origin, shot.origin, after] + " the same value again switches it on %s" % [same_value])
+	check(state == GAMEPLAY and not idle and woken and unapplied != EYE and placed == shot and placed.origin == EYE
+		and not after and not same_value, "test_camera_idle_does_not_process", "in state %d: processing after an idle"
+		% [state] + " frame %s; Eye %s switches it on %s, still at %s; a frame later at %s (its shot %s) and"
+		% [idle, EYE, woken, unapplied, placed.origin, shot.origin] + " processing %s; the same value again switches"
+		% [after] + " it on %s" % [same_value])
 	camera.free()
 
 
@@ -792,6 +831,7 @@ func test_world_places_ground() -> void:
 	world.Altitude = ALTITUDE
 	world.Distance = DISTANCE
 	world.IslandOffset = ISLAND_OFFSET
+	var unplaced: Vector3 = world.Ground.position
 	await process_frame
 	var placed: Vector3 = world.Ground.position
 	var level := sea_ahead(world)
@@ -803,9 +843,9 @@ func test_world_places_ground() -> void:
 	var turned: Basis = world.WorldBasis()
 	var dive := Basis(Vector3.RIGHT, deg_to_rad(PITCH))
 	var turn_then_dive := Basis(Vector3.UP, deg_to_rad(HEADING)) * dive
-	check(placed == GROUND_AT and pitched.is_equal_approx(dive) and turned.is_equal_approx(turn_then_dive)
-		and dived.y > level.y, "test_world_places_ground", "Altitude %s, Distance %s, IslandOffset %s: ground at %s;"
-		% [ALTITUDE, DISTANCE, ISLAND_OFFSET, placed] + " Pitch %s: %s (about X: %s); Heading %s too: %s (about Y,"
+	check(unplaced != GROUND_AT and placed == GROUND_AT and pitched.is_equal_approx(dive) and turned.is_equal_approx(turn_then_dive)
+		and dived.y > level.y, "test_world_places_ground", "Altitude %s, Distance %s, IslandOffset %s: ground at %s,"
+		% [ALTITUDE, DISTANCE, ISLAND_OFFSET, unplaced] + " then at %s;" % [placed] + " Pitch %s: %s (about X: %s); Heading %s too: %s (about Y,"
 		% [PITCH, pitched, dive, HEADING, turned] + " then X: %s); the sea %s m ahead, y %.1f level, %.1f pitched"
 		% [turn_then_dive, AHEAD, level.y, dived.y])
 	world.free()
@@ -827,6 +867,7 @@ func test_path_pitch() -> void:
 ## collision object below it disabled and removed from its physics space, so nothing touches it and it touches nothing.
 func test_world_colliders_out_of_physics() -> void:
 	var world: Node = FLIGHT_WORLD.instantiate()
+	world.add_child(StaticBody3D.new()) # one nobody owns, as code makes them: the scene's own are owned
 	root.add_child(world)
 	var colliders := world.find_children("*", "CollisionObject3D", true, false)
 	var in_physics := colliders.filter(func(node: CollisionObject3D) -> bool:
