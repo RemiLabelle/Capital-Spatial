@@ -482,7 +482,8 @@ func test_ready_applies_what_was_set_before() -> void:
 	var mid: Color = plasma.Look.MidColor
 	check(overlay_shown == ["TopBar", "BottomBar", "Black"]
 		and camera.transform.origin == EYE and ground.position == GROUND_AT and light.light_color == mid,
-		"test_ready_applies_what_was_set_before", "overlay shows %s; camera at %s (set to %s); ground at %s (set to %s);"
+		"test_ready_applies_what_was_set_before",
+		"overlay shows %s; camera at %s (set to %s); ground at %s (set to %s);"
 		% [overlay_shown, camera.transform.origin, EYE, ground.position, GROUND_AT] + " contact light %s (MidColor %s)"
 		% [light.light_color, mid])
 	for node: Node in [overlay, camera, world, plasma]:
@@ -630,7 +631,8 @@ func test_overlay_clears_on_gameplay() -> void:
 	await process_frame
 	var after := shown(overlay)
 	check(before == RECTS and values == [0.0, 0.0, 0.0] and flash.is_equal_approx(Color(FLASH, 0.0))
-		and after.is_empty(), "test_overlay_clears_on_gameplay", "shown before %s; on Gameplay Flash alpha, Fade, Letterbox %s, Flash %s;"
+		and after.is_empty(), "test_overlay_clears_on_gameplay",
+		"shown before %s; on Gameplay Flash alpha, Fade, Letterbox %s, Flash %s;"
 		% [before, values, flash] + " a frame later shown %s" % [after])
 	overlay.free()
 
@@ -752,9 +754,10 @@ func test_camera_shake_is_a_function_of_phase() -> void:
 	game().SetState(GAMEPLAY)
 	await process_frame
 	check(first_shot == second_shot and step <= PHASE_STEP and held == first_shot and drifted.is_empty(),
-		"test_camera_shake_is_a_function_of_phase", ("Shake %s at phase %s: %s and %s; at %s the eye moved %s m; in the "
-		+ "tree it stood at %s, and its transform changed on run frames %s") % [SHAKE, PHASE, first_shot, second_shot,
-		NEXT_PHASE, step, held, drifted])
+		"test_camera_shake_is_a_function_of_phase",
+		("Shake %s at phase %s: %s and %s; at %s the eye moved %s m; in the "
+		+ "tree it stood at %s, and its transform changed on run frames %s")
+		% [SHAKE, PHASE, first_shot, second_shot, NEXT_PHASE, step, held, drifted])
 	running.free()
 	first.free()
 	second.free()
@@ -919,11 +922,12 @@ func test_world_places_ground() -> void:
 	var turned: Basis = world.WorldBasis()
 	var dive := Basis(Vector3.RIGHT, deg_to_rad(PITCH))
 	var turn_then_dive := Basis(Vector3.UP, deg_to_rad(HEADING)) * dive
-	check(unplaced != GROUND_AT and placed == GROUND_AT and pitched.is_equal_approx(dive) and turned.is_equal_approx(turn_then_dive)
-		and dived.y > level.y, "test_world_places_ground", "Altitude %s, Distance %s, IslandOffset %s: ground at %s,"
-		% [ALTITUDE, DISTANCE, ISLAND_OFFSET, unplaced] + " then at %s;" % [placed] + " Pitch %s: %s (about X: %s); Heading %s too: %s (about Y,"
-		% [PITCH, pitched, dive, HEADING, turned] + " then X: %s); the sea %s m ahead, y %.1f level, %.1f pitched"
-		% [turn_then_dive, AHEAD, level.y, dived.y])
+	check(unplaced != GROUND_AT and placed == GROUND_AT and pitched.is_equal_approx(dive)
+		and turned.is_equal_approx(turn_then_dive) and dived.y > level.y, "test_world_places_ground",
+		"Altitude %s, Distance %s, IslandOffset %s: ground at %s," % [ALTITUDE, DISTANCE, ISLAND_OFFSET, unplaced]
+		+ " then at %s;" % [placed]
+		+ " Pitch %s: %s (about X: %s); Heading %s too: %s (about Y," % [PITCH, pitched, dive, HEADING, turned]
+		+ " then X: %s); the sea %s m ahead, y %.1f level, %.1f pitched" % [turn_then_dive, AHEAD, level.y, dived.y])
 	world.free()
 
 
@@ -1656,7 +1660,7 @@ func test_sparks_fade_in() -> void:
 ## The flare keeps the preview's pull, up to 12 m toward the camera, and sizes its quad by the depth it is drawn at over
 ## the projection's focal entry, which is negative under Compatibility: the code divides by its floored absolute value
 ## and reads it no other way. A scan of the shader's code, comments and whitespace left out; the flare's size on screen
-## is checked against the preview in Task 19.
+## is checked against the preview by the look test and the render proof.
 func test_flare_keeps_the_pull() -> void:
 	var code := code_of(FileAccess.get_file_as_string(FLARE_SHADER))
 	var reads := code.count(FOCAL)
@@ -2001,7 +2005,8 @@ func test_lights_stay_shown() -> void:
 		canopy.CabinLights = 1.0 - level
 		await process_frame
 		for light: Light3D in lights:
-			if not light.is_visible_in_tree() or ((light is OmniLight3D or light is SpotLight3D) and light.shadow_enabled):
+			var casts: bool = (light is OmniLight3D or light is SpotLight3D) and light.shadow_enabled
+			if not light.is_visible_in_tree() or casts:
 				problems.append("%s at %s" % [ship.get_path_to(light), level])
 	check(lights.size() == SHIP_LIGHTS and problems.is_empty(), "test_lights_stay_shown",
 		"%d lights, wanted %d; hidden or casting shadows: %s" % [lights.size(), SHIP_LIGHTS, problems])
@@ -2156,7 +2161,8 @@ func test_draw_point_in_every_light() -> void:
 			var angle := rad_to_deg((-light.global_basis.z).angle_to(to_point))
 			if to_point.length() > light.spot_range or angle > light.spot_angle:
 				outside.append(light.name)
-	var omnis := lights.filter(func(light: Light3D) -> bool: return light is OmniLight3D and not titan.is_ancestor_of(light))
+	var omnis := lights.filter(func(light: Light3D) -> bool:
+		return light is OmniLight3D and not titan.is_ancestor_of(light))
 	check(outside.is_empty() and omnis.size() >= 5 and not own.is_empty(), "test_draw_point_in_every_light",
 		"%d omni lights and %d spot lights beyond the Titan's; outside of their reach: %s; the Titan's cabin lights "
 		% [omnis.size(), cone_lights, outside] + "reaching it: %s" % [own])
@@ -2168,8 +2174,8 @@ func test_draw_point_in_every_light() -> void:
 ## The whole opening, played at 1/60 s frames in the game's own state, makes no C# garbage frame after frame: C# frees
 ## garbage in one go, a long frame now and then. Counted from the first frame after PlayOpening has returned, after the
 ## run's first frame, to the last frame before the one that reaches the end. The ends are left out: they hold only the
-## slide controller's one-off allocations (the StringName from "opening", ToSignal's awaiter, the async box, the signal's
-## arguments), which the slide code fixes and which are not per-frame.
+## slide controller's one-off allocations (the StringName from "opening", ToSignal's awaiter, the async box, the
+## signal's arguments), which the slide code fixes and which are not per-frame.
 func test_no_garbage_per_frame() -> void:
 	var gameplay_camera := Camera3D.new()
 	root.add_child(gameplay_camera)
@@ -2233,7 +2239,8 @@ func test_configuration_warnings() -> void:
 		for missing: String in [""] + WARNING_NEEDS[script]:
 			var node := configured(script, missing, spare, true)
 			var warnings: PackedStringArray = node.call("_GetConfigurationWarnings")
-			var right: bool = warnings.is_empty() if missing.is_empty() 				else warnings.size() == 1 and warnings[0].contains(missing)
+			var right: bool = warnings.is_empty() if missing.is_empty() \
+				else warnings.size() == 1 and warnings[0].contains(missing)
 			if not right:
 				problems.append("%s without %s: %s" % [script.get_file(), missing, warnings])
 			release(node)

@@ -26,8 +26,8 @@ const OPEN_FRAMES := 30
 const SCRUB_TIMES := [0.5, 3.5, 6.8, 10.5, 13.0]
 const SAVE_AT := 6.0
 const TESTS := [
-	"test_scrub_moves_the_camera", "test_scrub_turns_the_world", "test_scrub_shows_a_shell", "test_scrub_sets_the_overlay",
-	"test_scrub_buffets_the_ship",
+	"test_scrub_moves_the_camera", "test_scrub_turns_the_world", "test_scrub_shows_a_shell",
+	"test_scrub_sets_the_overlay", "test_scrub_buffets_the_ship",
 	"test_scrub_changes_the_astronaut_pose", "test_scrub_prints_no_error",
 	"test_eve_entry_saves_as_committed", "test_entry_ship_saves_as_committed",
 	"test_flight_world_saves_as_committed", "test_titan_pilot_saves_as_committed",
@@ -114,7 +114,9 @@ func test_scrub() -> void:
 	for t in SCRUB_TIMES:
 		timeline.seek(t, true)
 		# In the editor a value a track set shows at once, with no frame between (the game applies it on its next pass).
-		at_once = at_once and camera.transform.is_equal_approx(camera.call("Shot")) 			and world.basis.is_equal_approx(world.call("WorldBasis")) 			and ground.position.is_equal_approx(world.call("GroundPosition"))
+		at_once = at_once and camera.transform.is_equal_approx(camera.call("Shot")) \
+				and world.basis.is_equal_approx(world.call("WorldBasis")) \
+				and ground.position.is_equal_approx(world.call("GroundPosition"))
 		if t == 6.8:
 			shell_at_once = shell.visible
 		await frames(SETTLE_FRAMES)
@@ -144,13 +146,15 @@ func test_scrub() -> void:
 	var buffeted: bool = not body.transform.is_equal_approx(body_rest)
 	check(camera_moved and camera_follows and at_once and camera_at[0.5] != camera_at[13.0],
 			"test_scrub_moves_the_camera",
-			"transform at 0.5 s %s, at 13.0 s %s; moved from the file's: %s; equals Shot(): %s; camera, world and ground"
+			("transform at 0.5 s %s, at 13.0 s %s; moved from the file's: %s; equals Shot(): %s; "
+			+ "camera, world and ground")
 			% [camera_at[0.5].origin, camera_at[13.0].origin, camera_moved, camera_follows]
 			+ " placed in the seek itself: %s" % [at_once])
 	check(world_ok and ground_at[0.5] != ground_at[13.0], "test_scrub_turns_the_world",
 			"Ground at 0.5 s %s, at 13.0 s %s;%s" % [ground_at[0.5], ground_at[13.0], world_detail])
 	check(shell_at and shell_at_once, "test_scrub_shows_a_shell",
-			"BowShock/OuterShell visible at 6.8 s: in the seek itself %s, three frames on %s" % [shell_at_once, shell_at])
+			"BowShock/OuterShell visible at 6.8 s: in the seek itself %s, three frames on %s"
+			% [shell_at_once, shell_at])
 	check(overlay_ok, "test_scrub_sets_the_overlay", overlay_detail)
 	check(buffeted, "test_scrub_buffets_the_ship", "Stage/Ship/Body at %.1f s is %s, its rest transform %s" % [SAVE_AT,
 			body.transform, body_rest])
@@ -179,8 +183,9 @@ func test_saves(name: String, path: String) -> void:
 	await frames(2)
 	var second := FileAccess.get_file_as_string(path)
 	check(committed != "" and first == committed and second == committed, "test_%s_saves_as_committed" % name,
-			"%s: %d bytes committed, %d after the first save (%s), %d after the second (%s)" % [path, committed.length(),
-			first.length(), first_difference(committed, first), second.length(), first_difference(committed, second)])
+			"%s: %d bytes committed, %d after the first save (%s), %d after the second (%s)"
+			% [path, committed.length(), first.length(), first_difference(committed, first), second.length(),
+			first_difference(committed, second)])
 	var errors := output.take()
 	check(errors.is_empty(), "test_%s_prints_no_error" % name, "errors: %s" % [errors.slice(0, 5)])
 
