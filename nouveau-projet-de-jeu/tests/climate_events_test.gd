@@ -181,11 +181,11 @@ func plays_from_one_call(spec: Dictionary, test: String) -> void:
 		check(false, test, "no spawn")
 		return
 	var heard := listen(effect)
-	var before := effect.IsPlaying()
+	var before: bool = effect.IsPlaying()
 	effect.Play()
-	var during := effect.IsPlaying()
+	var during: bool = effect.IsPlaying()
 	go_on(effect, total_of(spec) + 5.0)
-	var after := effect.IsPlaying()
+	var after: bool = effect.IsPlaying()
 	check(not before and during and not after and heard == one_run(spec), test,
 			"playing before Play(), after it, and after the run: %s %s %s; heard %s" % [before, during, after, heard])
 	effect.get_parent().free()
@@ -194,9 +194,9 @@ func plays_from_one_call(spec: Dictionary, test: String) -> void:
 ## The share of pixels that the effect moves by more than `tolerance` at its current moment: the frame as it draws against
 ## the same frame with the effect's root hidden.
 func contribution(effect: Node3D, tolerance: int) -> float:
-	var shown := await settled_shot()
+	var shown = await settled_shot()
 	effect.visible = false
-	var hidden := await settled_shot()
+	var hidden = await settled_shot()
 	effect.visible = true
 	return 1.0 - share_within(shown, hidden, tolerance)
 
@@ -212,7 +212,7 @@ func draws(spec: Dictionary, test: String) -> void:
 	go_on(effect, warning_at)
 	var warning := await contribution(effect, WARNING_PIXEL)
 	go_on(effect, mid_at)
-	var mid := await contribution(effect, SHOWN)
+	var mid = await contribution(effect, SHOWN)
 	check(warning >= WARNING_SHARE and mid >= SHOWN_SHARE, test,
 			("%.2f %% of the pixels move by more than %d/255 with the effect shown at %.1f s (at least %.2f %%) and %.1f %% by"
 			+ " more than %d/255 at %.1f s (at least %.0f %%)") % [warning * 100.0, WARNING_PIXEL, warning_at,
@@ -268,14 +268,14 @@ func leaves_nothing(spec: Dictionary, test: String) -> void:
 		return
 	var surface := effect.get_parent() as Node3D
 	var state := world_state(surface, effect)
-	var before := await settled_shot()
+	var before = await settled_shot()
 	effect.Play()
 	go_on(effect, spec.warning + spec.active / 2.0)
-	var mid := await settled_shot()
+	var mid = await settled_shot()
 	var drawn := not same_frame(before, mid)
 	go_on(effect, total_of(spec))
 	effect.Advance(1e-6)
-	var gone := await settled_shot()
+	var gone = await settled_shot()
 	var differing := state_differences(state, world_state(surface, effect))
 	var same := same_frame(before, gone)
 	check(drawn and same and differing.is_empty() and not effect.IsPlaying() and not effect.visible, test,
@@ -287,8 +287,8 @@ func leaves_nothing(spec: Dictionary, test: String) -> void:
 
 ## The largest change of any channel of any pixel from a to b, in 1/255.
 func largest_change(a: Image, b: Image) -> int:
-	var from := a.get_data()
-	var to := b.get_data()
+	var from = a.get_data()
+	var to = b.get_data()
 	var most := 0
 	for at in range(0, from.size(), 4):
 		most = maxi(most, maxi(absi(to[at] - from[at]), maxi(absi(to[at + 1] - from[at + 1]), absi(to[at + 2] - from[at + 2]))))
@@ -303,15 +303,15 @@ func seeks(spec: Dictionary, test: String) -> void:
 		check(false, test, "no spawn")
 		return
 	var mid_at: float = spec.warning + spec.active / 2.0
-	var before := await settled_shot()
+	var before = await settled_shot()
 	effect.Play()
 	go_on(effect, mid_at)
-	var stepped := await settled_shot()
+	var stepped = await settled_shot()
 	go_on(effect, total_of(spec))
 	effect.Advance(1e-6)
 	effect.Play()
 	effect.Advance(mid_at)
-	var sought := await settled_shot()
+	var sought = await settled_shot()
 	var most := largest_change(stepped, sought)
 	var drawn := not same_frame(before, stepped)
 	check(most <= SEEK_TOLERANCE and drawn and absf(effect.RunTime - mid_at) < 1e-6, test,
@@ -330,7 +330,7 @@ func only_the_disc_is_red(spec: Dictionary, test: String) -> void:
 		return
 	var times := [spec.warning - 1.0, spec.warning + 0.5, spec.warning + spec.active / 2.0,
 			spec.warning + spec.active + 0.5]
-	var from := (await settled_shot()).get_data()
+	var from = (await settled_shot()).get_data()
 	var disc := effect.find_child(DISC_NAME, true, false) as Node3D
 	if disc != null:
 		disc.visible = false
@@ -339,7 +339,7 @@ func only_the_disc_is_red(spec: Dictionary, test: String) -> void:
 	var seen := []
 	for t: float in times:
 		go_on(effect, t)
-		var to := (await settled_shot()).get_data()
+		var to = (await settled_shot()).get_data()
 		var changed := 0
 		var red := 0
 		for at in range(0, to.size(), 4):
