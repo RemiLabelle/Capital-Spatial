@@ -158,6 +158,10 @@ func test_surface(planet: String) -> void:
 		test_scenery(label, land)
 		test_areas(label, planet, land)
 		test_open_ground(label, planet, land)
+		if planet == "eve":
+			test_eve_has_its_sea(label, land)
+		if planet == "adam":
+			test_adam_has_its_volcano(label, land)
 	await despawn(scene)
 
 
@@ -336,6 +340,16 @@ func test_open_ground(label: String, planet: String, land: Node3D) -> void:
 		if heights:
 			expect(label, heights.max() - heights.min() <= FLAT and absf(heights.max() - level) <= FLAT,
 				"the open ground at %.1f stands from %.3f to %.3f" % [level, heights.min(), heights.max()])
+
+
+## The climate effects find Ève's sea by this name, and cut a hole in it through its instance uniforms.
+func test_eve_has_its_sea(label: String, land: Node3D) -> void:
+	expect(label, land.get_node_or_null("Sea") is MeshInstance3D, "has no MeshInstance3D at Land/Sea")
+
+
+## The eruption finds Adam's volcano by this name, for the faces its lava runs down.
+func test_adam_has_its_volcano(label: String, land: Node3D) -> void:
+	expect(label, land.get_node_or_null("Volcano") is Node3D, "has no Node3D at Land/Volcano")
 
 
 ## The planet in space leads to its surface: a 50 m sphere whose metadata names its surface scene, which loads.

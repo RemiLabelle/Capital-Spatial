@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/climate/Sandstorm.cs" id="1_storm"]
+[ext_resource type="Script" path="res://scripts/climate/WarningDisc.cs" id="2_disc"]
+[ext_resource type="Script" path="res://scripts/climate/BillowField.cs" id="3_billows"]
+[ext_resource type="Script" path="res://scripts/climate/SpriteField.cs" id="4_sprites"]
+[ext_resource type="Shader" path="res://assets/climate/sandstorm/sand_wall.gdshader" id="5_wall"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wall"]
+resource_local_to_scene = true
+shader = ExtResource("5_wall")
+
+[node name="Sandstorm" type="Node3D"]
+script = ExtResource("1_storm")
+
+[node name="WarningDisc" type="MeshInstance3D" parent="."]
+script = ExtResource("2_disc")
+
+[node name="Wall" type="MultiMeshInstance3D" parent="."]
+material_override = SubResource("ShaderMaterial_wall")
+script = ExtResource("3_billows")
+
+[node name="Haze" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("4_sprites")
+
+[node name="Grit" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("4_sprites")

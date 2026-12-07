@@ -7,6 +7,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HudModel", "HudModel\HudMod
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HudModel.Tests", "HudModel.Tests\HudModel.Tests.csproj", "{9C6439FC-8945-496B-8F1B-A96E7737F390}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClimateModel", "ClimateModel\ClimateModel.csproj", "{73867685-6592-4645-A67A-E63E1C60D25A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClimateModel.Tests", "ClimateModel.Tests\ClimateModel.Tests.csproj", "{FDB27105-D1B9-4021-A545-78C766FC7E95}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -24,5 +28,13 @@ Global
 		{9C6439FC-8945-496B-8F1B-A96E7737F390}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9C6439FC-8945-496B-8F1B-A96E7737F390}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9C6439FC-8945-496B-8F1B-A96E7737F390}.Release|Any CPU.Build.0 = Release|Any CPU
+		{73867685-6592-4645-A67A-E63E1C60D25A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{73867685-6592-4645-A67A-E63E1C60D25A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{73867685-6592-4645-A67A-E63E1C60D25A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{73867685-6592-4645-A67A-E63E1C60D25A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FDB27105-D1B9-4021-A545-78C766FC7E95}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FDB27105-D1B9-4021-A545-78C766FC7E95}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FDB27105-D1B9-4021-A545-78C766FC7E95}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FDB27105-D1B9-4021-A545-78C766FC7E95}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
